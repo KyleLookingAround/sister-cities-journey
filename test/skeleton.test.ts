@@ -4,11 +4,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { addSkeleton, addSkeletonLines, addSkeletonPlaces, clipSkeleton, directoryOf, corridorOf, countriesBetween, idsOf, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, clipSkeleton, directoryOf, corridorOf, countriesBetween, idsOf, decodeLine, decodeLine6, densify, stationParts, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
 import { WALK_M, destinations, morning, needs, plan, routeFor, starts, type Parts } from '../src/sim/network.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { NetworkDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlace, SkeletonPlacesDef, SkeletonRegionDef, SkeletonStation } from '../src/sim/types.ts';
 import { net as builtNet, partsFor } from './net.ts';
+// @ts-expect-error a plain Node tool, no types
+import { encode6 } from '../tools/line/skeleton-platforms.mjs';
+// @ts-expect-error a plain Node tool, no types
+import { overTracks, shedKind } from '../tools/line/sheds.mjs';
 
 test('skeleton: the encoded line goes and comes back to a metre', () => {
   const pts: [number, number][] = [[53.40545, -2.163044], [53.41, -2.17], [53.5, -2.3], [51.5, 0.1]];
@@ -46,6 +50,31 @@ const idx = (): FullIndex => ({
   announce: { 'en-GB': { board: 'This is {op} to {to}, calling at {calls}.', next: 'The next station is {next}.', last: '{next}, where this train terminates.', and: ' and ' } },
 });
 const fresh = (): NetworkDef => JSON.parse(JSON.stringify(builtNet)) as NetworkDef;
+
+test('skeleton: a station\'s mapped platforms and buildings come back from its region\'s file, to a few centimetres', () => {
+  const lat = 50.1234, lon = 8.5678, ring: [number, number][] = [[50.12341, 8.56781], [50.12361, 8.56811], [50.12358, 8.56815], [50.12338, 8.56785]];
+  const back = decodeLine6(encode6(ring, lat, lon) as string, lat, lon);
+  assert.equal(back.length, 4);
+  for (let k = 0; k < 4; k++) assert.ok(metres(back[k]!, ring[k]!) < 0.15);
+  const idx = { stations: [['', 'Somewhere', 0, 50.12, 8.57]], regions: {}, regionIds: ['r'], countries: {} } as unknown as SkeletonIndexDef;
+  const file = { region: 'r', stations: { 0: { p: [['1;2', encode6(ring, lat, lon), 1 | 4 | 64, 'way/9'], ['3', encode6(ring.slice(0, 2), lat, lon), 32, 'way/10', { track: 'B', width: 4.5, height: 0.76 }]], s: [['building', encode6(ring, lat, lon), 'way/11', { name: 'Somewhere', levels: 2 }]] } } };
+  const p = stationParts(idx, file as never, 'somewhere', { id: 'somewhere', name: 'Somewhere', lat, lon, lang: 'de-DE' });
+  const [a, b] = p.platforms!;
+  assert.equal(a!.id, '1;2'); assert.equal(a!.outline!.length, 4); assert.ok(a!.shelter && a!.lit && !a!.bench); assert.match(a!.note!, /Numbered by rule/);
+  assert.equal(b!.edge!.length, 2); assert.equal(b!.outline, undefined); assert.equal(b!.track, 'B'); assert.equal(b!.width, 4.5); assert.equal(b!.height, 0.76);
+  assert.deepEqual(p.structures!.map(s => [s.kind, s.name, s.levels, s.osm]), [['building', 'Somewhere', 2, 'way/11']]);
+  assert.equal(stationParts(idx, { region: 'r', stations: {} }, 'somewhere', p), p, 'one with none unchanged');
+});
+
+test('sheds: a roof with 60 m of track more than 3 m inside is a shed; an island\'s canopy over its edges isn\'t', () => {
+  const rect = (x0: number, x1: number, z0: number, z1: number) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
+  const track = (z: number) => [{ x: -200, z }, { x: 200, z }];
+  assert.equal(overTracks(rect(-100, 100, -20, 20), [track(0)]), true, 'a span over the line');
+  assert.equal(overTracks(rect(-100, 100, -5, 5), [track(4)]), false, 'a canopy overhanging a track by a metre');
+  assert.equal(overTracks(rect(-25, 25, -20, 20), [track(0)]), false, 'only 44 m deep inside');
+  assert.equal(shedKind({ building: 'train_station' }, true), 'shed'); assert.equal(shedKind({ building: 'train_station' }, false), 'building');
+  assert.equal(shedKind({ building: 'roof', 'roof:shape': 'round' }, false), 'shed'); assert.equal(shedKind({ building: 'roof' }, false), 'canopy');
+});
 
 test('skeleton: folds into the network, the built places and lines winning; its regions bare', () => {
   const net = addSkeleton(fresh(), idx());

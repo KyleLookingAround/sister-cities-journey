@@ -16,6 +16,7 @@ import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
+import { TRAVELLER_KEY } from './app/traveller.ts';
 import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
@@ -503,7 +504,7 @@ function goTo(from: string, to: string): void {
   // the journeys chosen lately, for the picker: the one chosen, and the one left
   const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
   prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
-  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
+  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
   const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
   // the same loading screen while the page loads the other journey (its files, its region)
   screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);

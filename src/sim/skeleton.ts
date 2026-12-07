@@ -8,10 +8,11 @@
 //   countriesBetween(idx, a, b)    the countries whose lines a journey between two countries loads
 //   corridorOf(net, id, file)      a skeleton line's body as the corridor routeFor rides: its track every ~20 m
 //   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
+//   stationParts(idx, file, id, p) a skeleton station's mapped platforms and buildings, from its region's platforms file
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { toXZ } from './geo.ts';
-import type { PlaceDef,
-  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef,
+import type { PlaceDef, PlatformDef,
+  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef,
 } from './types.ts';
 
 /** A Google encoded polyline to [lat, lon] points (1e-5 degrees). */
@@ -19,6 +20,13 @@ export function decodeLine(s: string): [number, number][] {
   const out: [number, number][] = []; let i = 0, lat = 0, lon = 0;
   const next = (): number => { let r = 0, sh = 0, b: number; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; };
   while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e5, lon / 1e5]); }
+  return out;
+}
+/** A Google encoded polyline at 1e-6 degrees whose first point is from [lat0, lon0] (a skeleton station's parts). */
+export function decodeLine6(s: string, lat0: number, lon0: number): [number, number][] {
+  const out: [number, number][] = []; let i = 0, lat = Math.round(lat0 * 1e6), lon = Math.round(lon0 * 1e6);
+  const next = (): number => { let r = 0, sh = 0, b: number; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >>> 1) : r >>> 1; };
+  while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e6, lon / 1e6]); }
   return out;
 }
 /** [lat, lon] points to a Google encoded polyline (1e-5 degrees). */
@@ -329,6 +337,35 @@ export function reframe(c: CorridorDef, own: LatLon, origin: LatLon): CorridorDe
 export function placeOf(net: NetworkDef, id: string): PlaceFileDef | undefined {
   const p = net.places[id];
   return p ? { id, name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(p.settlement ? { settlement: p.settlement } : {}), ...(p.ele !== undefined ? { ele: p.ele } : {}) } : undefined;
+}
+
+const IX = new WeakMap<SkeletonIndexDef, Map<string, number>>();
+/** A skeleton station's place in the index. */
+export const indexOf = (idx: SkeletonIndexDef, id: string): number | undefined => {
+  let m = IX.get(idx); if (!m) { m = new Map(idsOf(idx).map((x, k) => [x, k])); IX.set(idx, m); }
+  return m.get(id);
+};
+
+/** A skeleton station's place with its mapped platforms and buildings from its region's platforms file (the station's
+ *  own position the first point's anchor), each marked from OpenStreetMap; the place unchanged where it has none. */
+export function stationParts(idx: SkeletonIndexDef, file: SkeletonPlatformsDef, id: string, place: PlaceFileDef): PlaceFileDef {
+  const k = indexOf(idx, id), e = k === undefined ? undefined : file.stations[String(k)];
+  if (!e) return place;
+  const { lat, lon } = place, out: PlaceFileDef = { ...place };
+  if (e.p?.length) out.platforms = e.p.map(([pid, pts, f, osm, x]) => {
+    const { track, width, height } = x ?? {};
+    const line = decodeLine6(pts, lat, lon), pf: PlatformDef = { id: pid, ...(f & 32 ? { edge: line } : { outline: line }) };
+    if (f & 1) pf.shelter = true; if (f & 2) pf.bench = true; if (f & 4) pf.lit = true; if (f & 8) pf.covered = true; if (f & 16) pf.tactile = true;
+    if (track) pf.track = track;
+    pf.osm = osm;
+    const notes = [f & 32 ? `Mapped as a line (OpenStreetMap)${width ? `, ${width} m wide` : ''}: its outline by rule beside the track (src/sim/tier0.ts).` : '', f & 64 ? 'Numbered by rule: OpenStreetMap gives it none.' : ''].filter(Boolean);
+    if (notes.length) pf.note = notes.join(' ');
+    if (width) pf.width = width;
+    if (height) pf.height = height;
+    return pf;
+  });
+  if (e.s?.length) out.structures = e.s.map(([kind, pts, osm, o]) => ({ kind, outline: decodeLine6(pts, lat, lon), ...(o ?? {}), osm }));
+  return out;
 }
 
 /** Whether a corridor is a skeleton line. */
