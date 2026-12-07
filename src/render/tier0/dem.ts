@@ -1,17 +1,17 @@
-// A coarse ground for skeleton lines (tier 0, docs/DESIGN.md), fetched at runtime: the Terrain Tiles on the AWS open
-// data registry (Mapzen's terrarium PNGs, s3 elevation-tiles-prod, CORS open to any page, free to use with the
-// credits in TERRAIN_CREDIT; docs/DATA.md). Each tile is 256 px square in Web Mercator, its height (m) packed in a pixel
-// as R * 256 + G + B / 256 - 32768. Tiles at zoom 12 (about 24 m a pixel in Britain) within NEAR of the line, zoom 10
-// beyond to FAR: those round the start before the page starts (src/boot.ts), the rest streamed along the line ahead of
+// A coarse ground for skeleton lines (tier 0, docs/DESIGN.md), fetched at runtime from the source the data names
+// (src/data/terrain/heights.json, read by src/render/tier0/heights-source.ts: its tiles, how a pixel holds a height,
+// its zooms and credit; now the Terrain Tiles on the AWS open data registry, docs/DATA.md). Tiles in Web Mercator at
+// the source's near zoom (12: about 24 m a pixel in Britain) within NEAR of the line, its far zoom (10) beyond to FAR: those round the start before the page starts (src/boot.ts), the rest streamed along the line ahead of
 // the train (DemStream), the ground made a stretch at a time once its tiles are in (src/render/tier0/ground.ts).
 // No tiles (offline, ?dem=0, or a tile given up after its tries) leaves the ground there flat by rule.
 
 import { OFM_Z, ofmTile } from './ofm.ts';
+import { decodeHeight, heightSource, tileUrl } from './heights-source.ts';
 
-const URL0 = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium';
-export const TERRAIN_CREDIT = 'Terrain round skeleton lines: Terrain Tiles on the Registry of Open Data on AWS (Mapzen, tilezen/joerd): United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Austria © offene Daten Österreichs, Digitales Geländemodell Österreich; Norway © Kartverket; SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1 U.S. National Oceanic and Atmospheric Administration.';
+const SRC = heightSource(), T = SRC.tile;   // the heights' source (data), and its tiles' size in pixels
+export const TERRAIN_CREDIT = SRC.credit;
 const NEAR = 1600, FAR = 4500;   // m from the track: zoom 12 within NEAR (the blocks' reach), zoom 10 within FAR
-const ZN = 12, ZF = 10, TIMEOUT = 9000, AT_ONCE = 4;
+const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 4;
 const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
 // zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
@@ -68,13 +68,14 @@ const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; retur
 
 async function fetchTile(key: string, signal: AbortSignal): Promise<Float32Array | null> {
   try {
-    const res = await fetch(`${URL0}/${key}.png`, { signal, mode: 'cors' }); if (!res.ok) return null;
+    const [z, x, y] = key.split('/').map(Number) as [number, number, number];
+    const res = await fetch(tileUrl(SRC, z, x, y), { signal, mode: 'cors' }); if (!res.ok) return null;
     const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(T, T) : Object.assign(document.createElement('canvas'), { width: T, height: T });
     const g = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null; if (!g) return null;
     g.drawImage(bmp, 0, 0); bmp.close();
-    const px = g.getImageData(0, 0, 256, 256).data, v = new Float32Array(256 * 256);
-    for (let k = 0; k < v.length; k++) v[k] = px[k * 4]! * 256 + px[k * 4 + 1]! + px[k * 4 + 2]! / 256 - 32768;
+    const px = g.getImageData(0, 0, T, T).data, v = new Float32Array(T * T);
+    for (let k = 0; k < v.length; k++) v[k] = decodeHeight(SRC.encoding, px[k * 4]!, px[k * 4 + 1]!, px[k * 4 + 2]!);
     return v;
   } catch { return null; }
 }
@@ -186,9 +187,9 @@ export class DemStream implements Dem {
   private sample(lat: number, lon: number, z: number): number {
     const fx = tileX(lon, z), fy = tileY(lat, z), tx = Math.floor(fx), ty = Math.floor(fy), v = this.got.get(`${z}/${tx}/${ty}`); if (!v) return NaN;
     // pixel centres at half pixels; clamp at the tile's edge (a seam of half a pixel, under the metre)
-    const px = Math.min(254.999, Math.max(0, (fx - tx) * 256 - 0.5)), py = Math.min(254.999, Math.max(0, (fy - ty) * 256 - 0.5));
-    const a = Math.floor(px), b = Math.floor(py), u = px - a, w = py - b, k = b * 256 + a;
-    return (v[k]! * (1 - u) + v[k + 1]! * u) * (1 - w) + (v[k + 256]! * (1 - u) + v[k + 257]! * u) * w;
+    const px = Math.min(T - 1.001, Math.max(0, (fx - tx) * T - 0.5)), py = Math.min(T - 1.001, Math.max(0, (fy - ty) * T - 0.5));
+    const a = Math.floor(px), b = Math.floor(py), u = px - a, w = py - b, k = b * T + a;
+    return (v[k]! * (1 - u) + v[k + 1]! * u) * (1 - w) + (v[k + T]! * (1 - u) + v[k + T + 1]! * u) * w;
   }
 }
 /** A tile waiting to be fetched, with its extent (degrees). */

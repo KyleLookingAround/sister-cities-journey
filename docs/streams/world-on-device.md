@@ -17,6 +17,9 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**The heights' source is data (7 December).** `src/data/terrain/heights.json` names the source in use and describes it (tile URL with {z}/{x}/{y}, encoding terrarium or mapbox, 256 or 512 px tiles, near and far zoom, credit, licence, datum); `src/render/tier0/heights-source.ts` reads and checks it, and dem.ts takes everything about the source from there. Proved on the current source: the fetch group's levels and bytes unchanged (Edale 242.6 m, Dawlish 3.0 m), and `test/heights-source.test.ts` reads a differently described source from data alone. Whichever source the owner approves is an entry and a `use`.
+
+
 **Five tier-0 lines ridden (7 December).** Dublin–Cork, Athens–Thessaloniki, Zagreb–Split, Lisbon–Porto, Chur–Tirano and Genoa–La Spezia, at a station each, a viaduct and a river.
 - **Stations** are all the same rule kit (src/sim/tier0.ts): the open tiles carry the real platform outlines (OpenMapTiles' path/platform polygons) but no shelters or buildings. The sim reads the platforms, so they belong in the skeleton import's data, not fetched at runtime: proposed to slice-polish and skeleton-europe.
 - **Rivers** were painted a stretch at a time, each with its own bank, so a river read as a row of ponds. Now each is one strip (fixed, golden view `tier0-albula-river`).

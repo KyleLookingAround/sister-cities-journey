@@ -1,0 +1,17 @@
+{
+  "note": "Where the heights round skeleton lines come from (tier 0, src/render/tier0/dem.ts): `use` names the source in `sources`. A source is described here, not in code: its tile URL ({z}, {x}, {y}), how a pixel holds a height (encoding: terrarium, R * 256 + G + B / 256 - 32768; or mapbox, (R * 65536 + G * 256 + B) / 10 - 10000), its tile size in pixels, the zooms read near the line and beyond it, the credit shown on the page, and its licence. Choosing another source is a change here alone (docs/decisions/ADR-2026-12-06-world-on-device.md, stage B).",
+  "use": "aws-terrarium",
+  "sources": {
+    "aws-terrarium": {
+      "name": "Terrain Tiles on the Registry of Open Data on AWS (Mapzen terrarium)",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png",
+      "encoding": "terrarium",
+      "tile": 256,
+      "near": 12,
+      "far": 10,
+      "credit": "Terrain round skeleton lines: Terrain Tiles on the Registry of Open Data on AWS (Mapzen, tilezen/joerd): United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Austria © offene Daten Österreichs, Digitales Geländemodell Österreich; Norway © Kartverket; SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1 U.S. National Oceanic and Atmospheric Administration.",
+      "licence": "Free to use with the credits above (each source's own terms, listed in tilezen/joerd's attribution); CORS open to any page.",
+      "datum": "About 3 m above Ordnance Datum Newlyn in Britain (6 December 2026, against the built lines' LIDAR)."
+    }
+  }
+}
