@@ -2,7 +2,7 @@
 
 ## Status
 
-Eighteen rounds done (29 November to 6 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
+Nineteen rounds done (29 November to 6 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
 trailer's `docs/reviews/trailer-2026-11-30.md`. Built by this stream: the `review-*` moments in `tools/shots.mjs` and
 `tools/linestrip.mjs` (contact sheets and slit-scan strips of a whole line). Fixed by rule along the way: trees clear
 of the line, trains and liveries by country and operator, platforms and station signs by country and region, house
@@ -28,7 +28,7 @@ Open findings, each with its owner (details in `docs/reviews/areas.md`):
 - Bilingual station names in Wales and Scotland, Welsh announcements: skeleton-europe and cities.
 - The Blackpool tram's front seat facing a solid side panel, and the tram drawn as a railway unit on ballast (round 11); the 11 bus's top-deck window seat facing a panel; Métro stations as grey boxes; Supertram's livery; tram stops as railway platforms: trams.
 - The skeleton timetable's zero-length last runs (Morar to Mallaig): skeleton-europe.
-- Trains on grass beside the map's rails on skeleton lines in Ireland, Greece and Croatia, and now and then elsewhere (round 17): junctions.
+- Trains on grass beside the map's rails on skeleton lines (round 17): fixed on junctions' branch for Ireland, Croatia and Portugal; Athens to Thessaloniki now a black band where the train should be (round 19): junctions.
 - Piccadilly's concourse golden view blocked by a glass wall, a column in the platform view, and the landmark views at Heaton Chapel and Levenshulme against walls (round 16): slice-polish.
 - Countries without their own style pack (Greece's flat roofs, Ireland's pebble-dash, Scandinavia's timber) on the neutral base (round 15): culture.
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled stair (round 14): slice-polish.

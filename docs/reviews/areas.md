@@ -583,3 +583,12 @@ is in: **Central Pier's buildings, fixed** (`review-pier-blackpool-prom`, `-high
 tile on the iron piles, where there were three and four storey brick blocks. Still to come and to re-shoot when they
 land: junctions' 9fb5593 (a skeleton leg's sections waiting for the stretch under them: the trains on grass in Ireland,
 Greece, Croatia and Portugal) and trams' two tier-0 traffic golden views (2de251f).
+
+## Round 19 (7 December 2026)
+
+Nothing that changes how a region looks landed since round 18 (only the landing workflow and the roadmap), so the
+regions are skipped. Junctions' 9fb5593 (a skeleton leg's line sections wait for the stretch under them) was tried from
+its branch in a worktree before it lands, at 30% of each journey from alongside: **Dublin to Cork, Zagreb to Split and
+Lisbon to Porto have the train on its rails** now. **Athens to Thessaloniki** shows no train, a flat black band about
+15 m wide where it should be, with an overhead mast at its edge: sent to junctions. Trams' tier-0 traffic golden views
+(2de251f) haven't landed yet.
