@@ -24,7 +24,8 @@ export interface Piece {
   kind: Kind; lift: number; rise: number; front: -1 | 0 | 1; ring: Float32Array | null;
 }
 /** Ground cover: an area's class and outline, or a street's width and line (x, z pairs, real). */
-export interface Cover { cls: string; w: number; pts: Float32Array }
+/** A cover line or area; `ow` marks a one-way street, its points running the way the traffic does. */
+export interface Cover { cls: string; w: number; pts: Float32Array; ow?: 1 }
 /** A hedge along a field's edge: its height and line (x, z pairs, real). */
 export interface Hedge { h: number; pts: Float32Array }
 /** A mapped boundary (OSM's fences and walls, tools/line/bounds.mjs) or one by rule (src/render/world/bounds.ts): its
