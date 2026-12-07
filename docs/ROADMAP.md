@@ -6,6 +6,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 - **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, data-cache).
 - **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
+- **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
 
 ## How this roadmap works
@@ -78,6 +79,44 @@ In order of value; each card names the area that owns it.
 
 ## Next
 
+In order of value: the two brought forward first, as they change the game most.
+
+### R13. The world built on the device (brought forward from the large ideas)
+
+- **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
+- **Owner**: world-on-device (with junctions for terrain).
+- **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
+- **Next**: stage B, Mapterhorn terrain for tier 0.
+- **Then**: a built line's fine terrain from it behind a flag (the Hope Valley first); the world from OpenFreeMap or Overture; a small detail pack per line for what no open source has; one world archive.
+- **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
+
+### R14. A journey that goes on (brought forward)
+
+- **Why**: today every journey ends at the arrival screen. This makes the game a life of travel instead: you stay where you arrive, see something from the window and go there, or take the next train out wherever it goes. It turns a set of rides into a world to roam, from parts the game already has (the planner, walk legs, "What's that?" labels, the save on the device).
+- **Owner**: skeleton-europe (the planner) with slice-polish (walks and stations); the journal's owner for "What I've seen".
+- **Status**: not started.
+- **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
+- **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal.
+- **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
+- **Links**: `docs/IDEAS.md`, Features, thought through (1. Go to what you saw); More ways to explore; Large ideas.
+
+### R8. A world that feels alive
+
+- **Why**: everywhere the train passes should feel lived in, by rule from the data, the time and the weather, within the budgets (the owner: it mustn't hurt performance).
+- **Owner**: trams (crowds' movement and traffic), artwork, art-direction, canopy; the culture packs need an owner for sound and buildings.
+- **Status**: in progress (the culture packs' first slice, posters, graffiti, road traffic, colour and stone are in).
+- **Next**: **One busy world** (`docs/IDEAS.md`, Features, thought through): one curve of how busy a place is, by date and hour, read by the crowd, road traffic, lit windows and the soundscape, with bank holidays and school terms.
+- **Then**:
+  - **Faces you know**: the standing cast and regulars in ordinary journeys (questions 26 and 27: one or two lines a journey, remembered on the device)
+  - **The line's own weather**: valley fog, leaves on the line from the real tree density, heather in bloom
+  - **Match day**
+  - the culture packs' sound hooks and building styles; local packs for Béziers, Ardwick, Oxford Road and Kent
+  - metro and tram stations by network
+  - rare moments, starting with five (a school trip, a hen party, the roaming café, the carriage crossword, a steam special)
+  - data that shapes the culture: a pack-drafting tool from Wikidata, OSM's tags, the census, holidays and MusicBrainz.
+- **Done when**: each feature's first slice shows in the slice's golden views and holds the perf budgets.
+- **Links**: `docs/IDEAS.md`: Features, thought through; The world alive; Rare moments; Data that shapes the culture; Reusing the data we already have.
+
 ### R5. The seams between regions
 
 - **Why**: a built line should show its detail on a journey that starts in another region; today a long journey is drawn in one frame.
@@ -100,44 +139,6 @@ In order of value; each card names the area that owns it.
 - *Suggested*: pick-up-only and set-down-only calls for sleepers and international trains. Found: Finland, Slovenia, Bulgaria and Lithuania have few route relations in OSM.
 - **Data by country** (each licence to confirm): Wales and Scotland's LIDAR or OS Terrain 50; France's IGN RGE ALTI and LIDAR HD; each German Land's DGM1 and LoD2; the Netherlands' AHN and 3D BAG; Belgium's LIDAR; Denmark's model; Spain's PNOA; Poland's GUGiK; swisstopo; Austria's Länder; Norway's Kartverket; Italy regional; Copernicus GLO-30 elsewhere.
 
-### R7. Lines built in detail, by value
-
-- **Why**: detail where most people ride, within the 1 GB of hosted storage.
-- **Owner**: cities.
-- **Status**: in progress. Ranks 1 to 9 are built; Paddington to Bristol (rank 10) was asked for on 7 December.
-- **Next**: Paddington to Bristol.
-- **Done when**: each line's golden views pass and its tiles are within the storage plan.
-- **How the ranking works**: by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes), over the estimated size (about 0.1 MB a km, 0.06 to 0.07 in open country). Lines joining the built network come first within a near score. The owner's asks come first.
-
-| Rank | Line | New km | Est. MB | Trains an hour | Towns served (M people) | Great route | Score |
-| ---: | --- | ---: | ---: | ---: | ---: | :---: | ---: |
-| 10 | GWML London Paddington to Bristol | 203 | 20 | 87 | 1.4 | | 2.8 |
-| 11 | WCML Preston to Carlisle and Glasgow | 303 | 24 | 51 | 0.9 | | 2.3 |
-| 12 | Birmingham to Bristol (by Cheltenham) | 143 | 13 | 21 | 1.6 | | 2.1 |
-| 13 | Swindon to Cardiff (by the Severn Tunnel) | 116 | 12 | 32 | 0.7 | | 2.0 |
-| 14 | ECML York to Newcastle and Edinburgh | 334 | 33 | 58 | 1.0 | | 1.8 |
-| 15 | ECML London King's Cross to York | 321 | 32 | 78 | 1.6 | | 1.7 |
-| 16 | Midland Main Line, St Pancras to Sheffield | 266 | 27 | 58 | 1.6 | | 1.7 |
-
-Also here: Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car set announcing in English and French.
-
-### R8. A world that feels alive
-
-- **Why**: everywhere the train passes should feel lived in, by rule from the data, the time and the weather, within the budgets (the owner: it mustn't hurt performance).
-- **Owner**: trams (crowds' movement and traffic), artwork, art-direction, canopy; the culture packs need an owner for sound and buildings.
-- **Status**: in progress (the culture packs' first slice, posters, graffiti, road traffic, colour and stone are in).
-- **Next**: **One busy world** (`docs/IDEAS.md`, Features, thought through): one curve of how busy a place is, by date and hour, read by the crowd, road traffic, lit windows and the soundscape, with bank holidays and school terms.
-- **Then**:
-  - **Faces you know**: the standing cast and regulars in ordinary journeys (questions 26 and 27: one or two lines a journey, remembered on the device)
-  - **The line's own weather**: valley fog, leaves on the line from the real tree density, heather in bloom
-  - **Match day**
-  - the culture packs' sound hooks and building styles; local packs for Béziers, Ardwick, Oxford Road and Kent
-  - metro and tram stations by network
-  - rare moments, starting with five (a school trip, a hen party, the roaming café, the carriage crossword, a steam special)
-  - data that shapes the culture: a pack-drafting tool from Wikidata, OSM's tags, the census, holidays and MusicBrainz.
-- **Done when**: each feature's first slice shows in the slice's golden views and holds the perf budgets.
-- **Links**: `docs/IDEAS.md`: Features, thought through; The world alive; Rare moments; Data that shapes the culture; Reusing the data we already have.
-
 ### R9. Story mode
 
 - **Why**: the owner, 5 December 2026: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
@@ -158,14 +159,35 @@ Also here: Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car
 - **Includes**: a licence for code and for contributed writing; Idea and Bug forms and a "report a problem" link; a CONTRIBUTING page; CI on pull requests from forks; a second trailer.
 - *Suggested*: Pages waits for the Check run on `main`.
 
+### R7. Lines built in detail, by value
+
+- **Why**: detail where most people ride, within the 1 GB of hosted storage.
+- **Owner**: cities.
+- **Status**: in progress on cities' own list. Ranks 1 to 9 are built; Paddington to Bristol (rank 10) was asked for on 7 December. Moved to Later on 7 December: once R13 lands, hosted detail is needed only where the open data falls short (the detail pack), so the ranking is to be re-weighed by what R13 can't draw.
+- **Next**: Paddington to Bristol.
+- **Done when**: each line's golden views pass and its tiles are within the storage plan.
+- **How the ranking works**: by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes), over the estimated size (about 0.1 MB a km, 0.06 to 0.07 in open country). Lines joining the built network come first within a near score. The owner's asks come first.
+
+| Rank | Line | New km | Est. MB | Trains an hour | Towns served (M people) | Great route | Score |
+| ---: | --- | ---: | ---: | ---: | ---: | :---: | ---: |
+| 10 | GWML London Paddington to Bristol | 203 | 20 | 87 | 1.4 | | 2.8 |
+| 11 | WCML Preston to Carlisle and Glasgow | 303 | 24 | 51 | 0.9 | | 2.3 |
+| 12 | Birmingham to Bristol (by Cheltenham) | 143 | 13 | 21 | 1.6 | | 2.1 |
+| 13 | Swindon to Cardiff (by the Severn Tunnel) | 116 | 12 | 32 | 0.7 | | 2.0 |
+| 14 | ECML York to Newcastle and Edinburgh | 334 | 33 | 58 | 1.0 | | 1.8 |
+| 15 | ECML London King's Cross to York | 321 | 32 | 78 | 1.6 | | 1.7 |
+| 16 | Midland Main Line, St Pancras to Sheffield | 266 | 27 | 58 | 1.6 | | 1.7 |
+
+Also here: Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car set announcing in English and French.
+
 ### R11. The large ideas (the owner likes all nine)
 
 Each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). In order:
 
-1. **One world archive and the world built on the device.** In progress: decision record proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback. A line's hosted tiles are retired only when its golden views prove the device draws it as well, as fast and for no more bytes.
+1. **One world archive and the world built on the device**: brought forward as R13.
 2. **The planet's skeleton** in one run.
 3. **One world clock**: every train on UTC, seeded by the day.
-4. **A traveller who stays where they arrive.**
+4. **A traveller who stays where they arrive**: brought forward as part of R14.
 5. **The world as it is today** (Open-Meteo).
 6. **Fix it at the source and open packs.**
 7. **The network through time.**
@@ -175,7 +197,7 @@ Licences to confirm at source before use: the terrain tiles, Open-Meteo, PMTiles
 
 ### R12. More ways to explore
 
-Go to what you saw; next train out; trails by rule; step out of the station; watch your train from the viewpoint; funiculars and cable cars; the travel journal (`docs/IDEAS.md`: More ways to explore; Beyond the station and the track; Features, thought through).
+Trails by rule (go to what you saw and next train out are part of R14); step out of the station; watch your train from the viewpoint; funiculars and cable cars; the travel journal (`docs/IDEAS.md`: More ways to explore; Beyond the station and the track; Features, thought through).
 
 ### Unordered, for later
 
@@ -264,6 +286,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **More ways to explore** (7 December): "come up with more ways to explore."
 - **Thought-out features** (7 December): "now with all these ideas, come up with some thought out features."
 - **Rework the roadmap** (7 December): "rework the roadmap. you can make the whole process better."
+- **Bring ideas forward** (7 December): "you can bring the large ideas or any ideas earlier if it's going to change the game." So R13 and R14 came forward into Next.
 - **Publishing**: Pages is on, and sessions push to `main` through the coordinator's branch in the prototype phase.
 
 ## Answered questions
