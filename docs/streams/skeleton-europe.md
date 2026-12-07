@@ -16,10 +16,9 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 
 ## Next
 
-- Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
-
-- The seams between frames, so a built region's tiles are seen on a journey from another. Asked of junctions (the world's owner), 6 December: a world that can be re-made in another frame mid-journey (createWorld for a route whose `origin`, `region` and `tileSets` are the leg's region's, the old one disposed) at a step change where nothing is in view to jump (a hidden walk at a station, or a tunnel), so the page can switch frames per leg. The sim side is mine: each rail leg would carry its region (`frame`) and be measured in it rather than re-measured (src/sim/skeleton.ts, reframe), and the trip would say where a seam falls.
-- The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
+1. Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
+2. Skeleton calls that stand off their mapped platform, once slice-polish lifts the tier-0 skip in test/calls (a line on the through roads past the platforms shows up there).
+3. The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
 
 ## Found
 
@@ -31,3 +30,11 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 ## Suggestions
 
 - A pick-up-only and set-down-only flag for calls, for sleepers and international trains that don't carry local passengers.
+
+## Process
+
+1. **Cut each country's extract once into a small rail file.** Today every new layer of the skeleton (stations, routes, boundaries, then platforms) is another `osmium tags-filter` over the whole extract (33 GB for 29 countries in data/raw/pbf): the platforms pass alone took about an hour, disk-bound, six countries at a time, and blocked browser checks meanwhile (tier0 timed out under the load). Proposal: tools/line/skeleton-osm.mjs makes one `rail.pbf` a country in one pass (everything within 1 km of a railway, with railway, public_transport, building, amenity and boundary tags, references kept), and every layer cuts from it in seconds. Saves about an hour a new layer and the machine for checks; costs one long first pass and about 1 to 2 GB of disk; a layer wanting something far from the railway (a whole city's buildings) still reads the extract.
+2. **`node tools/green.mjs <sha> --wait` that waits for the verdict and the landing and prints the report's two lines.** Each stream writes its own polling loop round green.mjs and `git merge-base --is-ancestor` (mine six times this week), and gets it subtly wrong (grepping for a "Land" commit that a real merge doesn't have). One flag in the data-cache session's tool saves the loop and makes every report the same. Costs a few lines; risk none.
+3. **One shared loader for the skeleton in Node.** test/chain.test.ts, build/play.ts and build/plat.ts each rebuild the skeleton network and a route's parts by hand, and drift from src/app/network.ts (the platforms files were missing from all three until I added them to one). Proposal (mine, next docs push): `test/skeleton-net.ts` with `skeletonNet(countries?)` and `routeOf(from, to, hours)` doing exactly what the page does, used by the tests and the scratch tools. Saves re-deriving it each session and catches a page/test mismatch.
+
+From the repository map I'd want: for a generated file, which tool writes it from which inputs and how long it takes (so I know what to regenerate and whether I can); for a path, its owner and the check groups that cover it (tools/check-plan.mjs's answer, readable without running it).
