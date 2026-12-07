@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
-const VERSION = 3, W = 1200, H = 630, TIMEOUT = 45000, GIVE_UP = 3;
+const VERSION = 3, W = 1200, H = 630, TIMEOUT = 75000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
 // --budget 12m (or 600s): stop rendering in time to place what's made, well before the step's own limit
@@ -74,9 +74,9 @@ if (todo.length) {
     if (Date.now() - began + TIMEOUT > budget) { console.log(`  stopping at the time budget: ${made} made, the rest next time`); break; }
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     try {
-      const stage = { at: 'opening the page' };
+      const stage = { at: 'opening the page' }, t1 = Date.now();
       await Promise.race([render(ctx, url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
-      made++; inRow = 0;
+      made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s`);
     } catch (e) { failed++; inRow++; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]})`); }
     finally { await ctx.close().catch(() => {}); }
     if ((made + failed) % 20 === 0) console.log(`  ${made + failed}/${todo.length}`);
@@ -91,7 +91,7 @@ async function render(ctx, url, x, stage) {
     try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false })); } catch { /* none */ }
     addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.ui,.sheet,.overheard,.said,.toast,#loading{display:none!important}'; document.head.append(st); });
   }, { from: x.j.from.id, to: x.j.to.id });
-  const page = await ctx.newPage(), errs = [];
+  const page = await ctx.newPage(), errs = [], t0 = Date.now();
   page.on('pageerror', e => errs.push(e.message)); page.on('requestfailed', q => errs.push(`failed ${q.url().slice(-60)}`)); page.on('response', q => { if (q.status() >= 400) errs.push(`${q.status()} ${q.url().slice(-60)}`); });
   stage.at = 'opening the page'; await page.goto(url);
   stage.at = 'waiting for the journey to be ready'; Object.defineProperty(stage, 'at', { get: () => `waiting for the journey to be ready${errs.length ? ` (${errs.slice(0, 2).join('; ')})` : ''}`, configurable: true });
@@ -104,11 +104,15 @@ async function render(ctx, url, x, stage) {
     // the Outside view from above the train, its side towards the sight (clear of cuttings and platform fences)
     j.outside(true, 'high', 120);
   }, x.target);
-  stage.at = 'waiting for the world round the camera';
-  // the world round the camera: its tile count steady over a few looks
-  for (let i = 0, last = -1, steady = 0; i < 40 && steady < 4; i++) { await page.waitForTimeout(400); const n = await page.evaluate(() => window.__view?.stats()?.world?.tiles ?? 0); steady = n === last ? steady + 1 : 0; last = n; }
+  const ready = Date.now() - t0;
+  stage.at = `waiting for the world round the camera (ready after ${Math.round(ready / 1000)} s)`;
+  // the world round the camera: its tile count steady over a few looks, but never past a deadline (a slow machine's
+  // page can be busy for long between frames: each look is given 3 s, and the whole wait 20 s, then the picture is taken)
+  const look = () => Promise.race([page.evaluate(() => window.__view?.stats()?.world?.tiles ?? 0), new Promise(ok => setTimeout(() => ok(-1), 3000))]);
+  for (let last = -2, steady = 0, until = Date.now() + 20000; steady < 4 && Date.now() < until;) { await page.waitForTimeout(400); const n = await look(); steady = n === last && n >= 0 ? steady + 1 : 0; last = n; }
   await page.waitForTimeout(600);
-  writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72 }));
+  stage.at = `taking the picture (ready after ${Math.round(ready / 1000)} s)`;
+  writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72, timeout: 20000 }));
 }
 
 // each listed journey's page, in every language written, gets its picture (alt text from the facts) and its preview
