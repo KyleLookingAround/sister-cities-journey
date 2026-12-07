@@ -3,7 +3,8 @@
 // the clock, not chance); on Low there's a third as much; and no errors. And on the Metrolink in the street from
 // Piccadilly to St Peter's Square, traffic round the tram but none where the tram is (it waits behind it). And at the
 // Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down, and cars
-// parked in its park-and-ride and at the kerbs.
+// parked in its park-and-ride and at the kerbs; and the same with the line forced to tier 0 (its streets, crossings
+// and kerbs from the open map tiles alone).
 // Shots in build/check/.
 // Covers: src/render/roads.ts src/render/junctions.ts
 import { join } from 'node:path';
@@ -29,6 +30,48 @@ export default async function ({ open, ok, side, out }) {
     }
     return { a, b };
   };
+  // every level crossing, by rule: while its barriers are down, vehicles wait behind them on both sides of the line
+  // (the Kneippallee crossing on the Rangaubahn, whose short pieces of street carry little traffic of their own); and
+  // the same line forced to tier 0 (tier 0: its streets, crossings and kerbs from the open map tiles alone, no built
+  // squares), by the same rules
+  const crossing = async tier => {
+    const what = tier === 0 ? ' (tier 0, from the map tiles)' : '';
+    const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+    try {
+      await ready(page).catch(() => {});
+      await ctx.addInitScript(t => { window.__from = 'cadolzburg'; window.__to = 'nurnberg-hauptbahnhof'; if (t !== null) window.__tier = t; }, tier);
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === 'cadolzburg', null, { timeout: 90000, polling: 250 });
+      await page.evaluate(() => window.__view.ready);
+      // (jumped there held 40 s before the train, the world round it streamed in first: nothing pending three looks
+      // running, a bounded wait; then ridden at 4x and the Kneippallee crossing itself looked at every frame until both
+      // its sides are queued or the train is past it, by the journey's clock, so a slow machine only takes longer)
+      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.setRate(4); j.jumpTo(j.timeNear(49.450988, 10.943649, -40)); });
+      // (at tier 0 the streets come from OpenFreeMap's tiles over the network: settled only once some are in and made
+      // into squares, a longer bounded wait)
+      await page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: tier === 0 ? 120000 : 60000, polling: 500 }).catch(() => {});
+      const osm = await page.evaluate(() => window.__view.stats().world?.osm ?? null);
+      if (tier === 0 && !(osm?.tiles > 0)) { ok(`roads${what}: the map tiles came (none did: ${JSON.stringify(osm)}; the rest of this part needs them)`, false, JSON.stringify(osm)); return; }
+      await page.evaluate(() => {
+        const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);
+        w.__crossLook = { frames: 0, best: null, parked: 0, done: false };
+        const look = () => {
+          const r = w.__crossLook; if (r.done) return; r.frames++; r.parked = Math.max(r.parked, w.__view.parked());
+          const q = w.__view.roadQueues().find(q => Math.hypot((q.lat - 49.450988) * 111000, (q.lon - 10.943649) * 72000) < 25);
+          if (q && (!r.best || Math.min(q.a, q.b) > Math.min(r.best.a, r.best.b))) r.best = q;
+          if ((r.best && r.best.a >= 2 && r.best.b >= 2) || j.t >= end) r.done = true; else requestAnimationFrame(look);
+        };
+        j.pause(false); requestAnimationFrame(look);
+      });
+      await page.waitForFunction(() => window.__crossLook.done, null, { timeout: 180000, polling: 250 }).catch(() => {});
+      const cross = await page.evaluate(() => window.__crossLook);
+      ok(`roads${what}: at the Kneippallee level crossing with its barriers down, vehicles wait on both sides`, !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
+      // and the park-and-ride by the crossing (a mapped car park) and the kerbs round it have cars parked
+      ok(`roads${what}: parked cars round it`, cross.parked >= 20, `${cross.parked} parked`);
+      await page.screenshot({ path: join(out, `roads-crossing${tier === 0 ? '-tier0' : ''}.png`) });
+      ok(`roads${what}: no errors at the crossing`, !errs.length, errs.slice(0, 3).join(' | '));
+    } finally { await ctx.close(); }
+  };
   await side(async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
@@ -44,42 +87,7 @@ export default async function ({ open, ok, side, out }) {
       ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
       ok('roads: no errors', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
-  }, async () => {
-    // every level crossing, by rule: while its barriers are down, vehicles wait behind them on both sides of the line
-    // (the Kneippallee crossing on the Rangaubahn, whose short pieces of street carry little traffic of their own);
-    // counted in the page every frame of the half minute up to it and past, by the journey's clock
-    const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
-    try {
-      await ready(page).catch(() => {});
-      await ctx.addInitScript(() => { window.__from = 'cadolzburg'; window.__to = 'nurnberg-hauptbahnhof'; });
-      await page.reload({ waitUntil: 'load' });
-      await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === 'cadolzburg', null, { timeout: 90000, polling: 250 });
-      await page.evaluate(() => window.__view.ready);
-      // (jumped there held 40 s before the train, the world round it streamed in first: nothing pending three looks
-      // running, a bounded wait; then ridden at 4x and the Kneippallee crossing itself looked at every frame until both
-      // its sides are queued or the train is past it, by the journey's clock, so a slow machine only takes longer)
-      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.setRate(4); j.jumpTo(j.timeNear(49.450988, 10.943649, -40)); });
-      await page.waitForFunction(() => { const w = window.__view.stats().world; window.__settle = w && w.pending === 0 ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
-      await page.evaluate(() => {
-        const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);
-        w.__crossLook = { frames: 0, best: null, parked: 0, done: false };
-        const look = () => {
-          const r = w.__crossLook; if (r.done) return; r.frames++; r.parked = Math.max(r.parked, w.__view.parked());
-          const q = w.__view.roadQueues().find(q => Math.hypot((q.lat - 49.450988) * 111000, (q.lon - 10.943649) * 72000) < 25);
-          if (q && (!r.best || Math.min(q.a, q.b) > Math.min(r.best.a, r.best.b))) r.best = q;
-          if ((r.best && r.best.a >= 2 && r.best.b >= 2) || j.t >= end) r.done = true; else requestAnimationFrame(look);
-        };
-        j.pause(false); requestAnimationFrame(look);
-      });
-      await page.waitForFunction(() => window.__crossLook.done, null, { timeout: 180000, polling: 250 }).catch(() => {});
-      const cross = await page.evaluate(() => window.__crossLook);
-      ok('roads: at the Kneippallee level crossing with its barriers down, vehicles wait on both sides', !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
-      // and the park-and-ride by the crossing (a mapped car park) and the kerbs round it have cars parked
-      ok('roads: parked cars in the car parks and at the kerbs', cross.parked >= 20, `${cross.parked} parked`);
-      await page.screenshot({ path: join(out, 'roads-crossing.png') });
-      ok('roads: no errors at the crossing', !errs.length, errs.slice(0, 3).join(' | '));
-    } finally { await ctx.close(); }
-  }, async () => {
+  }, () => crossing(null), () => crossing(0), async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       // (the first page's start finished before the reload, then the tram's journey loaded and its sim ready)

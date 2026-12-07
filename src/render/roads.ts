@@ -41,7 +41,7 @@ const FALLBACK = ['#e8e8e6', '#1d1f22', '#8c9196', '#a32a2a', '#2c4b7a', '#c9c3b
 interface Street { id: number; pts: Float32Array; cum: Float32Array; L: number; w: number; per: number; speed: number; minX: number; maxX: number; minZ: number; maxZ: number; stops: Stop[]; stopsV: number }
 /** A level crossing on a street: where along it, its kit and number there, and whether its barriers were down at the
  *  last look and since when (s of the day; -Infinity when first seen, so nothing is taken to have just changed). */
-interface Stop { s: number; kit: CrossingKit; i: number; down: boolean; since: number; held: [number, number] }
+interface Stop { s: number; kit: CrossingKit; i: number; down: boolean; since: number; held: [number, number]; also: { kit: CrossingKit; i: number }[] }
 
 /** A vehicle's body (a box), its glass (a smaller box on top), in one geometry: the body white (the instance's colour
  *  shows), the glass dark. */
@@ -139,7 +139,8 @@ export class RoadTraffic {
   }
   drop(key: string): void { this.streets.delete(key); this.parking.delete(key); this.parkKey = ''; }
 
-  /** A square's parking places, by rule: every mapped car park (cover class c) filled with rows of bays along its
+  /** A square's parking places, by rule: every mapped car park (cover class c; at a skeleton line, the aisles the map
+   *  tiles mark, class P, lined with bays both sides) filled with rows of bays along its
    *  longest side, 2.5 m by 5 m, back to back with a 6 m aisle between each pair of rows, only those wholly inside it,
    *  BAY_CLEAR m clear of the railway's tracks and off the streets through it; and along each residential street (8 m)
    *  a place every 6 m at both kerbs, clear of its ends (the junctions) and KERB_CLEAR m clear of any track (a
@@ -164,6 +165,21 @@ export class RoadTraffic {
         // (nose to the aisle: the rows either side of an aisle face it)
         const yaw = Math.atan2(-vz, vx) + (row % 2 ? 0 : Math.PI) + (hash(x, z) - 0.5) * 0.06;
         out.push(x, z, yaw, hash(Math.round(x * 2), Math.round(z * 2)), 0); bays++;
+      }
+    }
+    // a car park mapped only by its aisles (a skeleton line's map tiles have no car park areas: cover class P lines):
+    // bays along both sides, nose to the aisle, 2.5 m apart, clear of the track and of the streets
+    for (const c of sq.cover) {
+      if (c.cls !== 'P' || !(c.w > 0) || c.pts.length < 4) continue;
+      const P = c.pts; let bays = 0;
+      for (let i = 1; i < P.length / 2 && bays < 400; i++) {
+        const ax = P[i * 2 - 2]!, az = P[i * 2 - 1]!, dx = P[i * 2]! - ax, dz = P[i * 2 + 1]! - az, L = Math.hypot(dx, dz); if (L < 3) continue;
+        const ux = dx / L, uz = dz / L, nx = -uz, nz = ux, off = c.w / 2 + 2.5;
+        for (let s = 1.25; s < L - 1.2 && bays < 400; s += 2.5) for (const side of [-1, 1]) {
+          const x = ax + ux * s + nx * off * side, z = az + uz * s + nz * off * side;
+          if (this.nearRail(x, z, BAY_CLEAR) || this.onStreet(streets, x, z)) continue;
+          out.push(x, z, Math.atan2(nz * side, -nx * side) + (hash(x, z) - 0.5) * 0.06, hash(Math.round(x * 2), Math.round(z * 2)), 0); bays++;
+        }
       }
     }
     for (const st of streets) {
@@ -279,7 +295,12 @@ export class RoadTraffic {
         const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((c.x - ax) * ex + (c.z - az) * ez) / L2)), d = Math.hypot(ax + ex * u - c.x, az + ez * u - c.z);
         if (d < best) { best = d; bs = st.cum[i - 1]! + u * Math.sqrt(L2); }
       }
-      if (best < Math.max(6, st.w)) st.stops.push({ s: bs, kit, i: ci, down: kit.isDown(ci), since: -Infinity, held: [0, 0] });
+      // (one queue a place: a skeleton line's crossing found where a street meets the track can stand on one the
+      // corridor's junctions already put there, a metre apart; the queue is the place's, down when either is)
+      if (!(best < Math.max(6, st.w))) return;
+      const near = st.stops.find(o => Math.abs(o.s - bs) < 15);
+      if (near) near.also.push({ kit, i: ci });   // (down when either is: whichever the scene works)
+      else st.stops.push({ s: bs, kit, i: ci, down: kit.isDown(ci), since: -Infinity, held: [0, 0], also: [] });
     });
   }
 
@@ -291,7 +312,7 @@ export class RoadTraffic {
       if (camX < st.minX - REACH || camX > st.maxX + REACH || camZ < st.minZ - REACH || camZ > st.maxZ + REACH) continue;
       // (the crossings on it whatever its traffic: a short piece of street by a crossing carries little of its own)
       this.stopsOf(st);
-      for (const stop of st.stops) { const d = stop.kit.isDown(stop.i); if (d !== stop.down) { stop.down = d; stop.since = t; } }
+      for (const stop of st.stops) { const d = stop.kit.isDown(stop.i) || stop.also.some(o => o.kit.isDown(o.i)); if (d !== stop.down) { stop.down = d; stop.since = t; } }
       const n = Math.min(this.queue.length, Math.floor(st.L / 1000 * st.per * busy + hash(st.id, 7))); if (n <= 0 && !st.stops.length) continue;
       for (let way = 0; way < 2; way++) {
         const sg = way ? -1 : 1, key = st.id * 2 + way;
@@ -359,8 +380,8 @@ export class RoadTraffic {
   get drawn(): number { return this.mesh.count; }
   /** The level crossings whose barriers are down within `reach` m of the camera, each with the vehicles drawn now
    *  within 50 m of it along its road on either side of the line (for the checks: a queue on both sides). */
-  queues(reach = 350): { a: number; b: number; d: number; x: number; z: number }[] {
-    const out: { a: number; b: number; d: number; x: number; z: number }[] = [];
+  queues(reach = 350): { a: number; b: number; d: number; x: number; z: number; streets: number }[] {
+    const out: { a: number; b: number; d: number; x: number; z: number; streets: number }[] = [];
     eachCrossing((c, kit, ci) => {
       if (!kit.isDown(ci)) return;
       const d = Math.hypot(c.x - this.camX, c.z - this.camZ); if (d > reach) return;
@@ -369,7 +390,10 @@ export class RoadTraffic {
         const dx = this.xz[i * 2]! - c.x, dz = this.xz[i * 2 + 1]! - c.z, along = dx * rx + dz * rz, across = Math.abs(dx * rz - dz * rx);
         if (across < 6 && Math.abs(along) < 50 && Math.abs(along) > 3) { if (along > 0) a++; else b++; }
       }
-      out.push({ a, b, d: Math.round(d), x: c.x, z: c.z });
+      // (and how many streets it's matched to, as theirs or as the other crossing at its place: for the checks' reading)
+      let streets = 0;
+      for (const list of this.streets.values()) for (const st of list) if (st.stops.some(o => (o.kit === kit && o.i === ci) || o.also.some(p => p.kit === kit && p.i === ci))) streets++;
+      out.push({ a, b, d: Math.round(d), x: c.x, z: c.z, streets });
     });
     return out.sort((p, q) => p.d - q.d);
   }
