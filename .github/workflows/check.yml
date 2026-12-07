@@ -7,9 +7,9 @@ name: Check
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
 # On a stream branch only the groups its changes since the coordinator's branch can break run (each group's Covers:
 # line; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few jobs as they need; on the
-# coordinator's branch, and on any branch run by hand, every group. A stream branch also fails `fresh` when it's more
-# than a few commits that touch src/ behind the coordinator's branch. A green run on a stream branch whose head already
-# holds the coordinator's head lands by itself (.github/workflows/land.yml, docs/STREAM-BRIEF.md).
+# coordinator's branch, and on any branch run by hand, every group. A stream branch gets a warning from `fresh` when it's
+# more than a few commits that touch src/ behind the coordinator's branch. A green run on a stream branch lands by itself
+# when it merges cleanly onto the coordinator's branch (.github/workflows/land.yml, docs/STREAM-BRIEF.md).
 on:
   push:
     branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
@@ -27,7 +27,7 @@ concurrency:
 # Ubuntu 24.04, not ubuntu-latest: Playwright's Chromium won't install on 26.04 yet
 env:
   COORDINATOR: ccr-6f60bd2f-tyh2n9
-  # how many of the coordinator's commits that touch src/ a stream branch may lack
+  # how many of the coordinator's commits that touch src/ a stream branch may lack before `fresh` warns
   FRESH_MAX: 5
 
 jobs:
@@ -45,11 +45,13 @@ jobs:
           git fetch -q --filter=blob:none origin "$COORDINATOR"
           behind=$(git rev-list --count HEAD..FETCH_HEAD -- src/)
           echo "### Base" >> "$GITHUB_STEP_SUMMARY"
+          # a warning, not a block: a green branch lands if it merges cleanly however far behind (tools/land.mjs), and the
+          # coordinator branch's full Check judges the result; but the further behind, the less this run has seen
           if [ "$behind" -gt "$FRESH_MAX" ]; then
-            msg="This branch is $behind commits that touch src/ behind $COORDINATOR (at most $FRESH_MAX). Merge it in first: git fetch origin $COORDINATOR && git merge origin/$COORDINATOR, run the checks, push again."
-            echo "::error title=Branch is behind $COORDINATOR::$msg"
+            msg="This branch is $behind commits that touch src/ behind $COORDINATOR, so this run hasn't seen them. It still lands if it merges cleanly; merging $COORDINATOR in first (git fetch origin $COORDINATOR && git merge origin/$COORDINATOR) makes a red full run on $COORDINATOR less likely."
+            echo "::warning title=Branch is behind $COORDINATOR::$msg"
             echo "$msg" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
+            exit 0
           fi
           echo "$behind commits that touch src/ behind $COORDINATOR (at most $FRESH_MAX): fine." >> "$GITHUB_STEP_SUMMARY"
 
