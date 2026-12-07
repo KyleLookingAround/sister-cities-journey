@@ -120,9 +120,9 @@ export interface BuildStyle {
    *  meadow (pasture the rest), and its grass's palette. */
   land?: LandStyle;
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
-   *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
-   *  BoundKind's. */
-  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }; fence?: string; wall?: string };
+   *  back fences, dividers and fronts, sheds (and those again by the houses' era: old, between), what a path crossing a boundary with nothing mapped gets (a stile, a kissing gate, a gate or a gap), and what a mapped
+   *  fence or wall of no stated kind is. Letters are BoundKind's. */
+  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: GardenStyle & { eras?: { old?: GardenStyle; between?: GardenStyle } }; crossing?: Record<string, number>; fence?: string; wall?: string };
   /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
    *  aqueduct are built of. */
   bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };
@@ -172,6 +172,8 @@ export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: num
   for (const p of chainAt(packs, at)) { const g = packs[p]?.grade; if (g) Object.assign(out, g); }
   return out;
 }
+/** A garden's boundaries: kind weights for the back fence, the dividers and the front, and the share with a shed. */
+export interface GardenStyle { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }
 /** Every pack, by its path under src/data/packs/ without `.json` ('gb', 'gb/north-west', ...). */
 export type Packs = Record<string, PackDef>;
 /** A thing on the map that tags the place round it (tools/osm-to-spots.mjs). */
