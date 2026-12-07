@@ -9,7 +9,7 @@
 // - Fields beyond: a lattice of fields the pack's size at an angle of the square's own, its corners jittered; each a
 //   field or now and then a wood, and a farm now and then.
 // - Trees and hedges by the one rule (src/render/canopy-rule.ts) from the map's areas and the rule-made fields: woods,
-//   scrub and parks planted, field edges (the lattice's given apart) hedged in the pack's share with trees along them,
+//   scrub and parks planted, field edges hedged in the pack's share with trees along them,
 //   a garden tree behind about half the map's houses.
 // - The railway's own trees: a ragged belt 11 to 21 m from the track, thinner in the towns' middles.
 // - With the map's tiles in (src/render/tier0/osm.ts): its buildings, streets, water and land instead of the towns,
@@ -208,7 +208,9 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
     }
     return pts;
   };
-  const edges: Float32Array[] = [];
+  // the rule's areas: the map's, and the lattice's fields whole (not clipped to the square: the rule clips, so the
+  // square's own edge is never hedged as if it were a field's)
+  const areas: Cover[] = real ? [...real.cover] : [];
   const rural = (x: number, z: number) => urbanAt(towns, x, z) < URBAN && !real?.mapped(x, z);
   for (let a = -N; a < N; a++) for (let b = -N; b < N; b++) {
     const c00 = node(a, b), c10 = node(a + 1, b), c11 = node(a + 1, b + 1), c01 = node(a, b + 1);
@@ -216,9 +218,9 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
     const ring = clip([...c00, ...c10, ...c11, ...c01]); if (!ring.length || !rural(mx, mz)) continue;
     const hf = (k: number) => hash(si * 64 + a, sj * 64 + b, k);
     const wood = hf(1) < woodShare;
-    cover.push({ cls: wood ? 'w' : hf(2) < 0.2 ? 'e' : 'f', w: 0, pts: Float32Array.from(ring) });
-    // its near and start edges, for the rule to hedge in the pack's share (the far ones are the next field's)
-    for (const [p, q] of [[c00, c10], [c00, c01]] as const) edges.push(Float32Array.of(p[0], p[1], q[0], q[1]));
+    const cls = wood ? 'w' : hf(2) < 0.2 ? 'e' : 'f';
+    cover.push({ cls, w: 0, pts: Float32Array.from(ring) });
+    areas.push({ cls, w: 0, pts: Float32Array.from([...c00, ...c10, ...c11, ...c01]) });
     // a farm now and then, away from the line
     if (!wood && hf(5) < 0.03 && inSquare(mx, mz) && ctx.track(mx, mz) > 40) {
       const yaw = ang + (hf(6) < 0.5 ? 0 : Math.PI / 2), ux = Math.cos(yaw), uz = Math.sin(yaw), vx = -uz, vz = ux;
@@ -230,7 +232,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   }
   // the trees and hedges of the map's areas and the rule-made fields, by the one rule (src/render/canopy-rule.ts): woods,
   // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
-  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover, pieces: real?.pieces ?? [], edges, clear: (x, z) => ctx.track(x, z), style: F });
+  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real?.pieces ?? [], clear: (x, z) => ctx.track(x, z), style: F });
   for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
   for (const h of canopy.hedges) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
