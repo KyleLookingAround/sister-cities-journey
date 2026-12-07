@@ -399,6 +399,24 @@ How it scales: an icon is a named exception in data on top of the rules (`docs/S
 - **A loading screen with local lore** (**built** 29 November).
 - **Market days and festivals by date** from calendars as data *(roadmap)*.
 
+### Data that shapes the culture (the owner, 7 December 2026: "what data can we use to really influence the culture features")
+
+Open data that would make each place's culture come from the place, not from memory. Each feeds the packs by rule (a tool drafts a region's pack from them for a person to trim: Pack drafts from Wikidata), keeps to the references rule (real places and heritage as text; real people, bands and brands only by reference or with permission), and has its licence confirmed before use.
+
+| Source | What it tells us | Culture it would drive |
+| --- | --- | --- |
+| **Wikidata** (CC0) | Sports clubs with their official colours and home grounds; recurring festivals and traditions with their place and month; local newspapers; breweries; patron saints and feast days; the languages used in a place | Match-day colours and scarves; festivals and decorations by the calendar (Whit Walks, Fasching, Kirchweih, the féria); made-up papers that nod to the real ones; bells and processions on feast days; which languages the signs and graffiti use |
+| **OpenStreetMap's tags** (ODbL) | `cuisine` on every takeaway and café; markets with their `opening_hours`; places of worship by religion and denomination; `sport` on pitches; shops' opening hours (Sunday closing); `artwork` and `memorial`; post boxes' `royal_cypher`; wayside crosses, maypoles | The food culture by street (chippies, kebab shops, bakeries, crêperies); market days that match the real ones; church bells on Sunday where churches are; cricket, rugby or pétanque by what's mapped; shutters down when shops really shut; murals and statues where they are; the right post box for the reign |
+| **Census by small area** (Britain's 2021 census, OGL; national censuses abroad) | Languages spoken at home; students; age; religion; car ownership | Welsh or Gaelic overheard where it's really spoken; student crowds near universities in term; quieter, older villages; road traffic by car ownership; festivals of the communities who live there |
+| **Holidays and school terms** (OpenHolidays API for Europe, GOV.UK's bank holidays; to confirm) | Public and school holidays by region | Quieter commuter trains in the holidays, school trips in term, bank-holiday crowds to the coast, Christmas markets by the dates they really run |
+| **MusicBrainz** (CC0 core data) | Artists and genres by the place they're from | Gig posters in the genres each city is known for (Manchester's indie, Berlin's techno, Glasgow's folk and indie), made-up bands that sound like the scene; buskers' and phones' music by region |
+| **Food business register** (the FSA's food hygiene data, OGL, in Britain) | Every food business by kind and place | How many takeaways line a high street, cafés by stations, which kinds where; the smell-less but visible food culture of a town |
+| **Baby names by region** (ONS and national statistics, OGL where so) | Common names by region and decade | The standing cast's and overheard people's names that fit the place and their age (never a real person) |
+| **Wiktionary** (CC BY-SA) | Words labelled by region and dialect | The phrasebook and overheard lines in local words (barm, bap, cob; Brötchen, Weckle, Semmel) |
+| **Heritage registers and Open Plaques** (OGL; CC BY-SA) | Listed buildings, blue plaques, who lived where | "What's that?" naming them; secrets from local history; posters for heritage open days |
+| **Overture places** (CDLA or ODbL) | Shops and businesses by category | A high street's real mix (charity shops, bookmakers, delis) in the shop signs by rule |
+| **openfootball** (public domain; to confirm) | Football fixtures | Real match days if the owner wants them over the hash of the week |
+
 ### More kinds of culture (30 November 2026)
 
 New item kinds for the packs, beyond today's posters, graffiti, murals, phrases, shops, bands, venues, newspapers, snippets, clubs, chimes, sirens and bells. Each is placed by the same resolver from tags, the map and the date, so a new region only adds pack entries. Props are instanced and decals go on the one atlas, within the budgets.

@@ -159,6 +159,7 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 
 ### Also later, unordered
 
+- **Data that shapes the culture** (the owner asked, 7 December 2026; `docs/IDEAS.md`, Data that shapes the culture). *Suggested first*, as a pack-drafting tool: Wikidata's clubs, colours, grounds and festivals; OSM's cuisine, market hours, places of worship and opening hours; the census's languages and students; school and public holidays; MusicBrainz's genres by city. Part of item 7.
 - **Reusing the data we have** (the owner asked, 7 December 2026; `docs/IDEAS.md`, Reusing the data we already have). *Suggested first*, each from data already in the game: **leaves on the line** from the real lineside tree density; **one busy-ness curve** (crowd demand by hour driving road traffic, lit windows, the stations' murmur and the soundscape's density); **journey beats** from the corridor features as one stream for stories, the cast, photo prompts and clips; **match days** from the map's stadiums (crowds off at the nearest station, the roar from the ground); **valley fog** from the terrain.
 - **More open data** (the owner asked, 7 December 2026; `docs/IDEAS.md`, More open data to use). *Suggested first*, cheap and by rule everywhere: the ORR's station footfall and the DfT's road traffic counts (how busy stations and roads are), GBIF wildlife by region and VIIRS night lights (life and the night), CORINE and Copernicus land cover with Sentinel-2 colour samples (the ground's look), and the EU's RINF for line speeds and electrification where OSM is thin.
 
@@ -242,6 +243,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **More data sources** (7 December 2026): "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?" (`docs/IDEAS.md`, More open data to use).
 - **The soundscape** (7 December 2026): "improve the soundscape, it's currently just kind of annoying to have on" (Now, The soundscape, pleasant to leave on).
 - **Reusing existing data** (7 December 2026): "also see what existing data sources can be reused within the game for other parts or synergies" (`docs/IDEAS.md`, Reusing the data we already have).
+- **Data for the culture** (7 December 2026): "what data can we use to really influence the culture features" (`docs/IDEAS.md`, Data that shapes the culture).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Answered questions
