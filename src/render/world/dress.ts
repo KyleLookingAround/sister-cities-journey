@@ -58,7 +58,9 @@ export interface HouseStyle { stacks: boolean; bays: boolean }
 export const BRITISH: HouseStyle = { stacks: true, bays: true };
 export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.Color, detail: 0 | 1 | 2, P: Palette, local: HouseStyle = BRITISH): void {
   const p = q.p, kind = facadeOf(p), rise = riseOf(p);
-  b.seed = Math.floor(hash(p.x, p.z) * 997);
+  // the seed carries the house's era by its form in its two low bits (a terrace old, a semi or a hipped roof between,
+  // the same rule as the gardens' eraOf), so the façade's windows lean to sashes or casements to match
+  b.seed = Math.floor(hash(p.x, p.z) * 997) * 4 + (p.kind === 't' ? 1 : p.kind === 's' || p.roof === 'h' ? 2 : 0);
   const y0 = p.lift > 0 ? q.base + p.lift : q.y0, under = p.lift > 2 ? P.under : null, fBase = p.lift > 0 ? y0 : q.base;
   if (p.kind === 'v') { canopy(b, q, y0, wall, top, detail, P); return; }
   if (detail === 0) { b.prism(q.cs, y0, q.y1 + rise * 0.5, wall, top, kind, fBase, 0, undefined, q.y1, under); return; }

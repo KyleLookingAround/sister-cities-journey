@@ -90,3 +90,29 @@ test('the formation is carved out of the ground: under every track and platform 
     for (const c of pf.outline) { const p = at(c[0], c[1]); assert.ok(h.heightAt(p.x, p.z) - h.rail.level(p.x, p.z) <= 0, `a platform's ground at ${c}`); }
   }
 });
+
+test('the hill stays whole over a bore whose track is one long straight segment', async () => {
+  // (a tunnel's track is often a few points far apart: a segment from just outside the mouth once carved the formation
+  // through the whole hill, rail level less 0.6 m all the way)
+  const { asSkeleton } = await import('../src/sim/tier0.ts');
+  const { tier0Ground } = await import('../src/render/tier0/ground.ts');
+  const { Track } = await import('../src/sim/route.ts');
+  const { routeOf } = await import('./net.ts');
+  const skel = asSkeleton(routeOf('stockport', 'hazel-grove'));
+  const rail = skel.legs.find(l => l.kind === 'rail')!;
+  if (rail.kind !== 'rail') throw new Error('no rail leg');
+  const full = new Track(rail.track, skel.origin), mid = full.length / 2;
+  // the track thinned to one segment from 600 m before the middle to 600 m after it
+  const keep = rail.track.filter((_, k) => Math.abs(full.ss[k]! - mid) > 600);
+  const thin = new Track(keep, skel.origin), m = thin.length / 2;
+  const leg = { ...rail, track: keep, services: undefined, features: [{ id: 't', kind: 'tunnel' as const, name: 'T', from: m - 500, to: m + 500 }] };
+  const route = { ...skel, legs: skel.legs.map(l => (l === rail ? leg : l)) };
+  // a hill 40 m high over the middle
+  const hill = (lat: number, lon: number) => { const q = toXZ(lat, lon, skel.origin), n = thin.nearest(q.x, q.z); return 60 + 40 * Math.max(0, 1 - Math.abs(n.s - m) / 700); };
+  const g = tier0Ground(route, { at: hill, tiles: 1, failed: 0 }), h = new Heights(g.data, route);
+  const c = thin.at(m), y = h.rail.level(c.x, c.z);
+  assert.ok(h.heightAt(c.x, c.z) > y + 5, `over the bore's middle the ground ${h.heightAt(c.x, c.z).toFixed(1)} stands well above the rail ${y.toFixed(1)}`);
+  // and outside the tunnel the formation is still cut
+  const o = thin.at(m - 560);
+  assert.ok(h.heightAt(o.x, o.z) <= h.rail.level(o.x, o.z) - 0.5, 'by the mouth the formation is cut');
+});
