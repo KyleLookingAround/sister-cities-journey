@@ -87,7 +87,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
 - **Owner**: world-on-device (with junctions for terrain).
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
-- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); the owner allows Mapterhorn in junctions' and cities' build tools too ("you can use Mapterhorn for junctions and cities"), the PMTiles tool still to approve (question 37); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
+- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); the owner allows Mapterhorn in junctions' and cities' build tools too ("you can use Mapterhorn for junctions and cities"), the PMTiles tool approved too ("you can use pmtiles", data tools only); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
 - **Then**: a built line's fine terrain from it behind a flag (the Hope Valley first); the world from OpenFreeMap or Overture; a small detail pack per line for what no open source has; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
@@ -307,7 +307,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **The start** (29 November): "would be cool if you walked through the station when starting"; a setting starts on the platform.
 - **Buses parked, trams for cities** (29 November); iconic buses the exception (30 November).
 - **Daily journey and its streak** (29 November): one journey a day for everyone; the one exception to no scores, a friendly streak on the device.
-- **Hosting and data tools** (29 November): tiles in Supabase Storage; osmium with bulk extracts in the tools only; OpenFreeMap at runtime.
+- **Hosting and data tools** (29 November): tiles in Supabase Storage; osmium with bulk extracts in the tools only; OpenFreeMap at runtime. The pmtiles command-line tool approved the same way, in `tools/` only (7 December: "you can use pmtiles").
 - **Real direct trains to Oxford Road** (30 November): through Piccadilly's 13 and 14.
 - **Streaming** (30 November): "Can we download in the game instead of everything upfront?"
 - **Large ideas** (30 November): "I do like them all."
@@ -347,7 +347,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **Customers you can automate** (7 December, relayed): "ideally the first customers are ones you can automate."
 - **Reports in the game** (7 December, relayed): "A way to tell us what's wrong. this should be part of the game, all integrated without having to leave the page, and a session can work on it. maybe a table in the dB or something." (R16)
 - **A better multiplayer mode** (7 December, relayed): "we also want a better multiplayer mode." (R17)
-- **Mapterhorn in the build tools** (7 December, relayed): "you can use Mapterhorn for junctions and cities." (R13; the PMTiles tool not yet approved)
+- **Mapterhorn in the build tools** (7 December, relayed): "you can use Mapterhorn for junctions and cities." (R13)
 - **The name** (7 December, relayed): "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, paired with what it is in titles.
 - **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
 - **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.
@@ -387,6 +387,7 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 29. **When to open contributions.** Issues now; pull requests after the release and a licence.
 30. **Who triages.** The ideas stream folds issues in; bugs go to the owning stream.
 31. **The world on the device, stage B.** Yes, on players' devices and in the build tools, once Mapterhorn's terms are read; with credit, PMTiles for bulk and the current source as fallback.
+37. **The PMTiles tool.** *The owner:* "you can use pmtiles": approved as a data tool like osmium, in `tools/` only.
 
 ## Open questions for the owner
 
@@ -401,4 +402,3 @@ On hold until the owner answers in person; nothing happens on these until then.
 34. **Operators' liveries in anything paid?** Colours only and generic stand-ins, or ask operators' permission one day? Default: generic stand-ins, never logos.
 35. **Accounts in a paid product?** Keep "saves stay on the device" (site licences unlock a mode, journeys shared as anonymous links), or allow organisation accounts? Default: device only.
 36. **Checkout and hosted services for a paid product.** A payment provider and a small hosted service (for licences and any API) would be new dependencies. Allowed one day? Default: no, until you say.
-37. **The PMTiles tool** for Mapterhorn's bulk archives in the build tools (a new dev tool). Allowed? Default: no, until you say.
