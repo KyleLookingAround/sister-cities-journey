@@ -621,6 +621,34 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
+## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
+
+The aim: sound you'd happily leave on for an hour, like a real carriage (a soft low rumble, the wheels' rhythm, long stretches of near quiet), not a wall of synthesised noise. Ideas, roughly in order of how much they'd help:
+
+**Less, and softer**
+- **Quiet by default**: a lower default volume, and the continuous beds (rumble, air, murmur) far lower against the events; most of the time almost nothing, with sounds that come and go.
+- **Cut what grates**: high-frequency hiss, rattles, the PA's hum, flange squeal and clicks capped hard or left out; nothing sharp or tinny unless something real is happening.
+- **Near silence where it's real**: standing at a station with the doors shut, at night, in an empty carriage.
+- **Ears adapt**: a layer that's been on for a few minutes eases down, as real ears tune a sound out; a new one fades in slowly, never starts abruptly.
+- **Fewer small sounds**: rare, spaced out and never the same twice in a row; a cap per minute, lower than now.
+
+**Real sound where it counts**
+- **Recorded beds for the core**: the carriage's rumble, rain on the roof, a station's hall and the wheels on welded track from CC0 recordings (Freesound's CC0 only), looped seamlessly and steered by the journey, with synthesis kept for what must follow the sim (speed, curves, points, passing trains). Recordings are assets, not a dependency.
+- **Tuned against reality**: each scene compared with a real recording of the same kind (level, spectrum, how it changes), not only measured in isolation.
+
+**Made for the speaker it plays on**
+- **Phone speakers**: they can't play the low rumble, so synthesised lows turn into buzz; on a phone's speaker the mix leans on the mids and drops the lows. A setting, Speaker or Headphones, with Speaker the default on phones.
+- **Headphones**: the full mix, with the space and the echoes.
+
+**Your choice**
+- **A simple mix in the settings**: Train, Station, Weather, People and Announcements, each with its own level.
+- **Calm sound**: a mode with only the wheels' soft rhythm, the rain and the announcements, the default until the full mix is pleasant.
+- **Music instead**: gentle ambient music (CC0 or commissioned) as an alternative to the soundscape (Headphones mode, below).
+
+**Checked like the look**
+- **An annoyance budget** in the audio tools: loudness, sharpness (high-frequency energy), how much it sounds like static, how often small sounds fire and how periodic anything is, each with a target the sound check holds, on a phone speaker's response as well as headphones.
+- **A listening page**: the same scenes, before and after, playable side by side for the owner, as the golden views are for the look.
+
 ## Sound and language
 
 - **Per unit sound** (**built** 29 November: the 323's whine, a Voyager's diesel, the Pendolino's tilt hum; `docs/DESIGN.md`, Sound); next, recorded or modelled sounds per class.

@@ -15,6 +15,8 @@ Eventually any place to any place (docs/decisions/ADR-2026-11-29-any-journey-any
 2. Fix what looks wrong everywhere, found by the golden views and the area reviews.
 3. The Daily journey prepared and reviewed the day before, with its record of past journeys.
 
+*Also now, the owner's ask (7 December 2026):* the soundscape pleasant to leave on.
+
 **Next**
 4. The seams between regions, so a built line shows its detail on a journey from another region.
 5. Europe: the remaining countries, and each country's trains looking like its own.
@@ -69,6 +71,10 @@ Found by the golden views (`docs/streams/review-tools.md`) and the area reviews 
 ### 3. The Daily journey prepared and reviewed the day before
 
 Tomorrow's Daily journey picked ahead, its lines built and fetched, its golden view and strip reviewed the day before so it's right when people ride it, with a record of past Daily journeys (on the page and in the journal). Ideas: the Daily journey by the calendar and the golden hour (`docs/IDEAS.md`).
+
+### The soundscape, pleasant to leave on (the owner, 7 December 2026)
+
+"Improve the soundscape, it's currently just kind of annoying to have on." Ideas in `docs/IDEAS.md`, A soundscape you'd leave on. *Suggested first:* quiet by default with the harsh layers (hiss, rattles, hum, squeal, clicks) cut back and far fewer small sounds; a Speaker or Headphones setting, the phone's speaker mix without the lows that turn to buzz; a calm mode as the default until the full mix is right; then CC0 recorded beds for the carriage, rain and stations, and an annoyance budget in the audio check. No stream owns the soundscape now (`src/render/soundscape/`, docs/OWNERS.md); the coordinator is asked to assign one.
 
 ## Next
 
@@ -233,6 +239,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **The open questions** (7 December 2026, relayed by the coordinator): "you can answer the questions"; the coordinator answered 1 to 19, 24 to 27, 29 to 31 on the owner's behalf (Answered questions, below); 20 to 23 stay on hold for the owner in person.
 - **Data that unlocks features** (7 December 2026): "also be thinking how a data source can enable a new or existing feature": each source in the ideas is listed with the features it would feed (`docs/IDEAS.md`, More open data to use, What each source unlocks).
 - **More data sources** (7 December 2026): "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?" (`docs/IDEAS.md`, More open data to use).
+- **The soundscape** (7 December 2026): "improve the soundscape, it's currently just kind of annoying to have on" (Now, The soundscape, pleasant to leave on).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Answered questions
