@@ -5,7 +5,8 @@
 //   its tunnels and across its viaducts, smoothed over 300 m; a leg on a track another leg already levelled (within
 //   20 m, the line the other way, or a built line's rail on a journey from tiled lines onto skeleton ones) takes that level. With no heights, the leg's own profile if it has one, else level.
 // - The formation: within 12 m of a track the rail level less 0.6 m, eased back to the ground by 30 m: the cuttings
-//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it), only cut on a viaduct.
+//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it), only cut on a viaduct or over
+//   an underbridge (the road under it keeps its level).
 // - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
 // (every 2 m within the fine band) as the train nears them (fineTile).
@@ -17,6 +18,7 @@ import type { RailLegDef, RouteDef } from '../../sim/types.ts';
 import type { Dem } from './dem.ts';
 
 const STEP = 10, OUT = 10;                 // m between the rail's samples, and between those kept
+const UNDER = 5.5;                       // m under the rail: the ground under an underbridge's deck (a road's headroom)
 const FAR_REACH = 6000, NEAR_REACH = 1600, SQUARE_REACH = 1500; // m from the line: far tiles, blocks, world squares
 const CELL = 32, TILE = 128, FAR_CELL = 128, BLOCK = 32, FINE_CELL = 2, FINE_BAND = 100;
 const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
@@ -88,6 +90,8 @@ export interface Tier0Ground {
   trackDistance(x: number, z: number): number;
   /** Whether the nearest track is a bus's road or a ferry's course (no railway's trees beside it). */
   besideRoad(x: number, z: number): boolean;
+  /** Whether a point is by the line where it crosses an underbridge (a road there passes under it, not over it). */
+  underBridge(x: number, z: number): boolean;
   source: 'dem' | 'flat';
 }
 
@@ -120,7 +124,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     const under = Float64Array.from({ length: n }, (_, k) => raw(xs[k]!, zs[k]!));
     // the valleys under the viaducts are left out of the envelope (the line stays up at its ends' level over them)
     const over = new Uint8Array(n);
-    for (const f of leg.features) if (f.kind === 'viaduct' && f.to > f.from) for (let k = Math.max(0, Math.floor((f.from - 10) / STEP)); k <= Math.min(n - 1, Math.ceil((f.to + 10) / STEP)); k++) over[k] = 1;
+    for (const f of leg.features) if ((f.kind === 'viaduct' || f.kind === 'bridge') && f.to > f.from) for (let k = Math.max(0, Math.floor((f.from - 10) / STEP)); k <= Math.min(n - 1, Math.ceil((f.to + 10) / STEP)); k++) over[k] = 1;
     let ys: Float64Array;
     if (under.some(v => v === v)) {
       for (let k = 0; k < n; k++) if (under[k] !== under[k]) under[k] = k ? under[k - 1]! : under.find(v => v === v)!;
@@ -142,6 +146,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       if (f.kind === 'tunnel' && f.to - f.from < BORE) continue;
       const pad = f.kind === 'tunnel' ? 6 : 0;
       for (let k = Math.max(0, Math.ceil((f.from + pad) / STEP)); k <= Math.min(n - 1, Math.floor((f.to - pad) / STEP)); k++) inside[k] = f.kind === 'tunnel' ? 1 : 2;
+    }
+    // an underbridge (a road, a stream under the line; marked 6): the ground under it only cut, never filled, and cut
+    // to UNDER m below the rail, so a road under the deck has the headroom a coarse model's smoothed ground hides, and
+    // the bank stops at the abutments either side (the deck: src/render/landmarks.ts)
+    for (const f of leg.features) {
+      if (f.kind !== 'bridge' || f.to <= f.from) continue;
+      for (let k = Math.max(0, Math.floor((f.from - 2) / STEP)); k <= Math.min(n - 1, Math.ceil((f.to + 2) / STEP)); k++) if (!inside[k]) inside[k] = 6;
     }
     ys = filter(ys, 30, w => w.reduce((s, q) => s + q, 0) / w.length);
     // on a track another leg already levelled (the line the other way): that level, so the two lie together
@@ -193,13 +204,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
     }
     if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
-    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
+    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.inside === 6 ? near.y - UNDER : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
     // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing
     // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff); on a
     // hillside too high for that within the 70 m reach, as steep as it takes to meet it there, so it never ends in a step
     const lim = Math.max(0, near.d - 12) * Math.max(SLOPE, Math.abs(g - f) / 58), h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
     if (near.d > 30 && Math.abs(g - f) <= lim) return g;
-    return near.inside === 2 ? Math.min(g, h) : h;
+    return near.inside === 2 || near.inside === 6 ? Math.min(g, h) : h;
   };
   const grid = (x0: number, z0: number, cell: number, n: number): string => {
     const v = new Int32Array(n * n);
@@ -229,7 +240,8 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
     trackDistance: (x, z) => index.near(x, z, near).d,
-    besideRoad: (x, z) => { index.near(x, z, near); return near.inside >= 3; },
+    besideRoad: (x, z) => { index.near(x, z, near); return near.inside >= 3 && near.inside !== 6; },
+    underBridge: (x, z) => { index.near(x, z, near); return near.inside === 6 && near.d < 30; },
   };
 }
 
