@@ -20,6 +20,7 @@ import { TRAVELLER_KEY, arrivedAt } from './app/traveller.ts';
 import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
+import { platformGround } from './render/walk.ts';
 import { CrowdView } from './render/crowd.ts';
 import { Avatar } from './render/avatar.ts';
 import { packAvatar } from './sim/avatar.ts';
@@ -810,6 +811,12 @@ function tick(): void {
     showOnward(end.id, end.name, localAt(j.start + end.arr, end.id), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`, j.start + T);
   }
 }
+/** The walk in through a station stands on the level of the platform it ends on (src/render/walk.ts platformGround). */
+const walkInGrounds = new WeakMap<Journey, Ground>();
+function walkInGround(jj: Journey): Ground {
+  const end = jj.walkIn?.walk?.points.at(-1); if (!end) return ground;
+  let g = walkInGrounds.get(jj); if (!g) { g = platformGround(end, ground); walkInGrounds.set(jj, g); } return g;
+}
 /** The HUD on a walk or a bus (src/ui/legs.ts). */
 function tickLegs(): void {
   const st = trip.steps[stepI]!, clockNow = st.start + T;
@@ -911,7 +918,7 @@ function frame(now: number): void {
   rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
   const car = tv.cars[j.car]!;
-  rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
+  rig.update(p, j.frames, car.group, car.mid, j.unit.floor, p.where === 'world' ? walkInGround(j) : ground, snap.v, real);
   // the player's own figure, where the eyes are, for the outside view (never in first person)
   const showMe = outside.on || outside.active;
   if (showMe) {
