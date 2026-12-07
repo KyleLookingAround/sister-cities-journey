@@ -47,7 +47,11 @@ export default async function ({ open, ok, side, out }) {
       // running, a bounded wait; then ridden at 4x and the Kneippallee crossing itself looked at every frame until both
       // its sides are queued or the train is past it, by the journey's clock, so a slow machine only takes longer)
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.setRate(4); j.jumpTo(j.timeNear(49.450988, 10.943649, -40)); });
-      await page.waitForFunction(() => { const w = window.__view.stats().world; window.__settle = w && w.pending === 0 ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+      // (at tier 0 the streets come from OpenFreeMap's tiles over the network: settled only once some are in and made
+      // into squares, a longer bounded wait)
+      await page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: tier === 0 ? 120000 : 60000, polling: 500 }).catch(() => {});
+      const osm = await page.evaluate(() => window.__view.stats().world?.osm ?? null);
+      if (tier === 0 && !(osm?.tiles > 0)) { ok(`roads${what}: the map tiles came (none did: ${JSON.stringify(osm)}; the rest of this part needs them)`, false, JSON.stringify(osm)); return; }
       await page.evaluate(() => {
         const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);
         w.__crossLook = { frames: 0, best: null, parked: 0, done: false };
