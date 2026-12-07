@@ -11,6 +11,7 @@ import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countries
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
+import { traveller } from './traveller.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
@@ -133,7 +134,11 @@ function asked(last: Partial<Choice>): { from: string; to: string | undefined } 
   // (?at=HH:MM&run=<departure>: a journey carried on, at its clock, on the train chosen: onward, below)
   // ?route=heilbronn-approach: the old address of the journey abroad
   const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
-  const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
+  // (where the traveller last arrived, kept on the device, before the journey last picked: a journey that goes on; the
+  // picker forgets the traveller when another journey is picked, src/main.ts)
+  const here = !window.__from && !q.get('from') && !legacy ? traveller()?.at : undefined;
+  const from = window.__from ?? q.get('from') ?? legacy?.from ?? here ?? last.from ?? DEFAULT_CHOICE.from;
+  if (here) return { from, to: undefined };
   return { from, to: window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined) };
 }
 /** Whether the journey asked for needs the skeleton to be planned (docs/DESIGN.md, Loading): a place only the skeleton
@@ -370,6 +375,9 @@ export function nextTrainsOut(place: string, clock: number, n = 6, date?: string
   });
 }
 // (past midnight as 24:20, on the same day's timetable, as the planner counts it)
+declare global { interface Window { __onward?: typeof nextTrainsOut } }
+// (for the checks: the next trains out of a place)
+if (typeof window !== 'undefined') window.__onward = nextTrainsOut;
 const hms = (t: number): string => { const s = Math.max(0, Math.round(t)); return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 /** The places a journey can start from, and the places reachable from one, for the start screen: those the trains
