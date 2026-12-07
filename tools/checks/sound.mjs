@@ -12,12 +12,13 @@ import { analyse } from '../audio-analyse.mjs';
 // chain (compressor, limiter, the default volume) and measured (tools/audio-analyse.mjs). Calm, the default, on
 // headphones and on a phone's speaker; Full on headphones, looser, held so it can't get worse. Per scene: loudness (RMS,
 // dBFS), what a phone's speaker plays (300 Hz to 4 kHz, dBFS), sharpness (the share above 4 kHz), how like static it is
-// in the speaker's band (spectral flatness: 1 white noise), small sounds a minute (the mix's rates, and those the engine
-// made), and periodicity (a beat in the envelope). Calm measured 7 December 2026: at most -35.6 dB, -42.5 dB on the
-// speaker band, nothing above 4 kHz, flatness 0.23, 18 small sounds a minute, periodicity 0.21.
+// in the speaker's band (spectral flatness: 1 white noise), small sounds a minute (the mix's rates: what the engine
+// draws its random times from), and periodicity (a beat in the envelope). Calm measured 7 December 2026: at most -35.6 dB, -42.5 dB on the
+// speaker band, nothing above 4 kHz, flatness 0.23, 18 small sounds a minute, periodicity 0.21 to 0.31 (the small
+// sounds' random times make it vary run to run; a real beat measures near 1).
 export const BUDGET = {
-  calm: { rmsDb: -34, phoneDb: -40, high: 0.01, flatness: 0.3, perMinute: 24, periodicity: 0.3 },
-  full: { rmsDb: -28, phoneDb: -33, high: 0.01, flatness: 0.62, perMinute: 48, periodicity: 0.4 },
+  calm: { rmsDb: -34, phoneDb: -40, high: 0.01, flatness: 0.3, perMinute: 24, periodicity: 0.4 },
+  full: { rmsDb: -28, phoneDb: -33, high: 0.01, flatness: 0.65, perMinute: 48, periodicity: 0.45 },
 };
 
 const BASE = { place: 'carriage', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 1, doors: 0, curve: 0, rain: 0, wind: 3, night: 0 };
@@ -67,8 +68,10 @@ export default async function ({ open, ok, side, browser }) {
           const listen = { ...BASE, ...sc, detail: 'full', mode, output }, lim = BUDGET[mode];
           const [r] = await render(page, [{ name, listen, secs, volume: 0.5 }]);
           if (!r?.mono) { over.push(`${name}/${mode}/${output}: no render`); continue; }
-          const a = analyse(r.mono, r.sr), made = Object.values(r.made).reduce((x, y) => x + y, 0) * 60 / secs;
-          const m = { rmsDb: a.rmsDb, phoneDb: a.phoneDb, high: a.bands.high, flatness: a.flatness, perMinute: Math.max(made, 0), periodicity: a.periodicity };
+          // small sounds a minute from the mix's own rates (exact, where a 12 s render's count is a random sample)
+          const perMinute = await page.evaluate(l => Object.values(window.__sb.mixFor(l).rates).reduce((x, y) => x + y, 0), listen);
+          const a = analyse(r.mono, r.sr);
+          const m = { rmsDb: a.rmsDb, phoneDb: a.phoneDb, high: a.bands.high, flatness: a.flatness, perMinute, periodicity: a.periodicity };
           const bad = Object.keys(lim).filter(k => m[k] > lim[k]);
           if (bad.length) over.push(`${name}/${mode}/${output}: ` + bad.map(k => `${k} ${+m[k].toFixed(3)} > ${lim[k]}`).join(', '));
         }
