@@ -87,9 +87,9 @@ export class Engine {
     const mg = this.gain(0, 'murmur'), mcut = this.filter('lowpass', 4000, 0.5, 'murmurCut'), swell = this.gain(0.55);
     this.ctrl(this.slow[1]!).connect(this.gain(0.6)).connect(swell.gain);
     mcut.connect(swell).connect(mg).connect(this.dry);
-    const formants: [number, number][] = full ? [[480, 2.2], [1250, 2.8], [2500, 3.2]] : [[900, 0.9]];
+    const formants: [number, number][] = full ? [[480, 5], [1250, 6], [2500, 6]] : [[900, 0.9]];
     formants.forEach(([f, q], i) => {
-      const src = this.loop(this.pinkBuf), bp = this.filter('bandpass', f, q), g = this.gain(full ? 0.07 : 0.5);
+      const src = this.loop(this.pinkBuf), bp = this.filter('bandpass', f, q), g = this.gain(full ? 0.16 : 0.5);
       if (full) this.ctrl(this.fast[i % this.fast.length]!).connect(this.gain(0.6)).connect(g.gain);
       src.connect(bp).connect(g).connect(mcut); this.murmurF.push(bp);
     });

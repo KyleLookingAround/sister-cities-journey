@@ -183,3 +183,17 @@ test('Speaker: the lows a phone can\'t play turned down and cut, the mids left; 
   }
   assert.equal(mixFor({ ...base }).outHP, 20, 'no output given is Headphones');
 });
+
+test('ears adapt: a steady layer eases about 3 dB over three minutes, a new or louder one is heard afresh, quiet recovers', async () => {
+  const { EarAdapt, ADAPT_FLOOR, ADAPT_SECS } = await import('../src/render/soundscape/mix.ts');
+  const ears = new EarAdapt(), ride = () => mixFor({ ...base, speed: 30, mode: 'calm' });
+  const first = ears.apply(ride(), 0.05).roar;
+  let m = ride();
+  for (let t = 0; t < ADAPT_SECS + 10; t += 1) m = ears.apply(ride(), 1);
+  assert.ok(Math.abs(m.roar / first - ADAPT_FLOOR) < 0.01, `after ${ADAPT_SECS} s the roll is at ${(m.roar / first).toFixed(2)}`);
+  const rain = ears.apply(mixFor({ ...base, speed: 30, mode: 'calm', rain: 1 }), 1);
+  assert.ok(Math.abs(rain.rainRoof - mixFor({ ...base, speed: 30, mode: 'calm', rain: 1 }).rainRoof) < 1e-9, 'the rain starting is heard at its full level');
+  assert.ok(rain.roar < first, 'while the roll stays eased');
+  for (let t = 0; t < ADAPT_SECS + 10; t += 1) ears.apply(mixFor({ ...base, mode: 'calm' }), 1);   // standing still a while
+  assert.ok(Math.abs(ears.apply(ride(), 1).roar - first) < first * 0.02, 'after a quiet spell the roll comes back fresh');
+});
