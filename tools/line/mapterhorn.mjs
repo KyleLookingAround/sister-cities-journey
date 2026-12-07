@@ -7,11 +7,15 @@
 // Bulk, never tile by tile from the live endpoint: `pmtiles extract` (the pmtiles CLI, a data tool like osmium) cuts
 // the tiles a box needs out of Mapterhorn's archives on download.mapterhorn.com by range requests (zoom 13 and up from
 // the zoom-6 square's archive, 6-<x>-<y>.pmtiles; zoom 12 and below from planet.pmtiles), and this reads the cut archive
-// (PMTiles v3) itself. Decoded tiles are kept in data/raw/mapterhorn-terrarium/<z>/<x>/<y>.webp.
+// (PMTiles v3) itself. The tiles are kept in data/raw/mapterhorn-terrarium/<z>/<x>/<y>.webp and the shared raw store
+// (tools/rawstore.mjs, mapterhorn-terrarium: each tile under its live key, so another session reads them tile by tile
+// and never extracts again; the extracts themselves are bulk files and stay out). The pmtiles CLI (the owner's
+// approval, tools/ only) is used from the path, else fetched once into data/raw/bin/ from its release; ImageMagick's
+// `convert` decodes the WebP.
 //
-//    mhGrid(e0, n0, e1, n1, w, h, zoom)   a box in National Grid metres, w by h samples, rows from the north, as
+//    await mhGrid(e0, n0, e1, n1, w, h, zoom)   a box in National Grid metres, w by h samples, rows from the north, as
 //                                         tools/line/ea.mjs eaGrid answers it; NaN where Mapterhorn has nothing
-//    mhTiles(west, south, east, north, zoom)  make sure the tiles over a box are in data/raw/ (one extract per archive)
+//    await mhTiles(west, south, east, north, zoom)  make sure the tiles over a box are in data/raw/ (one extract per archive)
 //    mhTile(z, x, y)                      one tile's heights, Float32Array 512 × 512 (rows from the north), or null
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { toBNG } from './ea.mjs';
+import { rawKeep, rawPull } from '../rawstore.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = join(root, 'data/raw/mapterhorn-terrarium');
@@ -94,10 +99,10 @@ export function mhTile(z, x, y) {
 }
 /** The tiles over a box at a zoom, cut from Mapterhorn's archives once (one extract per archive the box touches) and
  *  kept in data/raw/mapterhorn-terrarium/. A tile the archive doesn't have (the open sea) is marked by an empty file. */
-export function mhTiles(west, south, east, north, z) {
+export async function mhTiles(west, south, east, north, z) {
   const x0 = Math.floor(tx(west, z)), x1 = Math.floor(tx(east, z)), y0 = Math.floor(ty(north, z)), y1 = Math.floor(ty(south, z));
   const missing = new Map();
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (!existsSync(tilePath(z, x, y))) {
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (!existsSync(tilePath(z, x, y)) && !(await rawPull(`mapterhorn-terrarium/${z}/${x}/${y}.webp`))) {
     const a = archiveOf(z, x, y); if (!missing.has(a)) missing.set(a, []); missing.get(a).push([x, y]);
   }
   for (const [name, tiles] of missing) {
@@ -105,11 +110,25 @@ export function mhTiles(west, south, east, north, z) {
     // the box of just these tiles, pulled in a little so the extract doesn't take the next row too
     const e = 1e-7, bbox = [lonOf(Math.min(...xs), z) + e, latOf(Math.max(...ys) + 1, z) + e, lonOf(Math.max(...xs) + 1, z) - e, latOf(Math.min(...ys), z) - e];
     const out = join(tmpdir(), `mapterhorn-${process.pid}-${z}-${xs[0]}-${ys[0]}.pmtiles`);
-    execFileSync('pmtiles', ['extract', `${HOST}/${name}`, out, `--bbox=${bbox.map(v => v.toFixed(7)).join(',')}`, `--minzoom=${z}`, `--maxzoom=${z}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+    // (a few tries: a range request now and then fails on the way)
+    for (let tries = 0; ; tries++) {
+      try { execFileSync(await pmtiles(), ['extract', `${HOST}/${name}`, out, `--bbox=${bbox.map(v => v.toFixed(7)).join(',')}`, `--minzoom=${z}`, `--maxzoom=${z}`], { stdio: ['ignore', 'ignore', 'inherit'] }); break; }
+      catch (err) { if (tries >= 3) throw err; await new Promise(r => setTimeout(r, 5000 * (tries + 1))); }
+    }
     const arc = openArchive(out);
-    for (const [x, y] of tiles) { const b = arc.tile(z, x, y), p = tilePath(z, x, y); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, b ?? Buffer.alloc(0)); }
+    for (const [x, y] of tiles) { const b = arc.tile(z, x, y), p = tilePath(z, x, y); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, b ?? Buffer.alloc(0)); if (b?.length) await rawKeep(`mapterhorn-terrarium/${z}/${x}/${y}.webp`); }
     rmSync(out, { force: true });
   }
+}
+
+/** The pmtiles CLI: on the path, else data/raw/bin/pmtiles, fetched once from its release (go-pmtiles, Linux x86-64). */
+const PMTILES = 'https://github.com/protomaps/go-pmtiles/releases/download/v1.28.0/go-pmtiles_1.28.0_Linux_x86_64.tar.gz';
+async function pmtiles() {
+  try { execFileSync('pmtiles', ['version'], { stdio: 'ignore' }); return 'pmtiles'; } catch { /* not on the path */ }
+  const bin = join(root, 'data/raw/bin/pmtiles'); if (existsSync(bin)) return bin;
+  const r = await fetch(PMTILES); if (!r.ok) throw new Error(`the pmtiles CLI: ${r.status} from ${PMTILES}`);
+  mkdirSync(dirname(bin), { recursive: true }); const tgz = `${bin}.tar.gz`; writeFileSync(tgz, Buffer.from(await r.arrayBuffer()));
+  execFileSync('tar', ['-xzf', tgz, '-C', dirname(bin), 'pmtiles']); rmSync(tgz, { force: true }); return bin;
 }
 
 // ---- a box in National Grid metres, as eaGrid answers it ----
@@ -127,13 +146,13 @@ export function fromBNG(E, N) {
 }
 /** The heights over a box in National Grid metres, w by h samples at the cells' middles, rows from the north (as
  *  tools/line/ea.mjs eaGrid gives them), from Mapterhorn's tiles at a zoom, interpolated between their pixels. */
-export function mhGrid(e0, n0, e1, n1, w, h, z) {
+export async function mhGrid(e0, n0, e1, n1, w, h, z) {
   // where each sample falls: a 9 by 9 lattice turned exactly, the rest between (the grid is smooth over a chunk)
   const L = 8, lat = [], lon = [];
   for (let j = 0; j <= L; j++) for (let i = 0; i <= L; i++) { const [la, lo] = fromBNG(e0 + (e1 - e0) * i / L, n1 - (n1 - n0) * j / L); lat.push(la); lon.push(lo); }
   const at = (arr, u, v) => { const i = Math.min(L - 1, Math.floor(u * L)), j = Math.min(L - 1, Math.floor(v * L)), s = u * L - i, t = v * L - j, k = j * (L + 1) + i;
     return (arr[k] * (1 - s) + arr[k + 1] * s) * (1 - t) + (arr[k + L + 1] * (1 - s) + arr[k + L + 2] * s) * t; };
-  mhTiles(Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat), z);
+  await mhTiles(Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat), z);
   const out = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = (i + 0.5) / w, v = (j + 0.5) / h, la = at(lat, u, v), lo = at(lon, u, v);

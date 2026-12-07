@@ -64,7 +64,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareSquares, pullSquare, readSquare } from './osm-extract.mjs';
 import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
 import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
-import { squareJunctions, bridgeLine, waterwayLine } from './line/junctions.mjs';
+import { squareJunctions, bridgeLine, waterwayLine, oneWay, signalNode } from './line/junctions.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -356,6 +356,9 @@ const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', '
 /** Roofs on posts (building=roof or canopy): drawn as a slab on columns, kind v, unless the route's station already draws it. */
 const CANOPY = t => t.building === 'roof' || t.building === 'canopy';
 const routeDrawn = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).map(st => st.osm)));
+// (a station's building or roof over its tracks, a structure of kind 'shed' by tools/line/core.mjs: the line draws it as a
+// glass arch, so the world leaves its outline out, whatever its tags)
+const routeShed = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).filter(st => st.kind === 'shed').map(st => st.osm)));
 const ROOF = { flat: 'f', gabled: 'p', 'half-hipped': 'h', hipped: 'h', side_hipped: 'h', 'gabled;hipped': 'h', 'hipped;gabled': 'h', pyramidal: 'y', mansard: 'h', gambrel: 'p', saltbox: 'p', skillion: 'f', dome: 'y', round: 'f', onion: 'y', cone: 'y', spire: 'y' };
 const hash = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -396,6 +399,7 @@ function buildings(key, els) {
     if (area(pts) < 0) pts.reverse();
     if (Math.abs(area(pts)) < (CANOPY(tags) ? 12 : 6)) return;   // a shed in a garden: too small to show
     if (CANOPY(tags) && routeDrawn.has(`way/${id}`)) return;   // a station's canopy: the line draws it
+    if (routeShed.has(`way/${id}`)) return;   // a train shed: the line draws it
     out.push({ id, ring: pts, nodes: ids.slice(0, ids[0] === ids[ids.length - 1] ? -1 : undefined), tags });
   };
   for (const e of els) {
@@ -963,7 +967,7 @@ function cover(key, els) {
   const [i, j] = key.split('_').map(Number), x0 = i * SQ - 20, z0 = j * SQ - 20, x1 = (i + 1) * SQ + 20, z1 = (j + 1) * SQ + 20;
   const nodes = new Map(), ways = new Map(); for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
   const line = ids => ids.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon));
-  const areas = [], streets = [], seen = new Set();
+  const areas = [], streets = [], seen = new Set(), onStreet = new Set();
   const area = (id, ids, t) => {
     const cls = AREA.find(([f]) => f(t))?.[1]; if (!cls || seen.has(id) || isRoofGarden(t)) return; seen.add(id);   // (a roof garden is its building's roof: greenRoofs)
     if (ids[0] !== ids[ids.length - 1]) return;
@@ -976,12 +980,17 @@ function cover(key, els) {
     if (e.type === 'way' && t && STREET[t.highway] && !t.bridge && !t.tunnel && !(+(t.layer ?? 0) > 0) && t.area !== 'yes') {
       const pts = line(e.nodes); if (pts.length < 2) continue;
       if (!pts.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
-      streets.push({ w: STREET[t.highway], pts: simplifyLine(pts, 1.2) });
+      // (one-way: its points with the traffic, an M line; tools/line/junctions.mjs, oneWay)
+      const ow = oneWay(t);
+      streets.push({ w: STREET[t.highway], pts: simplifyLine(ow < 0 ? [...pts].reverse() : pts, 1.2), ...(ow ? { ow: 1 } : {}) });
+      for (const id of e.nodes) onStreet.add(id);
     }
   }
+  // the traffic lights on those streets, inside the square
+  const signals = [...onStreet].map(id => nodes.get(id)).filter(n => n?.tags && signalNode(n.tags)).map(n => toGame(n.lat, n.lon)).filter(([x, z]) => x >= x0 + 20 && x < x1 - 20 && z >= z0 + 20 && z < z1 - 20);
   // the big areas first, so a park's pond or a yard's car park draws over it
   areas.sort((a, b) => b.a - a.a);
-  return { areas, streets };
+  return { areas, streets, signals };
 }
 const area_ = area;
 
@@ -1123,7 +1132,8 @@ for (const key of [...squares].sort()) {
     }
     px = qx; pz = qz;
   }); return out; };
-  const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => 'L' + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts))];
+  const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => (r.ow ? 'M' : 'L') + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts)),
+    ...(cov.signals.length ? ['S' + cov.signals.map(([x, z]) => num(Math.round((x - TX) * 4), 2) + num(Math.round((z - TZ) * 4), 2)).join('')] : [])];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
   // the roads on bridges (Q, each whole, where its middle is) and the waterways mapped as lines (W), by the rules
   // tools/line/junctions.mjs applies to squares already built
