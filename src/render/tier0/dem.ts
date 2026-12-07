@@ -10,7 +10,9 @@ import { decodeHeight, fallbackSource, heightSource, tileUrl, type HeightSource 
 
 const SRC = heightSource(), BACK = fallbackSource();   // the heights' source (data), and the one a tile falls back to
 export const TERRAIN_CREDIT = [SRC.credit, ...(BACK ? [BACK.credit] : [])].join(' ');
-const NEAR = 1600, FAR = 4500;   // m from the track: zoom 12 within NEAR (the blocks' reach), zoom 10 within FAR
+const NEAR = 1600, FAR = 10000;   // m from the track: the near zoom within NEAR (the blocks' reach), the far zoom within FAR (the far ground's
+// reach, src/render/tier0/ground.ts: its 4 km tiles within 6 km of the line, so the hills across a loch aren't cut off
+// where the heights stop; a far tile is about 20 km across, so this is a few tiles a line)
 const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 4;
 const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
@@ -207,7 +209,9 @@ function extent(key: string): Queued { let q = EXTENTS.get(key); if (!q) { q = q
  *  about 1.5 km across, where the heights' are 6 km) WATER_SLACK m further, so only those close by are asked for: the
  *  water near the track, not every tile that reaches within the horizon (the gate's bytes). */
 function dist(q: Queued, la: number, lo: number): number {
-  return reachOf(q, la, lo) + (q.key.startsWith('w') ? WATER_SLACK : 0);
+  // (a far tile counts as near anywhere within FAR: wanted with the stretch it reaches, not once the ride is beside it,
+  // since the far ground a stretch makes reaches kilometres out and is kept as made)
+  return q.key.startsWith('w') ? reachOf(q, la, lo) + WATER_SLACK : q.key.startsWith(`${ZF}/`) ? Math.max(0, reachOf(q, la, lo) - FAR) : reachOf(q, la, lo);
 }
 function reachOf(q: Queued, la: number, lo: number): number {
   const dy = Math.max(q.s - la, 0, la - q.n), dx = Math.max(q.w - lo, 0, lo - q.e) * Math.cos(la * Math.PI / 180);

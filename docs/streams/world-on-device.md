@@ -17,6 +17,9 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Loch Eil's hills cut off (7 December, fixed; found by junctions and area review).** The far ground reaches about 10 km from the line, but stage A had narrowed the far zoom's heights to 4.5 km: beyond, the ground fell to the flat rule's level, so across a loch the hills ended in vertical edges (and the golden reference accepted with stage B kept it, my miss). Now the far zoom is fetched within 10 km and counts as near for a stretch's readiness: three more tiles at the Hope Valley's moment (2.8 MB, 2.6 times built; Dawlish 3.1 MB, 2.1 times), golden `tier0-loch-eil-*` back to the round-19 look.
+
+
 **Stage C, the reader (7 December).** `src/render/device/fine.ts`: a built line's 2 m fine tiles made on the device from the heights' source, to junctions' contract (a key i_j in, addFine's text out, raw heights, null where there are none). At Mapterhorn's zoom 13 (512 px, about 5.8 m a pixel in Britain) a whole line costs less than its hosted fine tiles: the Hope Valley 30 web tiles, about 2.6 MB, against 3.2 MB hosted (0.81×, the gate's half (b)); zoom 14 would be 65 tiles, 5.7 MB (1.8×). With a temporary hook routing the Hope Valley's fine tiles to it, its golden views were "same" (the seat) and "slight" (the moor, 4.7%: a small cut beside the line too fine for 5.8 m) against their own references. The per-line flag and the hook are junctions' (asked).
 
 
