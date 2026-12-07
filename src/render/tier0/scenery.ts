@@ -16,7 +16,7 @@
 //   and the rule-made fields only where the map has nothing.
 // - Clear of the line: no building within CLEAR_BUILD of a track, no hedge or tree within CLEAR_GREEN, no street across.
 // Every choice is a hash of where it is (cosmetic: the same square looks the same every journey).
-import { canopyRule } from '../canopy-rule.ts';
+import { canopyRule, inside } from '../canopy-rule.ts';
 import type { BuildStyle } from '../../sim/packs.ts';
 import type { Town } from '../../sim/tier0.ts';
 import type { Cover, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
@@ -230,15 +230,18 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
       for (let k = 0; k < 5; k++) tree(mx + (hf(13 + k) - 0.5) * 50, mz + (hf(20 + k) - 0.5) * 50, 9 + hf(27 + k) * 8, 3 + hf(34 + k) * 2.5);
     }
   }
+  // nothing grows in the map's water (a rule-made field whose middle is ashore can reach out over the sea)
+  const wet = cover.filter(c => c.cls === 'a').map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { r: c.pts, x0, x1, z0, z1 }; });
+  const inWater = (x: number, z: number) => wet.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && inside(w.r, x, z));
   // the trees and hedges of the map's areas and the rule-made fields, by the one rule (src/render/canopy-rule.ts): woods,
   // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
-  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real?.pieces ?? [], clear: (x, z) => ctx.track(x, z), style: F });
+  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real?.pieces ?? [], clear: (x, z) => (inWater(x, z) ? 0 : ctx.track(x, z)), style: F });
   for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
   for (const h of canopy.hedges) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
   for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
-    if (d < 11 || d > 21 || ctx.road?.(qx, qz)) continue;
+    if (d < 11 || d > 21 || ctx.road?.(qx, qz) || inWater(qx, qz)) continue;
     const r = hash(Math.round(qx), Math.round(qz), 53), u = urbanAt(towns, qx, qz);
     if (r < 0.5 * (1 - u * 0.8) * (0.4 + noise(qx / 90, qz / 90, 54))) tree(qx, qz, 7 + hash(Math.round(qx), Math.round(qz), 55) * 9, 2.5 + hash(Math.round(qx), Math.round(qz), 56) * 3);
   }

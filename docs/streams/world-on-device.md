@@ -23,6 +23,8 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 **Five tier-0 lines ridden (7 December).** Dublin–Cork, Athens–Thessaloniki, Zagreb–Split, Lisbon–Porto, Chur–Tirano and Genoa–La Spezia, at a station each, a viaduct and a river.
 - **Stations** are all the same rule kit (src/sim/tier0.ts): the open tiles carry the real platform outlines (OpenMapTiles' path/platform polygons) but no shelters or buildings. The sim reads the platforms, so they belong in the skeleton import's data, not fetched at runtime: proposed to slice-polish and skeleton-europe.
 - **Rivers** were painted a stretch at a time, each with its own bank, so a river read as a row of ponds. Now each is one strip (fixed, golden view `tier0-albula-river`).
+- **Trees at sea** on the Ligurian coast: a rule-made field whose middle is ashore reached out over the water and was planted. Now nothing grows in the map's water (fixed, golden view `tier0-liguria-shore`).
+- **Tunnel portals** read as dark slabs side-on: that's the portal face in the lining's colour (src/render/tunnels.ts), not ground missing.
 - **Viaducts** stand as low walls in fields: the AWS heights smooth the valley under them away. That waits for the LIDAR heights (stage B) rather than a valley invented by rule.
 
 
