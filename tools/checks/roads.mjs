@@ -5,7 +5,8 @@
 // Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down, and cars
 // parked in its park-and-ride and at the kerbs; and the same with the line forced to tier 0 (its streets, crossings
 // and kerbs from the open map tiles alone). And round the viaduct, vehicles queued at traffic lights and giving way
-// at junctions, and none standing in each other where streets cross.
+// at junctions, and none standing in each other where streets cross. And round Stockport at tier 0, the traffic on its
+// one-way streets going only their way and the cars at their kerbs facing it.
 // Shots in build/check/.
 // Covers: src/render/roads.ts src/render/road-junctions.ts src/render/junctions.ts
 import { join } from 'node:path';
@@ -73,6 +74,37 @@ export default async function ({ open, ok, side, out }) {
       ok(`roads${what}: no errors at the crossing`, !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
   };
+  // one-way streets (the map's oneway, at tier 0 from the open map tiles' transportation lines): round Stockport forced
+  // to tier 0, every frame of 30 journey seconds looked at, the vehicles on its one-way streets going their way and the
+  // cars parked at their kerbs all facing it, from where each stands and its heading alone
+  const oneWay = async () => {
+    const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+    try {
+      await ready(page).catch(() => {});
+      await ctx.addInitScript(() => { window.__tier = 0; });
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__tier === 0, null, { timeout: 90000, polling: 250 });
+      await page.evaluate(() => window.__view.ready);
+      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('feature:stockport-viaduct', -5); });
+      await page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+      await page.evaluate(() => {
+        const j = window.__journey, w = window, t0 = j.snapshot().clock; w.__owLook = { frames: 0, streets: 0, most: 0, with: 0, against: 0, parkedWith: 0, parkedAgainst: 0, done: false };
+        const look = () => {
+          const r = w.__owLook; if (r.done) return; const q = w.__view.oneWay(); r.frames++;
+          r.streets = Math.max(r.streets, q.streets); r.most = Math.max(r.most, q.with); r.with += q.with; r.against += q.against; r.parkedWith = Math.max(r.parkedWith, q.parkedWith); r.parkedAgainst += q.parkedAgainst;
+          if (j.snapshot().clock >= t0 + 30) { r.done = true; j.pause(true); } else requestAnimationFrame(look);
+        };
+        j.setRate(1); j.pause(false); requestAnimationFrame(look);
+      });
+      await page.waitForFunction(() => window.__owLook.done, null, { timeout: 240000, polling: 500 }).catch(() => {});
+      const ow = await page.evaluate(() => window.__owLook);
+      // (counted from where each stands, a vehicle of a street meeting or running beside a one-way one can be taken for
+      // its own: a few in a hundred are allowed, where one going the wrong way would be half of them)
+      ok('roads (tier 0): traffic on the one-way streets goes only their way', ow.done && ow.streets > 0 && ow.most >= 3 && ow.against <= ow.with * 0.02, JSON.stringify(ow));
+      ok('roads (tier 0): cars parked at their kerbs face their way', ow.parkedWith >= 3 && ow.parkedAgainst === 0, JSON.stringify(ow));
+      ok('roads (tier 0): no errors on the one-way streets', !errs.length, errs.slice(0, 3).join(' | '));
+    } finally { await ctx.close(); }
+  };
   await side(async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
@@ -105,7 +137,7 @@ export default async function ({ open, ok, side, out }) {
       ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
       ok('roads: no errors', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
-  }, () => crossing(null), () => crossing(0), async () => {
+  }, () => crossing(null), () => crossing(0), oneWay, async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       // (the first page's start finished before the reload, then the tram's journey loaded and its sim ready)

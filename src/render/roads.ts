@@ -133,7 +133,7 @@ export class RoadTraffic {
       if (L < 30) continue;
       // (its number from where it runs, never the order the squares came in: the same street the same traffic)
       const id = (Math.imul(Math.round(c.pts[0]! * 2), 73856093) ^ Math.imul(Math.round(c.pts[1]! * 2), 19349663) ^ Math.imul(Math.round(c.pts[c.pts.length - 2]! * 2), 83492791) ^ Math.imul(Math.round(L * 4), 2654435761 | 0)) & 0x3fffffff;
-      list.push({ id, pts: c.pts, cum, L, w: c.w, ow: (c as { ow?: number }).ow === 1, per: k[1], speed: k[2], minX, maxX, minZ, maxZ, stops: [], stopsV: -1, lanes: null });
+      list.push({ id, pts: c.pts, cum, L, w: c.w, ow: c.ow === 1, per: k[1], speed: k[2], minX, maxX, minZ, maxZ, stops: [], stopsV: -1, lanes: null });
     }
     // (a street running through several squares is in each of them: drawn once, as the first square's)
     const own: Street[] = [];
@@ -338,10 +338,11 @@ export class RoadTraffic {
       for (let way = 0; way < 2; way++) {
         // (each way in its lane: on a two-way street off the middle to the side the country drives on (laneOf), on a
         // one-way street (mapped so its points run the way the traffic goes) both lanes that way where it's wide enough
-        // for two, else the one lane down the middle)
+        // for two, a lane's width apart (a carriageway of a dual carriageway mapped as its own way is half the road's
+        // width), else the one lane down the middle)
         if (st.ow && st.w < 10 && way) continue;
         const sg = st.ow || !way ? 1 : -1, key = st.id * 2 + way;
-        this.lane = st.ow ? (st.w < 10 ? 0 : (way ? 1 : -1) * st.w * 0.22) : laneOf(st.w) * this.side * sg;
+        this.lane = st.ow ? (st.w < 10 ? 0 : (way ? 1 : -1) * st.w * 0.11) : laneOf(st.w) * this.side * sg;
         // where each is: its phase along the street and its speed, held at the junctions' stop lines on the way
         const m = this.runLane(st, way, n, t, this.queue, this.pick); void key;
         // held back from each crossing whose barriers are down: those coming to it within 150 m, nearest first, queued
@@ -523,15 +524,17 @@ export class RoadTraffic {
     return out.sort((p, q) => p.d - q.d);
   }
   /** The one-way streets within `reach` m of the camera, and the vehicles drawn now and the cars parked at their kerbs
-   *  (within half the street's width and 1.5 m of its line), each going or facing the way its points run (`with`) or
+   *  (the moving within its lanes, an eighth of its width and 1.2 m of its line, so not those on a carriageway beside it;
+   *  the parked within half its width; more than 10 m from its ends), each going or facing the way its points run (`with`) or
    *  against it (`against`), from where each stands and its heading alone (for the checks: none against). */
   oneWay(reach = 350): { streets: number; with: number; against: number; parkedWith: number; parkedAgainst: number } {
     const o = { streets: 0, with: 0, against: 0, parkedWith: 0, parkedAgainst: 0 };
-    const look = (x: number, z: number, yaw: number, st: Street): number => {
-      const r = st.w / 2 + 1.5; if (x < st.minX - r || x > st.maxX + r || z < st.minZ - r || z > st.maxZ + r) return 0;
+    const look = (x: number, z: number, yaw: number, st: Street, r: number): number => { if (x < st.minX - r || x > st.maxX + r || z < st.minZ - r || z > st.maxZ + r) return 0;
       for (let i = 1; i < st.cum.length; i++) {
         const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = ((x - ax) * ex + (z - az) * ez) / L2;
         if (u < 0 || u > 1 || Math.hypot(ax + ex * u - x, az + ez * u - z) > r) continue;
+        // (not within 10 m of its ends, the junctions, where vehicles of the streets meeting it pass)
+        const along = st.cum[i - 1]! + u * Math.sqrt(L2); if (along < 10 || along > st.L - 10) return 0;
         // (the heading's direction from its yaw: (cos, -sin), as `at` turns it; one across it, a car on a street that
         // meets it, isn't counted)
         const dot = (Math.cos(yaw) * ex - Math.sin(yaw) * ez) / Math.sqrt(L2);
@@ -542,8 +545,8 @@ export class RoadTraffic {
     for (const { st } of this.byId.values()) {
       if (!st.ow || this.camX < st.minX - reach || this.camX > st.maxX + reach || this.camZ < st.minZ - reach || this.camZ > st.maxZ + reach) continue;
       o.streets++;
-      for (let i = 0; i < this.mesh.count; i++) { const d = look(this.xz[i * 2]!, this.xz[i * 2 + 1]!, this.yaws[i]!, st); if (d > 0) o.with++; else if (d < 0) o.against++; }
-      for (let i = 0; i < this.parkedMesh.count; i++) { if (!this.parkKerb[i]) continue; const d = look(this.parkXZ[i * 2]!, this.parkXZ[i * 2 + 1]!, this.parkYaw[i]!, st); if (d > 0) o.parkedWith++; else if (d < 0) o.parkedAgainst++; }
+      for (let i = 0; i < this.mesh.count; i++) { const d = look(this.xz[i * 2]!, this.xz[i * 2 + 1]!, this.yaws[i]!, st, st.w * 0.11 + 1.2); if (d > 0) o.with++; else if (d < 0) o.against++; }
+      for (let i = 0; i < this.parkedMesh.count; i++) { if (!this.parkKerb[i]) continue; const d = look(this.parkXZ[i * 2]!, this.parkXZ[i * 2 + 1]!, this.parkYaw[i]!, st, st.w / 2); if (d > 0) o.parkedWith++; else if (d < 0) o.parkedAgainst++; }
     }
     return o;
   }
