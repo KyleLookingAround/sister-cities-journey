@@ -29,9 +29,14 @@
 //    trains an hour from the relation's interval or the line's type, at minutes past the hour picked from its id, its
 //    announcements in the language of the region it starts in.
 //
+// 4. The stations' parts: each station's mapped platforms (an area's outline or a line's edge, its number, its track),
+//    station buildings and the roofs over its platforms (tools/line/skeleton-platforms.mjs), the rule kit drawing the
+//    rest on the page.
+//
 // It writes the index (every country's regions and stations, the page loads it first), a lines file a country (its
-// corridors and trains, every one that calls in it, loaded for a journey through it) and a file of line bodies a
-// region (fetched when a journey rides one of its lines).
+// corridors and trains, every one that calls in it, loaded for a journey through it), a file of line bodies a region
+// (fetched when a journey rides one of its lines) and a platforms file a region (fetched for the stations a journey
+// calls at).
 import { register } from 'tsx/esm/api';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -61,7 +66,8 @@ const COUNTRIES = { ...CORE_COUNTRIES,
     units: { electric: { unit: 'Škoda 16Ev', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'DR1A', cars: 3, vmax: 75, accel: 0.6 }, fast: { unit: 'DR1A', cars: 4, vmax: 75, accel: 0.6 }, long: { unit: 'DR1A', cars: 4, vmax: 75, accel: 0.6 } } },
   LT: { running: 'right', lang: 'lt-LT', currency: '€', fare: { base: 1, perKm: 0.06 }, operator: 'LTG Link', staff: 'konduktorius',
     units: { electric: { unit: 'Škoda EJ575', cars: 3, vmax: 100, accel: 0.8, decks: 2 }, diesel: { unit: 'PESA 730ML', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'LTG Link carriages', cars: 6, vmax: 100, accel: 0.4 } } } };
-import { prepareCountry, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
+import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
+import { writePlatformFiles } from './line/skeleton-platforms.mjs';
 
 register();
 const { encodeLine, translit } = await import('../src/sim/skeleton.ts');
@@ -171,6 +177,7 @@ for (const cc of CCS) {
   }
   const R = RULES[cc];
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));
+  preparePlatforms(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
 }
 if (args.includes('--cut')) process.exit(0);   // (only cut the extracts)
 
@@ -792,3 +799,5 @@ for (const [r, corridors] of [...byRegion.entries()].sort()) { const t = JSON.st
 const ib = JSON.stringify(index).length;
 console.log(`wrote index ${(ib / 1024).toFixed(0)} KB (${index.stations.length} stations, ${Object.keys(index.regions).length} new regions, ${parts.length} parts apart), places ${Object.entries(placeBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')}, lines ${Object.entries(lineBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')} (${sorted.length} corridors, ${patterns.length} patterns), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);
 for (const cc of CCS) console.log(`  ${cc}: ${places.filter(s => s.cc === cc).length} stations, ${sorted.filter(l => l.first.cc === cc).length} lines starting there, links ${[...links[cc]].join(' ') || 'none'}`);
+// and each station's mapped platforms and buildings, a file a region (tools/line/skeleton-platforms.mjs; also run alone)
+await writePlatformFiles(root);

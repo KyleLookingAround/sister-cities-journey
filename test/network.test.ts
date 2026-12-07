@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { timetable, plan, starts, destinations, routeFor, morning, fareFor, daySeed } from '../src/sim/network.ts';
+import { timetable, plan, starts, destinations, routeFor, morning, fareFor, daySeed, departuresFrom } from '../src/sim/network.ts';
 import { Track } from '../src/sim/route.ts';
 import { toXZ } from '../src/sim/geo.ts';
 import type { CorridorDef, NetworkDef, PlaceFileDef } from '../src/sim/types.ts';
@@ -198,4 +198,19 @@ test('network: a train runs on from one corridor to the next, as one leg with it
   const ids = leg.features.map(f => f.id); assert.equal(new Set(ids).size, ids.length, 'each feature once');
   for (const f of leg.features) assert.ok(f.from >= 0 && f.to <= t.length + 1 && f.from <= f.to, `${f.id} within the track`);
   assert.equal(r.ways?.find(w => w.id === 'direct')?.legs.length, 1, 'one leg, no walk');
+});
+
+test('the next trains out: soonest first from the clock, each going on, and a plan on one rides that very train', () => {
+  const clock = hm('10:00'), seed = daySeed('2026-11-28'), deps = departuresFrom(net, 'piccadilly', clock, 6, seed);
+  assert.ok(deps.length >= 3, `${deps.length} trains out of Piccadilly`);
+  for (let k = 1; k < deps.length; k++) assert.ok(deps[k]!.dep >= deps[k - 1]!.dep);
+  for (const d of deps) { assert.ok(d.dep >= clock && d.dep < clock + 7200); assert.notEqual(d.to, 'piccadilly'); assert.ok(d.headsign); }
+  assert.equal(new Set(deps.map(d => d.run)).size, deps.length, 'each train once');
+  for (const d of deps.slice(0, 3)) {
+    const w = plan(net, 'piccadilly', d.to, d.dep - 60, seed, undefined, { first: d.run })[0];
+    assert.ok(w, `a way on ${d.run}`);
+    assert.equal(w.rides[0]!.trip, d.run); assert.equal(w.rides[0]!.dep, d.dep);
+  }
+  // past midnight it carries on into the night (or the morning's first)
+  assert.ok(departuresFrom(net, 'piccadilly', hm('23:30'), 3, seed, undefined, 10 * 3600).every(d => d.dep >= hm('23:30')));
 });

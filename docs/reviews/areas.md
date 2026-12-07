@@ -600,3 +600,45 @@ train on its rails**, and **Athens to Thessaloniki at 30% is the train in its tu
 gone (the stretch now has its heights, so the ground stands over the bore). Took four golden references changed on purpose
 (Loch Eil's road and car park at tier 0, the Landwasser gorge twice, the Albula in snow); `rev-picc-platform` still left
 for slice-polish's re-render after the terrain fix.
+
+## Round 20 (7 December 2026)
+
+The coordinator's branch merged at c9c21dd5 or later. What landed that changes the look: trees and hedges by one rule
+round skeleton lines (canopy), gates and stiles on hedges and walls, gardens and windows by the houses' era, train sheds
+over the tracks, South Devon's red cliffs, cuttings and sand, a paler shallow band in lakes and rivers, and tier 0's road
+traffic and crossing queues (trams' 2de251f).
+
+- **South Devon** (Exeter to Plymouth): the red sand and red cuttings read well along the sea wall at Dawlish and
+  Teignmouth. Found: the line's lineside scrub rule (`src/render/lineside.ts`) plants its bushes 4.5 to 10 m out on the
+  "slopes" whatever is there, so along the sea wall they stand on the beach, and from the seat a bush about 2 m off
+  fills the bottom of nearly every frame by the sea (the world squares there have no trees: it is the scrub rule alone;
+  it skips only a drop deeper than 6 m). Owner: canopy (sent), with the idea of skipping sand, water and the far side of
+  a mapped sea wall.
+- **Stockport to Piccadilly**: from Outside high over Piccadilly the covered walkway to platforms 13 and 14 reads as a
+  thick black frame over the platforms (the concourse shell's walls and roof in a double-sided material, seen from
+  outside by their back faces). Owner: slice-polish (sent; not new).
+- **Skeleton lines** (Athens, Dublin, Zagreb, Lisbon) at 30% and 60% from alongside: every train on its rails, Athens'
+  at 30% in its tunnel; the canopy rule's woods and hedges along all four.
+- **Golden views, full run** (17 changed, 2 new, 23 slight): two regressions found, both sent to cities.
+  - **Paris Métro 4 and 6 drawn with no city** (high): `metro6-bir-hakeim` and `metro6-night` showed the Eiffel Tower
+    over empty green. Bisected on the coordinator's history to the merge dd332a61: the Channel line's rebuild dropped
+    `more: [paris-metro-4, paris-metro-6]` from its region, so the Métro's squares (in that region's frame) were never
+    asked for. Cities has put it back and made `tools/build-line.mjs` build on the region as it stands (eeb29eb, to
+    land).
+  - **Loch Eil's far shore gone** (medium): `tier0-loch-eil-seat` shows flat water to the horizon with the hills either
+    side cut off by vertical edges, new with 8d56de05 (the sea marked round the Glasgow to Fort William line). Passed by
+    cities to junctions.
+  - Taken as intended (13): the Landwasser gorge along and from the seat (the formation cut outside tunnels), the Albula
+    in snow (its masts), Stockport's viaduct by day and dusk and at night, the subway, Levenshulme at dusk, Paris at
+    night from the Channel line, the 11 on Westminster Bridge, and trams' two new tier-0 views. `tier0-crossing-traffic`
+    reframed from the other side of the track (a conifer filled the middle of the first frame); the queue at the barrier
+    now shows.
+  - Left untaken: `metro6-bir-hakeim`, `metro6-night` (till eeb29eb lands), `tier0-loch-eil-seat`, `tier0-loch-eil-along`
+    (till junctions answers), `rev-picc-platform`, `stk-concourse` (slice-polish's re-render).
+
+Built this round, as the coordinator asked for the owner: **the repository's map**, `tools/map.mjs` (build/map.json,
+generated in under half a second from what the repository states) and `tools/where.mjs` (who owns a path and how to
+reach them, its checks, tests and the command for just those, the docs and decisions that name it, its imports and
+importers, the tool and source that build a data file, what a change may break, and what check-plan picks against what
+it would pick by imports; `--gaps` for files no row owns, src files no group covers, doc paths gone and decisions nothing
+refers to). docs/REVIEW-TOOLS.md, The repository's map.
