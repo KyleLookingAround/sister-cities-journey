@@ -182,6 +182,31 @@ export function speaker(o: Mix): Mix {
   return o;
 }
 
+/** Ears adapt: a steady layer that's been on a while eases down, as real ears tune it out, and a new one is heard
+ *  afresh. Each continuous layer keeps an exposure clock: while it plays near the level it settled at, the clock runs
+ *  and its gain eases to ADAPT_FLOOR (about 3 dB down) over ADAPT_SECS; a clear rise (half as loud again) restarts it,
+ *  and time spent quiet winds the clock back as fast. Deterministic (the real seconds between updates), so the tests
+ *  can hold it; it changes only how loud, never what plays. */
+export const ADAPT_SECS = 180, ADAPT_FLOOR = 0.7;
+const ADAPTING = ['rumble', 'roar', 'air', 'motor', 'diesel', 'hollow', 'hvac', 'rainRoof', 'rainHiss', 'wind', 'murmur', 'traffic'] as const;
+export class EarAdapt {
+  private t: Record<string, number> = {};
+  private ref: Record<string, number> = {};
+  /** Scale the mix's layers by how long each has been on; dt the real seconds since the last call. */
+  apply(m: Mix, dt: number): Mix {
+    for (const k of ADAPTING) {
+      const v = m[k], ref = this.ref[k] ?? 0;
+      if (v > ref * 1.5 + 1e-4) { this.ref[k] = v; this.t[k] = 0; }               // a new sound, or clearly louder
+      else if (v < ref * 0.1) { this.t[k] = Math.max(0, (this.t[k] ?? 0) - dt); if ((this.t[k] ?? 0) === 0) this.ref[k] = v; }
+      else this.t[k] = Math.min(ADAPT_SECS, (this.t[k] ?? 0) + dt);
+      m[k] = v * this.factor(k);
+    }
+    return m;
+  }
+  /** How far a layer has eased: 1 when new, ADAPT_FLOOR after ADAPT_SECS on. */
+  factor(k: string): number { return 1 - (1 - ADAPT_FLOOR) * Math.min(1, (this.t[k] ?? 0) / ADAPT_SECS); }
+}
+
 /** A mix of silence, to fill. */
 export function blankMix(): Mix {
   return {
