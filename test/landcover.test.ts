@@ -41,3 +41,19 @@ test('land: a second flush after the autumn rains where the autumn stays mild', 
   assert.ok(at(43.34, 3.22, 11).fresh > 0.4, 'Béziers in November green again');
   assert.ok(at(53.4, -2.2, 11).fresh < 0.1, 'Manchester in November too cool for it');
 });
+
+test('climate: a mountain cell\'s temperatures moved from its valley floor, the lowlands and coasts unchanged', async () => {
+  const { climateAt } = await import('../src/sim/climate.ts');
+  const thusis = climateAt(46.7, 9.44, 11, 700), chur = climateAt(46.85, 9.53, 11, 556);
+  assert.ok(thusis.high > 6 && thusis.high < 9.5 && thusis.low < 2 && thusis.frost > 0.3, `Thusis in November ${thusis.high.toFixed(1)}/${thusis.low.toFixed(1)}, frost ${thusis.frost.toFixed(2)}`);
+  assert.ok(Math.abs(chur.high - 9.6) < 1.5 && Math.abs(chur.low - 1.6) < 1.5, 'Chur near its measured normals');
+  const man = climateAt(53.48, -2.24, 11, 40), pz = climateAt(50.12, -5.53, 11, 20);
+  assert.ok(Math.abs(man.high - 11.7) < 0.2 && Math.abs(man.low - 6.6) < 0.2, 'Manchester as before');
+  assert.ok(Math.abs(pz.high - 13.3) < 0.2 && Math.abs(pz.low - 10.9) < 0.2, 'the Cornish coast as before');
+});
+
+test('foliage: higher up the leaves are gone sooner', async () => {
+  const { foliageAt } = await import('../src/sim/foliage.ts');
+  assert.ok(foliageAt('2026-11-15', 46.6, 1300).leaf < 0.1, 'Bergün bare by mid-November');
+  assert.ok(foliageAt('2026-11-28', 53.48, 50).leaf > 0.3, 'Manchester\'s oaks still holding theirs in late November');
+});
