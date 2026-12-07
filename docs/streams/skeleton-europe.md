@@ -11,16 +11,33 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 - Timetabled tourist lines kept (the Flåm line, the Bernina Express); two-language station names shown in the signs' lead language (Bodø).
 - Play lengths at true pace, morning: Manchester to Fürth 449 min, London to Zürich 223, Paris to Lisbon 777 (7 changes), Oslo to Bodø 775, Stockholm to Narvik 718, Dublin to Cork 81, Bratislava to Košice 242, Vienna to Budapest 119, Athens to Thessaloniki 123, Zagreb to Split 356.
 - A world that fails to build is an error with the loading screen's way out, never silent, and every europe and chain journey checks it has one; the ground's far cover is a pool of 96 layers, not one per square.
+- Every skeleton station has its platforms and buildings from OpenStreetMap where they're mapped (29,504 of 30,960 stations; tools/line/skeleton-platforms.mjs, a file a region fetched for the stations a journey calls at, 8.2 MB in all, 3.3 MB gzipped: DE 1.3 MB, FR 754 KB, IT 624 KB, GB 553 KB, PL 550 KB, CH 384 KB, CZ 318 KB, ES 261 KB, AT 243 KB and smaller), so calls name the real platform (Wien Meidling 5;6, Aveiro 2) and the side is the real one; the rule kit only where none is mapped beside the line ridden, and nothing invented beside mapped ones.
 - A line built in another region's frame is measured in the route's (src/sim/skeleton.ts, reframe) and drawn by rule: Stockport to Paris and Manchester to Fürth ride end to end (the chain tests and check, the europe check).
+
+## Proposal: a journey that goes on (R14), first slice
+
+Agreed with slice-polish before building (7 December). The slice a player can feel: **arrive, stay on the platform in first person, and be offered the next trains out of that place, any of which carries on from there, at the clock it is.** By rule for every place, built or skeleton. A simulator still: no score, no money, no story cards.
+
+**What the player sees.** At the end of a journey the passenger steps off and stays on the platform, looking round as on any platform; the "Arrived" sheet becomes a small card on the platform (where, when, how it went) with the station's **next departures** (up to six, the next hour or so: time, where each goes, its platform where known) and two quieter choices, *Somewhere else* (the picker, from here) and *Ride again*. Tapping a departure starts a journey on that very train to its last stop (the picker can shorten it later), leaving at its own time: the clock carries on from the arrival, so a wait of eight minutes is eight minutes on the platform. Reopening the game later starts where the traveller was, at the clock they were at, with the picker one tap away.
+
+**What the sim holds between journeys (mine).** A *traveller* record kept on the device beside the prefs, its own version (`TRAVELLER_VERSION = 1`), never in the journey save: `{ v, at: place id, clock: s after midnight on its day, date: YYYY-MM-DD, region }`, written when a journey arrives and read when the page opens with no journey asked in the address. The journey save (`JourneySave`) gains `clock?: number` (the start clock when it isn't the morning plus a time of day), so a carried-on journey resumes at its own time; `SAVE_VERSION` goes to 5. New in the sim, pure: `departuresFrom(net, place, clock, n, zone)` (the next departures calling at a place, from the timetable the planner already reads: run id, time, headsign, last stop, platform), and `plan(..., { first: runId })` so the way found rides that train first. `prepare`/`routeAt` take an exact start clock beside the time-of-day hours; a clock past midnight carries the date on.
+
+**What slice-polish gives.** The passenger left on the platform after the train has gone (today the journey ends at the arrival sheet): the alighting walk ends standing on the platform, the departed train leaving, the station's life going on; the card's place in the HUD and its look (phone portrait first). The departure board at the arrival station (src/ui/board.ts) fed from `departuresFrom`. Nothing from junctions for this slice: a carried-on journey loads as a new page (as the picker does today, the same loading screen), so frames don't need to swap mid-journey; seams come into it at slice 3 (go to what you saw, across regions).
+
+**Next slices.** 2: *Next train out* on the start screen too, and the traveller's home station (a free pick, one tap). 3: *Go to what you saw*: tap a landmark ("What's that?" labels), the planner takes you to its nearest station and the walk or tram; it needs the seams. 4: *What I've seen* in the journal (its owner).
+
+**Checks.** A sim test (departures from a built and a skeleton place, the first ride is the train chosen, the clock carries over midnight); a browser check (ride Stockport to Piccadilly, take the first departure offered, the next journey starts at Piccadilly at a clock after the arrival, and reopening the page starts there).
 
 ## Next
 
-- Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
-
-- The seams between frames, so a built region's tiles are seen on a journey from another. Asked of junctions (the world's owner), 6 December: a world that can be re-made in another frame mid-journey (createWorld for a route whose `origin`, `region` and `tileSets` are the leg's region's, the old one disposed) at a step change where nothing is in view to jump (a hidden walk at a station, or a tunnel), so the page can switch frames per leg. The sim side is mine: each rail leg would carry its region (`frame`) and be measured in it rather than re-measured (src/sim/skeleton.ts, reframe), and the trip would say where a seam falls.
-- The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
+0. A journey that goes on (R14), the first slice above, with slice-polish.
+1. Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
+2. Skeleton calls that stand off their mapped platform, once slice-polish lifts the tier-0 skip in test/calls (a line on the through roads past the platforms shows up there).
+3. The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
 
 ## Found
+
+- A station building or roof over the tracks is a train shed by the built lines' rule (tools/line/sheds.mjs, shared): 945 across the skeleton (Aveiro's 214 m outline among them). Some map a platform both as an area and its edges as lines (Acharnes), others in pieces that share a number (Tikkurila's 36 for six platforms).
 
 - Finland has few route relations in OpenStreetMap (60): Helsinki to Rovaniemi has only the night train. Slovenia's main lines (to Maribor, Villach, Zagreb, Koper) have none at all, so only Ljubljana's local lines run. Bulgaria has 16 route relations (Sofia and Plovdiv unserved), Lithuania 29, Romania 91 (Bucharest to Cluj only overnight); Novi Sad's main station has none.
 - Croatia's ICN is a tilting day train, not a night one: the ICN rule is France's only.
@@ -28,3 +45,11 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 ## Suggestions
 
 - A pick-up-only and set-down-only flag for calls, for sleepers and international trains that don't carry local passengers.
+
+## Process
+
+1. **Cut each country's extract once into a small rail file.** Today every new layer of the skeleton (stations, routes, boundaries, then platforms) is another `osmium tags-filter` over the whole extract (33 GB for 29 countries in data/raw/pbf): the platforms pass alone took about an hour, disk-bound, six countries at a time, and blocked browser checks meanwhile (tier0 timed out under the load). Proposal: tools/line/skeleton-osm.mjs makes one `rail.pbf` a country in one pass (everything within 1 km of a railway, with railway, public_transport, building, amenity and boundary tags, references kept), and every layer cuts from it in seconds. Saves about an hour a new layer and the machine for checks; costs one long first pass and about 1 to 2 GB of disk; a layer wanting something far from the railway (a whole city's buildings) still reads the extract.
+2. **`node tools/green.mjs <sha> --wait` that waits for the verdict and the landing and prints the report's two lines.** Each stream writes its own polling loop round green.mjs and `git merge-base --is-ancestor` (mine six times this week), and gets it subtly wrong (grepping for a "Land" commit that a real merge doesn't have). One flag in the data-cache session's tool saves the loop and makes every report the same. Costs a few lines; risk none.
+3. **One shared loader for the skeleton in Node.** test/chain.test.ts, build/play.ts and build/plat.ts each rebuild the skeleton network and a route's parts by hand, and drift from src/app/network.ts (the platforms files were missing from all three until I added them to one). Proposal (mine, next docs push): `test/skeleton-net.ts` with `skeletonNet(countries?)` and `routeOf(from, to, hours)` doing exactly what the page does, used by the tests and the scratch tools. Saves re-deriving it each session and catches a page/test mismatch.
+
+From the repository map I'd want: for a generated file, which tool writes it from which inputs and how long it takes (so I know what to regenerate and whether I can); for a path, its owner and the check groups that cover it (tools/check-plan.mjs's answer, readable without running it).

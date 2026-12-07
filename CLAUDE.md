@@ -18,6 +18,7 @@ These notes are the short core every session needs. The details live with their 
 | Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
 | Golden views, line strips on change, the daily digest | `docs/REVIEW-TOOLS.md` |
 | Players' reports from the game, and reading them (`node tools/reports.mjs`) | `docs/decisions/ADR-2026-12-07-reports.md` |
+| Golden views, line strips on change, the daily digest, the repository's map (`node tools/where.mjs <path or word>`) | `docs/REVIEW-TOOLS.md` |
 
 Keep them true: a change to how something works updates its topic's file in the same commit. Only the ideas stream edits `docs/ROADMAP.md` and `docs/IDEAS.md`; every other stream writes to `docs/streams/<stream>.md`.
 

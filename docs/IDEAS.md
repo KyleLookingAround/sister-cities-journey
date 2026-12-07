@@ -1,6 +1,73 @@
 # Ideas
 
-A list to pick from, edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+A list to pick from; a picked idea becomes a card with an ID in `docs/ROADMAP.md` (R1, R2, …). Each new data source listed with the features it would feed, new or existing), edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+
+## Features, thought through (the owner, 7 December 2026: "now with all these ideas, come up with some thought out features")
+
+Seven features that each pull several ideas below into one thing a player would notice, built from data the game has or open data by rule, phone first. Each says what you'd experience, what it's built from, what it costs, a first slice and the open points. Proposals, not decided.
+
+### 1. Go to what you saw
+
+- **You**: look out of the window, see a castle on a hill, tap it: a card says what it is and offers "Go there". The planner makes the trip: off at the nearest station, then the walk or the tram, and you arrive at its gate. Everything you've passed is in "What I've seen", so you can go back to it later.
+- **Built from**: "What's that?" labels from the map, Wikidata and the packs; the planner; walk legs and the walkable bubble round stations; the journal.
+- **Rules that scale**: anything with a name and a position on the map can be a destination; the nearest station with a walking route under 30 minutes, else a short faded transfer (taxi or bus), as the north star says.
+- **Cost**: one ray cast on tap; the label index streamed with the tiles (a few KB a square).
+- **First slice**: Stockport to Piccadilly: tap Stockport Viaduct, Hat Works, the Town Hall, Beetham Tower; "Go there" for those within a walk of a station on the slice.
+- **Open**: how far a faded transfer may go; whether places off the network show "Not reachable yet".
+
+### 2. Faces you know
+
+- **You**: the same people at the same station at the same hour every day: the woman with the red umbrella on the 08:12, a guard who knows the line's jokes, a spotter at the platform end. Now and then one says something dry and local; two who don't get on bicker in the vestibule. Ride often and you recognise them; they remember you.
+- **Built from**: the crowd (already seeded by trip), a standing cast in the packs (look, temperament, haunts by tags, one-liners by trigger, relationships), the journey beats, the save on the device.
+- **Rules that scale**: regulars are a hash of place and hour, not the journey's seed, so they're there whenever you are; the cast comes from regional packs (a Mancunian guard, a Franconian conductor); lines are written, reviewed, rare (one or two a journey), and a setting turns chatter off.
+- **Cost**: nothing new to draw (they're crowd figures with fixed looks); a few KB of lines per pack.
+- **First slice**: four characters on Stockport to Piccadilly (a guard, a commuter, a spotter, a student), twenty lines each, one relationship.
+- **Open**: a voice or captions only (answered: written); how much they remember.
+
+### 3. Match day
+
+- **You**: on a Saturday in the season the train fills at Stockport with scarves; at the station nearest the ground everyone gets off, singing; from the line you hear the roar of a goal; floodlights glow over the terraces at an evening game; the train back is packed and loud.
+- **Built from**: the map's stadiums (spots), Wikidata's clubs, colours and grounds, the crowd's demand and its kit, the culture packs' chants as written lines, the soundscape, the calendar (a hash of the week now; real fixtures from an open source if the owner wants them).
+- **Rules that scale**: any club with a ground on the map and colours in Wikidata; crowds sized by the ground's capacity where mapped; quieter in the summer break.
+- **Cost**: the crowd already draws scarves; floodlights are a few instanced lamps per ground; the roar is one sound.
+- **First slice**: Stockport County and the Manchester clubs on the slice and the backbone.
+- **Open**: real fixtures or a seeded week (default: seeded).
+
+### 4. One busy world
+
+- **You**: at 08:00 the trains are full, the roads queue at the crossings, windows light up and the stations hum; at 14:00 on a Tuesday it's quiet; on a bank holiday the coast trains fill; in the school holidays commuters thin out; on market day the town square is busy. Everything agrees.
+- **Built from**: the crowd's hourly demand as one curve that also drives road traffic, lit windows, the stations' murmur and the soundscape's density; calendars from open holidays and school terms, the map's market hours, the packs' festivals; station footfall (ORR) and road counts (DfT) to scale it by place.
+- **Rules that scale**: one function of place, date and hour that every system reads; real counts where open, the packs' rules elsewhere.
+- **Cost**: nothing drawn; a small table per place.
+- **First slice**: the curve shared by crowd, traffic and lights on the slice, with Britain's bank holidays and school terms.
+- **Open**: whether the board says "quiet" or "busy" before you choose a train.
+
+### 5. The line's own weather
+
+- **You**: on a still November morning fog lies in the valley bottoms while the hills are clear; in autumn the train slows through a wooded cutting and the guard apologises for leaves on the line; snow lies longer on north slopes and high moors; in August the moors are purple with heather.
+- **Built from**: the terrain (valleys, exposure, height), the canopy's real lineside tree density, the climate's highlights, the season, habitat maps for moor and heath.
+- **Rules that scale**: all from data every built line has; the delay from leaves is a seeded draw weighted by tree density near the track, announced in the country's words.
+- **Cost**: fog as a height-limited haze (no new geometry); the rest is colour and the sim's speed.
+- **First slice**: valley fog and leaves on the line on the Hope Valley and the slice.
+- **Open**: how often leaves cause delays (rare, a few minutes).
+
+### 6. Trails
+
+- **You**: pick a trail from the start screen: along the Rhine, to the end of the line, Britain's quietest stations, every great viaduct, across every border. Each is a set of journeys you ride when you like; the journal keeps a page that fills as you go, with a strip of each ride. No score, just a record.
+- **Built from**: the network (river and coast corridors by their geometry, branch termini, borders), the corridor features (viaducts, tunnels), station footfall (quietest), the journal and line strips.
+- **Rules that scale**: every trail is a query over the network, so new countries bring new trails without hand work; hand-picked trails (Bradshaw's tours) are data.
+- **Cost**: a page of data per trail.
+- **First slice**: three trails on what's built: viaducts of the North, to the end of the line in Britain, along the coast.
+- **Open**: how trails show on the start screen beside the Daily journey and iconic journeys.
+
+### 7. The travel journal
+
+- **You**: a book of everywhere you've been: each journey as a strip of the whole line in the light you had, the photographs pinned where you took them, stamps for borders and great stations, the tickets in each country's style, "What I've seen", the Daily journeys on a calendar, and a map of Europe filling with the lines you've ridden.
+- **Built from**: the journal (built), line strips, borders, liveries and ticket styles by country, the network for the map, the save on the device.
+- **Rules that scale**: all from what the game already records; nothing leaves the device.
+- **Cost**: a strip image a journey (tens of KB, on the device).
+- **First slice**: the strip per journey and the map of lines ridden.
+- **Open**: sharing a page as an image (the album already shares photos).
 
 ## Large ideas
 
@@ -20,7 +87,7 @@ Ideas that shape the whole network or change something fundamental. The owner li
 
 ## Funding and marketing (the owner, 6 December 2026)
 
-**On hold: the owner's permission first** (the owner, 6 December 2026: "don't do anything on funding without my permission"). Nothing on funding is built, set up, linked, asked or published by any session without the owner's explicit permission; everything below stays an idea only. Marketing that touches the outside world (accounts, posting, analytics on the page) waits for the owner's permission in the same way.
+**On hold: the owner's permission first** (except a supporter link, allowed 7 December as an empty slot the owner fills) (the owner, 6 December 2026: "don't do anything on funding without my permission"). Nothing on funding is built, set up, linked, asked or published by any session without the owner's explicit permission; everything below stays an idea only. Marketing that touches the outside world (accounts, posting, analytics on the page) waits for the owner's permission in the same way.
 
 The owner: "what can we use to generate money from it to invest back into it", and "you could easily automate marketing too and then review what works and keep improving continuously." The game's own rule of no money stays: none of this puts money, prices or pay-to-progress inside a journey. Options, not decided:
 
@@ -39,6 +106,203 @@ The owner: "what can we use to generate money from it to invest back into it", a
 - **Posted through accounts the owner owns**, approved by the owner at first, automatic later if wanted.
 - **Measured**: privacy-friendly page analytics (no cookies, no personal data) and a `?from=` tag on each post's link, counting who arrives and who rides a journey, not just who visits.
 - **A weekly review**: keep the kinds of post that bring riders, change the rest, written up so it improves continuously.
+
+### Business-to-business ideas (thinking only, 7 December 2026)
+
+**Ideas only.** The owner: "come up with b2b ideas that could be profitable", and "see what future ideas on the roadmap will enable us to do financially". The funding rule stands: nothing here is built, set up, linked, offered, priced in public or put to any organisation; no contact with anyone outside. Market facts are from general knowledge, not research; anything uncertain is marked *estimate*, and no figures are invented.
+
+**On one screen**
+
+Why this platform at all: any journey, door to platform to door, from open data; first person on a phone; no filming per route; the same journey every time (seeded), so a rehearsal is repeatable. Nobody else offers an exact journey anywhere without a camera crew.
+
+Ranked top five (by how clearly someone has a budget and a saving, against what we'd have to build):
+
+1. **Travel training**: councils, special schools and charities rehearse a person's exact journey before they travel it. A countable saving: each young person who travels independently costs a council less than a taxi to school.
+2. **"How to get to us"**: hospitals, universities, venues and big employers send visitors a ride from the nearest station to their door. Fewer missed appointments and lost visitors.
+3. **Station accessibility previews**: operators and station owners show each station's step-free route, lifts and changes before someone travels. It meets their accessibility duties, and they already pay for information.
+4. **Calm and reminiscence for care homes**: a slow ride from a resident's home town, in their season, with gentle sound. A monthly subscription per home.
+5. **Consultation previews**: transport authorities and their consultancies show a proposed station, line or reopening in place. Few buyers, but high value per job.
+
+What unlocks the most money soonest: **R13** (the world built on the device, so any customer's journey works on day one without a build), **R14** (a journey that goes on, to the door), and **R4** (the soundscape: calm matters to care homes and travel training). These don't change the suggested order; they confirm R13 and R14 at the top of Next.
+
+Must be true first: a licence for the code and the content; each data source's terms checked for commercial use (Open-Meteo's live API isn't free for commercial use; the rest so far allow it with credit); operators' names, liveries and logos kept generic in anything paid; and a clear line on accuracy, so a preview is never sold as a guarantee.
+
+**Part 1: the ideas in detail**
+
+Each: what it is; who pays and from which budget; why us; what we'd need; how it might be priced (*estimates*, for thinking only); the risks; the cheapest honest test (desk research and conversations only when the owner allows any).
+
+1. **Travel training** (the coordinator's pick; kept first)
+   - *What*: a trainer sets up a learner's exact journey (home stop or station, the change, the platform, the walk at the end) and they rehearse it as often as they like, then on the day.
+   - *Who pays*: councils' transport and special-needs budgets, special schools, charities supporting people with learning disabilities, autism or dementia. Home-to-school transport for children with special needs is a large and rising council cost (widely reported; figures to check).
+   - *Why us*: any journey without filming; repeatable; on a phone; works for the learner's own route, not a stock video.
+   - *Needs*: R14 (door to door, the walk at each end), R13 (any line on day one), a trainer's view (set up a journey, share it as a link), calm sound (R4), bus legs (parked today: the owner's choice; travel training often needs buses).
+   - *Price* (*estimate*): an annual licence per council or school.
+   - *Risks*: buses are parked; safeguarding and accessibility expectations; the preview must not be relied on as the real timetable.
+   - *Test*: ask a few travel trainers whether a rehearsal of the exact route would replace any accompanied trips.
+2. **"How to get to us"**
+   - *What*: a ride from the nearest station to a hospital's entrance, a campus building, a stadium gate or an office, embedded on their site or sent with the appointment.
+   - *Who pays*: hospitals' patient-experience and missed-appointment budgets; universities' open days and international students; venues; employers' relocation and onboarding.
+   - *Why us*: the last mile on foot from open data, first person; no film crew per site.
+   - *Needs*: R14, the walkable bubble round stations, an embeddable window (the platform's), R13.
+   - *Price* (*estimate*): an annual licence per site.
+   - *Risks*: the walk's accuracy (works, entrances changing); privacy if linked to appointments (keep it anonymous).
+   - *Test*: compare with the maps and videos hospitals already send; ask one patient-experience team.
+3. **Station accessibility and wayfinding previews**
+   - *What*: each station's step-free route, lifts, ramps, the change between platforms, shown before travel; disruption and engineering-works previews (where the replacement coach stops).
+   - *Who pays*: operators and station owners' customer information and accessibility budgets (in Britain they publish accessible travel policies).
+   - *Why us*: every station at once by rule from OSM's wheelchair and lift tags, kept current from the map.
+   - *Needs*: step-free data checked against reality; real platforms on tier-0 lines (R13); the walk in at every station.
+   - *Price* (*estimate*): per network or per station a year.
+   - *Risks*: accuracy where someone relies on it; operators' brand rules.
+   - *Test*: sample how complete OSM's step-free tags are at fifty stations.
+4. **Calm and reminiscence for care homes**
+   - *What*: slow rides from a resident's home town, in a season they choose, on a big screen, with gentle sound; the network through time later.
+   - *Who pays*: care home groups' activities budgets; dementia charities.
+   - *Why us*: any town, not a stock film; calm by design; no live staff needed.
+   - *Needs*: R4 (sound you'd leave on), a big-screen ambient mode, the network through time for the past.
+   - *Price* (*estimate*): a monthly subscription per home.
+   - *Risks*: competing with free videos of train rides; the past needs historic data.
+   - *Test*: whether activity coordinators would choose a resident's own route over a free video.
+5. **Consultation previews**
+   - *What*: a proposed station, line, reopening or bridge shown in place, from the train and the street.
+   - *Who pays*: transport authorities, developers and their consultancies' engagement budgets.
+   - *Why us*: the surrounding world already built from data, so only the proposal needs adding.
+   - *Needs*: a way to add a proposed line or station as data (the what-if viewer), R13.
+   - *Price* (*estimate*): per project.
+   - *Risks*: bespoke work per job; accuracy claims in a public consultation.
+   - *Test*: look at how recent consultations show their proposals.
+6. **Tourism boards and rail-holiday sellers**: branded scenic rides of their region's lines as a teaser. *Why us*: any line, seasons, no filming. *Risks*: a crowded market for video, and tourism budgets are small per region (*estimate*). Needs R13 and the scenery score.
+7. **Property and relocation**: "your commute from this house" for estate agents and relocation firms. *Why us*: any journey. *Needs*: R13, R14 and an embeddable window. *Risks*: portals build their own; it needs volume. Better as a licence to one portal than many agents.
+8. **Museums and exhibitions**: an installation of a line then and now, or a city's network. *Why us*: data-built, through time later. One-off fees; good for profile.
+9. **On-train and in-station screens**: operators' onboard Wi-Fi portals or station screens showing what's ahead on the line. Needs operators' agreement; low price per screen (*estimate*).
+10. **Education publishers and schools' platforms**: geography and history along real lines. Publishers license content; single schools are small tickets (as the coordinator said).
+11. **Slow-TV and calm video licensing**: long journeys rendered by the tools for ambient channels and streaming services. *Why us*: any journey at scale without filming. *Risks*: buyers want real footage.
+12. **Journey planners**: "which side to sit" and a ride preview licensed to planners (the coordinator's (e)). *Challenge*: planners rarely pay for content and could add a side hint themselves; demoted.
+13. **Research and insurance uses of a seeded world**: synthetic views along real lines for rail vision research, or rehearsing incidents. *Risks*: licensing of derived imagery, a niche market. Last.
+- *Set aside* (as the coordinator said): driver route learning (regulated, liability), a general 3D toolkit (crowded), single schools (small tickets).
+
+**Part 2: what the roadmap would make sellable**
+
+| Card | What it makes sellable that isn't today | To whom |
+| --- | --- | --- |
+| R1 the default journey perfect | A demonstration good enough to show anyone | Every buyer (the first thing they'd see) |
+| R2 what looks wrong fixed | Trust: nothing odd in a paid preview | Every buyer |
+| R3 the Daily journey checked | Reliable daily content | Care homes, calm channels |
+| R4 a soundscape you'd leave on | Calm for hours | Care homes, travel training, calm video |
+| R13 the world on the device | Any customer's journey on day one, no build or hosting cost per line | Travel training, "how to get to us", property, tourism |
+| R14 a journey that goes on | Door to door, the walk at each end | Travel training, "how to get to us", relocation |
+| R8 a world that feels alive | Believable busy or quiet times (rehearse the rush hour) | Travel training, wayfinding |
+| R5 the seams | Long journeys across regions, all in detail | Tourism, rail holidays |
+| R6 Europe as its own | Other countries' buyers | Tourism boards abroad, rail-holiday sellers |
+| R9 story mode | Commissioned stories (a museum's tale, a tourism trail) | Museums, tourism, publishers |
+| R10 the first release | A licence and contributions: the legal footing to sell anything | All |
+| R7 lines in detail | Showpiece lines | Tourism, rail-holiday sellers |
+| R11 one world clock | Shared rides for groups at the same time | Care homes, classes |
+| R11 the world as it is today | Today's weather in a preview | "How to get to us", travel training (needs a commercial weather source) |
+| R11 the network through time | The past | Care homes (reminiscence), museums, publishers |
+| R11 the platform | Other people's modes; an embeddable window | Every buyer; partners building their own |
+| Offline journeys (question 6) | Use without signal | Travel training on the day, care homes with poor Wi-Fi |
+
+The two or three that unlock the most money soonest: **R13**, then **R14**, with **R4** beside them. That fits the order already suggested; I'd add only an embeddable window and a trainer's view of a journey to the platform card when R14 lands.
+
+**Part 3: what must be true first**
+
+- **A licence** for the code and for content (question 28, open): without one nothing can be sold or shared on terms.
+- **Data terms for commercial use** (from `docs/DATA.md`; each to confirm again before any sale):
+  - **Allow commercial use with credit**: OpenStreetMap and its extracts (ODbL; a derived database we publish must stay open, and any customer-specific data built from OSM would have to be shared too); the EA's LIDAR and NaPTAN (OGL); Meta and WRI's canopy heights (CC BY 4.0); LGL Baden-Württemberg (dl-de/by-2-0); Bavaria (CC BY 4.0); Copernicus GLO-30 (free with its credit, including commercially); Natural Earth (public domain); the AWS terrain tiles (credit per source); the fonts (SIL OFL).
+  - **To check**: OpenFreeMap (free and open, but heavy commercial use should be confirmed with them or self-hosted); Mapterhorn (each source's own licence, listed in its attribution file); Supabase's free tier for paid traffic.
+  - **Restricted**: Open-Meteo's live API is free only for non-commercial use (its data is CC BY 4.0, so the climate table built from it is fine; "the world as it is today" in a paid product would need its paid plan or a self-hosted copy).
+- **Operators' names, liveries and logos**: colours only, never logos, in anything paid; operator and station names as facts; some operators may object to their livery colours on a commercial product (to check).
+- **Accuracy and liability**: a preview, never a guarantee. Clear wording that times are made up and layouts may change; a "report a problem" route; nothing sold as safety-critical (hence driver training set aside).
+- **Privacy**: a customer's journeys (a pupil's route to school, a patient's visit) are personal. Keep "saves stay on the device": a trainer shares a journey as a link that holds no names, and nothing about the learner is stored by us.
+- **"Saves stay on the device" in a paid product**: licences can be checked without accounts (a site licence that unlocks a mode on a device or a domain), so the rule can hold; organisation accounts would need the owner's decision.
+
+### Beyond the game: the three assets (thinking only, 7 December 2026)
+
+The owner: "we have a lot of data in one place, and a world mapped from it. think outside the box." The game is one use of three assets:
+
+1. **The fused corridor data**: the map, heights, tree canopy and timetables, and the network as a routable graph with real track, platforms and chainage.
+2. **The rules** that turn it into a world anywhere.
+3. **A seeded, repeatable simulation** and a renderer that runs on a phone.
+
+The same funding rule applies: writing only, nothing offered or put to anyone. "Edge" says honestly whether we'd beat what exists; often it's "everywhere, at once, cheaply", where incumbents have better data in rich countries.
+
+**What OpenStreetMap's share-alike means for selling** (a general reading of the ODbL, not legal advice; to check before anything is sold):
+- A **produced work** (an image, a video, a rendered view, a report, a game) can be sold on our own terms with OSM's credit.
+- A **derivative database** (OSM's data changed or combined so it's no longer separable) that we use publicly, including behind a service or to make produced works, must be offered under the ODbL. So selling OSM-derived data itself (a route kit, a risk table) gives no exclusivity: the buyer, or anyone, can have that database openly.
+- Data kept **separate from OSM** (our rules, the sim, our own surveys, non-OSM layers held apart as a collective database) stays ours.
+- The safe shape is to sell **a service, a rendered product or the work of making it**, and expect the OSM-derived data to be open.
+
+Ranked top five of this strand: the onboard window guide; visibility seconds for lineside sites and scenic scores; route starter kits for simulator and model makers; lineside risk screening where no survey exists; synthetic labelled rail imagery.
+
+| Idea | Rests on | Who might pay | Edge, honestly | Share-alike |
+| --- | --- | --- | --- | --- |
+| **"What's that out of the window"** for operators' onboard portals and scenic trains: what's passing, on which side, generated for any line from position and side | 1, 2 | Operators (onboard Wi-Fi portals), scenic and heritage trains, tour operators | Real: any line at once, sides computed, no writing per route | A service and produced text: fine; the landmark table built from OSM and Wikidata (CC0) is a derivative database to offer openly |
+| **Visibility seconds**: how long each lineside site or view is seen by passengers, by side and speed | 1, 3 | Outdoor advertising owners valuing lineside sites; operators valuing scenic stretches; planners | Real and cheap everywhere; rich-country media owners may have their own counts | Reports are produced works: fine |
+| **Route starter kits** (terrain, track, buildings) for train-simulator route builders and model makers | 1, 2 | Hobbyist and commercial simulator studios, model railway makers | Real: route builders spend months on this | The kit is OSM-derived data: ODbL, so it can't be exclusive; sell convenience and support, or make it a free draw for the game |
+| **Lineside risk screening**: trees within falling distance of the track, track low by the sea or rivers, steep cutting slopes | 1 | Small operators, lenders, insurers, infrastructure owners abroad | Weak in Britain (the infrastructure owner has far better surveys); real where no survey exists. High liability | Reports fine; a published risk table built on OSM track is a derivative database |
+| **Synthetic, labelled images** of real rail corridors in any weather and season, for computer-vision makers (obstacle detection, vegetation, platform safety) | 2, 3 | Rail technology firms, researchers | Partly: road simulators exist, rail ones are rarer (*estimate*); the realism gap is the risk | Images and labels are produced works: fine with credit |
+| **True distance and gradient** for any rail journey, for carbon reporting tools | 1 | Carbon and travel-expense software makers | Moderate: others offer rail distances; ours is per real track | An answer service over a derivative database: offer the database openly, sell the service |
+| **Sun and glare by seat side and hour**, and solar load along a route | 1, 3 | Journey planners ("the shady side"), rolling-stock makers modelling heat | Real and cheap; small buyers | Produced work: fine |
+| **Predicted signal drop-outs** from cuttings and tunnels, so apps fetch ahead | 1 | App makers, onboard content providers | Weak: mobile networks have real coverage data; useful offline | Fine as a service |
+| **A light digital twin** for small operators, heritage lines and tramways | 2, 3 | Heritage railways, small tram and light-rail operators | Real for buyers who can't afford bespoke models | Fine as a service and rendered product |
+| **Map quality reports**: the gaps our rules trip over, for the map itself | 2 | Map companies that contribute to OSM; the community (goodwill, not money) | Real and unique to our rules | Best given back openly (Fix it at the source) |
+| **Culture packs as town-by-rule middleware** for other game makers | 2 | Game studios | Niche; procedural town tools exist | Our packs are ours; the OSM layer under them is open |
+| **Access points to the railway** (crossings, footpaths, gates near the track) for emergency planning | 1 | Emergency planners, rail infrastructure owners | Moderate; owners hold their own records | A derivative database: offer openly |
+| **Travel-time segments** from line speeds and stops, for logistics and transport planners | 1, 3 | Planners and consultancies | Moderate; real timetables exist where open | Service fine; the speed table openly |
+| **Rendered stories for media**: data-journalism views of a line, a reopening, a flood | 2, 3 | News and documentary makers | Real for speed | Produced works: fine |
+
+### The automation lens: customers who can serve themselves (thinking only, 7 December 2026)
+
+The owner: "ideally the first customers are ones you can automate." Every idea from both strands is scored on how far its whole path runs with no person in it: finding us, trying it, generating their product from data alone, paying by card, delivery (a link, an embed, a download, an API key) and support from a page. Still thinking only: anything that sells or contacts anyone stays on hold for the owner.
+
+**What breaks automation**: procurement and tenders; meetings and sales calls; bespoke content per customer; surveyed accuracy; liability that needs a contract.
+
+**Score**: 5 = nobody in the path; 0 = every step needs a person.
+
+| Idea | Score | What breaks it |
+| --- | ---: | --- |
+| **"How to get to us" embed**: a venue, hotel, hospital department, event or employer types its address, previews, pays monthly, pastes a snippet | 5 | The last walk must be right (entrances change); a wrong entrance needs a quick fix route |
+| **Rail distance and gradient API** for carbon and expense tools (an API key by card) | 5 | Needs a hosted service (the game is static); metering |
+| **Sun side and glare API** for journey apps | 5 | The same; small buyers |
+| **Route starter kit shop**: terrain, track and buildings generated on request and downloaded | 5 | ODbL makes the kits open (convenience is what's sold); format questions |
+| **Rehearsal links**: a teacher, parent or charity worker types a journey and gets a link; a school licence by card | 4 | Some schools buy only through procurement; safeguarding questions; buses parked |
+| **Care-home subscription** a single home starts itself | 4 | Some homes pay by invoice; needs calm sound and a big-screen mode |
+| **Commute-from-this-home widget** for estate agents | 4 | Agents expect portal integrations; address accuracy |
+| **Culture packs as middleware** for game makers (a licence download) | 4 | Niche |
+| **Signal drop-out or travel-time APIs** | 4 | Weak edge |
+| **Visibility seconds**, self-serve per site | 3 | Big media owners buy by contract |
+| **Rendered stories for media**, self-serve renders | 3 | Editors want help |
+| **Onboard window guide** for operators | 2 | Operators' procurement and integration |
+| **Tourism boards and rail-holiday sellers** | 2 | Marketing contracts, brand approvals |
+| **Synthetic labelled imagery** | 2 | Bespoke datasets per buyer |
+| **Light digital twins** for heritage lines | 2 | Bespoke setup |
+| **Slow-TV licensing** | 2 | Broadcast deals |
+| **Station accessibility for operators** | 1 | Procurement; accuracy duties |
+| **Travel training sold to councils** | 1 | Tenders and procurement (the rehearsal links above are its self-serve tier) |
+| **Consultation previews** | 1 | Bespoke per project; meetings |
+| **Lineside risk screening** | 1 | Liability and contracts |
+| **Museums, education publishers** | 1 | Commissions and contracts |
+
+**Re-ranked by automation and value together** (challenging the coordinator's list, which had the commute widget fifth and no developer APIs):
+
+1. **The "how to get to us" embed.** The coordinator's first; agreed. It's the clearest self-serve buyer with a monthly reason to pay. It needs R14 (the walk to the door) and R13 (any address on day one).
+2. **Developer APIs: rail distance and gradient, and the sun side.** Missing from the coordinator's list. Fully automatic, small but real; needs a hosted service and metering. A good second because it rests on data we already have, not on R14.
+3. **Rehearsal links**: the self-serve tier of travel training, which proves the case for councils later. Needs R14 and arguably buses.
+4. **Care-home subscription**: needs R4 and a big-screen mode, little else. Could come earliest if R14 is late.
+5. **Route starter kit shop**: fully automatic, but share-alike keeps the kits open, so it sells convenience. A useful early test of whether hobbyists pay.
+
+The commute widget for estate agents drops to sixth: agents tend to wait for their portals.
+
+**What an automated product needs that we lack**:
+- **Checkout and a licence without accounts**: a payment provider that handles tax as the seller of record, and a signed licence link or key that unlocks a mode on a device or a domain, so saves stay on the device. This is a hosted service and a dependency, so the owner decides.
+- **Generation limits and abuse controls**: caps per licence, rate limits on any API, no scraping of the hosted tiles.
+- **A self-serve preview**: try it on your own address or journey before paying.
+- **Terms**: previews aren't guarantees, times are illustrative, layouts may change; refunds; OSM's share-alike and the data credits.
+- **A status page and a help page**, so support needs no person in most cases.
+- **For APIs**: a small hosted service (the game itself stays a static site), keys and metering.
+
+**The smallest product that would prove people pay**: a "how to get to us" preview for a single address, a station-to-door ride embedded with one snippet, a free preview and a monthly card payment. It needs R14's walk. If R14 is weeks away, the smaller test is the care-home calm window (an existing journey on a big screen with calm sound, R4), sold to a single home by card.
 
 ## Making it a platform (the owner, 6 December 2026: "come up with ideas to make this a platform")
 
@@ -97,6 +361,89 @@ How the platform idea above could be built, in pieces that each help Window Seat
 2. Move Window Seat behind that interface with no change a player can see (the golden views prove it).
 3. Build story mode as the second mode through it.
 4. Deep links to any moment, then the embeddable window.
+
+## More open data to use (the owner, 7 December 2026: "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?")
+
+Sources not used yet, by what they'd improve. Each licence is to confirm at source and credit in `docs/DATA.md` before use; anything non-commercial (NC) or "research only" is left out, since it would block a release or funding later. Already in use, for reference: OpenStreetMap, the EA, Scottish and Welsh LIDAR, Copernicus GLO-30, Bavaria's and Baden-Württemberg's DGM1 and LoD2, Meta and WRI's canopy heights, OpenFreeMap, ERA5 climate, and Mapterhorn (approved).
+
+**How it looks**
+- **CORINE Land Cover and Copernicus's high-resolution layers** (tree cover density, imperviousness, grassland; free with attribution): land cover across Europe where OSM is thin, alongside ESA WorldCover (10 m, CC BY 4.0).
+- **Sentinel-2 cloudless mosaics** (EOX's 2016 edition is CC BY 4.0; later editions are NC, so not those): a colour sample per region for grass, fields, soil and rock, the "grass from aerial photos" idea from open imagery.
+- **Building footprints and heights where OSM is thin**: Microsoft's global ML footprints (ODbL), Overture's buildings (ODbL, already sampled by world-on-device), EUBUCCO's European building stock with heights and ages, the JRC's GHSL built-up height; national models where open (the Netherlands' 3D BAG, swissBUILDINGS3D, France's BD TOPO under Etalab).
+- **Building age and importance**: Historic England's National Heritage List (OGL) and other countries' heritage registers, for listed buildings, landmarks and the era of a street (feeding house fronts by era and stations by era).
+- **Geology**: the British Geological Survey's 1:625,000 bedrock map (OGL) and Europe's national surveys where open, for stone, cuttings and soil (Stone from the geology, below).
+- **Habitats**: Natural England's Living England habitat map and Priority Habitats (OGL), for moor, heath, bog, saltmarsh and woodland kinds; forestry inventories for tree species (the UK's National Forest Inventory under OGL, France's BD Forêt, Germany's Bundeswaldinventur).
+- **Britain's open mapping** (OGL): OS Open Greenspace, OS Open Roads and OS Open Rivers to fill gaps in OSM, and OS Terrain 50 as a fallback.
+
+**How alive it feels**
+- **Station footfall**: the Office of Rail and Road's station usage estimates (OGL) for crowd sizes and dwell (Crowds by real footfall); equivalents abroad where published.
+- **Road traffic counts**: the Department for Transport's annual average daily flows per road (OGL) for how busy the traffic beside the line is, by road and hour.
+- **People by place**: census output-area populations (Britain's 2021 census, OGL; Eurostat's 1 km population grid, free), so pedestrians, cyclists and lit windows thin out by real density.
+- **Holidays and calendars**: GOV.UK's bank holidays feed (OGL) and the public holidays of each European country (Nager.Date, open), feeding the calendars that drive markets, crowds and decorations; school terms where councils publish them.
+- **Wildlife by region**: GBIF species occurrences (CC0 and CC BY records only) for which birds and animals belong where and when (gulls on the coast, red kites in the Chilterns, storks in Alsace).
+- **Night lights**: NASA's VIIRS night-time lights (open), for how brightly each town glows on the horizon after dark.
+- **Noise**: Defra's strategic noise maps (OGL) and the EU's noise maps, for how loud the soundscape is beside motorways, airports and city streets.
+- **Wind farms and power**: the UK's Renewable Energy Planning Database (OGL) beside OSM's generators, for turbines that turn with the one wind.
+- **Sounds**: Freesound's CC0 recordings (only CC0, for ambience layers and reference: rain on glass, a station's hall, a ferry's horn), to tune the synthesised soundscape against real sound.
+- **Lore**: Wikidata (CC0) for station opening years, architects, heritage and short descriptions; Wikipedia's first lines (CC BY-SA, with attribution) for the loading screen's lore.
+
+**How it runs and how real the railway is**
+- **The EU's Register of Infrastructure (RINF)**: the official line data for EU railways (line speeds, electrification, gradients, platform lengths, gauges) where OSM is thin or wrong; licence and access to confirm.
+- **National rail reference data**: Network Rail's open reference data (station codes and timing points) and each country's open stops lists, to check station names and codes.
+- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables (the owner's rule: made-up but realistic times).
+- **One archive for the base map**: Protomaps' basemap builds as a single PMTiles file (ODbL data), hosted ourselves, read by range requests (One world archive).
+- **Overture's GeoParquet releases** for the build tools: buildings, places and roads as files that are faster to cut by area than OSM extracts.
+
+
+**What each source unlocks** (the owner, 7 December 2026: "also be thinking how a data source can enable a new or existing feature"). From now on every source is listed with the features it feeds, existing (E) or new (N):
+
+| Source | Features it feeds |
+| --- | --- |
+| ORR station footfall | E: crowd sizes and dwell by station and hour. N: the "quiet or busy" note on the board before you choose a train; the standing cast placed where it's busiest; rare moments weighted to big stations. |
+| DfT road traffic counts | E: road traffic density by road. N: rush-hour queues at level crossings that match the real road; a quiet Sunday morning beside the M60. |
+| Census and Eurostat population | E: lit windows and pedestrians by density. N: "Surprise me" weighting towns by size; the value ranking of lines using real population, not the nearest place node. |
+| Holidays and school terms | E: calendars for markets, decorations, crowds. N: school-trip rare moments only in term time; quieter commuter trains in the holidays; bank-holiday engineering works with rail replacement. |
+| GBIF wildlife | E: animals by place, birds lifting as the train passes. N: a spotter's notebook page for wildlife seen from the window; the soundscape's birds by region and season. |
+| VIIRS night lights | E: night windows and street lamps. N: the glow of towns on the horizon at night; the night sky darker in the Highlands, with stars. |
+| Noise maps | E: the soundscape's loudness. N: the carriage quieter through countryside and louder by motorways, by data. |
+| Wind farm database | E: one wind for everything. N: offshore wind farms seen from coastal lines (Blackpool, the Cumbrian coast). |
+| Heritage lists | E: house fronts by era, landmarks. N: stations by era; "What's that?" naming listed buildings; secrets drawn from listed curiosities. |
+| Geology | E: local stone by pack. N: stone from the geology everywhere by rule; cutting faces that match the rock; drystone walls in the stone they're built from. |
+| Habitats and forestry | E: trees by kind, moorland. N: heather in bloom in August on the moors; saltmarsh and reedbeds by the coast; autumn colour by real species. |
+| Land cover and Sentinel-2 colours | E: ground cover by region and season. N: grass palettes from data; tier 0 that looks like the place without a built square (world on the device). |
+| Buildings, heights and ages (Overture, EUBUCCO, GHSL, national 3D) | E: buildings where OSM is thin. N: the world on the device's detail pack shrinks; skylines on the horizon from real heights; tier 0 towns at their real height. |
+| EU RINF line data | E: line speeds, electrification, the train by rule. N: platform lengths for trains that fit them; gradients felt in the motors and on the walk; "Most scenic" knowing where the line climbs. |
+| GTFS stopping patterns | E: service patterns. N: real calling patterns for the skeleton; trains that divide and join, read from shared stops; the Daily journey picking services that really run. |
+| Wikidata and Wikipedia | E: loading-screen lore, "What's that?". N: a station's opening year and architect on its name board; lore everywhere so nowhere is blank; story mode's settings checked for period. |
+| Freesound CC0 | E: the soundscape. N: per-unit and per-country sounds tuned against real recordings; story mode's ambient beds. |
+| Protomaps and Overture files | E: the build tools, tier 0. N: one world archive; the whole planet's skeleton in one run. |
+
+## Reusing the data we already have (the owner, 7 December 2026: "also see what existing data sources can be reused within the game for other parts or synergies")
+
+Data the game already holds, and other parts it could feed. Each reuse costs no new download or licence.
+
+| Data we have | Used for now | Could also feed |
+| --- | --- | --- |
+| **Corridor features** (viaducts, tunnels, bridges, landmarks with their computed sides) | Skip, condensing, the viaduct's hollow sound, landmarks | One stream of journey beats for every part (story anchors, the cast's one-liners, photo prompts, trailer and marketing clips); "Sit on the left" in the seat choice; the scenery score; golden views picked automatically along a new line |
+| **Tracks** (switches, crossings, platforms, signals) | Clatter at points, platform faces, the walk | Signals that respond; driver route learning; how busy a junction is for the scenery score; the "rails splitting under the window" view; trains that divide and join at the right switch |
+| **Terrain** (LIDAR and global heights) | Ground, cuttings, rail levels | Motors labouring up gradients in the sound; fog pooling in valley bottoms on still cold mornings; snow lying by exposure; how hard a walk feels; height above the land for the scenery score |
+| **Trees and hedges** (canopy, rule-made) | Trees and hedges drawn | Leaves on the line in autumn by real lineside tree density (a slower run and the "low adhesion" announcement where trees really crowd the track); birdsong where woods are near; wind sway with the one wind; wildlife habitats |
+| **The sea and water** | Coast, beaches, piers, reflections | Gulls in the sound and sky near the coast; summer crowds on beach-line trains; ferry links where a line meets a port; rare seaside moments; the Daily journey choosing coastal lines in summer |
+| **The map's spots** (stadiums, pubs, venues, breweries, markets) | Posters and decals near them, match-day colours | Match-day crowds getting off at the station nearest the ground; the roar of a home goal heard from the line; "What's that?" labels; standing cast placed at their local; market-day crowds |
+| **Crowd demand by hour** | Who boards where and when | The same hourly curve driving road traffic, lit windows, a station's murmur level, staff on duty and the soundscape's density, so the whole world agrees on how busy it is |
+| **Climate and season** | Weather, dress, foliage, the best time to travel | Birds and insects by season in the sound; decorations by the calendar; wildlife by season; the golden hour for the Daily journey; heather in bloom |
+| **Sun position** | Light, shadows | The sunny side in the seat choice ("blinds down on the left"); passengers closing blinds; photo prompts at golden hour; glare across the table on curves |
+| **Service patterns and run times** | The timetable, the planner | Story mode's check that scenes fit between stations; the standing cast's regular trains; seat reservations on long-distance services; the 08:12 named in overheard lines |
+| **Station place files** (platform counts, walkable areas) | Platforms, walk-ins | How many departures a board shows; a station's crowd capacity; big junctions drawn at their real size at tier 0; journey previews and step-free routes; evacuation drills; where a story hides a clue |
+| **Culture packs' phrases and snippets** | Overheard lines, graffiti, posters | The standing cast's one-liners; story dialogue's local flavour; loading-screen lore; marketing captions; the phrasebook |
+| **Announcement templates and languages** | Announcements, boards | Subtitles; a phrasebook that fills as you hear words; language learning; story mode's localisation |
+| **Borders** | The welcome by country | Passport-style stamps in the journal; the roaming text; time-zone changes; spy-handover story beats |
+| **Disruption** (seeded delays and causes) | Late trains, alterations, rail replacement | Story beats (a delay as the moment); the cast's one-liners about it; "delay spirit" rare moments |
+| **Liveries, trains, signs by country** | Trains, boards, signs | Tickets styled by country in the journal; journal stamps per operator; trailer and marketing visuals; the Coverage page's country cards |
+| **Iconic journeys** | The Daily journey | "Surprise me"; the value ranking's great-route bonus; marketing packs; story mode's pilots |
+| **The coverage rubric** | The Coverage page | The build order (gaps weigh in the value ranking); where packs run thin; where the area review looks next |
+| **Golden views and line strips** | Regression checks | The picker's "see the line before you go"; your journey as a strip in the journal; the daily post pack; the Daily journey's review the day before |
+| **The raw store** | Fetching each source once | The world on the device's detail packs; reproducible builds; data for the platform's open dataset |
 
 ## Building the world and network by rule
 
@@ -279,6 +626,39 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 - **A day out**: plan a day of train, walk, tram, funicular and back, all in first person, the journal showing the day as one page.
 - **Get off anywhere**: step off at any call, with the bubble loading during the dwell, and pick up a later train.
 
+**More ways to explore** (the owner, 7 December 2026: "come up with more ways to explore"). All seeded, first person and by rule; trails are suggestions with a journal page, never a score.
+
+*Wandering*
+- **Go to what you saw**: tap a landmark, a castle or a beach from the window and the planner makes a journey to it: off at the nearest station, then the walk or the tram.
+- **Next train out**: at any station, take whatever leaves next, wherever it goes; a wander that chains one train after another, the day building as it goes.
+- **A rover day**: a region's day rover (a ticket as texture, no money): hop on and off anything in the region, the journal drawing the day's route.
+- **A map to roam**: a pannable map of the network where any station is a tap away by the trains that really reach it, the lines you've ridden drawn bolder.
+
+*Trails by rule*
+- **Follow a river or a coast**: journeys chosen by the map along a river's valley (the Rhine, the Neckar, the Mersey) or a coastline (the Cambrian Coast, Dawlish, the Côte Vermeille), stitched across changes.
+- **To the end of the line**: every branch terminus as a destination: the buffers, the sea, a village at the end of the world (from the network's dead ends).
+- **The quietest stations**: request stops and the least-used stations by the ORR's footfall (Berney Arms, Dovey Junction), a trail of the most remote places a train still stops.
+- **Great stations**: the termini and stations on the heritage lists, explored on foot (St Pancras, Antwerp Centraal, Milano Centrale).
+- **Viaducts and tunnels**: every great structure on the network from its features, longest, highest and oldest first.
+- **Across every border**: border-hopping journeys, a stamp for each crossing.
+- **Bradshaw's tours**: the routes in Bradshaw's 1860s guides (public domain), ridden as they are now, with Bradshaw's own words about each town.
+- **Ghost stations**: closed stations and abandoned platforms glimpsed from the train (OSM's disused stations), with what they were, and the network through time later.
+
+*Time and weather*
+- **Chase the sunset**: a journey chosen to reach the coast or a viewpoint at sunset, by the sun's position.
+- **Chase the snow**: go where it's snowing today (the world as it is today), or where the season's at its best.
+- **A season slider**: replay a journey you've made in another season and watch the same line change.
+
+*On foot and on water*
+- **National trails**: long-distance paths that cross the railway (Natural England's national trails, OGL), walked from one station to the next.
+- **Towpaths**: walk a canal from one station to another, narrowboats moving beside you.
+- **Interchanges as places**: wander a big interchange's passages, stairs and concourses (King's Cross St Pancras, Châtelet), from their walkable data.
+- **To the buffers**: at a terminus, walk the platform to the train's cab end and the buffer stops.
+
+*Remembering*
+- **What I've seen**: every landmark, viaduct and town passed is noted automatically with its lore, so you can come back to any of them (Go to what you saw).
+
+
 ## Icons (the owner, 30 November 2026)
 
 The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
@@ -315,6 +695,24 @@ How it scales: an icon is a named exception in data on top of the rules (`docs/S
 - **Local culture packs** (**built** 29 November, first slice: graffiti, murals, posters, phrases, newspapers, overheard lines and match-day colours, by tags; `docs/DESIGN.md`, Local culture).
 - **A loading screen with local lore** (**built** 29 November).
 - **Market days and festivals by date** from calendars as data *(roadmap)*.
+
+### Data that shapes the culture (the owner, 7 December 2026: "what data can we use to really influence the culture features")
+
+Open data that would make each place's culture come from the place, not from memory. Each feeds the packs by rule (a tool drafts a region's pack from them for a person to trim: Pack drafts from Wikidata), keeps to the references rule (real places and heritage as text; real people, bands and brands only by reference or with permission), and has its licence confirmed before use.
+
+| Source | What it tells us | Culture it would drive |
+| --- | --- | --- |
+| **Wikidata** (CC0) | Sports clubs with their official colours and home grounds; recurring festivals and traditions with their place and month; local newspapers; breweries; patron saints and feast days; the languages used in a place | Match-day colours and scarves; festivals and decorations by the calendar (Whit Walks, Fasching, Kirchweih, the féria); made-up papers that nod to the real ones; bells and processions on feast days; which languages the signs and graffiti use |
+| **OpenStreetMap's tags** (ODbL) | `cuisine` on every takeaway and café; markets with their `opening_hours`; places of worship by religion and denomination; `sport` on pitches; shops' opening hours (Sunday closing); `artwork` and `memorial`; post boxes' `royal_cypher`; wayside crosses, maypoles | The food culture by street (chippies, kebab shops, bakeries, crêperies); market days that match the real ones; church bells on Sunday where churches are; cricket, rugby or pétanque by what's mapped; shutters down when shops really shut; murals and statues where they are; the right post box for the reign |
+| **Census by small area** (Britain's 2021 census, OGL; national censuses abroad) | Languages spoken at home; students; age; religion; car ownership | Welsh or Gaelic overheard where it's really spoken; student crowds near universities in term; quieter, older villages; road traffic by car ownership; festivals of the communities who live there |
+| **Holidays and school terms** (OpenHolidays API for Europe, GOV.UK's bank holidays; to confirm) | Public and school holidays by region | Quieter commuter trains in the holidays, school trips in term, bank-holiday crowds to the coast, Christmas markets by the dates they really run |
+| **MusicBrainz** (CC0 core data) | Artists and genres by the place they're from | Gig posters in the genres each city is known for (Manchester's indie, Berlin's techno, Glasgow's folk and indie), made-up bands that sound like the scene; buskers' and phones' music by region |
+| **Food business register** (the FSA's food hygiene data, OGL, in Britain) | Every food business by kind and place | How many takeaways line a high street, cafés by stations, which kinds where; the smell-less but visible food culture of a town |
+| **Baby names by region** (ONS and national statistics, OGL where so) | Common names by region and decade | The standing cast's and overheard people's names that fit the place and their age (never a real person) |
+| **Wiktionary** (CC BY-SA) | Words labelled by region and dialect | The phrasebook and overheard lines in local words (barm, bap, cob; Brötchen, Weckle, Semmel) |
+| **Heritage registers and Open Plaques** (OGL; CC BY-SA) | Listed buildings, blue plaques, who lived where | "What's that?" naming them; secrets from local history; posters for heritage open days |
+| **Overture places** (CDLA or ODbL) | Shops and businesses by category | A high street's real mix (charity shops, bookmakers, delis) in the shop signs by rule |
+| **openfootball** (public domain; to confirm) | Football fixtures | Real match days if the owner wants them over the hash of the week |
 
 ### More kinds of culture (30 November 2026)
 
@@ -565,6 +963,34 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
+## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
+
+The aim: sound you'd happily leave on for an hour, like a real carriage (a soft low rumble, the wheels' rhythm, long stretches of near quiet), not a wall of synthesised noise. Ideas, roughly in order of how much they'd help:
+
+**Less, and softer**
+- **Quiet by default**: a lower default volume, and the continuous beds (rumble, air, murmur) far lower against the events; most of the time almost nothing, with sounds that come and go.
+- **Cut what grates**: high-frequency hiss, rattles, the PA's hum, flange squeal and clicks capped hard or left out; nothing sharp or tinny unless something real is happening.
+- **Near silence where it's real**: standing at a station with the doors shut, at night, in an empty carriage.
+- **Ears adapt**: a layer that's been on for a few minutes eases down, as real ears tune a sound out; a new one fades in slowly, never starts abruptly.
+- **Fewer small sounds**: rare, spaced out and never the same twice in a row; a cap per minute, lower than now.
+
+**Real sound where it counts**
+- **Recorded beds for the core**: the carriage's rumble, rain on the roof, a station's hall and the wheels on welded track from CC0 recordings (Freesound's CC0 only), looped seamlessly and steered by the journey, with synthesis kept for what must follow the sim (speed, curves, points, passing trains). Recordings are assets, not a dependency.
+- **Tuned against reality**: each scene compared with a real recording of the same kind (level, spectrum, how it changes), not only measured in isolation.
+
+**Made for the speaker it plays on**
+- **Phone speakers**: they can't play the low rumble, so synthesised lows turn into buzz; on a phone's speaker the mix leans on the mids and drops the lows. A setting, Speaker or Headphones, with Speaker the default on phones.
+- **Headphones**: the full mix, with the space and the echoes.
+
+**Your choice**
+- **A simple mix in the settings**: Train, Station, Weather, People and Announcements, each with its own level.
+- **Calm sound**: a mode with only the wheels' soft rhythm, the rain and the announcements, the default until the full mix is pleasant.
+- **Music instead**: gentle ambient music (CC0 or commissioned) as an alternative to the soundscape (Headphones mode, below).
+
+**Checked like the look**
+- **An annoyance budget** in the audio tools: loudness, sharpness (high-frequency energy), how much it sounds like static, how often small sounds fire and how periodic anything is, each with a target the sound check holds, on a phone speaker's response as well as headphones.
+- **A listening page**: the same scenes, before and after, playable side by side for the owner, as the golden views are for the look.
+
 ## Sound and language
 
 - **Per unit sound** (**built** 29 November: the 323's whine, a Voyager's diesel, the Pendolino's tilt hum; `docs/DESIGN.md`, Sound); next, recorded or modelled sounds per class.
@@ -592,6 +1018,8 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 ## Making it look good on a phone
 
 - **Tree species from forestry inventories** (from the canopy stream): Germany's Bundeswaldinventur, France's IGN forest map and the UK's National Forest Inventory setting each region's tree mix by data where open.
+- **Stone from the geology** (new, after local stone by pack): building stone, cutting faces and soil colour from the bedrock under each place (the British Geological Survey's 1:625,000 map is open under the OGL; Europe's national surveys where open), so the red of Devon, the grey of the Pennines and the yellow of the Cotswolds come by rule, a pack only for exceptions.
+- **Tier 0 against the built tiles, on the Coverage page** (new, from the world-on-device measurements): for each built line, how close its tier-0 view comes to the built one and how many bytes each fetches, so retiring hosted tiles is visible line by line.
 - **Grass from aerial photos** (from the art direction stream): a colour sample per region from open aerial imagery sets the grass and field palettes from data, not memory.
 - **Rain streaks outside** (from the trailer review): rain seen falling across the view beyond the glass, not only on it, thicker against dark backgrounds.
 - **Life between towns** (from the trailer review): the empty stretches between settlements given farm traffic, walkers, livestock and isolated farms by rule.

@@ -114,8 +114,9 @@ export interface BuildStyle {
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };
   /** The local stone (docs/ART.md, Ground): the tokens (--map-<name>) for its crags' and cliffs' rock and its beaches'
-   *  sand, where they aren't the grey-brown and pale gold everywhere else has (Devon's red sandstone and red sand). */
-  stone?: { rock?: string; sand?: string };
+   *  sand and its fields' soil, where they aren't the grey-brown, pale gold and brown everywhere else has (Devon's red
+   *  sandstone, red sand and red ploughland). */
+  stone?: { rock?: string; sand?: string; soil?: string };
   /** The open land (src/sim/land.ts, docs/ART.md): the shares of its farmland that are arable, vines, orchards and hay
    *  meadow (pasture the rest), and its grass's palette. */
   land?: LandStyle;

@@ -49,7 +49,7 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 | cities | `stream/cities` | `session_01T2czAL3v2xtdKTNz55t39e` |
 | slice-polish (also `src/render/line.ts`) | `stream/slice-polish` | `session_01T2czAJEsn8BiXxrrLXeh25` |
 | trams | `stream/trams` | `session_01T2czAH9Hem3aEqTUskCh9B` |
-| artwork | `stream/artwork` | `session_01T2czAGLa2qHkGqpQPvZKJj` |
+| artwork, and the journey and station pages | `stream/artwork` | `session_01T2czAGLa2qHkGqpQPvZKJj` |
 | art-direction | `stream/art-direction` | `session_01T2czAKiZhecD1vfq1ah6Jo` |
 | canopy | `stream/canopy` | `session_01T2czAL9n1FsQBP6EVmQKWx` |
 | area-review | `stream/area-review` | `session_01T2czAH4viQK4ej3th7QDxW` |
@@ -57,6 +57,7 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 | sound (was process) | `stream/process` | `session_01T2czAKZqaz43A9MAG3nHSU` |
 | pipeline and the raw store (was data-cache) | `stream/streaming` | `session_01T2czAGmTz4Pe1jc8bGtmV6` |
 | world-on-device | `stream/tier0-scenery` | `session_01T2czAKaq77cjFu9vs2BUZL` |
+| online (reports in the game, playing with others; from 7 December 2026) | `stream/online` | `session_01T2czAJkL5thosEbiFoYDMh` |
 
 ## Keeping this true
 

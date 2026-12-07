@@ -295,12 +295,36 @@ class Heap {
   }
 }
 
+/** What a plan may be asked beyond its ends and clock: `first`, a departure's id (departuresFrom), the train its first
+ *  ride must be (a journey on the next train out). */
+export interface PlanOptions { first?: string }
+
+/** A train leaving a place, for the next trains out of it: its departure's id (plan's `first`), when it leaves the place
+ *  (s after midnight, in the zone's clock), where it says it's going, its last call and the platform where known. */
+export interface Onward { run: string; dep: number; headsign: string; to: string; platform: string | null; corridor: string }
+/** The next `n` trains leaving a place at or after `clock` (s), soonest first: every pattern calling there and going on,
+ *  each of its trains within `span` s (two hours), by rule for every place. A train's later calls are where it can take
+ *  the traveller; one calling at the place twice (a loop) counts from its first. */
+export function departuresFrom(net: NetworkDef, place: string, clock: number, n: number, seed: number, zone: Zone = zoneFrom(net, place), span = 2 * 3600): Onward[] {
+  const ix = indexOf(net), out: Onward[] = [], seen = new Set<string>();
+  for (const { p, i } of ix.at.get(place) ?? []) {
+    const c = p.calls[i]!; if (c.dep === undefined) continue;
+    const off = c.dep * 60, last = p.calls[p.calls.length - 1]!;
+    for (const t0 of timesOf(p, seed, shiftOf(net, p, zone))) {
+      const dep = t0 + off; if (dep < clock || dep >= clock + span) continue;
+      const run = `${p.run ?? p.id}-${stamp(t0)}`; if (seen.has(run)) continue; seen.add(run);
+      out.push({ run, dep, headsign: p.service.headsign, to: last.place, platform: c.platform ?? null, corridor: p.corridor });
+    }
+  }
+  return out.sort((a, b) => a.dep - b.dep || (a.run < b.run ? -1 : 1)).slice(0, n);
+}
+
 /** The ways from one place to another leaving from `clock` (s after midnight): the fastest and the one with fewest
  *  changes (the same way when one is both), each the train found for it. Dijkstra on time over the patterns: from a
  *  place, each pattern calling there offers its next train (its trains never overtake each other), boarding needs the
  *  station's minimum connection time after the last train in, a change costs a penalty, and each train is ridden from
  *  the earliest place it was boarded only once. Quick for thousands of places and patterns. */
-export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone = zoneFrom(net, from)): Way[] {
+export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone = zoneFrom(net, from), opts: PlanOptions = {}): Way[] {
   if (from === to || !net.places[from] || !net.places[to]) return [];
   const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN), tkey = `${seed}:${zone.base}:${zone.date}`, near = nearOf(net, ix);
   let times = ix.times.get(tkey); if (!times) { times = net.patterns.map(p => timesOf(p, seed, shiftOf(net, p, zone))); ix.times.set(tkey, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
@@ -317,7 +341,7 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
       if (L.place === to && !L.walk) { end = L; break; }
       // off a train, a walk to a station near by that no train joins to this one; and from the start, the walk there when
       // it's quicker than the trains (Euston to St Pancras: a kilometre on foot, not two Tube rides)
-      if ((L.trip && !L.walk) || !L.prev) for (const [n, mins] of near.get(L.place) ?? []) {
+      if ((L.trip && !L.walk) || (!L.prev && !opts.first)) for (const [n, mins] of near.get(L.place) ?? []) {
         if (n === to || n === from) continue;
         const arr = L.arr + mins * 60, cost = city ? L.cost + mins * 60 : arr + penalty * L.rides + (L.night ?? 0);
         if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true, night: L.night ?? 0 }); }
@@ -332,6 +356,8 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
         const ts = times[k]!, off = c.dep * 60; let lo = 0, hi = ts.length;
         while (lo < hi) { const mid = (lo + hi) >> 1; if (ts[mid]! + off < ready) lo = mid + 1; else hi = mid; }
         const t0 = ts[lo]; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
+        // (from the start, only the train chosen, where one is: the next train out)
+        if (opts.first && !L.prev && `${p.run ?? p.id}-${stamp(t0)}` !== opts.first) continue;
         const key = `${k}@${t0}`, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
         boarded.set(key, i);
         const night = (L.night ?? 0) + (L.rides ? nightIn(L.arr, t0 + off) : 0);
