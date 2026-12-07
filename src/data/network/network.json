@@ -11344,42 +11344,42 @@
     },
     {
      "place": "north-pier",
-     "arr": 1.5,
-     "dep": 2
-    },
-    {
-     "place": "tower",
      "arr": 2.5,
      "dep": 3
     },
     {
-     "place": "central-pier",
+     "place": "tower",
      "arr": 3.5,
      "dep": 4
     },
     {
-     "place": "manchester-square",
+     "place": "central-pier",
      "arr": 4.5,
      "dep": 5
     },
     {
-     "place": "st-chads-road",
+     "place": "manchester-square",
      "arr": 5.5,
      "dep": 6
     },
     {
-     "place": "waterloo-road",
+     "place": "st-chads-road",
      "arr": 7,
      "dep": 7.5
     },
     {
+     "place": "waterloo-road",
+     "arr": 8.5,
+     "dep": 9
+    },
+    {
      "place": "south-pier",
-     "arr": 8,
-     "dep": 8.5
+     "arr": 10,
+     "dep": 10.5
     },
     {
      "place": "pleasure-beach",
-     "arr": 9
+     "arr": 11
     }
    ],
    "minutes": [
@@ -11516,7 +11516,7 @@
     },
     {
      "place": "blackpool-north",
-     "arr": 8.5
+     "arr": 9.5
     }
    ],
    "minutes": [
@@ -20543,12 +20543,12 @@
     },
     {
      "place": "st-peters-square",
-     "arr": 4,
-     "dep": 4.5
+     "arr": 5,
+     "dep": 5.5
     },
     {
      "place": "deansgate",
-     "arr": 6.5
+     "arr": 8.5
     }
    ],
    "minutes": [
@@ -20615,17 +20615,17 @@
     },
     {
      "place": "st-peters-square",
-     "arr": 1.5,
-     "dep": 2
+     "arr": 2,
+     "dep": 2.5
     },
     {
      "place": "piccadilly-gardens-tram",
-     "arr": 3.5,
-     "dep": 4
+     "arr": 5,
+     "dep": 5.5
     },
     {
      "place": "piccadilly",
-     "arr": 5.5
+     "arr": 7.5
     }
    ],
    "minutes": [
@@ -20702,12 +20702,12 @@
     },
     {
      "place": "shudehill",
-     "arr": 4.5,
-     "dep": 5
+     "arr": 5.5,
+     "dep": 6
     },
     {
      "place": "manchester-victoria",
-     "arr": 6.5
+     "arr": 8
     }
    ],
    "minutes": [
@@ -20781,22 +20781,22 @@
     },
     {
      "place": "shudehill",
-     "arr": 1,
-     "dep": 1.5
+     "arr": 1.5,
+     "dep": 2
     },
     {
      "place": "market-street",
-     "arr": 2.5,
-     "dep": 3
+     "arr": 3.5,
+     "dep": 4
     },
     {
      "place": "piccadilly-gardens-tram",
-     "arr": 4,
-     "dep": 4.5
+     "arr": 5,
+     "dep": 5.5
     },
     {
      "place": "piccadilly",
-     "arr": 6
+     "arr": 7.5
     }
    ],
    "minutes": [
@@ -20871,37 +20871,37 @@
     },
     {
      "place": "schweiggerstrasse",
-     "arr": 1.5,
-     "dep": 2
-    },
-    {
-     "place": "wodanstrasse",
      "arr": 3,
      "dep": 3.5
     },
     {
+     "place": "wodanstrasse",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
      "place": "holzgartenstrasse",
-     "arr": 4,
-     "dep": 4.5
+     "arr": 7,
+     "dep": 7.5
     },
     {
      "place": "platz-der-opfer-des-faschismus",
-     "arr": 5.5,
-     "dep": 6
+     "arr": 8.5,
+     "dep": 9
     },
     {
      "place": "meistersingerhalle",
-     "arr": 6.5,
-     "dep": 7
+     "arr": 10,
+     "dep": 10.5
     },
     {
      "place": "luitpoldhain",
-     "arr": 7.5,
-     "dep": 8
+     "arr": 11,
+     "dep": 11.5
     },
     {
      "place": "doku-zentrum",
-     "arr": 8.5
+     "arr": 12
     }
    ],
    "minutes": [
@@ -20997,32 +20997,32 @@
     },
     {
      "place": "luitpoldhain",
-     "arr": 1,
-     "dep": 1.5
+     "arr": 1.5,
+     "dep": 2
     },
     {
      "place": "meistersingerhalle",
-     "arr": 2,
-     "dep": 2.5
+     "arr": 2.5,
+     "dep": 3
     },
     {
      "place": "platz-der-opfer-des-faschismus",
-     "arr": 3,
-     "dep": 3.5
-    },
-    {
-     "place": "holzgartenstrasse",
      "arr": 4,
      "dep": 4.5
     },
     {
-     "place": "wodanstrasse",
+     "place": "holzgartenstrasse",
      "arr": 5,
      "dep": 5.5
     },
     {
+     "place": "wodanstrasse",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
      "place": "nurnberg-hauptbahnhof",
-     "arr": 8
+     "arr": 12
     }
    ],
    "minutes": [
@@ -30613,27 +30613,27 @@
     },
     {
      "place": "castle-square",
-     "arr": 2.5,
-     "dep": 3
+     "arr": 3,
+     "dep": 3.5
     },
     {
      "place": "cathedral",
-     "arr": 3.5,
-     "dep": 4
+     "arr": 4,
+     "dep": 4.5
     },
     {
      "place": "city-hall",
-     "arr": 4.5,
-     "dep": 5
-    },
-    {
-     "place": "west-street",
      "arr": 5.5,
      "dep": 6
     },
     {
+     "place": "west-street",
+     "arr": 7,
+     "dep": 7.5
+    },
+    {
      "place": "university-of-sheffield",
-     "arr": 7
+     "arr": 9.5
     }
    ],
    "minutes": [
@@ -30721,32 +30721,32 @@
     },
     {
      "place": "west-street",
-     "arr": 1.5,
-     "dep": 2
+     "arr": 3,
+     "dep": 3.5
     },
     {
      "place": "city-hall",
-     "arr": 2.5,
-     "dep": 3
+     "arr": 5,
+     "dep": 5.5
     },
     {
      "place": "cathedral",
-     "arr": 3.5,
-     "dep": 4
+     "arr": 6.5,
+     "dep": 7
     },
     {
      "place": "castle-square",
-     "arr": 4.5,
-     "dep": 5
+     "arr": 7.5,
+     "dep": 8
     },
     {
      "place": "fitzalan-square-ponds-forge",
-     "arr": 5.5,
-     "dep": 6
+     "arr": 9,
+     "dep": 9.5
     },
     {
      "place": "sheffield",
-     "arr": 7.5
+     "arr": 11
     }
    ],
    "minutes": [
@@ -32789,22 +32789,22 @@
     },
     {
      "place": "library",
-     "arr": 2,
-     "dep": 2.5
+     "arr": 3,
+     "dep": 3.5
     },
     {
      "place": "brindley-place",
-     "arr": 3.5,
-     "dep": 4
+     "arr": 5,
+     "dep": 5.5
     },
     {
      "place": "five-ways",
-     "arr": 4.5,
-     "dep": 5
+     "arr": 6.5,
+     "dep": 7
     },
     {
      "place": "edgbaston-village",
-     "arr": 6
+     "arr": 8
     }
    ],
    "minutes": [
@@ -32890,22 +32890,22 @@
     },
     {
      "place": "brindley-place",
-     "arr": 2.5,
-     "dep": 3
+     "arr": 3,
+     "dep": 3.5
     },
     {
      "place": "library",
-     "arr": 3.5,
-     "dep": 4
+     "arr": 4.5,
+     "dep": 5
     },
     {
      "place": "town-hall",
-     "arr": 5,
-     "dep": 5.5
+     "arr": 7,
+     "dep": 7.5
     },
     {
      "place": "birmingham-new-street",
-     "arr": 6.5
+     "arr": 8.5
     }
    ],
    "minutes": [

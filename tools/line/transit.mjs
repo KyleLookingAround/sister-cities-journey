@@ -41,6 +41,9 @@ export const TRANSIT_UNITS = {
 /** How often by rule where OSM gives no interval (minutes). */
 const EVERY = { tram: 12, metro: 5, bus: 8, ferry: 30, suspended: 4 };
 /** Line speeds by rule where OSM gives none (mph). */
+/** s of each set of the street's lights in a tram's run times: what it costs on average (red a little under half the
+ *  time, src/sim/journey.ts drawing each, then a wait of 4 to 40 s and the time lost braking and pulling away). */
+export const SIGNAL_WAIT = 14;
 const SPEED = { street: 20, tram: 35, metro: 50, bus: 14, ferry: 12, suspended: 37 };
 
 /** What's said on board a tram or metro, by language (from memory of each country's style, not recordings). */
@@ -188,6 +191,30 @@ export function highwaysOf(els) {
     .map(w => [ROADS.test(w.tags.highway) ? 9 : 5, w.nodes.map(n => nodes.get(n)).filter(Boolean).map(n => [n.lat, n.lon])]).filter(([, l]) => l.length > 1);
 }
 
+/** The street's lights a tram meets along a track (XY points {x, z}, ss their chainage, street whether each runs in the
+ *  street), from the lights mapped (lit: {x, z}) and the roads (lines of {x, z}): each mapped within 10 m of the track,
+ *  and, where it runs in the street, every road given (the callers pass the main roads: a side street gives way to the
+ *  tram) crossing it there (not along it) with none mapped within 25 m, by rule; one a place within 25 m; chainage, rounded. */
+export function streetSignalsOf(XY, ss, street, lit, roads) {
+  const nearest = (p) => { let best = Infinity, bs = 0; for (let i = 1; i < XY.length; i++) { const a = XY[i - 1], b = XY[i], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)), d = Math.hypot(a.x + ex * u - p.x, a.z + ez * u - p.z); if (d < best) { best = d; bs = ss[i - 1] + (ss[i] - ss[i - 1]) * u; } } return [best, bs]; };
+  const mapped = []; for (const p of lit) { const [d, at] = nearest(p); if (d < 10) mapped.push(at); }
+  const ruled = [];
+  for (const P of roads) for (let j = 1; j < P.length; j++) {
+    const c = P[j - 1], d = P[j], fx = d.x - c.x, fz = d.z - c.z;
+    for (let i = 1; i < XY.length; i++) {
+      if (!street[i]) continue;
+      const a = XY[i - 1], b = XY[i], ex = b.x - a.x, ez = b.z - a.z, den = ex * fz - ez * fx; if (Math.abs(den) < 1e-6) continue;
+      const u = ((c.x - a.x) * fz - (c.z - a.z) * fx) / den, v = ((c.x - a.x) * ez - (c.z - a.z) * ex) / den;
+      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const cos = Math.abs(ex * fx + ez * fz) / (Math.hypot(ex, ez) * Math.hypot(fx, fz) || 1); if (cos > 0.8) continue;
+      ruled.push(ss[i - 1] + (ss[i] - ss[i - 1]) * u);
+    }
+  }
+  const out = [];
+  for (const at of [...mapped, ...ruled.filter(x => !mapped.some(m => Math.abs(m - x) < 25))].sort((a, b) => a - b)) if (!out.length || at - out[out.length - 1] >= 25) out.push(Math.round(at));
+  return out;
+}
+
 /** A point at least every `step` m. */
 function densify(pts, step) {
   const out = [];
@@ -279,6 +306,18 @@ export function buildTransit(ctx) {
   // (a bus is in the street throughout)
   const street = T.map((_, i) => mode === 'bus' || (mode !== 'suspended' && !tunnelAt(i) && (embedded[i] ?? near[i])));
   const streetRuns = runsOf(street, ss, 40);
+  // the street's lights a tram meets (streetSignals): OSM's traffic signals and tram level crossings within 10 m of the
+  // track, and, where it runs in the street, every road crossing it there that has none mapped (by rule: a tram in the
+  // street has its own lights at every junction); one a place (within 25 m)
+  let sigS = [];
+  if (mode === 'tram') {
+    const xzOf = (lat, lon) => ctx.xz ? ctx.xz(lat, lon) : { x: lon * M * Math.cos(lat * Math.PI / 180), z: -lat * M };
+    const nodes = new Map(ctx.els.filter(e => e.type === 'node').map(e => [e.id, e]));
+    const lit = ctx.els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'traffic_signals' || e.tags.railway === 'tram_level_crossing' || e.tags.railway === 'tram_crossing' || e.tags['crossing:signals'] === 'yes' || e.tags.crossing === 'traffic_signals')).map(e => xzOf(e.lat, e.lon));
+    const roads = ctx.els.filter(w => w.type === 'way' && /^(trunk|primary|secondary|tertiary)(_link)?$/.test(w.tags?.highway ?? '') && w.tags.area !== 'yes' && !(w.tags.tunnel && w.tags.tunnel !== 'no') && !(w.tags.bridge && w.tags.bridge !== 'no'))
+      .map(w => w.nodes.map(n => nodes.get(n)).filter(Boolean).map(n => xzOf(n.lat, n.lon)));
+    sigS = streetSignalsOf(XY, ss, street, lit, roads);
+  }
   // line speeds (mph): OSM's, else by rule
   // (a bus in a city's traffic: never more than 14 mph, as its average in central London is less)
   const spd = T.map((_, i) => mode === 'ferry' ? SPEED.ferry : mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : mode === 'suspended' ? SPEED.suspended : street[i] ? SPEED.street : SPEED.tram));
@@ -357,11 +396,12 @@ export function buildTransit(ctx) {
   const id = ctx.id;
   const corridor = {
     id, name: `${ctx.nameOf(stations[0].place)} to ${ctx.nameOf(stations[stations.length - 1].place)}`, region: ctx.region, ref: 'main', mode,
-    paths: { main: { track: T, speeds, electrified, ...(streetRuns.some(r => r[1]) ? { street: streetRuns } : {}), stations } },
+    paths: { main: { track: T, speeds, electrified, ...(streetRuns.some(r => r[1]) ? { street: streetRuns } : {}), ...(sigS.length ? { streetSignals: sigS } : {}), stations } },
     features: feats, lines: [], signals: [],
     notes: {
       track: `${ctx.src}: the route relation ${ctx.relation}'s own member ways in order, joined end to end, from ${BEYOND} m before its first stop to ${BEYOND} m beyond its last, a point at least every 8 m${stubbed.length ? `; at its ${stubbed.join(' and ')}, where the relation ends at the stop, carried straight on 30 m by rule` : ''}.`,
       street: mode === 'tram' ? 'Street-running where the track runs within 4 m of a road or a pedestrian street and along it (OpenStreetMap\'s highways), or OSM tags the way embedded; segregated elsewhere. By rule (tools/line/transit.mjs).' : 'A metro runs on its own way throughout.',
+      ...(sigS.length ? { streetSignals: `The street's lights the tram meets: OpenStreetMap's traffic signals and tram level crossings within 10 m of the track, and where it runs in the street every road crossing it with none mapped (by rule); one a place within 25 m. ${SIGNAL_WAIT} s each is in the run times (the average cost of a stop there), by tools/line/transit.mjs.` } : {}),
       speeds: `OpenStreetMap's maxspeed on each way; where it has none, ${mode === 'metro' ? `${SPEED.metro} mph` : `${SPEED.street} mph in the street and ${SPEED.tram} mph on the tram's own way`}, by rule.`,
       electrified: 'OpenStreetMap\'s electrified: contact_line is overhead wire; a third rail is not drawn as overhead line.',
       stations: 'The relation\'s stop positions at their chainage; a stop within 150 m of a station already in the network (400 m with a name alike) is that station. The side of each platform from the relation\'s platform member across the track.',
@@ -373,6 +413,10 @@ export function buildTransit(ctx) {
   const every = iv ?? EVERY[mode];
   const callStops = stations.map((s, k) => ({ at: s.at, dwell: k === stations.length - 1 ? 0 : mode === 'ferry' ? 120 : mode === 'bus' ? 30 : 20 }));
   const times = runTimes(callStops, speeds, unit);
+  // (and the average wait at each of the street's lights before a stop, so a tram that waits keeps time on average:
+  // not those within 30 m of a stop, where it would be standing anyway)
+  const signalsTo = k => sigS.filter(x => x < stations[k].at - 30 && !stations.some(st => Math.abs(st.at - x) < 30)).length;
+  for (let k = 1; k < times.length; k++) times[k] += SIGNAL_WAIT * signalsTo(k);
   const calls = []; let prevDep = 0;
   stations.forEach((s, k) => {
     if (k === 0) { calls.push({ place: s.place, dep: 0 }); return; }

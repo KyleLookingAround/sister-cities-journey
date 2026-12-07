@@ -445,7 +445,8 @@ function setMovers(): void {
     const pj = p.journey; if (!pj) return []; const st = stand(p);
     return [{ id: 'plan:' + p.state.id, track: pj.track, length: pj.length, dep: pj.start + pj.stops[0]!.dep, own: p === plan,
       s: (c: number) => pj.train(c - pj.start, tmp0).s, on: (c: number) => { const t = c - pj.start; return t >= pj.tSeen && t <= pj.tArrived + st; } }];
-  }), track => roads.lightsAlong(track)) : null;
+  // (where the leg carries the street's lights the trams' journeys wait at them already: only keeping behind is drawn)
+  }), track => (j.leg.streetSignals?.length ? { version: 0, lights: [] } : roads.lightsAlong(track))) : null;
   tramHold = trams;
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
