@@ -147,10 +147,20 @@ if (source === 'ea' || source === 'mixed') {
   // every 32 m in 16 km chunks for the far ground; only the chunks the tiles need, a few at once
   const KINDS = { fine: [500, 1], mid: [2000, 4], coarse: [4000, 8], far: [16000, 32] };
   const rasters = { fine: [], mid: [], coarse: [], far: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
+  let eaRefused = false, usedMapterhorn = 0;
   const load = async (kind, e0, n0) => {
     const [size, res] = KINDS[kind], name = `${kind}-${e0}-${n0}${kind !== 'fine' ? `-${size}-${res}` : ''}.f32`, w = size / res;
     // (data/raw/dtm/, else the shared raw store, else the WCS: tools/rawstore.mjs)
-    const b = await rawGet(`dtm/${name}`, async () => { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+    // where the EA's service refuses (429 after its retries), the same box from Mapterhorn (tools/line/mapterhorn.mjs: the
+    // same LIDAR in England, within 0.1 m RMS), kept apart in data/raw/dtm-mapterhorn/ so it's never taken for the EA's;
+    // once refused, the rest of the run goes there without asking the EA again
+    const fromMapterhorn = async () => { const mh = await import('./mapterhorn.mjs'); const lat = mh.fromBNG(e0 + size / 2, n0 + size / 2)[0];
+      return rawGet(`dtm-mapterhorn/${name}`, async () => { const d = mh.mhGrid(e0, n0, e0 + size, n0 + size, w, w, mh.zoomFor(res, lat)); process.stdout.write('m'); return Buffer.from(d.buffer); }, { fresh }); };
+    let b = await rawGet(`dtm/${name}`, eaRefused ? null : async () => {
+      try { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }
+      catch (err) { if (!/429/.test(err.message)) throw err; if (!eaRefused) console.log(`\n  the EA refuses (${err.message}): the rest from Mapterhorn`); eaRefused = true; return null; }
+    }, { fresh });
+    if (!b) { b = await fromMapterhorn(); usedMapterhorn++; }
     const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     rasters[kind].push({ e0, n0, size, res, w, data });
   };
@@ -169,6 +179,7 @@ if (source === 'ea' || source === 'mixed') {
   const jobs = Object.entries(want).flatMap(([kind, set]) => [...set].sort().map(k => [kind, ...k.split(',').map(Number)]));
   console.log(`the EA LIDAR: ${jobs.length} chunks (${Object.entries(want).map(([k, v]) => `${v.size} ${k}`).join(', ')})`);
   for (let k = 0; k < jobs.length; k += AT_ONCE) await Promise.all(jobs.slice(k, k + AT_ONCE).map(([kind, e, n]) => load(kind, e, n)));
+  if (usedMapterhorn) console.log(`\n${usedMapterhorn} of ${jobs.length} chunks from Mapterhorn, where the EA refused`);
   dtm = (E, N, kinds) => {
     for (const kind of kinds) for (const r of rasters[kind]) {
       if (E < r.e0 || E >= r.e0 + r.size || N <= r.n0 || N > r.n0 + r.size) continue;
@@ -184,7 +195,12 @@ if (source === 'ea' || source === 'mixed') {
       const [x, z] = line.at(Math.min(s, f.to)); if (!inEA(x, z)) continue; const [E, N] = toBNG(...toLatLon(x, z)); keys.add(`${Math.floor(E / C) * C},${Math.floor(N / C) * C}`); }
     for (const k of keys) {
       const [e0, n0] = k.split(',').map(Number);
-      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, async () => { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+      // (Mapterhorn has no surface model: where the EA refuses, the deck goes without, as off the LIDAR)
+      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, eaRefused ? null : async () => {
+        try { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }
+        catch (err) { if (!/429/.test(err.message)) throw err; eaRefused = true; return null; }
+      }, { fresh });
+      if (!b) continue;
       const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       got.set(k, data);
     }
