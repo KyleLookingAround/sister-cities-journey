@@ -47,7 +47,7 @@ Stockport ⇄ Piccadilly, every time, in every weather, both ways (slice polish,
 
 - **Piccadilly's platforms 13 and 14**: the walk from the concourse drops about 6 m under it onto grass, and the walkway hangs over a platform (golden views stk-concourse, rev-picc-platform); waiting on junctions' rebuilt terrain for the rail level there.
 - **The walk in at Piccadilly**: from its entrance on the right level, the boards and panels in place.
-- **Longsight's depot shed**: seen as a long blank wall at far detail (golden stk-longsight-ahead); a rule for long blank walls (piers, courses, cladding at far detail).
+- **Longsight's depot shed**: drawn with piers and courses at far detail by a rule for long blank walls (art direction, 7 December); to check in the golden view stk-longsight-ahead.
 - **The small stations' walks**: Heaton Chapel's walk passes through a column near its end; Levenshulme's steps (OSM tags them indoor; the map may want correcting).
 - **Calls at their platforms**: 7 of 439 calls on the network still stand more than 4 m off their platform (Euxton Balshaw Lane, Stone, Atherstone and others; `tools/line/stopping.mjs`).
 - Still to do from earlier: Piccadilly from photographs (the shed's spans, the undercroft, Mayfield); its 13 and 14 stairs at their real length; Stockport's booking hall inside; the real Northern stock inside and out.
@@ -59,9 +59,9 @@ Found by the golden views (`docs/streams/review-tools.md`) and the area reviews 
 
 - **Junctions**: the Landwasser viaduct from alongside and from the seat; the ground at the Kneippallee crossing; Blackpool's North Pier view; buildings on piers; the old tile folders retired. *Suggested:* a check that every coastal line's sea is where OSM's coastline says.
 - **Cities**: big termini (Euston, Leeds, Paris Nord) as small halts; a terminus where trains reverse as one train (Leeds to Halifax, Glasgow to Mallaig).
-- **Trams**: the Blackpool tram's front seat facing a panel and the tram on ballast; Métro stations as grey boxes; Supertram's livery; Westminster Bridge; road traffic at the Kneippallee crossing. *Suggested:* traffic lights and junctions, one-way streets, other trams waited for in the street.
+- **Trams**: the Blackpool tram's front seat facing a panel and the tram on ballast; Métro stations as grey boxes; Supertram's livery; Westminster Bridge; road traffic at the Kneippallee crossing. *Suggested:* traffic lights and junctions, other trams waited for in the street (one-way streets are marked in tier 0's squares, 7 December; road traffic, crossing queues and parking run at tier 0 too).
 - **Climate**: the white-out in the Albula's winter views.
-- **Canopy**: a lone slab after Edale; the open country between towns bare (Dawlish, Settle–Carlisle); hedgerow trees, gates and stiles.
+- **Canopy**: a lone slab after Edale; the open country between towns bare (Dawlish, Settle–Carlisle; trees and hedges by rule from the map's areas now fill squares with no surveyed trees, and tier 0 plants them by the same rule); hedgerow trees. Gates, stiles and kissing gates are drawn (7 December).
 - **Skeleton-europe and cities**: bilingual names and Welsh announcements in Wales and Scotland; the skeleton's zero-length last runs.
 - **Platforms beside trains, crossings, car parks**: wherever the reviews find them.
 - *Suggested:* **big junctions** for tier 0 (Clapham Junction as a two-platform halt), and **the area review as a sweep** on every newly built line (in part: line strips and the golden views; the automatic flagging still to do).
@@ -73,6 +73,8 @@ Tomorrow's Daily journey picked ahead, its lines built and fetched, its golden v
 ## Next
 
 ### 4. The seams between regions
+
+Begun 7 December: a route that asks for frames measures each ridden line in its own region's frame (skeleton-europe).
 
 Asked of junctions by skeleton-europe on 6 December: a world that can be re-made in the leg's region's frame mid-journey.
 
@@ -101,7 +103,7 @@ Skeleton lines (tier 0) are raised to built detail (tier 1) by the route builder
 | 15 | ECML London King's Cross to York | 321 | 32 | 78 | 1.6 | | 1.7 |
 | 16 | Midland Main Line, St Pancras to Sheffield | 266 | 27 | 58 | 1.6 | | 1.7 |
 
-Ranks 1 to 9 are built (Done, below). Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car set announcing in English and French, belong here too.
+Ranks 1 to 9 are built (Done, below); Paddington to Bristol (rank 10) was asked for on 7 December. Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car set announcing in English and French, belong here too.
 
 ### 7. Places that feel alive
 
@@ -117,7 +119,7 @@ Ranks 1 to 9 are built (Done, below). Brussels-Midi off the Channel line at Lill
 - **Rare moments** (the owner, 30 November 2026; `docs/IDEAS.md`, Rare moments): seeded, rare things to witness. *Suggested first:* the moment format with five moments (a school trip, a hen party, the roaming café, the carriage crossword, a steam special).
 - *Suggested* (`docs/IDEAS.md`, The world alive and More kinds of culture): one wind for everything; depots and sidings filled by the hour; things that react to the train; manners (queues, escalators, the quiet coach); street furniture and road signs by country; costumes and decorations by the calendar; life between towns; rain streaks outside.
 - **Artwork's remaining parts**: Fürth's and Heilbronn's street art, legal walls from OSM, lettering as vector data. *Suggested:* a shared solid cell in the decal atlas so small dark geometry joins the decals' draw.
-- **Art direction's next**: shallow water near the edge, roof courses close up. *Suggested:* grass palettes from aerial photos; tree species mixes from open forestry inventories.
+- **Art direction's next**: done 7 December: roof courses, long blank walls' piers, the sea capped short of a mirror, houses' windows by their form, local stone by pack (South Devon's red cliffs, cuttings and sand), lakes' and rivers' shallows. Next from its notes. *Suggested:* grass palettes from aerial photos; tree species mixes from open forestry inventories.
 
 ### 8. Story mode
 
@@ -181,7 +183,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **Cities, the first batches** (29 November to 6 December): the backbone from Manchester; the London lines by Stoke and the Trent Valley; the North West (the airport, Preston, Blackpool, Crewe to Preston); the Manchester link through Piccadilly's 13 and 14 (the owner's real trains); Brighton; Edinburgh to Glasgow; Exeter to Plymouth by Dawlish; Leeds to Bradford and Halifax; the Settle–Carlisle; the West Highland. Calling trains at their platforms (6 December).
 - **Europe's skeleton** (30 November to 6 December): 29 countries, sleepers as their own trains, timetabled tourist lines, two-language names in the signs' lead language.
 - **Trams and metros** (30 November): by rule from OSM's relations, every tram and metro of Great Britain, Germany and France at tier 0; the icons ridden (London's 11, the Blackpool tram, the Mersey Ferry, the Schwebebahn); metros as cheap city links.
-- **The look and the world**: the sea from OSM's coastline with beaches, sea walls and piers (6 December, ten coastal lines); trees from the canopy height map (30 November) and by kind (6 December); hedgerows, fences, walls and gardens (30 November); churches with their towers, depots' sheds, fields by the month (30 November); road traffic in one draw (1 December, waiting behind trams 5 December); each region's light, air, ground, weather and local time (30 November to 6 December); moorland by height and the tier-0 sea (1 and 5 December); the outside camera clear of trees and roofs (6 December).
+- **The look and the world**: train sheds wider than 45 m as spans side by side, and a station's building over the tracks as a train shed (7 December); local stone by pack (7 December); gardens by the houses' era (7 December); gates and stiles (7 December); the sea from OSM's coastline with beaches, sea walls and piers (6 December, ten coastal lines); trees from the canopy height map (30 November) and by kind (6 December); hedgerows, fences, walls and gardens (30 November); churches with their towers, depots' sheds, fields by the month (30 November); road traffic in one draw (1 December, waiting behind trams 5 December); each region's light, air, ground, weather and local time (30 November to 6 December); moorland by height and the tier-0 sea (1 and 5 December); the outside camera clear of trees and roofs (6 December).
 - **By country** (30 November): the train by rule, every operator's livery, boards, signs, platforms, clocks and announcements by country; the best seat, by rule.
 - **Artwork** (30 November to 6 December): the poster design system, graffiti's forms and crews, murals from a motif library, open-licence fonts, awnings and neon, colour in the streets, paint on buildings by the line, adverts on bus shelters, street art spots from extracts.
 - **The slice polished both ways** (30 November to 6 December; `docs/reviews/slice-2026-11-30.md`): both directions equal, landmark kits, Stockport's closed subway, viaduct piers kept out of the roads, walk-ins at Heaton Chapel and Levenshulme, no one waiting on the passenger's spot.

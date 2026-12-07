@@ -592,6 +592,8 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 ## Making it look good on a phone
 
 - **Tree species from forestry inventories** (from the canopy stream): Germany's Bundeswaldinventur, France's IGN forest map and the UK's National Forest Inventory setting each region's tree mix by data where open.
+- **Stone from the geology** (new, after local stone by pack): building stone, cutting faces and soil colour from the bedrock under each place (the British Geological Survey's 1:625,000 map is open under the OGL; Europe's national surveys where open), so the red of Devon, the grey of the Pennines and the yellow of the Cotswolds come by rule, a pack only for exceptions.
+- **Tier 0 against the built tiles, on the Coverage page** (new, from the world-on-device measurements): for each built line, how close its tier-0 view comes to the built one and how many bytes each fetches, so retiring hosted tiles is visible line by line.
 - **Grass from aerial photos** (from the art direction stream): a colour sample per region from open aerial imagery sets the grass and field palettes from data, not memory.
 - **Rain streaks outside** (from the trailer review): rain seen falling across the view beyond the glass, not only on it, thicker against dark backgrounds.
 - **Life between towns** (from the trailer review): the empty stretches between settlements given farm traffic, walkers, livestock and isolated farms by rule.
