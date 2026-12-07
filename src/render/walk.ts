@@ -37,3 +37,10 @@ export function streetGround(walk: Walk, ground: Ground): Ground & { refresh(now
 export function kerbGround(road: Track, level: RoadLevel, ground: Ground): Ground {
   return { heightAt: (x, z) => ground.heightAt(x, z), railLevel: (x, z) => level.at(road.nearest(x, z).s) + 0.12 - PLATFORM };
 }
+
+/** The ground under a walk in through a station to its platform: the walk's heights are counted from the platform it
+ *  ends on, so its level is the rail's there, wherever the walker is (by the nearest rail, a walk under a concourse
+ *  took the level of a lower line beneath it: Piccadilly's Metrolink stop, 8 m down, put the walk on the grass). */
+export function platformGround(end: { x: number; z: number }, ground: Ground): Ground {
+  return { heightAt: (x, z) => ground.heightAt(x, z), railLevel: () => ground.railLevel(end.x, end.z) };
+}

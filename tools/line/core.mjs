@@ -119,8 +119,8 @@ export const OPERATOR_UNITS = {
   'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
-export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
-  : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
+export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || t.highspeed === 'yes' || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator} ${t.network}`) ? 'fast'
+  : /long_distance|night|international/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
 /** The unit a train is: its operator's, else by its kind and whether the line is wired. */
 export const unitOf = (country, op, kind, wired) => (OPERATOR_UNITS[op] && (kind === 'regional' && OPERATOR_UNITS[op].regional || (({ regional: _, ...u }) => u)(OPERATOR_UNITS[op]))) ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
 /** A station's name as a train's front says it: without "railway station" and the like round it. */
@@ -960,7 +960,8 @@ function servicesOf(c) {
   const spd = Math.max(...speeds.map(x => x[1]));
   // (a train between places more than 150 km apart is a long-distance one whatever OSM calls it: GWR's semi-fast
   // Penzance and London Paddington trains)
-  const kindOf = t => { const k = kindOfRoute(t); return k === 'regional' && ctx.farApart?.(t.from, t.to) ? 'long' : k; };
+  // (a TER is a regional train however far it runs: Avignon to Portbou is 290 km and still TER Occitanie's)
+  const kindOf = t => { const k = kindOfRoute(t), ter = /^TER\b/.test(t.network ?? '') || /^TER\b/.test(t.name ?? ''); return k === 'regional' && !ter && ctx.farApart?.(t.from, t.to) ? 'long' : k; };
   // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
   // its TER network's
   const opOf = (t, r) => {

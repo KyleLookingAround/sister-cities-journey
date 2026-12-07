@@ -16,7 +16,7 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 
 1. Read what the streams sent. Act only on what needs a decision; a report of green work that has landed needs no reply.
 2. `node tools/land.mjs sweep --dry-run`: what would land, what is held and why.
-3. `node tools/green.mjs $(git rev-parse origin/<coordinator branch>)`: the full Check on the head.
+3. `node tools/green.mjs $(git rev-parse origin/<coordinator branch>)`: the full Check on the head. `node tools/green.mjs origin/main` adds how main's last publish went: a failed or cancelled one (`PUBLISH CANCELLED`) means the live site didn't move; every Land summary and the top of the digest say so too until one goes green.
    - **Red**: read the Land run's summary: what landed since `main`, the groups that failed, and the most likely culprit (by the failed groups' Covers lines; a red with no likely culprit is often a flaky check). One clear culprit: ask its stream to fix it now, or revert its landing on the coordinator branch if a fix will take longer than an hour. Never force, never rewrite.
    - **Pushing to the coordinator branch by hand** is cheap now: docs alone run no browser group and never hold landings; batch them anyway.
    - **Green but `main` hasn't moved**: Land runs at the end of that Check and every quarter of an hour, so this should last minutes at most; if it lasts longer, read the latest Land run's summary, tell the checks-and-landing stream, and run Land by hand (Actions → Land → Run workflow).

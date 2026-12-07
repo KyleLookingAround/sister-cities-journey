@@ -70,16 +70,22 @@ const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; retur
 
 /** A tile's heights (each pixel, row by row) and its size in pixels. */
 export interface Tile { v: Float32Array; t: number }
-export async function fetchTile(src: HeightSource, key: string, signal: AbortSignal): Promise<Tile | null> {
+/** The time spent decoding height tiles (ms, after the bytes are in), and how many (for the checks: a phone's cost). */
+export const decodeTime = { ms: 0, n: 0 };
+/** A tile's heights, or null where it couldn't be had; `missing` is told when the source answered that it has no such
+ *  tile (404: no survey that fine there), as against an error or a time-out. */
+export async function fetchTile(src: HeightSource, key: string, signal: AbortSignal, missing?: () => void): Promise<Tile | null> {
   try {
     const [z, x, y] = key.split('/').map(Number) as [number, number, number], T = src.tile;
-    const res = await fetch(tileUrl(src, z, x, y), { signal, mode: 'cors' }); if (!res.ok) return null;
-    const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const res = await fetch(tileUrl(src, z, x, y), { signal, mode: 'cors' }); if (!res.ok) { if (res.status === 404) missing?.(); return null; }
+    const blob = await res.blob(), t0 = performance.now();
+    const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(T, T) : Object.assign(document.createElement('canvas'), { width: T, height: T });
     const g = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null; if (!g) return null;
     g.drawImage(bmp, 0, 0); bmp.close();
     const px = g.getImageData(0, 0, T, T).data, v = new Float32Array(T * T);
     for (let k = 0; k < v.length; k++) v[k] = decodeHeight(src.encoding, px[k * 4]!, px[k * 4 + 1]!, px[k * 4 + 2]!);
+    decodeTime.ms += performance.now() - t0; decodeTime.n++;
     return { v, t: T };
   } catch { return null; }
 }

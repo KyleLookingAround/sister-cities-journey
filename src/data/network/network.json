@@ -10294,17 +10294,19 @@
    "timesNote": "Roughly every hour, as the service's note says; first and last from memory."
   },
   {
-   "id": "ter-provence-alpes-cote-dazur-stopper-beziers-agde",
+   "id": "ter-occitanie-stopper-beziers-agde",
    "corridor": "beziers-agde",
    "path": "main",
+   "relation": 4684541,
    "service": {
-    "operator": "TER Provence-Alpes-Côte d'Azur",
+    "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
     "unit": "Régiolis",
     "cars": 4,
+    "kind": "stopping",
     "lang": "fr-FR",
     "origin": "Narbonne",
-    "note": "From OpenStreetMap's route relation 4684541 (TER 86966 : Narbonne → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Provence-Alpes-Côte d'Azur now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 4684541 (TER 86966 : Narbonne → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -10325,7 +10327,7 @@
     }
    ],
    "minutes": [
-    33
+    35
    ],
    "hours": [
     6,
@@ -10357,17 +10359,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "ter-provence-alpes-cote-dazur-semi-fast-beziers-agde-2",
+   "id": "ter-occitanie-semi-fast-beziers-agde-2",
    "corridor": "beziers-agde",
    "path": "main",
+   "relation": 4684542,
    "service": {
-    "operator": "TER Provence-Alpes-Côte d'Azur",
+    "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
     "unit": "Régiolis",
     "cars": 4,
+    "kind": "regional",
     "lang": "fr-FR",
     "origin": "Portbou",
-    "note": "From OpenStreetMap's route relation 4684542 (TER 86966 : Portbou → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Provence-Alpes-Côte d'Azur now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 4684542 (TER 86966 : Portbou → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -10382,7 +10386,7 @@
     }
    ],
    "minutes": [
-    10
+    4
    ],
    "hours": [
     6,
@@ -10404,17 +10408,73 @@
      "text": "Prochain arrêt : Agde. Descente côté gauche."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "sncf-voyageurs-fast-beziers-agde-3",
+   "id": "ter-occitanie-semi-fast-beziers-agde-3",
    "corridor": "beziers-agde",
    "path": "main",
+   "relation": 4709696,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Nîmes",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Toulouse-Matabiau",
+    "note": "From OpenStreetMap's route relation 4709696 (TER 876206 : Toulouse-Matabiau → Nîmes, ref 876206, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    3
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876206 à destination de Nîmes. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "sncf-voyageurs-fast-beziers-agde-4",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 5932019,
    "service": {
     "operator": "SNCF Voyageurs",
     "headsign": "Paris-Gare de Lyon",
     "unit": "TGV inOui",
     "cars": 8,
+    "kind": "intercity",
     "lang": "fr-FR",
     "origin": "Perpignan",
     "note": "From OpenStreetMap's route relation 5932019 (TGV InOui 6202 : Perpignan → Paris-Gare de Lyon, ref 6202, operator SNCF Voyageurs): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -10432,7 +10492,7 @@
     }
    ],
    "minutes": [
-    31
+    34
    ],
    "hours": [
     7,
@@ -10454,17 +10514,468 @@
      "text": "Prochain arrêt : Agde. Descente côté gauche."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "sncf-voyageurs-fast-beziers-agde-5",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 5936708,
+   "service": {
+    "operator": "SNCF Voyageurs",
+    "headsign": "Bruxelles-Midi",
+    "unit": "TGV inOui",
+    "cars": 8,
+    "kind": "intercity",
+    "lang": "fr-FR",
+    "origin": "Perpignan",
+    "note": "From OpenStreetMap's route relation 5936708 (TGV 9862 : Perpignan → Bruxelles-Midi, ref 9862, operator SNCF Voyageurs): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    33
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 9862 à destination de Bruxelles-Midi. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-beziers-agde-6",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792149,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Perpignan",
+    "note": "From OpenStreetMap's route relation 11792149 (TER 876432 : Perpignan → Avignon-Centre, ref 876432, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    8
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876432 à destination de Avignon-Centre. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-beziers-agde-7",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792150,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Perpignan",
+    "note": "From OpenStreetMap's route relation 11792150 (TER 876422 : Perpignan → Avignon-Centre, ref 876422, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    7
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876422 à destination de Avignon-Centre. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-beziers-agde-8",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792151,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Perpignan",
+    "note": "From OpenStreetMap's route relation 11792151 (TER 876414 : Perpignan → Avignon-Centre, ref 876414, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876414 à destination de Avignon-Centre. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-beziers-agde-9",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792152,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Nîmes",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Portbou",
+    "note": "From OpenStreetMap's route relation 11792152 (TER 86998 : Portbou → Nîmes, ref 86998, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    53
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86998 à destination de Nîmes. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-beziers-agde-10",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792153,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Nîmes",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Portbou",
+    "note": "From OpenStreetMap's route relation 11792153 (TER 86996 : Portbou → Nîmes, ref 86996, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    35
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86996 à destination de Nîmes. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-stopper-beziers-agde-11",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792155,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "stopping",
+    "lang": "fr-FR",
+    "origin": "Narbonne",
+    "note": "From OpenStreetMap's route relation 11792155 (TER 86994 : Narbonne → Avignon-Centre, ref 86994, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "vias",
+     "platform": "2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    20
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86994 à destination de Avignon-Centre. Il desservira Vias et Agde."
+    },
+    {
+     "when": {
+      "approach": "vias"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Vias. Descente côté gauche."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-stopper-beziers-agde-12",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "relation": 11792156,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "stopping",
+    "lang": "fr-FR",
+    "origin": "Narbonne",
+    "note": "From OpenStreetMap's route relation 11792156 (TER 86992 : Narbonne → Avignon-Centre, ref 86992, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "vias",
+     "platform": "2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    17
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86992 à destination de Avignon-Centre. Il desservira Vias et Agde."
+    },
+    {
+     "when": {
+      "approach": "vias"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Vias. Descente côté gauche."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "ter-occitanie-semi-fast-agde-beziers",
    "corridor": "agde-beziers",
    "path": "main",
+   "relation": 4720514,
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Montpellier",
     "unit": "Régiolis",
     "cars": 4,
+    "kind": "regional",
     "lang": "fr-FR",
     "origin": "Mende",
     "note": "From OpenStreetMap's route relation 4720514 (TER 30 : Mende - Montpellier via Béziers, ref TER 30, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -10501,20 +11012,76 @@
       "approach": "beziers"
      },
      "lang": "fr-FR",
-     "text": "Prochain arrêt : Béziers. Descente côté droit."
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "sncf-voyageurs-fast-agde-beziers-2",
+   "id": "ter-occitanie-semi-fast-agde-beziers-2",
    "corridor": "agde-beziers",
    "path": "main",
+   "relation": 1054346,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Portbou",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 1054346 (TER 86985 : Avignon-Centre → Portbou, ref 86985, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    18
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86985 à destination de Portbou. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "sncf-voyageurs-fast-agde-beziers-3",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 5946426,
    "service": {
     "operator": "SNCF Voyageurs",
     "headsign": "Perpignan",
     "unit": "TGV inOui",
     "cars": 8,
+    "kind": "intercity",
     "lang": "fr-FR",
     "origin": "Bruxelles-Midi",
     "note": "From OpenStreetMap's route relation 5946426 (TGV 9836 : Bruxelles-Midi → Perpignan, ref 9836, operator SNCF Voyageurs): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -10532,7 +11099,7 @@
     }
    ],
    "minutes": [
-    18
+    17
    ],
    "hours": [
     7,
@@ -10551,23 +11118,26 @@
       "approach": "beziers"
      },
      "lang": "fr-FR",
-     "text": "Prochain arrêt : Béziers. Descente côté droit."
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "ter-provence-alpes-cote-dazur-semi-fast-agde-beziers-3",
+   "id": "sncf-voyageurs-fast-agde-beziers-4",
    "corridor": "agde-beziers",
    "path": "main",
+   "relation": 5946428,
    "service": {
-    "operator": "TER Provence-Alpes-Côte d'Azur",
-    "headsign": "Narbonne",
-    "unit": "Régiolis",
-    "cars": 4,
+    "operator": "SNCF Voyageurs",
+    "headsign": "Perpignan",
+    "unit": "TGV inOui",
+    "cars": 8,
+    "kind": "intercity",
     "lang": "fr-FR",
-    "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792137 (TER 876433 : Avignon-Centre → Narbonne, ref 876433, operator SNCF Voyageurs): who runs it (TER Provence-Alpes-Côte d'Azur now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Paris-Gare de Lyon",
+    "note": "From OpenStreetMap's route relation 5946428 (TGV InOui 6221 : Paris-Gare de Lyon → Perpignan, ref 6221, operator SNCF Voyageurs): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -10582,7 +11152,113 @@
     }
    ],
    "minutes": [
-    15
+    24
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 6221 à destination de Perpignan. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-5",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792134,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Portbou",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Nîmes",
+    "note": "From OpenStreetMap's route relation 11792134 (TER 86967 : Nîmes → Portbou, ref 86967, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    23
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86967 à destination de Portbou. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-6",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792137,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Narbonne",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792137 (TER 876433 : Avignon-Centre → Narbonne, ref 876433, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    22
    ],
    "hours": [
     6,
@@ -10601,10 +11277,447 @@
       "approach": "beziers"
      },
      "lang": "fr-FR",
-     "text": "Prochain arrêt : Béziers. Descente côté droit."
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-7",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792139,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Perpignan",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792139 (TER 876431 : Avignon-Centre → Perpignan, ref 876431, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    21
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876431 à destination de Perpignan. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-8",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792140,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Narbonne",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792140 (TER 876429 : Avignon-Centre → Narbonne, ref 876429, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    28
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876429 à destination de Narbonne. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-stopper-agde-beziers-9",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792141,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Narbonne",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "stopping",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792141 (TER 876313 : Avignon-Centre → Marseillan-Plage → Narbonne, ref 876313, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "vias",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876313 à destination de Narbonne. Il desservira Vias et Béziers."
+    },
+    {
+     "when": {
+      "approach": "vias"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Vias. Descente côté droit."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-10",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792142,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Narbonne",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792142 (TER 876427 : Avignon-Centre → Narbonne, ref 876427, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    17
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876427 à destination de Narbonne. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-11",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792143,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Perpignan",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792143 (TER 876427 : Avignon-Centre → Perpignan, ref 876427, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    18
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876427 à destination de Perpignan. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-12",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792144,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Narbonne",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792144 (TER 876425 : Avignon-Centre → Narbonne, ref 876425, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    19
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876425 à destination de Narbonne. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-13",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792145,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Perpignan",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792145 (TER 876423 : Avignon-Centre → Perpignan, ref 876423, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    20
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876423 à destination de Perpignan. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers-14",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "relation": 11792146,
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Portbou",
+    "unit": "Régiolis",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792146 (TER 86989 : Avignon-Centre → Portbou, ref 86989, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    21
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86989 à destination de Portbou. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "west-midlands-trains-semi-fast-birmingham-new-street-rugby-2",
