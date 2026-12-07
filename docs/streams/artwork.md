@@ -41,6 +41,10 @@ The owner wants a page for every journey and station, so people find the game by
 
 Status 7 December: step 2 built (`tools/pages/`, in the build): 956 journey pages (418 above the bar), 315 station pages (159 listed), 78 lines, 4 countries, 633 in the sitemap; robots.txt, llms.txt and facts.json done ahead of step 4; the `pages` check group passes. Pictures from the ride and the Open Graph preview wait for a way to render them where the site is built (the Pages build has no browser). Waiting on skeleton-europe (the link's `when` and `seed`) and slice-polish (where the share link sits).
 
+Languages (7 December): English, German and French pages; 741 in the sitemap (en 579, de 59, fr 103). **Unreviewed, for the owner**: `tools/pages/strings/de.json` and `fr.json` are drafted, not checked by a speaker. Journeys listed by country and language: GB en 278 (fr 1, the Channel Tunnel), FR en 66 and fr 66, CH en 21 and de 21, DE en 14 and de 14. Most German journeys fall below the content bar (thin: few named sights on the S-Bahn and tram lines).
+
+The game's own languages today: the interface (start screen, picker, menus, HUD, ticket, journal, settings) is English only; announcements on board are in the station's language (en-GB, fr-FR, fr-BE, nl-NL, nl-BE, de-DE, de-CH, de-AT: src/data/countries/announce.json); station boards and signs use the country's words (en, de, de-CH, fr, nl: signs.json); overheard lines are local with an English gloss. Suggestion, not built: localising the start screen and menus would take a strings module for src/ui (about 300 to 400 short phrases across start.ts, picker.ts, sheets.ts, settings, hud.ts, ticket.ts, journal.ts and whatsnew), a language setting (by default the browser's, else the start place's), the same per-language files and review status as the pages, and the checks run in one other language at 320 px (German's words run longest).
+
 Then "Start near me" (with skeleton-europe and slice-polish) and the supporter link slot (`src/data/site.json`, empty until the owner gives the address).
 
 ## Next

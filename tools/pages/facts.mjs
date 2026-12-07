@@ -17,13 +17,42 @@ export const root = join(import.meta.dirname, '../..');
 const read = p => JSON.parse(readFileSync(join(root, p), 'utf8'));
 
 /** The network as the pages see it: places, corridors (with their bodies), patterns and operators. */
-export function loadNetwork() {
+export async function loadNetwork() {
   const net = read('src/data/network/network.json');
   const bodies = {};
   for (const id of Object.keys(net.corridors)) {
     const p = `src/data/network/corridors/${id}.json`; if (existsSync(join(root, p))) bodies[id] = read(p);
   }
-  return { net, bodies, rails: railIndex() };
+  return { net, bodies, rails: railIndex(), ride: await rideIndex(net, bodies) };
+}
+
+/** What judges a ride (tools/pages/ride.json): the corridors with a call off its platforms, the open findings with the
+ *  places they name, and the places on a golden view's journey. */
+async function rideIndex(net, bodies) {
+  const rules = read('tools/pages/ride.json');
+  const { LIMIT, callsByPath, checkPath } = await import('../line/stopping.mjs');
+  const callsOff = new Set();
+  for (const [key, calls] of callsByPath(net)) {
+    const [cid, pid] = key.split('|'), c = bodies[cid]; if (!c || c.mode || c.tier === 0) continue;
+    try { if (checkPath(c, pid || c.ref || 'main', calls).some(x => x.d > LIMIT)) callsOff.add(cid); } catch { /* a path the check can't read */ }
+  }
+  const text = readFileSync(join(root, rules.findingsFrom), 'utf8'), open = text.slice(text.indexOf(rules.findingsAfter));
+  const bullets = open.split('\n## ')[0].split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  const names = Object.entries(net.places).filter(([, p]) => (p.name ?? '').length >= 4).map(([id, p]) => [id, new RegExp(`(^|[^\\p{L}])${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu')]);
+  const findings = bullets.map(b => ({ text: b.split(':')[0].slice(0, 90), places: new Set(names.filter(([, re]) => re.test(b)).map(([id]) => id)) })).filter(f => f.places.size);
+  const golden = new Set(read('tools/golden.json').views.flatMap(v => [v.from, v.to]));
+  return { rules, callsOff, findings, golden };
+}
+
+/** A journey's ride score and the reasons (tools/pages/ride.json). */
+export function rideScore(N, f) {
+  const { rules, callsOff, findings, golden } = N.ride, body = N.bodies[f.corridor] ?? {}, ids = new Set(f.stops.map(s => s.id));
+  let score = 0; const why = [];
+  if (callsOff.has(f.corridor)) { score += rules.callsOffPlatform; why.push('calls off their platforms'); }
+  if (body.tier === 0) { score += rules.skeleton; why.push('a skeleton line'); }
+  for (const x of findings) if ([...x.places].some(p => ids.has(p))) { score += rules.openFinding; why.push(`open finding: ${x.text}`); }
+  if ((body.paths?.main?.stations ?? []).some(s => golden.has(s.place))) score += rules.golden;
+  return { score, why, pass: score >= rules.bar };
 }
 
 /** Every built line's rail level (src/data/regions/<tiles>/terrain/base.json `rail`), by leg: metres along it, every `step`. */
@@ -64,6 +93,8 @@ export function journeyFacts(N, pattern, i, j) {
   const sights = [], structures = [];
   for (const f of body.features ?? []) {
     const mid = (f.from + f.to) / 2; if (mid < lo || mid > hi || !f.name) continue;
+    // (a name that's only a code, "D 20", "VII", a kilometre post's or a pier's, isn't a sight)
+    if (f.kind === 'landmark' && /^([A-Z]{1,3} ?\d{0,3}|[IVXLC]+|\d+)$/.test(f.name.trim())) continue;
     if (f.kind === 'landmark' && f.worth && f.at) { const q = toXZ(f.at.lat, f.at.lon, origin); sights.push({ name: f.name, km: km(mid), side: flip(sideOf(track, q.x, q.z)), kind: 'landmark', ...(f.note && /memory|stand-in/i.test(f.note) ? { note: f.note } : {}) }); }
     else if (f.kind === 'river' && !/^an? (river|stream|burn|brook|canal|drain|ditch)$/i.test(f.name)) sights.push({ name: f.name, km: km(mid), side: null, kind: 'river' });
     // (a short viaduct with no name of its own, "Viaduct over a road", is a bridge to the eye: under 40 m it's left out)

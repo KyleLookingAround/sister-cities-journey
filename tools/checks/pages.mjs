@@ -2,17 +2,21 @@
 // numbers; every link between them lands on a page that exists; each ride button names places the network has; every
 // page is under the size budget (100 KB before a picture) with no script but its JSON-LD; each has a title, a
 // description and a canonical link, and its facts.json beside it; the sitemap lists only pages above the bar (no
-// noindex among them); robots.txt and llms.txt are there; and a journey page fits 320 px and loads with no errors.
-// Covers: tools/pages/** src/data/site.json src/data/network/network.json src/data/network/corridors/** tools/build.mjs src/ui/styles/tokens.css
+// noindex among them); every language version is linked from the others with an x-default; robots.txt and llms.txt
+// are there; and a journey page fits 320 px and loads with no errors.
+// Covers: tools/pages/** tools/pages/strings/*.json src/data/site.json src/data/network/network.json src/data/network/corridors/** tools/build.mjs src/ui/styles/tokens.css
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, normalize } from 'node:path';
 
 export default async function ({ ok, root, url, browser, scale }) {
   const dist = join(root, 'dist'), net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
   const pages = [];
-  for (const d of ['journeys', 'stations', 'lines', 'countries']) { const dir = join(dist, d); if (existsSync(dir)) for (const x of readdirSync(dir)) { const f = join(dir, x, 'index.html'); if (existsSync(f)) pages.push(f); } }
-  if (existsSync(join(dist, 'explore/index.html'))) pages.push(join(dist, 'explore/index.html'));
+  // English at the root, the other languages under their code (tools/pages/strings/)
+  const langs = ['', ...readdirSync(join(root, 'tools/pages/strings')).map(f => f.slice(0, -5)).filter(c => c !== 'en' && existsSync(join(dist, c))).map(c => c + '/')];
+  for (const lp of langs) for (const d of ['journeys', 'stations', 'lines', 'countries']) { const dir = join(dist, lp + d); if (existsSync(dir)) for (const x of readdirSync(dir)) { const f = join(dir, x, 'index.html'); if (existsSync(f)) pages.push(f); } }
+  for (const lp of langs) if (existsSync(join(dist, lp + 'explore/index.html'))) pages.push(join(dist, lp + 'explore/index.html'));
   const count = d => pages.filter(p => p.includes(`/${d}/`)).length;
+  ok('pages: there are pages in English and in the places\' own languages', langs.length > 1, langs.join(' '));
   ok('pages: there are journey, station, line and country pages', count('journeys') >= 100 && count('stations') >= 50 && count('lines') >= 10 && count('countries') >= 1, `${count('journeys')} journeys, ${count('stations')} stations, ${count('lines')} lines, ${count('countries')} countries`);
   const broken = [], badRide = [], big = [], noHead = [], noJson = [], scripts = [];
   for (const f of pages) {
@@ -21,6 +25,9 @@ export default async function ({ ok, root, url, browser, scale }) {
     if (!/<title>[^<]{10,}<\/title>/.test(html) || !/<meta name="description" content="[^"]{20,}"/.test(html) || !/<link rel="canonical"/.test(html)) noHead.push(rel);
     if (/<script(?![^>]*application\/ld\+json)/.test(html)) scripts.push(rel);
     if ((rel.startsWith('journeys/') || rel.startsWith('stations/')) && !existsSync(join(dirname(f), 'facts.json'))) noJson.push(rel);
+    // a page in several languages links each version, and an x-default, and each version is there
+    for (const m of html.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)) { const t = normalize(join(dirname(f), m[2])); if (!existsSync(join(t, 'index.html'))) broken.push(`${rel} → ${m[1]} ${m[2]}`); }
+    if (/hreflang="(?!x-default)/.test(html) && !/hreflang="x-default"/.test(html)) noHead.push(rel + ' (no x-default)');
     for (const m of html.matchAll(/href="([^"#]+)"/g)) {
       const h = m[1].replace(/&amp;/g, '&'); if (/^(https?:|mailto:)/.test(h) || h === 'facts.json') continue;
       if (h.includes('?')) { const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); for (const k of ['from', 'to']) if (q.has(k) && !net.places[q.get(k)]) badRide.push(`${rel}: ${q.get(k)}`); continue; }
