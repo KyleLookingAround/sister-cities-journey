@@ -279,6 +279,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     return p;
   };
   const fineStep = new Map<string, number>();
+  /** Fine tiles to carve again, the tracks under them streamed in after them (addTracks). */
+  const recarve = new Set<string>(), reblock = new Set<string>(); let recarveTimer: ReturnType<typeof setTimeout> | null = null;
   const dropFine = (key: string) => { terrain.hideFine(key); fineStep.delete(key); heights.dropFine(key); fineData.delete(key); };
 
   // ---- squares ----
@@ -425,11 +427,36 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       // section never takes a stand-in level and sits under the ground made after it
       return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
-    addTracks(pieces) { heights.formation?.addPieces(pieces); },
+    addTracks(pieces) {
+      const f = heights.formation; if (!f || dead) return;
+      f.addPieces(pieces);
+      // the fine tiles already in, carved before these tracks came (a yard's sidings streamed after its ground, the far
+      // end of a long line): their samples again (the browser's cache has them) and carved with them, drawn again
+      const S = heights.fineSize, B = heights.nearSize, again = new Set<string>(), blocks = new Set<string>(), R = 12;
+      for (const p of pieces) {
+        if (p.tunnel || p.bridge) continue;
+        for (let k = 0; k < p.points.length; k++) {
+          const a = toXZ(p.points[k]![0], p.points[k]![1], o), b = k + 1 < p.points.length ? toXZ(p.points[k + 1]![0], p.points[k + 1]![1], o) : a;
+          const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (S / 4)));
+          for (let q = 0; q <= n; q++) { const x = a.x + (b.x - a.x) * q / n, z = a.z + (b.z - a.z) * q / n; for (const dx of [-R, R]) for (const dz of [-R, R]) { again.add(`${Math.floor((x + dx) / S)}_${Math.floor((z + dz) / S)}`); blocks.add(`${Math.floor((x + dx) / B)},${Math.floor((z + dz) / B)}`); } }
+        }
+      }
+      // (gathered a moment: the tracks stream in many small batches)
+      for (const key of again) if (heights.fine.has(key)) recarve.add(key);
+      for (const key of blocks) if (heights.near.has(key)) reblock.add(key);
+      if ((recarve.size || reblock.size) && !recarveTimer) recarveTimer = setTimeout(() => {   // cosmetic: when, not what
+        recarveTimer = null; const keys = [...recarve]; recarve.clear();
+        if (!dead) terrain.redrawBlocks(reblock); reblock.clear();
+        for (const key of keys) {
+          const load = fineUrls.get(key); if (!load) continue;
+          void load().then(t => { if (dead || t === null || !heights.fine.has(key)) return; heights.addFine(key, t); if (fineStep.has(key)) terrain.showFine(key, fineStep.get(key), true); }).catch(() => {});
+        }
+      }, 400);
+    },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
     dispose() {
-      if (dead) return; dead = true;
+      if (dead) return; dead = true; if (recarveTimer) clearTimeout(recarveTimer);
       for (const k of [...squares.keys()]) dropSquare(k);
       buildings.disposeAll();
       group.removeFromParent();

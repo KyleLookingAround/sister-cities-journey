@@ -91,6 +91,23 @@ test('the formation is carved out of the ground: under every track and platform 
   }
 });
 
+test('the coarse blocks are carved too: a track beyond the fine tiles has its bed above the ground drawn', () => {
+  const h = new Heights(BASE, route as never), leg = route.legs[0]!, pts = (leg as { track: [number, number][] }).track;
+  let n = 0;
+  for (let k = 0; k < pts.length; k += 7) {
+    const p = at(...pts[k]!), key = `${Math.floor(p.x / h.nearSize)},${Math.floor(p.z / h.nearSize)}`, g = h.near.get(key); if (!g) continue;
+    const c = h.carvedBlock(g);
+    // the block's vertices round the track: never raised, and over the bed (at the rail less the formation's depth, give
+    // or take the cell's slope) wherever the track passes within a third of a cell
+    for (let q = 0; q < g.v.length; q++) assert.ok(c.v[q]! <= g.v[q]! + 1e-4, `a vertex raised in ${key}`);
+    const a = Math.round((p.x - g.x0) / g.cell), b = Math.round((p.z - g.z0) / g.cell), vx = g.x0 + a * g.cell, vz = g.z0 + b * g.cell;
+    if (a < 0 || b < 0 || a >= g.n || b >= g.n || Math.hypot(vx - p.x, vz - p.z) > g.cell / 3) continue;
+    assert.ok(c.v[b * g.n + a]! <= h.rail.level(vx, vz) - 0.5, `the vertex by the track at ${pts[k]} at ${c.v[b * g.n + a]!.toFixed(2)}, the rail ${h.rail.level(vx, vz).toFixed(2)}`);
+    n++;
+  }
+  assert.ok(n > 3, `${n} vertices by the track checked`);
+});
+
 test('the hill stays whole over a bore whose track is one long straight segment', async () => {
   // (a tunnel's track is often a few points far apart: a segment from just outside the mouth once carved the formation
   // through the whole hill, rail level less 0.6 m all the way)

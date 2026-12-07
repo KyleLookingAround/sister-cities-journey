@@ -7,7 +7,9 @@
 // - The railway's formation is carved out of the surveyed ground (Formation): the LIDAR's ground under the track is the
 //   ballast's top or the railhead's, so within FORM_IN of every track, and inside every platform, the ground is lowered to
 //   FORM_DEPTH under the rail level, eased back to the survey by FORM_OUT, so the line's ballast, sleepers and platforms
-//   show. Only ever lowered: a viaduct's valley stays where it is.
+//   show. Only ever lowered: a viaduct's valley stays where it is. The fine tiles are carved as they come in, and again
+//   when tracks under them stream in after them; the blocks as they're drawn too (carvedBlock), for the tracks beyond
+//   the fine tiles' band (a yard's sidings, a terminus's fan), each vertex the lowest cut within a third of a cell.
 // - Drawn as one far mesh (with holes where the blocks are), a mesh per block, and a mesh per fine tile. Where fine tiles
 //   are in, the block's vertices under them are sunk out of sight, so the fine ground shows with no seam: a vertex sinks
 //   only once every fine tile touching it is in, so the block's ground never dips beside a tile that isn't.
@@ -465,6 +467,19 @@ export class Heights {
     return near(this.near, this.nearSize) ?? near(this.far, this.farSize) ?? false;
   }
   dropFine(key: string): void { this.fine.delete(key); }
+  /** A block's grid as drawn: the formation carved out of it too, where tracks run beyond the fine tiles' band (a yard's
+   *  sidings, a terminus's fan). Each vertex takes the lowest cut of itself and points a third of a cell round it, so a
+   *  track between a coarse grid's vertices still lowers the ground over its bed. */
+  carvedBlock(g: Grid): Grid {
+    const F = this.formation, S = g.cell * (g.n - 1), r = g.cell / 3;
+    if (!F || !F.any(g.x0 - r, g.z0 - r, g.x0 + S + r, g.z0 + S + r)) return g;
+    const v = new Float32Array(g.v);
+    for (let b = 0; b < g.n; b++) for (let a = 0; a < g.n; a++) {
+      const k = b * g.n + a, x = g.x0 + a * g.cell, z = g.z0 + b * g.cell, y = v[k]!;
+      v[k] = Math.min(F.cut(x, z, y), F.cut(x - r, z, y), F.cut(x + r, z, y), F.cut(x, z - r, y), F.cut(x, z + r, y));
+    }
+    return { ...g, v };
+  }
   /** The ground (m above Ordnance Datum) at a point, from the best data in. */
   heightAt(x: number, z: number): number {
     const v = sample(this.fine, this.fineSize, '_', x, z); if (v === v) return v;
@@ -713,7 +728,7 @@ export class TerrainLayer {
   }
   /** A group of blocks merged into one mesh (fewer draw calls); each remembers where its vertices start. */
   private buildGroup(gk: string, keys: string[]): void {
-    const h = this.h, list = keys.map(key => { const [i, j] = key.split(',').map(Number) as [number, number]; return [key, i, j, gridGeometry(h.near.get(key)!, 1, this.grass, this.bank)] as const; });
+    const h = this.h, list = keys.map(key => { const [i, j] = key.split(',').map(Number) as [number, number]; return [key, i, j, gridGeometry(h.carvedBlock(h.near.get(key)!), 1, this.grass, this.bank)] as const; });
     const geo = mergeGeometries(list.map(l => l[3])) ?? list[0]![3];
     if (list.length > 1) for (const l of list) l[3].dispose();
     geo.computeBoundingSphere();
@@ -731,6 +746,11 @@ export class TerrainLayer {
     for (const fk of this.fineMeshes.keys()) { const [fi, fj] = fk.split('_').map(Number) as [number, number]; if ((fi + 1) * Fs >= gi * G && fi * Fs <= (gi + 1) * G && (fj + 1) * Fs >= gj * G && fj * Fs <= (gj + 1) * G) this.resink(fi * Fs, fj * Fs); }
     this.dirtyFar(gk);
   }
+  /** The block groups drawn over these blocks drawn again at once (the tracks under them streamed in after them). */
+  redrawBlocks(keys: Iterable<string>): void {
+    const gks = new Set<string>(); for (const key of keys) { const [i, j] = key.split(',').map(Number) as [number, number]; gks.add(`${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`); }
+    for (const gk of gks) { const ks = this.groupKeys.get(gk); if (ks && this.groupMeshes.has(gk)) { this.dropGroup(gk, ks); this.buildGroup(gk, ks); } }
+  }
   private dropGroup(gk: string, keys: string[]): void {
     const mesh = this.groupMeshes.get(gk); if (!mesh) return;
     this.group.remove(mesh); mesh.geometry.dispose(); this.groupMeshes.delete(gk);
@@ -739,13 +759,14 @@ export class TerrainLayer {
   }
   get drawn(): { blocks: number; far: number } { return { blocks: this.groupMeshes.size, far: this.farMeshes.size }; }
   /** Draw a fine tile whose samples are in (Heights.addFine), every `step` samples (1, every 2 m, near the camera; 2
-   * further off), and sink the blocks' ground under it. Drawn again if it was at another step. */
-  showFine(key: string, step = this.step): void {
+   * further off), and sink the blocks' ground under it. Drawn again if it was at another step, or `again` (its samples
+   * carved anew). */
+  showFine(key: string, step = this.step, again = false): void {
     const g = this.h.fine.get(key); if (!g) return;
     // a coarser tile (between a long line's towns) at as near the same spacing as its samples allow
     if (g.n < this.h.fineN) step = Math.max(1, Math.round(step * (g.n - 1) / (this.h.fineN - 1)));
     const was = this.fineMeshes.get(key);
-    if (was && this.fineSteps.get(key) === step) return;
+    if (was && this.fineSteps.get(key) === step && !again) return;
     const mesh = new THREE.Mesh(gridGeometry(g, step, this.grass, this.bank), this.material);
     mesh.name = 'ground-fine'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     if (was) { this.group.remove(was); was.geometry.dispose(); }
