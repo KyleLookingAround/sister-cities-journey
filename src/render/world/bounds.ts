@@ -86,7 +86,7 @@ export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt
 /** m from the nearest track: the railway's land (the formation, its ditches and lineside), which no garden crosses. */
 export const RAIL_EDGE = 10;
 /** A vineyard's rows: m apart, and the longest length drawn as one piece. */
-const VINE_ROW = 2.5, VINE_LEN = 30;
+const VINE_ROW = 2.5, VINE_LEN = 20;
 /** A field's gate: its width (m), and how near a street its edge must be to have one. */
 const GATE = 3.6, GATE_ROAD = 15;
 /** m from the nearest track: a fence of no stated kind this near is the railway's own (RAIL_FENCE), not a garden's. */
