@@ -698,3 +698,54 @@ nothing to see).
   platform under the shed, Dawlish from the seat, the subway, the Kneippallee crossing.
 - Still held, their fixes not landed: `albula-winter-seat` (Preda's shelter: slice-polish has it), `gwml-paddington-shed`
   (no shed: slice-polish, from cities), `stk-concourse` (slice-polish).
+
+## Round 24 (8 December 2026): the first ratings
+
+The coordinator's branch merged at its 06:00 head, then again for the coordinator's curated 15 (dcb35f73). Landed since
+round 23: Japan, South Korea, Taiwan, Ukraine, Montenegro, North Macedonia and Albania on the skeleton; Paddington's shed
+across its tracks and Preda's shelter (slice-polish); the track's and brick's canvases in their tokens' colours.
+
+**The new countries** (alongside at 30% and 60%): trains on their rails in every one, UZ's blue and yellow in Ukraine,
+red in Albania, white and red in Montenegro, a stand-in in Korea and Japan. Found, sent to skeleton-europe and fixed on its
+branch the same morning: Japan, Korea and Taiwan had no clock (zones.json), so midday was drawn at night; Tokyo and
+Kaohsiung were missing (their boundaries couldn't be closed from the extract); Ukraine's ids transliterated oddly.
+
+**The ratings** (the owner, 8 December 2026: docs/DESIGN.md, Rating lines and journeys; src/data/ratings.json). Each of
+the 20 iconic journeys ridden on the phone profile (390 × 844, Low, seed 1): a seat and a high frame at the start, six
+points along and the arrival, with the frame's draw calls and triangles at each, its plan and its arrival
+(/tmp's rate.mjs, to become `tools/ratings.mjs auto`'s browser part). **0 of 20 clear the iconic bar** (no journey page
+has its ride picture yet, check g, and none has been ridden end to end in real time, check d); **11 of 19 lines are
+listed**:
+
+| Line | Score | Listed | Why |
+| --- | --- | --- | --- |
+| stockport-piccadilly | 4 | yes | Stockport's canopies, Piccadilly's shed, the arrival at a platform; the Heaton Chapel cutting's scrub fills the lower window for a stretch |
+| thusis-st-moritz | 4 | yes | the Albula in January snow, the tunnels, St Moritz's platform |
+| furth-…-nurnberg-hauptbahnhof | 4 | yes | both stations with their crowds, the S-Bahn in DB red |
+| london-st-pancras-…-paris-gare-du-nord | 4 | yes | both termini, Kent and the Nord; one bush at the window |
+| st-moritz-tirano-rhb (skeleton) | 4 | yes | the Bernina's forests and passes, Tirano among Italian houses |
+| beziers-agde | 3.5 | yes | a tree at the window for a stretch, the vineyards faint from the seat |
+| skipton-carlisle | 3.5 | yes | Ribblehead's moors; Settle's building close at the start, a cutting fills the window once |
+| glasgow-queen-street-fort-william | 3.5 | yes | Loch Lomond, Rannoch Moor; trees right at the window on several stretches |
+| hazel-grove-sheffield | 3.5 | yes | the moors and the valley's stations; Sheffield's arrival faces a wall |
+| athina-thessaloniki (skeleton) | 3 | yes | both ends' platforms and canopies, the plains; a stand-in train |
+| lisboa-santa-apolonia-braga-2 (skeleton) | 3 | yes | Coimbra, Aveiro, Gaia, Campanhã; trees and bushes at the window |
+| charles-de-gaulle-etoile-nation-metro-6 | 3 | no | world: no city over the underground stretch from Outside (cities) |
+| exeter-st-davids-plymouth | 3 | no | world: the scrub on the beach at Dawlish (canopy, open) |
+| london-victoria-brighton | 3 | no | ride: Victoria black overhead, its tracks tagged tunnel (slice-polish) |
+| london-paddington-bristol-temple-meads | 3 | no | ride: Paddington's shed black overhead, the same (slice-polish) |
+| zagreb-glavni-kolodvor-split (skeleton) | 3 | no | phone: 1.22M triangles, over the budget (world-on-device) |
+| vohwinkel-…-suspended-60 | 2 | no | ride: the window seat faces a panel (trams) |
+| blackpool-north-pleasure-beach-t1 | 2 | no | ride: the window seat faces a panel (trams, open since round 11) |
+| shin-yokohama-hakata (skeleton) | 2 | no | world: night at midday until Japan's clock lands |
+
+Every line ran within the phone's call budget (at most 220) and on time (4 minutes late at worst, the Schwebebahn). The
+journeys nearest the iconic bar: Over Stockport Viaduct, the Albula and London to Paris (4 each, their lines at 4);
+each needs its page's picture and a real-time ride, the Albula and London–Paris their announcements checked too.
+**The Cinque Terre** plans west from Levanto via Chiavari, away from La Spezia (no skeleton line through the five
+villages: skeleton-europe). Fort William to Mallaig isn't rated yet (only the first leg was looked at).
+
+Built for it: `tools/ratings.mjs` (`stale` and `auto`), the tiers in docs/DESIGN.md and the tool in docs/REVIEW-TOOLS.md.
+The ratings land now for the pages (the listed tier); the Iconic gate (`plannable` reading `journeys[id].iconic`) is
+held, at the coordinator's word, until the build with the pages' ride pictures, and lands by 18:00 UTC whatever the count. Five of the six candidates the coordinator
+accepted are in iconic.json (the Mersey Ferry waits for ferries and its places).
