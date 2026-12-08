@@ -210,8 +210,10 @@ for (const cc of CCS) {
     let id = b?.[0];
     if (!id) {
       id = sn;
-      if (usedIds.has(id)) id = `${sn}-${slug(t['ref:crs'] ?? rname)}`;
-      for (let k = 2; usedIds.has(id); k++) id = `${sn}-${slug(rname)}-${k}`;
+      // (told apart by its region: by name, or where the name has no letters to spell (東京都), by the region's id)
+      const rs = slug(rname) || region.replace(/^[a-z]{2}-/, '');
+      if (usedIds.has(id)) id = `${sn}-${slug(t['ref:crs'] ?? '') || rs}`;
+      for (let k = 2; usedIds.has(id); k++) id = `${sn}-${rs}-${k}`;
       usedIds.add(id);
     }
     if (byId.has(id)) continue;

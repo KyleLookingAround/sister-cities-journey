@@ -51,8 +51,9 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 
 ## Found
 
-- **Boundaries an extract can't close** lost their stations: Canada's and six of its provinces (Ontario, Quebec, BC among them: 128 stations found, 568 now), Tokyo (no station in central Tokyo), Kaohsiung, and five Ukrainian oblasts (Dnipropetrovsk, Zaporizhzhia, Kherson, Donetsk, Luhansk). Now fetched whole by id (closeBoundaries, docs/DATA.md); Japan, Taiwan and Ukraine to add again with it next.
+- **Boundaries an extract can't close** lost their stations: Canada's and six of its provinces (Ontario, Quebec, BC among them: 128 stations found, 568 now), Tokyo (no station in central Tokyo), Kaohsiung, and five Ukrainian oblasts (Dnipropetrovsk, Zaporizhzhia, Kherson, Donetsk, Luhansk). Now fetched whole by id (closeBoundaries, docs/DATA.md), and Japan, Taiwan and Ukraine added again with it: Tokyo, Shinjuku, Shibuya, Ueno, Kaohsiung, Dnipro and Zaporizhzhia are in (711 stations). 426 ids in Japan and Taiwan that ended in a bare dash (a region named only in kanji or hanzi) now carry the region's id: tokyo-tokyo, chiayi-chiayi-county.
 - **The USA's Long Island Rail Road**: OSM's branch relations to Port Jefferson, Oyster Bay and Montauk list their stops out of order and leave out Penn Station and Jamaica, and their ways have gaps between Jamaica and the branches, so the Atlantic Terminal and Far Rockaway lines (42 stations) are a part apart from Penn Station's. Left as OSM has it.
+- **The clocks are mine** (the coordinator, 8 December): named summer-time rules, regions' zones for the USA, Canada and Australia ahead of their builds, and other clocks inside a country said on the train and the facts card.
 - **Long journeys**: the planner looked through 36 hours, too short for Los Angeles to Chicago and on; it now widens to 72 and 144 hours where nothing is found (Los Angeles to Grand Central 74 hours, to Mississauga 79).
 
 - The first wave's three that wait, by what OSM's route=train relations lack (left as they are: no hand-made routes, the coordinator, 8 December):

@@ -16,7 +16,7 @@ import type {
 } from './types.ts';
 import { clipSkeleton, reframe } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
-import { shiftTo } from './zones.ts';
+import { clockKey, shiftTo } from './zones.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -54,16 +54,18 @@ function timesOf(p: PatternDef, seed: number, shift = 0, days = 2): number[] {
 }
 const DAY = 86400;
 
-/** The clocks a journey's times are in (src/sim/zones.ts): its base country (the start's) and its date. A pattern's
- *  hours and minutes are local where it starts, so in another country's clocks they're moved into the base: the
+/** The clocks a journey's times are in (src/sim/zones.ts): its base clock (the start's) and its date. A pattern's
+ *  hours and minutes are local where it starts, so on another clock they're moved into the base: the
  *  10:42 from Paris is 09:42 on a journey from London, whose clock stays in London's time throughout. */
 export interface Zone { base: string; date: string }
 /** The country a place is in, from its language. */
 export const countryOfPlace = (net: NetworkDef, id: string): string => countryOfLang(net.places[id]?.lang ?? 'en-GB');
-/** The base a journey from a place keeps: its country, on its region's date unless given. */
-export const zoneFrom = (net: NetworkDef, from: string, date?: string): Zone => ({ base: countryOfPlace(net, from), date: date ?? net.regions[net.places[from]?.region ?? '']?.date ?? '2026-11-28' });
+/** The clock a place keeps (src/sim/zones.ts): its region's zone in a country on several, else its country's. */
+export const clockOfPlace = (net: NetworkDef, id: string): string => clockKey(countryOfPlace(net, id), net.places[id]?.region);
+/** The base a journey from a place keeps: its clock, on its region's date unless given. */
+export const zoneFrom = (net: NetworkDef, from: string, date?: string): Zone => ({ base: clockOfPlace(net, from), date: date ?? net.regions[net.places[from]?.region ?? '']?.date ?? '2026-11-28' });
 /** What a pattern's local times lose to be in the base's clock (s). */
-const shiftOf = (net: NetworkDef, p: PatternDef, z?: Zone): number => (z ? shiftTo(z.base, countryOfPlace(net, p.calls[0]?.place ?? ''), z.date) : 0);
+const shiftOf = (net: NetworkDef, p: PatternDef, z?: Zone): number => (z ? shiftTo(z.base, clockOfPlace(net, p.calls[0]?.place ?? ''), z.date) : 0);
 const departureOf = (p: PatternDef, t0: number): Departure => ({ id: `${p.run ?? p.id}-${stamp(t0)}`, pattern: p, dep: t0, calls: p.calls.map(c => ({
   place: c.place, platform: c.platform ?? null, arr: t0 + (c.arr ?? c.dep ?? 0) * 60, dep: c.dep !== undefined ? t0 + c.dep * 60 : NaN,
 })) });
@@ -711,7 +713,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   const places: Record<string, PlaceDef> = {}, secrets: SecretDef[] = [];
   for (const id of Object.keys(net.places)) {
     const f = parts.places[id]; if (!f || !wanted.has(id)) continue;
-    const { id: _, secrets: s, ...place } = f; places[id] = place;
+    // (its region from the network's place where its file has none: a skeleton station's, for its clock and signs)
+    const { id: _, secrets: s, ...place } = f, region = place.region ?? net.places[id]?.region; places[id] = region ? { ...place, region } : place;
   }
   for (const l of legs) if (l.kind === 'rail') {
     for (const st of l.stations ?? []) for (const s of parts.places[st.place]?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push(s);

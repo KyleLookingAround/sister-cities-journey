@@ -1,11 +1,14 @@
 // The clocks (src/sim/zones.ts): each country's offset from UTC through the year by its rule, the base clock shown
 // local, the words a train says crossing onto other clocks, and the Channel crossing's timetable kept in London's
-// clock with Paris shown an hour on. node:test, no browser.
+// clock with Paris shown an hour on; a country on several clocks (the USA's states), and a train across them saying
+// so. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { utcOffset, shiftTo, shiftHm, summerTime, timeChangeWords } from '../src/sim/zones.ts';
+import { utcOffset, shiftTo, shiftHm, summerTime, timeChangeWords, clockKey, hoursWords } from '../src/sim/zones.ts';
 import { routeOf } from './net.ts';
 import { Journey } from '../src/sim/journey.ts';
+import { Trip } from '../src/sim/legs.ts';
+import { skeletonNet, routeOf as skeletonRoute, has } from './skeleton-net.ts';
 
 test('zones: summer time from the last Sunday of March to the last Sunday of October, at 01:00 UTC', () => {
   assert.equal(summerTime('2026-03-28'), false); assert.equal(summerTime('2026-03-29', 0.5), false); assert.equal(summerTime('2026-03-29', 1.5), true);
@@ -57,4 +60,41 @@ test('zones: a time past midnight on a journey into the next day is shown on the
   assert.equal(shiftHm('31:09', 0), '07:09');
   assert.equal(shiftHm('23:30', 3600), '00:30');
   assert.equal(shiftHm('09:15', 0), '09:15');
+});
+
+test('zones: a country on several clocks keeps each region on its own, and the summer rules by name', () => {
+  const H = 3600, la = clockKey('US', 'us-california'), chicago = clockKey('US', 'us-illinois'), toronto = clockKey('CA', 'ca-ontario');
+  // Los Angeles to Chicago is two hours on, all year; Toronto stays on Eastern
+  assert.equal(shiftTo(la, chicago, '2026-11-28'), 2 * H); assert.equal(shiftTo(la, chicago, '2026-07-01'), 2 * H);
+  assert.equal(toronto, 'America/Toronto'); assert.equal(utcOffset(toronto, '2026-11-28'), -5 * H); assert.equal(utcOffset(toronto, '2026-07-01'), -4 * H);
+  assert.equal(clockKey('US', 'us-nowhere'), 'US', 'a region not listed keeps its country\'s clock'); assert.equal(clockKey('fr', 'fr-paris'), 'FR');
+  // Sydney's summer is over the new year; Brisbane keeps one time
+  assert.equal(utcOffset(clockKey('AU', 'au-new-south-wales'), '2027-01-15'), 11 * H); assert.equal(utcOffset(clockKey('AU', 'au-queensland'), '2027-01-15'), 10 * H);
+  assert.equal(utcOffset(clockKey('AU', 'au-new-south-wales'), '2026-07-01'), 10 * H);
+  // half hours, and no summer time inside countries that have it
+  assert.equal(utcOffset('IN', '2026-07-01'), 5.5 * H); assert.equal(utcOffset(clockKey('CA', 'ca-newfoundland-and-labrador'), '2026-11-28'), -3.5 * H);
+  assert.equal(utcOffset(clockKey('AU', 'au-south-australia'), '2027-01-15'), 10.5 * H); assert.equal(utcOffset(clockKey('AU', 'au-northern-territory'), '2027-01-15'), 9.5 * H);
+  assert.equal(utcOffset(clockKey('US', 'us-arizona'), '2026-07-01'), -7 * H); assert.equal(utcOffset(clockKey('US', 'us-colorado'), '2026-07-01'), -6 * H);
+  assert.equal(utcOffset(clockKey('CA', 'ca-saskatchewan'), '2026-07-01'), -6 * H); assert.equal(utcOffset('NZ', '2027-01-15'), 13 * H); assert.equal(utcOffset('JP', '2026-07-01'), 9 * H);
+  // the changes at their hour: New York's at 02:00 local on 8 March and 1 November 2026; Sydney's on 4 October
+  assert.equal(utcOffset('America/New_York', '2026-03-08', 6.5), -5 * H); assert.equal(utcOffset('America/New_York', '2026-03-08', 7.5), -4 * H);
+  assert.equal(utcOffset('America/New_York', '2026-11-01', 5.5), -4 * H); assert.equal(utcOffset('America/New_York', '2026-11-01', 6.5), -5 * H);
+  assert.equal(summerTime('2026-10-03', 15.5, 'au', 10), false); assert.equal(summerTime('2026-10-03', 16.5, 'au', 10), true);
+  assert.equal(summerTime('2026-09-27', 12, 'nz', 12), true); assert.equal(summerTime('2026-09-25', 12, 'nz', 12), false);
+});
+
+test('zones: other clocks inside a country are said as at a border, half hours too', () => {
+  const w = timeChangeWords('America/Chicago', 'America/Denver', '2026-11-28', 12 * 3600, 'America/Chicago', 'en-US');
+  assert.ok(w && /11:00/.test(w.text) && /one hour behind Central time/.test(w.text), w?.text);
+  const nl = timeChangeWords('America/Halifax', 'America/St_Johns', '2026-11-28', 12 * 3600, 'America/Halifax', 'en-CA');
+  assert.ok(nl && /12:30/.test(nl.text) && /half an hour ahead of Atlantic time/.test(nl.text), nl?.text);
+  assert.equal(hoursWords(1), 'one hour'); assert.equal(hoursWords(-2.5), 'two and a half hours'); assert.equal(hoursWords(0.5), 'half an hour');
+  assert.equal(timeChangeWords('America/New_York', 'America/Toronto', '2026-11-28', 0, 'America/New_York', 'en-US'), null);
+});
+
+test('zones: the Southwest Chief says the clocks go back on its way west, in Chicago\'s base clock', { skip: !has('skeleton/places/US.json') && 'no USA in the skeleton' }, () => {
+  const sk = skeletonNet({ countries: ['US'] }), route = skeletonRoute(sk, 'chicago-union-station', 'los-angeles-union-station');
+  assert.equal(route.base, 'America/Chicago');
+  const said = new Trip(route, undefined, 1, null).steps.flatMap(s => (s.kind === 'rail' ? s.journey.announcements : [])).filter(a => /local time/.test(a.text)).map(a => a.text);
+  assert.ok(said.some(t => /behind Central time/.test(t)) && said.some(t => /behind Mountain time/.test(t)), said.join(' | '));
 });

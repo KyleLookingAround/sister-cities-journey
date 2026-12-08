@@ -66,7 +66,7 @@ import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts'
 import { TramHold } from './render/tram-hold.ts';
 import { tickBoards } from './render/boards.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
-import { shiftTo, shiftHm, utcOffset } from './sim/zones.ts';
+import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
@@ -181,7 +181,9 @@ const origin = route.origin;
 const baseOf = () => route.base ?? 'GB';
 const countryOfPlace = (id: string) => countryOfLang(route.places[id]?.lang ?? 'en-GB');
 const shiftAt = (country: string) => shiftTo(baseOf(), country, route.date);
-const localAt = (clock: number, place: string) => shiftHm(hhmm(clock), shiftAt(countryOfPlace(place)));
+/** A place's clock: its region's zone in a country on several (src/sim/zones.ts). */
+const clockOfPlace = (id: string) => clockKey(countryOfPlace(id), route.places[id]?.region);
+const localAt = (clock: number, place: string) => shiftHm(hhmm(clock), shiftAt(clockOfPlace(place)));
 const sky = new Sky(scene, route.date, origin.lat, origin.lon, utcOffset(baseOf(), route.date));
 // the weather (src/sim/weather.ts), from the seed and the climate where the passenger is, or as chosen; drawn again
 // as the train goes (the loop), so it changes along a long journey
@@ -774,7 +776,7 @@ function tick(): void {
   if (!onRail()) { tickLegs(); return; }
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
-  const here = onPlatform ? countryOfPlace(first.id) : snap.phase === 'seated' ? j.countryAt(snap.s) : countryOfPlace(j.stops[j.stops.length - 1]!.id);
+  const here = onPlatform ? clockOfPlace(first.id) : snap.phase === 'seated' ? j.clockAt(snap.s) : clockOfPlace(j.stops[j.stops.length - 1]!.id);
   info.shift = shiftAt(here);
   // a tram's or metro's words (cars, not coaches), and where the passenger's stop isn't the end of the line, theirs
   const vehicle = j.leg.mode === 'tram' ? 'tram' : 'train', cars = j.leg.mode ? 'cars' : 'coaches';
@@ -841,7 +843,7 @@ function tickLegs(): void {
   const st = trip.steps[stepI]!, clockNow = st.start + T;
   const w = st.kind === 'walk' ? walkWords(trip, stepI, T) : busWords(trip, stepI, legs.bus);
   snap.clock = clockNow;
-  info.shift = shiftAt(countryOfPlace(st.leg.from));
+  info.shift = shiftAt(clockOfPlace(st.leg.from));
   info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
   info.skip = stepSkip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
