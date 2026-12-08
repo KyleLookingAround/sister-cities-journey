@@ -18,6 +18,8 @@ import { extname, join, normalize } from 'node:path';
 // the Outside view alongside the train at 70 m: the train, the land and the sky (from above it was all ground; nearer,
 // the lineside trees fill it); PICTURE_PRESET and PICTURE_DIST to try others
 const VIEW = { preset: process.env.PICTURE_PRESET ?? 'alongside', dist: +(process.env.PICTURE_DIST ?? 70) };
+// (keep `const VERSION = <number>` as it is: the pictures and publish workflows read it for their cache key; raising it
+// starts the pictures afresh)
 const VERSION = 4, W = 1200, H = 630, TIMEOUT = 100000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
