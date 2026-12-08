@@ -656,6 +656,9 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
             : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
+        // (the next train is one the passenger can make after the walk, as the planner counted it: Taichung's high-speed
+        // station to Wuri's, not the train leaving Wuri while they're still on the way)
+        t += (walk.minutes ?? 0) * 60;
       }
       // (a connection after a long wait, beyond the window, takes the next train out as the planner did: Bucharest Nord's
       // night train to Deva eight hours on, not the way dropped and the journey cut to its first hop)

@@ -620,7 +620,7 @@ for (const l of [...lines.values()]) {
     const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);
     const calls = []; let prevDep = 0;
     callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (p.night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
-    const pid0 = slug(`${p.operator}-${r.first.name}-${r.last.name}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
+    const pid0 = slug(`${p.operator}-${slug(r.first.name) || r.first.id}-${slug(r.last.name) || r.last.id}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
     if (p.night === 'sleeper') padSleeper(calls, pid);
     const when = timesFor(p.night, p.every, pid, calls[calls.length - 1][1], p.kind === 'regional' ? 'regional' : 'long');
     const lang = regionLang.get(r.first.region) ?? COUNTRIES[r.first.cc].lang, { lang: _l, condense: _c, ...rest } = p;
@@ -633,7 +633,9 @@ console.log(`${reversed} lines OSM maps one way only, run the other way too`);
 // ids and twins, deterministic: by the first relation's id
 const used = new Set(Object.keys(net.corridors));
 const sorted = [...lines.values()].sort((a, b) => a.osm - b.osm);
-for (const l of sorted) { const base = slug(`${l.first.name}-${l.last.name}`); let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); l.id = id; }
+// (a name with no letters to spell stands as its station's id, romanised: tools/build-network.mjs, the stations)
+const spelt = st => slug(st.name) || st.id;
+for (const l of sorted) { const base = slug(`${spelt(l.first)}-${spelt(l.last)}`); let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); l.id = id; }
 const byKey = new Map(sorted.map(l => [l.ids.join('>'), l]));
 for (const l of sorted) { const tw = byKey.get([...l.ids].reverse().join('>')); if (tw && tw !== l) l.twin = tw.id; }
 

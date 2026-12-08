@@ -55,6 +55,9 @@ for (const cc of want) {
   const cand = mine.filter(k => !passed.has(skIds[k]) && net.net.places[skIds[k]]).map(k => ({ id: skIds[k], p: net.net.places[skIds[k]] }))
     .sort((a, b) => (b.p.settlement?.population ?? 0) - (a.p.settlement?.population ?? 0)), big = [];
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.32, (a.lon - b.lon) * 111.32 * Math.cos(a.lat * Math.PI / 180));
+  // (a town's station on the main network where it has one: a short line apart in its suburbs, Sapporo's Hachiken, says
+  // nothing of the country's)
+  const apart = new Set(idx.parts.flat()); cand.sort((a, b) => (apart.has(a.id) ? 1 : 0) - (apart.has(b.id) ? 1 : 0));
   for (const c of cand) { if (big.length >= 5) break; if (big.every(b => km(b.p, c.p) > 15)) big.push(c); }
   const bigIds = big.map(b => b.id);
   const rides = [];
