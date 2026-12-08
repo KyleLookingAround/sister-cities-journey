@@ -285,7 +285,7 @@ Licences to confirm at source before use: the terrain tiles, Open-Meteo, PMTiles
 - **The bar**: few, one at a time, each finished to shine on a phone, with its golden views and area-review's iconic rating (every line 4/5, the journey 4.5/5 with the extra checks) before it ships, like every iconic journey.
 - **Kept**: sound's budget may rise to 1.2 MB for these, loaded only when needed. The seeded sim is untouched (look only), colours are tokens, and announcements stay real.
 - **Themes, each with its first line**:
-  - **Storm on the sea wall**: Dawlish, with a Storm weather choice and waves by rule on coastal lines.
+  - **Storm on the sea wall**: Dawlish, with a Storm weather choice and waves by rule on coastal lines. Started before the stop, and kept for when it's picked up: art-direction's first stage reverted but kept on `stream/art-direction` (116a5d1b), with how to pick it up in `docs/streams/art-direction.md`; sound's sea rules landed switched off, with its parked list in `docs/streams/sound.md`.
   - **Northern lights**: an aurora by rule; Rannoch Moor, later Norway (the Ofoten line, Bergen to Oslo).
   - **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs.
   - **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar.
