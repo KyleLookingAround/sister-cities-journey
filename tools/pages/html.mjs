@@ -6,6 +6,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, countryShort } from './facts.mjs';
+// the structured data, typed against schema.org (tools/pages/ld.ts, schema-dts; tsx is registered by facts.mjs)
+const { breadcrumbs, trainTrip, trainStation } = await import('./ld.ts');
 
 export const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
 // the page tokens (the block before the world's) and the pages' own, inlined: one request a page
@@ -53,7 +55,7 @@ export function kit(code, tag = code === 'en' ? 'en-GB' : code) {
  *  `path` is the page's address within a language (journeys/x/); `langs` the languages it's written in. */
 export function page(L, { path, title, description, crumbs, body, ld, index, json, langs = ['en'] }) {
   const full = L.pre + path, up = '../'.repeat(full.split('/').filter(Boolean).length), go = to => up + (avail(L.code, to) ? L.pre : '') + to, abs = p => (site.base ? `${site.base}/${p}` : `${up}${p}`);
-  const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], ...(c[1] !== null ? { item: (site.base || '') + '/' + (c[1] === '' ? '' : L.pre + c[1]) } : {}) })) };
+  const crumbLd = breadcrumbs(crumbs.map(c => [c[0], c[1] !== null ? (site.base || '') + '/' + (c[1] === '' ? '' : L.pre + c[1]) : null]));
   const ldAll = [crumbLd, ...(ld ?? [])];
   const alt = langs.length > 1 ? langs.map(c => `<link rel="alternate" hreflang="${c === 'en' ? 'en-GB' : c}" href="${esc(abs((c === 'en' ? '' : c + '/') + path))}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(abs(path))}">` : '';
   return `<!DOCTYPE html><html lang="${esc(L.code === 'en' ? 'en-GB' : L.code)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -147,8 +149,7 @@ ${f.profile ? `<h2>${esc(L.t('hProfile'))}</h2>${profileSvg(f, L)}<p class="note
 <p class="note">${esc(L.t(f.minutesEstimated ? 'timesEstimated' : 'timesNote'))}${f.notes.unit ? ' ' + esc(L.t('unitNote')) : ''}</p>
 ${rel.length ? `<h2>${esc(L.t('hMore'))}</h2><ul class="plain">${rel.map(r => `<li><a href="${go(`journeys/${esc(r.slug)}/`)}">${esc(L.t('journeyLink', { from: r.fromName, to: r.toName }))}</a></li>`).join('')}</ul>` : ''}
 <p><a href="${go(`lines/${esc(f.corridor)}/`)}">${esc(L.t('lineLink', { line: lineName(L, f.line) }))}</a> · <a href="${go(`countries/${esc(f.country.toLowerCase())}/`)}">${esc(L.t('countryLink', { country: L.countryIn(f.country) }))}</a></p>`;
-  const station = id => ({ '@type': 'TrainStation', name: id === f.from ? f.fromName : f.toName });
-  const ld = [{ '@context': 'https://schema.org', '@type': 'TrainTrip', name: `${f.fromName} – ${f.toName}`, departureStation: station(f.from), arrivalStation: station(f.to), ...(f.operator ? { provider: { '@type': 'Organization', name: f.operator } } : {}) }];
+  const ld = [trainTrip({ from: f.fromName, to: f.toName, operator: f.operator })];
   return page(L, { path, title, description: says.slice(0, 2).join(' ').slice(0, 300), body, ld, index: f.indexed, json: 'facts.json', langs,
     crumbs: [[site.name, ''], [L.t('explore'), 'explore/'], [L.country(f.country), `countries/${f.country.toLowerCase()}/`], [lineName(L, f.line), `lines/${f.corridor}/`], [L.t('journeyLink', { from: f.fromName, to: f.toName }), null]] });
 }
@@ -164,7 +165,7 @@ ${st.journeys.length ? `<h2>${esc(L.t('hFrom'))}</h2><ul class="plain">${st.jour
 ${st.arrivals.length ? `<h2>${esc(L.t('hTo'))}</h2><ul class="plain">${st.arrivals.map(j => `<li><a href="${go(`journeys/${esc(j.slug)}/`)}">${esc(L.t('journeyLink', { from: j.fromName, to: st.name }))}</a></li>`).join('')}</ul>` : ''}
 <h2>${esc(L.t('hLines'))}</h2><ul class="plain">${st.lines.map(l => `<li><a href="${go(`lines/${esc(l.id)}/`)}">${esc(lineName(L, l.name))}</a></li>`).join('')}</ul>
 <p class="note">${esc(L.t('at', { lat: st.lat.toFixed(5), lon: st.lon.toFixed(5) }))}</p>`;
-  const ld = [{ '@context': 'https://schema.org', '@type': 'TrainStation', name: st.name, geo: { '@type': 'GeoCoordinates', latitude: st.lat, longitude: st.lon } }];
+  const ld = [trainStation({ name: st.name, lat: st.lat, lon: st.lon })];
   return page(L, { path, title: L.t('stationTitle', { name: st.name, site: site.name }), description: says.join(' ').slice(0, 300), body, ld, index: st.indexed, json: 'facts.json', langs,
     crumbs: [[site.name, ''], [L.t('explore'), 'explore/'], [L.country(st.country), `countries/${st.country.toLowerCase()}/`], [st.name, null]] });
 }
