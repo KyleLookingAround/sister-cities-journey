@@ -51,7 +51,7 @@ import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-m
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
-const { encodeLine, translit } = await import('../src/sim/skeleton.ts');
+const { encodeLine, translit, ukrainian } = await import('../src/sim/skeleton.ts');
 /** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
 const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
@@ -205,7 +205,8 @@ for (const cc of CCS) {
     // a built place: within 150 m, or 400 m with a name one contains the other of
     // (an id from the name's letters, else, for a name in a script with none to spell (東京, 서울, 臺北), its romanised
     // name: name:en, then the country's Latin forms, then int_name; else its OSM element)
-    const sn = slug(t.name) || slug(t['name:en'] ?? t['name:ja-Latn'] ?? t['name:ja_rm'] ?? t['name:ko-Latn'] ?? t['name:zh-Latn-pinyin'] ?? t.int_name ?? '') || `st-${key.replace(/\D/g, '')}`, b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
+    // (a station's id by the country's own romanisation where its rule names one, Ukraine's: Київ kyiv)
+    const sn = slug(R.romanise === 'uk' ? ukrainian(t.name ?? '') : t.name) || slug(t['name:en'] ?? t['name:ja-Latn'] ?? t['name:ja_rm'] ?? t['name:ko-Latn'] ?? t['name:zh-Latn-pinyin'] ?? t.int_name ?? '') || `st-${key.replace(/\D/g, '')}`, b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
     let id = b?.[0];
     if (!id) {
       id = sn;

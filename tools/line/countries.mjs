@@ -59,8 +59,9 @@ export const COUNTRIES = { ...CORE_COUNTRIES,
 
 // the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
 // admin_level), its other languages (the names searched by), the language its station signs lead with where a name carries
-// two (`local`: Bodø - Bådåddjo is shown as Bodø, the whole kept to search by), and what language each region speaks where
-// it differs
+// two (`local`: Bodø - Bådåddjo is shown as Bodø, the whole kept to search by), what language each region speaks where
+// it differs, and the romanisation its station ids are spelt by where its own differs from the general one (`romanise`:
+// Ukraine's, src/sim/skeleton.ts)
 export const RULES = {
   GB: { pbf: 'united_kingdom', gf: 'europe/united-kingdom', levels: ['4', '5', '6'], ceremonial: true, names: ['name:cy', 'name:gd', 'name:ga', 'official_name', 'alt_name'] },
   FR: { pbf: 'france', gf: 'europe/france', levels: ['6'], names: ['name:en', 'name:br', 'name:eu', 'name:ca', 'name:oc'] },
@@ -100,7 +101,7 @@ export const RULES = {
   AL: { pbf: 'albania', url: 'https://geo2day.com/europe/albania.pbf', gf: 'europe/albania', levels: ['6', '4'], names: ['name:en', 'name:el', 'int_name'] },
   XK: { pbf: 'kosovo', gf: 'europe/kosovo', levels: ['4', '6'], names: ['name:en', 'name:sr', 'name:sr-Latn', 'name:sq'] },
   MD: { pbf: 'moldova', url: 'https://geo2day.com/europe/moldova.pbf', gf: 'europe/moldova', levels: ['4'], names: ['name:en', 'name:ru', 'name:ro', 'int_name'] },
-  UA: { pbf: 'ukraine', url: 'https://geo2day.com/europe/ukraine.pbf', gf: 'europe/ukraine', levels: ['4'], names: ['name:en', 'name:ru', 'int_name', 'name:uk-Latn'] },
+  UA: { pbf: 'ukraine', url: 'https://geo2day.com/europe/ukraine.pbf', gf: 'europe/ukraine', levels: ['4'], romanise: 'uk', names: ['name:en', 'name:ru', 'int_name', 'name:uk-Latn'] },
   TR: { pbf: 'turkey', gf: 'europe/turkey', levels: ['4'], names: ['name:en', 'int_name'] },
   JP: { pbf: 'japan', url: 'https://download.openstreetmap.fr/extracts/asia/japan-latest.osm.pbf', gf: 'asia/japan', levels: ['4'], names: ['name:en', 'name:ja-Latn', 'name:ja_rm', 'name:ja-Hira', 'int_name'] },
   KR: { pbf: 'south_korea', url: 'https://geo2day.com/asia/south_korea.pbf', gf: 'asia/south-korea', levels: ['4'], names: ['name:en', 'name:ko-Latn', 'int_name'] },

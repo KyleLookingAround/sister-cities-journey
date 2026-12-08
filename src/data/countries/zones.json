@@ -1,5 +1,5 @@
 {
-  "note": "Each country's clocks: its standard offset from UTC (hours) and its summer time rule. In the European Union, the United Kingdom, Switzerland, Norway and the other countries that follow it, summer time runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October (EU Directive 2000/84/EC; the UK's Summer Time Order 2002); Iceland, Turkey, Belarus and Russia keep one time all year. From the IANA time zone database (public domain) as it stood in 2026, by country, the mainland's zone (not Spain's Canaries or Portugal's Azores). A country missing here keeps Central European Time with the EU rule.",
+  "note": "Each country's clocks: its standard offset from UTC (hours) and its summer time rule. In the European Union, the United Kingdom, Switzerland, Norway and the other countries that follow it, summer time runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October (EU Directive 2000/84/EC; the UK's Summer Time Order 2002); Iceland, Turkey, Belarus and Russia keep one time all year, as do Japan, South Korea and Taiwan. From the IANA time zone database (public domain) as it stood in 2026, by country, the mainland's zone (not Spain's Canaries or Portugal's Azores). A country missing here keeps Central European Time with the EU rule.",
   "default": { "utc": 1, "dst": "eu" },
   "countries": {
     "GB": { "utc": 0, "dst": "eu", "name": "the United Kingdom" },
@@ -41,7 +41,10 @@
     "UA": { "utc": 2, "dst": "eu", "name": "Ukraine" },
     "TR": { "utc": 3, "name": "Türkiye" },
     "BY": { "utc": 3, "name": "Belarus" },
-    "RU": { "utc": 3, "name": "Russia" }
+    "RU": { "utc": 3, "name": "Russia" },
+    "JP": { "utc": 9, "name": "Japan" },
+    "KR": { "utc": 9, "name": "South Korea" },
+    "TW": { "utc": 8, "name": "Taiwan" }
   },
   "said": {
     "en": "Please note that the local time is now {time}: clocks here are {n} {hours} {way} {country}.",
