@@ -51,6 +51,11 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 
 ## Found
 
+- The first wave's three that wait, by what OSM's route=train relations lack (left as they are: no hand-made routes, the coordinator, 8 December):
+  - **Bosnia and Herzegovina**: its lines are two parts that no route joins, Banja Luka's (25 stations) and Doboj's (26), so Banja Luka to Doboj and on to Sarajevo don't plan, nor Banja Luka over the border to Novi Sad; and 10 per cent of its stations have mapped platforms.
+  - **Moldova**: its route relations list few stops, so most stations are only passed (14 per cent called at, against 40 for the worst landed); Chișinău to Bălți, Bender and Ungheni ride, and to Bucharest.
+  - **Turkey**: Istanbul's lines (Söğütlüçeşme, Pendik, Cankurtaran: 69 stations) and the Anatolian network (Ankara, Eskişehir, Konya: 173) are separate parts, with no relation for the high-speed line from Istanbul to Ankara joining them; and no train over the border to Bulgaria or Greece.
+
 - A station building or roof over the tracks is a train shed by the built lines' rule (tools/line/sheds.mjs, shared): 945 across the skeleton (Aveiro's 214 m outline among them). Some map a platform both as an area and its edges as lines (Acharnes), others in pieces that share a number (Tikkurila's 36 for six platforms).
 
 - Finland has few route relations in OpenStreetMap (60): Helsinki to Rovaniemi has only the night train. Slovenia's main lines (to Maribor, Villach, Zagreb, Koper) have none at all, so only Ljubljana's local lines run. Bulgaria has 16 route relations (Sofia and Plovdiv unserved), Lithuania 29, Romania 91 (Bucharest to Cluj only overnight); Novi Sad's main station has none.

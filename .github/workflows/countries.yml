@@ -126,11 +126,13 @@ jobs:
           for d in build/rail/rail-*; do cc=${d##*/rail-}; mkdir -p data/raw/skeleton/$cc; mv $d/rail.pbf data/raw/skeleton/$cc/; done
           have=$(for f in data/raw/skeleton/*/rail.pbf; do basename $(dirname $f); done | tr a-z A-Z | paste -sd,)
           echo "have=$have" >> "$GITHUB_OUTPUT"
+          [ -n "$have" ] || echo "No country was cut (see the cut jobs): nothing built or committed." >> "$GITHUB_STEP_SUMMARY"
       - if: steps.cuts.outputs.have != ''
         timeout-minutes: 40
         run: node --max-old-space-size=12000 tools/build-network.mjs --countries ${{ steps.cuts.outputs.have }} --add
       # each country asked for passes or fails on its own (the summary has them all); exit 1 when any fails
       - id: report
+        if: steps.cuts.outputs.have != ''
         timeout-minutes: 20
         shell: bash
         continue-on-error: true
@@ -143,6 +145,7 @@ jobs:
       # the countries that passed: a failed one is left out of the skeleton (built again without it) and waits, without
       # holding the others back
       - id: passed
+        if: steps.cuts.outputs.have != ''
         shell: bash
         run: |
           pass=$(node -e "const fs=require('fs'),d='build/countries';console.log(fs.existsSync(d)?fs.readdirSync(d).filter(c=>JSON.parse(fs.readFileSync(d+'/'+c+'/report.json','utf8')).pass).join(','):'')")

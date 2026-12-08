@@ -79,6 +79,9 @@ for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skel
 /** The national and regional operators, whose tourist services run to a timetable like any other. */
 const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL|VR|ZSSK|Iarnród Éireann|Irish Rail|MÁV|GYSEV|SŽ|HŽ|Hellenic Train|CFR|БДЖ|BDŽ|Srbijavoz|Србијавоз|Elron|Pasažieru vilciens|LTG)(?!\p{L})/u;
 const OPERATORS = { 'NMBS/SNCB': 'SNCB', 'SNCB/NMBS': 'SNCB', 'NMBS': 'SNCB', 'Nederlandse Spoorwegen': 'NS', 'Société Nationale des Chemins de fer Luxembourgeois': 'CFL',
+  // (the second wave: as passengers know them, in the page's English)
+  '東日本旅客鉄道': 'JR East', '西日本旅客鉄道': 'JR West', '東海旅客鉄道': 'JR Central', '九州旅客鉄道': 'JR Kyushu', '北海道旅客鉄道': 'JR Hokkaido', '四国旅客鉄道': 'JR Shikoku',
+  '한국철도공사': 'Korail', '코레일': 'Korail', 'SR': 'SR', '에스알': 'SR', '國營臺灣鐵路': 'Taiwan Railway', '臺灣鐵路管理局': 'Taiwan Railway', '台灣鐵路管理局': 'Taiwan Railway', '台灣高鐵': 'Taiwan High Speed Rail', '台灣高速鐵路': 'Taiwan High Speed Rail',
   'Thalys': 'Eurostar', 'Thalys International': 'Eurostar', 'Trenitalia S.p.A.': 'Trenitalia', 'Renfe Viajeros': 'Renfe', 'Renfe Operadora': 'Renfe', 'Danske Statsbaner': 'DSB',
   'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'Irish Rail': 'Iarnród Éireann', 'Iarnrod Eireann': 'Iarnród Éireann', 'VR-Yhtymä Oy': 'VR', 'VR Group': 'VR', 'Železničná spoločnosť Slovensko': 'ZSSK', 'Železničná spoločnosť Slovensko, a.s.': 'ZSSK', 'MÁV-START Zrt.': 'MÁV-START', 'MÁV Személyszállítási Zrt.': 'MÁV-START', 'Slovenske železnice, d.o.o.': 'Slovenske železnice', 'HŽ Putnički prijevoz d.o.o.': 'HŽ Putnički prijevoz', 'TRAINOSE': 'Hellenic Train', 'SNTFC CFR Călători': 'CFR Călători', 'CFR Calatori': 'CFR Călători', 'Български държавни железници': 'БДЖ', 'BDZ': 'БДЖ', 'Srbija Voz': 'Србијавоз', 'Srbijavoz': 'Србијавоз', 'AS Pasažieru vilciens': 'Pasažieru vilciens', 'LTG Link, UAB': 'LTG Link', 'ΤΡΑΙΝΟΣΕ': 'Hellenic Train', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
   'DB Regio AG': 'DB Regio', 'DB Fernverkehr AG': 'DB Fernverkehr', 'SNCF Voyageurs': 'SNCF', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB' };
@@ -175,6 +178,8 @@ for (const cc of CCS) {
     return null;
   };
   const regional = polys.filter(p => p.tags.boundary === 'administrative' && (R.one ? p.tags.admin_level === '6' : R.levels.includes(p.tags.admin_level)) && (!p.tags['ISO3166-2'] || p.tags['ISO3166-2'].startsWith(`${cc}-`)));
+  // (a region's English name, for its id where its own has no letters to spell: 東京都, Tokyo)
+  const enName = new Map(polys.filter(p => p.tags.name).map(p => [p.tags.name, p.tags['name:en'] ?? p.tags['int_name']]));
   const feats = readPoints(dir);
   let n0 = stations.length;
   const mine = [];
@@ -193,11 +198,13 @@ for (const cc of CCS) {
     const lead = (R.local ?? []).map(k => t0[k]).find(n => n && n !== t0.name && t0.name.startsWith(n) && /^\s*[-–/]\s*\S/.test(t0.name.slice(n.length)));
     const t = lead ? { ...t0, name: lead, whole: t0.name } : t0;
     const rname = regionName(lat, lon) ?? (cc === 'GB' ? 'England' : country && cc);
-    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname)}`);
+    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname) || regionSlug(enName.get(rname) ?? '') || slug(String(enName.get(rname) ?? rname)) || 'x'}`);
     countryOfRegion.set(region, cc);
     regionLang.set(region, (R.lang ?? []).find(([re]) => re.test(rname))?.[1] ?? country.lang);
     // a built place: within 150 m, or 400 m with a name one contains the other of
-    const sn = slug(t.name), b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
+    // (an id from the name's letters, else, for a name in a script with none to spell (東京, 서울, 臺北), its romanised
+    // name: name:en, then the country's Latin forms, then int_name; else its OSM element)
+    const sn = slug(t.name) || slug(t['name:en'] ?? t['name:ja-Latn'] ?? t['name:ja_rm'] ?? t['name:ko-Latn'] ?? t['name:zh-Latn-pinyin'] ?? t.int_name ?? '') || `st-${key.replace(/\D/g, '')}`, b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
     let id = b?.[0];
     if (!id) {
       id = sn;
@@ -304,10 +311,16 @@ console.log(`${rels2.length} route relations, ${ways.size} ways, ${nodes.size} m
 const mph = v => { if (!v) return null; const m = String(v).match(/^(\d+(?:\.\d+)?)\s*(mph)?/); if (!m) return null; return m[2] ? +m[1] : Math.round(+m[1] / 1.609); };
 const wired = t => t.electrified === undefined ? null : !['no', 'none'].includes(t.electrified);
 
-/** A stop's station: one of that name within 1.5 km, else the nearest within 400 m. */
+/** A name in a script with no letters to spell, as its station's is compared: without spaces or the word for station
+ *  after it (서울역 and 서울, 東京駅 and 東京, 臺北車站 and 臺北 are one). */
+const ownKey = n => (n ? n.replace(/\s+/g, '').replace(/(火車站|火车站|車站|车站|역|駅|站)$/u, '') : '');
+/** A stop's station: one of that name within 1.5 km (by its letters, else in its own script), else the nearest within
+ *  400 m. */
 function stationOf(lat, lon, name) {
-  const cands = near(lat, lon, 1500), sn = name && slug(name.replace(/\b(platform|platforms|quai|gleis|bahnsteig|spoor|binario|vía|via) .*$/i, ''));
-  return (sn && cands.find(([s]) => s.keyName === sn || slug(s.name) === sn || sn.startsWith(s.keyName) || s.keyName.startsWith(sn))?.[0]) ?? cands.find(([, d]) => d <= 400)?.[0] ?? null;
+  const cands = near(lat, lon, 1500), sn = name && slug(name.replace(/\b(platform|platforms|quai|gleis|bahnsteig|spoor|binario|vía|via) .*$/i, '')), nk = !sn && ownKey(name);
+  // (|| between them, not ??: a name with no letters gives '' here, which must fall through to the next way, not stand)
+  return (sn && cands.find(([s]) => s.keyName === sn || slug(s.name) === sn || sn.startsWith(s.keyName) || s.keyName.startsWith(sn))?.[0])
+    || (nk && cands.find(([s]) => ownKey(s.name) === nk)?.[0]) || cands.find(([, d]) => d <= 400)?.[0] || null;
 }
 
 /** A relation's member ways as a graph of nodes: neighbours with the metres and the way between. */
@@ -395,7 +408,7 @@ const kindOf = t => {
   if (t.highspeed === 'yes' || /\bTGV\b/.test(net)) return 'fast';
   if (/\bTER\b|Transilien/.test(`${net} ${t.brand ?? ''} ${t.name ?? ''}`) || t.service === 'regional') return 'regional!';
   if (/international/.test(t.service ?? '')) return 'long';
-  if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria/i.test(s)) return 'fast';
+  if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria|新幹線|Shinkansen|\bKTX\b|\bSRT\b|高鐵|高速鐵路|High Speed Rail|\bTHSR\b/i.test(s)) return 'fast';
   if (/long_distance|night/.test(t.service ?? '') || /Intercity|InterCity|Intercités|EuroCity|EuroNight|Nightjet|CrossCountry|Caledonian Sleeper|Night Riviera|TransPennine|\bI[CR]N?\b|\bE[CN]\b|InterRegio|Frecciabianca|Alvia|Euromed|Snälltåget/i.test(s)) return 'long';
   return 'regional';
 };
@@ -473,6 +486,7 @@ for (const rel of rels2) {
   }).filter(Boolean);
   const stops0 = [];
   for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
+  if (process.env.DEBUG_REL && String(rel.id) === process.env.DEBUG_REL) console.log('rel', rel.id, t.name, pts.map(p => [p.name, p.lat, p.lon]), '->', stops0.map(x => x.id), pts[0] && near(pts[0].lat, pts[0].lon, 1500).slice(0, 4).map(([x, d]) => [x.id, x.name, Math.round(d)]), stations.filter(x => x.cc === 'KR').length);
   const g = graphOf(rel); if (g.pos.size < 2) { skipped.track++; continue; }
   // a relation of a line with no stops, or only one matched (the Cumbrian Coast Line; Ljubljana to Novo mesto, mapped with
   // one stop): every station along its ways, from the two furthest apart, both ways
@@ -613,7 +627,7 @@ for (const l of [...lines.values()]) {
     const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);
     const calls = []; let prevDep = 0;
     callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (p.night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
-    const pid0 = slug(`${p.operator}-${r.first.name}-${r.last.name}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
+    const pid0 = slug(`${p.operator}-${slug(r.first.name) || r.first.id}-${slug(r.last.name) || r.last.id}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
     if (p.night === 'sleeper') padSleeper(calls, pid);
     const when = timesFor(p.night, p.every, pid, calls[calls.length - 1][1], p.kind === 'regional' ? 'regional' : 'long');
     const lang = regionLang.get(r.first.region) ?? COUNTRIES[r.first.cc].lang, { lang: _l, condense: _c, ...rest } = p;
@@ -626,7 +640,9 @@ console.log(`${reversed} lines OSM maps one way only, run the other way too`);
 // ids and twins, deterministic: by the first relation's id
 const used = new Set(Object.keys(net.corridors));
 const sorted = [...lines.values()].sort((a, b) => a.osm - b.osm);
-for (const l of sorted) { const base = slug(`${l.first.name}-${l.last.name}`); let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); l.id = id; }
+// (a name with no letters to spell stands as its station's id, romanised: tools/build-network.mjs, the stations)
+const spelt = st => slug(st.name) || st.id;
+for (const l of sorted) { const base = slug(`${spelt(l.first)}-${spelt(l.last)}`); let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); l.id = id; }
 const byKey = new Map(sorted.map(l => [l.ids.join('>'), l]));
 for (const l of sorted) { const tw = byKey.get([...l.ids].reverse().join('>')); if (tw && tw !== l) l.twin = tw.id; }
 
