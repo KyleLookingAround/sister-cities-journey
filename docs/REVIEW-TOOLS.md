@@ -37,7 +37,7 @@ One page for the owner, `build/digest/index.html`, phone first, in the game's pa
 - **Flaky checks**: the checks that failed and then passed when their group ran once more, in the Check runs since the date, counted and worst first (`tools/flakes.mjs`, from each run's `flaky` artifact; left out where the gh CLI isn't).
 - **Questions for you**: the owner's open questions from `docs/ROADMAP.md`.
 
-`--since YYYY-MM-DD` (yesterday by default), `--ref` (origin/main, else main), `--out` (build/digest). **To publish each day**, the coordinator runs `git fetch origin main && node tools/digest.mjs --inline`: `--inline` puts the pictures in the page, so `build/digest/index.html` is one file to publish anywhere (an artifact page, a gist, an email); without it, publish the folder with its `img/`.
+`--since YYYY-MM-DD` (yesterday by default), `--ref` (origin/main, else main), `--out` (build/digest). **Made every morning by itself**: the Digest workflow (`.github/workflows/digest.yml`, 06:47 UTC and by hand) runs it with `--inline`, keeps the page as the run's artifact `digest` (14 days), puts its section titles and first lines in the run's summary, and opens the issue "Storage past its report line" past 600 MB on the bucket or 500 MB on the site (`tools/storage-watch.mjs`; the bucket only where the run has the Supabase key). **To publish it elsewhere**, the coordinator runs `git fetch origin main && node tools/digest.mjs --inline`: `--inline` puts the pictures in the page, so `build/digest/index.html` is one file to publish anywhere (an artifact page, a gist, an email); without it, publish the folder with its `img/`.
 
 ## The repository's map: `node tools/where.mjs`
 

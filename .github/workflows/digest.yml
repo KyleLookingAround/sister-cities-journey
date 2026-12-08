@@ -1,0 +1,58 @@
+name: Digest
+
+# The owner's daily digest (tools/digest.mjs, area-review's; docs/REVIEW-TOOLS.md), made every morning at 06:47 UTC and by
+# hand: the page as the run's artifact (`digest`, one file with its pictures inline) and its headlines in the run's
+# summary. Then the hosted storage against its report lines (tools/storage-watch.mjs): the tiles bucket past 600 MB or
+# the published site past 500 MB opens the issue "Storage past its report line". The bucket is weighed only where the
+# run has the Supabase key (the repository secret SUPABASE_ACCESS_TOKEN, if the owner adds one); the site always is.
+on:
+  schedule:
+    - cron: '47 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        timeout-minutes: 5
+      - name: The digest
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          git fetch -q origin main
+          node tools/digest.mjs --ref origin/main --inline
+          # its headlines in the summary: the section titles and their first lines
+          { echo "## The digest, $(date -u +%Y-%m-%d)"; echo; echo "The page is the run's artifact \`digest\`."; echo
+            node -e "const h=require('fs').readFileSync('build/digest/index.html','utf8');for(const m of h.matchAll(/<h2>(.*?)<\/h2>\s*(?:<p[^>]*>(.*?)<\/p>)?/g))console.log('- **'+m[1].replace(/<[^>]+>/g,'')+'**'+(m[2]?': '+m[2].replace(/<[^>]+>/g,'').slice(0,300):''))"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest
+          path: build/digest
+          retention-days: 14
+      - name: Storage against its report lines
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node tools/storage-watch.mjs | tee -a "$GITHUB_STEP_SUMMARY"
