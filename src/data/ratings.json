@@ -333,9 +333,9 @@
       "date": "2026-12-08",
       "why": [
         "the viaduct from the seat and its hero views (stk-viaduct-seat, -side, -high); Stockport and Piccadilly built; day, dusk, night and rain views all right",
-        "ridden: not yet ridden end to end in real time on the phone profile",
         "page: no ride picture on its page yet (the pages stream's, from its next build)",
-        "sound: Northern's announcements in English, See it. Say it. Sorted., the change for Metrolink"
+        "sound: Northern's announcements in English, See it. Say it. Sorted., the change for Metrolink",
+        "ridden: end to end on the phone profile, 763 samples, no line section or heights ever waiting, at most 17 tiles pending (stutter not judged: software rendering, not a real device)"
       ],
       "lines": [
         "stockport-piccadilly"
@@ -344,7 +344,7 @@
         "why": true,
         "hero": true,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": true,
         "sound": true,
         "page": false
@@ -430,10 +430,10 @@
       "date": "2026-12-08",
       "why": [
         "the tunnel's mouth and Paris at night have hero views; both ends built",
-        "ridden: not yet ridden end to end in real time on the phone profile",
         "page: no ride picture on its page yet (the pages stream's, from its next build)",
         "lights: day (channel-portal, channel-portal-seat), dusk (channel-portal-dusk), night (channel-paris-night) and rain (channel-kent-rain) all right",
-        "sound: English at St Pancras, French and English past the tunnel and into Gare du Nord, the clock change in both"
+        "sound: English at St Pancras, French and English past the tunnel and into Gare du Nord, the clock change in both",
+        "ridden: end to end on the phone profile, 2,922 samples; the world empty for a moment twice, in the tunnel at the frame change (unseen) and once in Kent away from the sights (stutter not judged: software rendering, not a real device)"
       ],
       "lines": [
         "london-st-pancras-international-paris-gare-du-nord"
@@ -442,7 +442,7 @@
         "why": true,
         "hero": true,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": true,
         "sound": true,
         "page": false
