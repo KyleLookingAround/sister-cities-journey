@@ -23,20 +23,7 @@
       "boxes": 0.5
     },
     "note": "From memory: Swabia's woods are beech and spruce, with vineyards on the Neckar's slopes.",
-    "trees": {
-      "conifer": 0.35,
-      "broad": {
-        "beech": 5,
-        "oak": 2,
-        "ash": 1,
-        "birch": 1
-      },
-      "conifers": {
-        "spruce": 6,
-        "pine": 2,
-        "larch": 1
-      }
-    }
+    "trees": {"conifer": 0.35, "broad": {"beech": 22.7, "oak": 8.6, "ash": 3.1, "birch": 1.2}, "conifers": {"spruce": 44.2, "pine": 5.6, "larch": 1.8}, "note": "Species mixes from the Bundeswaldinventur 2022 (Thünen-Institut, bwi.info table 1.04, Baden-Württemberg, shares of stocked area; fir and Douglas fir drawn as spruce; poplar from memory; CC BY 4.0). The conifer share stays from memory: the inventory's is of forest, and these trees include hedgerows, gardens and streets."}
   },
   "grade": {
     "warmth": 0.1

@@ -107,9 +107,9 @@ export interface BuildStyle {
    *  species in each. The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
   trees?: { conifer?: number; evergreen?: number;
-    /** The broadleaves' mix (oak, beech, ash, birch, poplar: weights; willow comes by water) and the conifers' (pine,
-     *  spruce, larch), src/render/trees.ts. */
-    broad?: Record<string, number>; conifers?: Record<string, number> };
+    /** The broadleaves' mix (oak, beech, ash, birch, poplar, willow: weights; willow also comes by water) and the
+     *  conifers' (pine, spruce, larch), src/render/trees.ts, and where the mix comes from. */
+    broad?: Record<string, number>; conifers?: Record<string, number>; note?: string };
   /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };
