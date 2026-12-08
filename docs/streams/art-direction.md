@@ -27,10 +27,8 @@ rains where November stays mild, and each region's warmth halved in midwinter (t
 
 In order; the top one is under way.
 
-1. Picardy's green: find what draws the even green between the mapped fields on the London–Paris line and give it the
-   region's arable by rule.
-2. Night ground and the dusk grade, once junctions lowers the formation under yards' sidings.
-3. A real night sky (approved 8 December): the Yale Bright Star Catalogue (public domain) to magnitude 5.5, about 3,000
+1. Night ground and the dusk grade, once junctions lowers the formation under yards' sidings.
+2. A real night sky (approved 8 December): the Yale Bright Star Catalogue (public domain) to magnitude 5.5, about 3,000
    stars placed by place, date and hour, one instanced points object, fading with moon, cloud, towns' light and dawn,
    loaded with night journeys only; credited in docs/DATA.md.
 
@@ -46,8 +44,9 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 
 - London–Paris strip, 28 November, Picardy: mostly an even green with wide stripes, not the brown ploughland and thin
   winter wheat of a Hauts-de-France November. Autumn-sown cereal is now thin rows over its soil until spring
-  (`cerealCover` in `src/sim/land.ts`), but most of the green isn't the cover's fields: open question whether it's the
-  terrain's own grass and far plots where tier 0's map has no farmland polygon (next to look at).
+  (`cerealCover` in `src/sim/land.ts`). Checked from high near Amiens (49.95, 2.78): the fields now read brown ploughland
+  and thin wheat; the green left is the grass verges of the LGV and the A1, as it should be. A sparse strip (a frame
+  every 12 km) had overstated the green.
 
 - Cadolzburg–Nürnberg strip, 28 November: crowns still bright gold. The gold and rust (birch, maple, hornbeam) fall first;
   what's held into late autumn is oak's and young beech's bronze. Foliage now has `held` (the share of the leaves left
