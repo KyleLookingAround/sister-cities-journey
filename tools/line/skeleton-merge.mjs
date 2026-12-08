@@ -36,6 +36,10 @@ export function fixedStations(sk, net, slug) {
   return out;
 }
 
+/** Every skeleton station's id, those in the built network's regions too (which fixedStations leaves to it), so a new
+ *  station never takes one: a Fairfield in Connecticut beside Manchester's. */
+export function skeletonIds(sk, slug) { return idsOf(read(join(sk, 'index.json')), slug); }
+
 /** The bounds of a list of stations, padded by `pad` degrees: [lat0, lon0, lat1, lon1]. */
 export function boxOf(stations, pad) {
   const b = [90, 180, -90, -180];
@@ -116,7 +120,8 @@ export function mergeAdded(add, sk, ccs, slug) {
   const passedSet = new Set(E.passed), main = ids.slice(0, base).find(id => !inPart.has(id) && !passedSet.has(id)); if (main) for (const id of ids.slice(0, base)) if (!inPart.has(id)) join2(main, id);
   const posOf = new Map(); for (const f of readdirSync(join(sk, 'places'))) for (const [k, lat, lon] of read(join(sk, 'places', f)).places) posOf.set(ids[k], [lat, lon]);
   const named = k => (typeof k === 'number' ? ids[base + k] : k);
-  for (const [, L] of Afiles) for (const c of Object.values(L.corridors)) { const st = (c.stations ?? []).map(named); st.forEach(find); for (let i = 1; i < st.length; i++) join2(st[i - 1], st[i]); }
+  // (by the places its trains call at, as the build joins them: a line passing a station without a stop joins nothing)
+  for (const [, L] of Afiles) for (const p of L.patterns ?? []) { const c = L.corridors[p.corridor], cs = c?.stations ?? (c?.twin ? [...(L.corridors[c.twin]?.stations ?? [])].reverse() : []); const st = p.calls.map(k => named(cs[k[0]])).filter(x => x !== undefined); st.forEach(find); for (let i = 1; i < st.length; i++) join2(st[i - 1], st[i]); }
   const fresh = ids.slice(base);
   for (const a of fresh) { const pa = posOf.get(a); if (!pa || !parent.has(a)) continue; for (const [b, pb] of posOf) if (b !== a && parent.has(b) && Math.abs(pb[0] - pa[0]) < 0.01 && dist(pa, pb) <= 1000) join2(a, b); }
   const comps = new Map(); for (const id of parent.keys()) { const r = find(id); (comps.get(r) ?? comps.set(r, []).get(r)).push(id); }

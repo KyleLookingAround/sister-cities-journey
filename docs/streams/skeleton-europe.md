@@ -4,7 +4,7 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 
 ## Status
 
-- The skeleton covers Great Britain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden, Norway, Ireland, Finland, Slovakia, Hungary, Slovenia, Croatia, Greece, Romania, Bulgaria, Serbia, Estonia, Latvia, Lithuania, Ukraine, Montenegro, North Macedonia and Albania (the first of the wave filled by rule, 8 December), the index about 495 KB gzipped (the last ten from geo2day's extracts), each country's lines loaded only for a journey through it.
+- The skeleton covers Great Britain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden, Norway, Ireland, Finland, Slovakia, Hungary, Slovenia, Croatia, Greece, Romania, Bulgaria, Serbia, Estonia, Latvia, Lithuania, Ukraine, Montenegro, North Macedonia and Albania (the first of the wave filled by rule, 8 December), Japan, South Korea, Taiwan, the USA (1,745 stations) and Canada (568), the index about 495 KB gzipped (the last ten from geo2day's extracts), each country's lines loaded only for a journey through it.
 - Sleepers are their own trains (the Caledonian, Nightjets, EuroNights, the Intercités de nuit, the Nattåg): once a night, true times, leaving to arrive about 07:30, a short one spread to about seven hours (Prague to Vienna 23:22 to 06:41), never sold for a hop under two hours. Day trains are in by half past midnight.
 - The planner counts a wait at a change between 23:00 and 06:00 twice, so a night in a berth beats one on a platform.
 - Every country's trains in its national operator's colours by rule (src/data/countries/trains.json, the tokens' plain stand-ins).
@@ -50,6 +50,10 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 4. The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
 
 ## Found
+
+- **Boundaries an extract can't close** lost their stations: Canada's and six of its provinces (Ontario, Quebec, BC among them: 128 stations found, 568 now), Tokyo (no station in central Tokyo), Kaohsiung, and five Ukrainian oblasts (Dnipropetrovsk, Zaporizhzhia, Kherson, Donetsk, Luhansk). Now fetched whole by id (closeBoundaries, docs/DATA.md); Japan, Taiwan and Ukraine to add again with it next.
+- **The USA's Long Island Rail Road**: OSM's branch relations to Port Jefferson, Oyster Bay and Montauk list their stops out of order and leave out Penn Station and Jamaica, and their ways have gaps between Jamaica and the branches, so the Atlantic Terminal and Far Rockaway lines (42 stations) are a part apart from Penn Station's. Left as OSM has it.
+- **Long journeys**: the planner looked through 36 hours, too short for Los Angeles to Chicago and on; it now widens to 72 and 144 hours where nothing is found (Los Angeles to Grand Central 74 hours, to Mississauga 79).
 
 - The first wave's three that wait, by what OSM's route=train relations lack (left as they are: no hand-made routes, the coordinator, 8 December):
   - **Bosnia and Herzegovina**: its lines are two parts that no route joins, Banja Luka's (25 stations) and Doboj's (26), so Banja Luka to Doboj and on to Sarajevo don't plan, nor Banja Luka over the border to Novi Sad; and 10 per cent of its stations have mapped platforms.

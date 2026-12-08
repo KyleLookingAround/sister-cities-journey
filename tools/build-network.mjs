@@ -45,9 +45,9 @@ import { root } from './osm-fetch.mjs';
 import { OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
 import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
 
-import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
+import { prepareCountry, preparePlatforms, closeBoundaries, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
-import { fixedStations, boxOf, mergeAdded } from './line/skeleton-merge.mjs';
+import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-merge.mjs';
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
@@ -101,6 +101,7 @@ for (const cc of CCS) {
   }
   const R = RULES[cc];
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));
+  closeBoundaries(cc, join(raw, 'skeleton', cc.toLowerCase()), join(raw, 'boundaries'));
   preparePlatforms(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
   // (France's régions for its TER names, and their small copy put in the shared raw store for any session's tools)
   if (cc === 'FR') { prepareRegions(cc, pbf, join(raw, 'skeleton', 'fr'), 4, args.includes('--fetch')); await keepRegions(cc, join(raw, 'skeleton', 'fr'), 4); }
@@ -147,7 +148,7 @@ const builtRegionByName = new Map(Object.entries(net.regions).map(([id, r]) => [
 // (with --add, the skeleton's stations as built places, their regions with their countries: tools/line/skeleton-merge.mjs)
 const fixed = ADD ? fixedStations(SK, net, slug) : [];
 const builtPlaces = Object.entries(net.places);
-const stations = [], byId = new Map(), usedIds = new Set(Object.keys(net.places)), seenOsm = new Set();
+const stations = [], byId = new Map(), usedIds = new Set([...Object.keys(net.places), ...(ADD ? skeletonIds(SK, slug) : [])]), seenOsm = new Set();
 const settlements = [], countryOfRegion = new Map(), regionLang = new Map();
 const centre = g => {
   if (g.type === 'Point') return [g.coordinates[1], g.coordinates[0]];
