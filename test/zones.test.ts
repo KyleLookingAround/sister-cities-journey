@@ -8,6 +8,8 @@ import { utcOffset, shiftTo, shiftHm, summerTime, timeChangeWords, clockKey, hou
 import { routeOf } from './net.ts';
 import { Journey } from '../src/sim/journey.ts';
 import { Trip } from '../src/sim/legs.ts';
+import ZONES from '../src/data/countries/zones.json';
+import { rand } from '../src/sim/random.ts';
 import { skeletonNet, routeOf as skeletonRoute, has } from './skeleton-net.ts';
 
 test('zones: summer time from the last Sunday of March to the last Sunday of October, at 01:00 UTC', () => {
@@ -98,4 +100,41 @@ test('zones: the Southwest Chief says the clocks go back on its way west, in Chi
   assert.equal(route.base, 'America/Chicago');
   const said = new Trip(route, undefined, 1, null).steps.flatMap(s => (s.kind === 'rail' ? s.journey.announcements : [])).filter(a => /local time/.test(a.text)).map(a => a.text);
   assert.ok(said.some(t => /behind Central time/.test(t)) && said.some(t => /behind Mountain time/.test(t)), said.join(' | '));
+});
+
+// Seeded sweeps (the sim's own rand, a fixed seed, so a failure repeats): every clock on any day and hour gives a
+// whole number of half hours between UTC-12 and UTC+14, its standard time or an hour on; each summer rule changes the
+// clocks exactly twice a year, at its instants, and a clock with none never does.
+const keys = [...Object.keys(ZONES.countries), ...Object.keys(ZONES.iana)];
+test('zones: any clock on any day and hour is a valid offset, standard or an hour on', () => {
+  const g = { rngState: 20261208 }, H = 3600;
+  for (let n = 0; n < 4000; n++) {
+    const key = keys[Math.floor(rand(g) * keys.length)]!, y = 2026 + Math.floor(rand(g) * 4), day = Math.floor(rand(g) * 365), hour = rand(g) * 24;
+    const date = new Date(Date.UTC(y, 0, 1 + day)).toISOString().slice(0, 10), off = utcOffset(key, date, hour);
+    const z = (key.includes('/') ? (ZONES.iana as Record<string, { utc: number }>)[key] : (ZONES.countries as Record<string, { utc: number }>)[key])!;
+    assert.ok(Number.isInteger(off / 1800) && off >= -12 * H && off <= 14 * H, `${key} ${date} ${hour}: ${off}`);
+    assert.ok(off === Math.round(z.utc * H) || off === Math.round(z.utc * H) + H, `${key} ${date} ${hour}: ${off} against ${z.utc}`);
+  }
+});
+test('zones: each summer rule changes the clocks twice a year at its instants, and none never', () => {
+  const sample: Record<string, string> = { eu: 'FR', na: 'America/Chicago', au: 'Australia/Sydney', nz: 'Pacific/Auckland', none: 'Asia/Kolkata' };
+  for (const [rule, key] of Object.entries(sample)) for (const y of [2026, 2027, 2028]) {
+    const changes: string[] = []; let was = utcOffset(key, `${y}-01-01`, 0);
+    for (let d = 0; d < 365; d++) for (let h = 0; h < 24; h += 0.5) {
+      const date = new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 10), off = utcOffset(key, date, h);
+      if (off !== was) { changes.push(`${date} ${h}`); was = off; }
+    }
+    assert.equal(changes.length, rule === 'none' ? 0 : 2, `${rule} ${y}: ${changes.join(', ')}`);
+  }
+  // the instants: New York at 07:00 UTC on 8 March 2026 (02:00 EST) and 06:00 UTC on 1 November (02:00 EDT)
+  assert.equal(utcOffset('America/New_York', '2026-03-08', 6.99), -5 * 3600); assert.equal(utcOffset('America/New_York', '2026-03-08', 7), -4 * 3600);
+  assert.equal(utcOffset('America/New_York', '2026-11-01', 5.99), -4 * 3600); assert.equal(utcOffset('America/New_York', '2026-11-01', 6), -5 * 3600);
+});
+test('zones: two places on one clock never show a jump, whatever the day', () => {
+  const g = { rngState: 7 }, regions = Object.entries(ZONES.countries.US.regions);
+  for (let n = 0; n < 500; n++) {
+    const [ra, za] = regions[Math.floor(rand(g) * regions.length)]!, [rb, zb] = regions[Math.floor(rand(g) * regions.length)]!;
+    const date = new Date(Date.UTC(2026, 0, 1 + Math.floor(rand(g) * 365))).toISOString().slice(0, 10), shift = shiftTo(clockKey('US', ra), clockKey('US', rb), date);
+    if (za === zb) assert.equal(shift, 0, `${ra} ${rb} ${date}`); else assert.ok(Math.abs(shift) <= 4 * 3600, `${ra} ${rb} ${date}: ${shift}`);
+  }
 });
