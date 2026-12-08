@@ -745,20 +745,20 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
-## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world")
+## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
 
-On the roadmap as R21. The real city, made cyberpunk after dark by a style pack: the map's geometry stays as it is, and the look goes on top. More ways to use it, each from data:
+On the roadmap as R21: a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
 
-- **Where neon goes, by data**: sign density follows OpenStreetMap's shops and amenities, and buildings' height and spacing, so Shinjuku blazes, a market town has a few lit fronts, and the countryside stays dark.
-- **Signs in the local script**, with words from the country pack's local words and shop types ("ramen", "pachinko", "karaoke", "kebab", "Späti"), so Berlin's neon isn't Tokyo's.
-- **Real brightness**: night lights from NASA's Black Marble (VIIRS) set how bright a city glows from the train, and how far off its haze shows on the horizon.
-- **Reflections on wet ground**: the seeded rain's puddles and wet platforms mirror the signs; most nights in the pack lean wet, by the real climate.
-- **Ads that move**: the station's adverts (R8's posters) become lit screens playing the artwork stream's posters in loops; a reference stands in for anything real.
-- **Trains in the dark**: lit interiors seen from outside, faces in the windows from the crowd, a spark from the pantograph at a gap in the wires.
-- **The neon logbook**: the logbook (R20) stamps a neon city's page in the pack's ink: the same book, a night page.
+- **Hero spots by hand, the rest by rule**: the famous crossings and sign walls placed by hand; the streets between filled with neon from OpenStreetMap's shops and amenities, so the hand work goes where people look.
+- **Signs in the local script**, with words from the country pack ("ramen", "pachinko", "karaoke"); real brands only as references, never logos.
+- **Real brightness**: NASA's Black Marble night lights set how brightly the city glows and how far its haze reaches on the horizon.
+- **Wet ground**: the route's rain makes the platforms and streets mirror the signs.
+- **Screens that move**: the stations' adverts become lit screens looping the artwork stream's posters.
+- **The train in the dark**: lit interiors seen from outside, faces in the windows from the crowd, a spark from the pantograph at a gap in the wires.
+- **A night page in the logbook** (R20): a night route stamps its page in neon ink.
 - **Photos at night**: the camera's night mode for long, glowing shots from the window.
-- **Sound, later**: a soft synth bed under the rain; the real announcements on top.
-- **More style packs by the same route**: once one alternative look works, others follow the same switch, such as a watercolour day or an old-postcard look (Better artwork and more colour).
+- **The list as an event**: a new night route is a what's-new moment and a page of its own (R19), one at a time.
+- **Other iconic dressings by the same route**: once one hand-dressed route works, the same bar suits other one-off journeys, such as a lantern-lit festival line or a snowbound night on the Albula.
 
 ## Better artwork and more colour (the owner, 30 November 2026)
 
