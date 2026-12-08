@@ -47,9 +47,9 @@ function target(j) {
   const start = Math.min(3, j.distanceKm * 0.15), along = s => score(s) + 3 * (s.km / j.distanceKm);
   const marks = j.sights.filter(s => s.kind === 'landmark' && s.side && s.km > start && s.km < j.distanceKm - 1 && !nearStop(s.km)).sort((a, b) => along(b) - along(a) || a.km - b.km);
   const best = marks[0];
-  if (best) return { km: best.km, side: best.side, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
+  if (best) return { km: best.km, side: best.side, sight: best.name, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
   const v = [...(j.structures ?? [])].filter(s => s.kind === 'viaduct').sort((a, b) => b.length - a.length)[0];
-  if (v && !nearStop(v.km)) return { km: v.km + v.length / 2000, side: 'left', alt: `The view from the train crossing ${v.name}, ${Math.round(v.km)} km from ${j.from.name}` };
+  if (v && !nearStop(v.km)) return { km: v.km + v.length / 2000, side: 'left', sight: v.name, alt: `The view from the train crossing ${v.name}, ${Math.round(v.km)} km from ${j.from.name}` };
   return { km: j.distanceKm / 2, side: 'left', alt: `The view from the train halfway from ${j.from.name} to ${j.to.name}` };
 }
 
@@ -133,6 +133,9 @@ let placed = 0;
 for (const x of jobs) {
   if (!existsSync(x.file)) continue;
   copyFileSync(x.file, join(dist, 'journeys', x.slug, 'view.jpg'));
+  // the picture in the journey's facts too (area-review's iconic check: a ride picture of the hero sight)
+  { const fj = join(dist, 'journeys', x.slug, 'facts.json'), j = JSON.parse(readFileSync(fj, 'utf8'));
+    j.picture = { src: 'view.jpg', width: W, height: H, alt: x.target.alt, sight: x.target.sight ?? null, km: Math.round(x.target.km * 10) / 10 }; writeFileSync(fj, JSON.stringify(j, null, 1)); }
   for (const lang of ['', ...readdirSync(dist).filter(d => /^[a-z]{2}$/.test(d))]) {
     const f = join(dist, lang, 'journeys', x.slug, 'index.html'); if (!existsSync(f)) continue;
     const rel = lang ? `../../../journeys/${x.slug}/view.jpg` : 'view.jpg', abs = site.base ? `${site.base}/journeys/${x.slug}/view.jpg` : rel;
