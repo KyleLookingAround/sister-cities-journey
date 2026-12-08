@@ -47,6 +47,7 @@ import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
 
 import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
+import { fixedStations, boxOf, mergeAdded } from './line/skeleton-merge.mjs';
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
@@ -65,6 +66,10 @@ const condensedFor = (stations, feats, callIdx) => {
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const CCS = opt('--countries', opt('--country', 'GB')).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
 const raw = join(root, 'data/raw'), EXTRACTS = 'https://download.openstreetmap.fr/extracts/europe';
+// --add: build only the countries given and merge them into the skeleton already written (tools/line/skeleton-merge.mjs):
+// its stations stand as built places (a new line may call at them, a new station beside one is that one) and nothing of
+// theirs is read from OpenStreetMap again, so a country lands or waits on its own and a run holds only the new countries
+const ADD = args.includes('--add'), SK = join(root, 'src/data/network/skeleton');
 
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -136,6 +141,8 @@ const isStation = (cc, t) => (STATION[cc] ?? STATION.any)(t) && /^(station|halt)
  *  Stuttgart is de-stuttgart, Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest be-bruxelles-capitale). */
 const regionSlug = n => slug(n.split(/ [-–\/] | \/ |\//)[0].replace(/^(Regierungsbezirk|Région de|Région|Region|Provincia di|Provincia de|Province de|Province|Provincie|Kanton|Canton|Département de la|Département de|Département|Land)\s+/i, '')) || slug(n);
 const builtRegionByName = new Map(Object.entries(net.regions).map(([id, r]) => [r.name, id]));
+// (with --add, the skeleton's stations as built places, their regions with their countries: tools/line/skeleton-merge.mjs)
+const fixed = ADD ? fixedStations(SK, net, slug) : [];
 const builtPlaces = Object.entries(net.places);
 const stations = [], byId = new Map(), usedIds = new Set(Object.keys(net.places)), seenOsm = new Set();
 const settlements = [], countryOfRegion = new Map(), regionLang = new Map();
@@ -215,6 +222,8 @@ for (const s of stations.filter(x => (x.regionName === x.cc || ['England', 'Wale
   const n = stations.filter(x => x.cc === s.cc && x.regionName !== x.cc && !['England', 'Wales', 'Scotland'].includes(x.regionName)).sort((a, b) => dist([s.lat, s.lon], [a.lat, a.lon]) - dist([s.lat, s.lon], [b.lat, b.lon]))[0];
   if (n) { s.region = n.region; s.regionName = n.regionName; }
 }
+// (with --add, the skeleton's stations near the new countries, for their lines' stops over the border: built ones)
+if (ADD) { const box = boxOf(stations, 0.5); for (const f of fixed) if (!byId.has(f.id) && f.lat > box[0] && f.lat < box[2] && f.lon > box[1] && f.lon < box[3]) { stations.push(f); byId.set(f.id, f); } }
 // close pairs and duplicates, by the built places' rule: a station within 150 m of another, or 400 m with a name one
 // contains the other of (Gare de Lyon's three nodes; Paris Austerlitz and Paris Austerlitz RER), or a station named only
 // for what it is, is that one. And one station, one place: OSM maps some twice (a station node and its Elizabeth line
@@ -638,7 +647,7 @@ for (const [id, r] of Object.entries(regions)) { r.origin = { lat: r5(r.lat / r.
 // loads the lines of the countries on the shortest ways between its ends' (src/app/network.ts)
 const ccOfBuilt = id => { const p = net.places[id]; return p ? (net.regions[p.region]?.country ?? p.lang?.split('-')[1]) : undefined; };
 const ccOf = id => byId.get(id)?.built ? ccOfBuilt(id) ?? byId.get(id).cc : byId.get(id)?.cc ?? ccOfBuilt(id);
-const links = Object.fromEntries(CCS.map(c => [c, new Set()]));
+const links = Object.fromEntries([...new Set([...CCS, ...(ADD ? fixed.map(f => f.cc) : [])])].map(c => [c, new Set()]));
 const meet = cs => { for (const a of cs) for (const b of cs) if (a !== b && links[a] && links[b]) links[a].add(b); };
 for (const p of patterns) meet(new Set(p.calls.map(c => ccOf(p.line.ids[c[0]])).filter(Boolean)));
 for (const p of net.patterns) meet(new Set(p.calls.map(c => ccOfBuilt(c.place)).filter(Boolean)));
@@ -656,7 +665,7 @@ const comps = new Map(); for (const id of parent.keys()) { const r = find(id); (
 const parts = [...comps.values()].sort((a, b) => b.length - a.length).slice(1).map(c => c.sort());
 
 // a corridor in the lines file of every country it calls in (a journey through either has it)
-const ccsOf = l => new Set(l.ids.map(ccOf).filter(c => CCS.includes(c)));
+const ccsOf = l => new Set(l.ids.map(ccOf).filter(c => CCS.includes(c) || (ADD && links[c])));
 // the index: every station in brief (the picker lists and searches them all, the planner tells their countries), each
 // country's places in full in places/<country>.json (loaded with its lines)
 places.sort((a, b) => a.id.localeCompare(b.id));
@@ -681,8 +690,8 @@ const index = {
   units: Object.fromEntries(Object.entries(units).sort((a, b) => a[0].localeCompare(b[0]))),
   announce: Object.fromEntries([...new Set(['en-GB', ...patterns.map(p => p.lang ?? COUNTRIES[p.cc].lang)])].sort().map(l => [l, ANNOUNCE[l] ?? ANNOUNCE['en-GB']])),
 };
-const out = join(root, 'src/data/network/skeleton');
-for (const d of ['regions', 'lines', 'places']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
+const out = ADD ? join(raw, 'skeleton-add') : SK;
+for (const d of ['regions', 'lines', 'places', 'platforms']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
 writeFileSync(join(out, 'index.json'), JSON.stringify(index) + '\n');
 const pats = patterns.sort((a, b) => a.id.localeCompare(b.id));
 // the line bodies a file of about 150 KB at most, a region's in as few as hold them (a line and the one it reverses
@@ -707,8 +716,9 @@ const placeIx = new Map(places.map((s, i) => [s.id, i]));
 // (a line whose stations are its other direction's the other way round leaves them out)
 const byId2 = new Map(sorted.map(l => [l.id, l]));
 const lineBytes = {}, placeBytes = {};
-for (const cc of CCS) {
+for (const cc of ADD ? Object.keys(links) : CCS) {
   const mine = sorted.filter(l => ccsOf(l).has(cc)), ids = new Set(mine.map(l => l.id));
+  if (ADD && !CCS.includes(cc) && !mine.length) continue;
   const file = {
     country: cc,
     corridors: Object.fromEntries(mine.map(l => [l.id, { region: l.region, ...(fileOf.get(l.id) !== l.region ? { file: fileOf.get(l.id) } : {}), ...(l.twin && l.id > l.twin && byId2.get(l.twin)?.ids.join('>') === [...l.ids].reverse().join('>') ? {} : { stations: l.ids.map(id => placeIx.get(id) ?? id) }), km: l.km, osm: l.osm, ...(l.twin ? { twin: l.twin } : {}) }])),
@@ -730,4 +740,6 @@ const ib = JSON.stringify(index).length;
 console.log(`wrote index ${(ib / 1024).toFixed(0)} KB (${index.stations.length} stations, ${Object.keys(index.regions).length} new regions, ${parts.length} parts apart), places ${Object.entries(placeBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')}, lines ${Object.entries(lineBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')} (${sorted.length} corridors, ${patterns.length} patterns), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);
 for (const cc of CCS) console.log(`  ${cc}: ${places.filter(s => s.cc === cc).length} stations, ${sorted.filter(l => l.first.cc === cc).length} lines starting there, links ${[...links[cc]].join(' ') || 'none'}`);
 // and each station's mapped platforms and buildings, a file a region (tools/line/skeleton-platforms.mjs; also run alone)
-await writePlatformFiles(root);
+await writePlatformFiles(root, ADD ? { dir: out, only: CCS } : {});
+// (with --add, the new countries merged into the skeleton)
+if (ADD) mergeAdded(out, SK, CCS, slug);

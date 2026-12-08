@@ -4,7 +4,7 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 
 ## Status
 
-- The skeleton covers Great Britain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden, Norway, Ireland, Finland, Slovakia, Hungary, Slovenia, Croatia, Greece, Romania, Bulgaria, Serbia, Estonia, Latvia and Lithuania: 30,960 stations, the index about 495 KB gzipped (the last ten from geo2day's extracts), each country's lines loaded only for a journey through it.
+- The skeleton covers Great Britain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden, Norway, Ireland, Finland, Slovakia, Hungary, Slovenia, Croatia, Greece, Romania, Bulgaria, Serbia, Estonia, Latvia, Lithuania, Ukraine, Montenegro, North Macedonia and Albania (the first of the wave filled by rule, 8 December), the index about 495 KB gzipped (the last ten from geo2day's extracts), each country's lines loaded only for a journey through it.
 - Sleepers are their own trains (the Caledonian, Nightjets, EuroNights, the Intercités de nuit, the Nattåg): once a night, true times, leaving to arrive about 07:30, a short one spread to about seven hours (Prague to Vienna 23:22 to 06:41), never sold for a hop under two hours. Day trains are in by half past midnight.
 - The planner counts a wait at a change between 23:00 and 06:00 twice, so a night in a berth beats one on a platform.
 - Every country's trains in its national operator's colours by rule (src/data/countries/trains.json, the tokens' plain stand-ins).
