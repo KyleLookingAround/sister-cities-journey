@@ -3,8 +3,9 @@ name: Digest
 # The owner's daily digest (tools/digest.mjs, area-review's; docs/REVIEW-TOOLS.md), made every morning at 06:47 UTC and by
 # hand: the page as the run's artifact (`digest`, one file with its pictures inline) and its headlines in the run's
 # summary. Then the hosted storage against its report lines (tools/storage-watch.mjs): the tiles bucket past 600 MB or
-# the published site past 500 MB opens the issue "Storage past its report line". The bucket is weighed only where the
-# run has the Supabase key (the repository secret SUPABASE_ACCESS_TOKEN, if the owner adds one); the site always is.
+# the published site past 500 MB opens the issue "Storage past its report line". The run has no Supabase key (by
+# design: no broad credential to the shared project in the repository), so the bucket's figure is the last reading the
+# coordinator's sweep pushed (data/storage.json), shown with its age; the site is weighed live.
 on:
   schedule:
     - cron: '47 6 * * *'
@@ -37,7 +38,6 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           git fetch -q origin main
           node tools/digest.mjs --ref origin/main --inline
@@ -54,5 +54,4 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node tools/storage-watch.mjs | tee -a "$GITHUB_STEP_SUMMARY"
