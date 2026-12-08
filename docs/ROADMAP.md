@@ -261,6 +261,23 @@ Each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). In
 
 Licences to confirm at source before use: the terrain tiles, Open-Meteo, PMTiles' layout, OpenHistoricalMap (OpenFreeMap is allowed).
 
+### R21. Neon nights (a look you switch on)
+
+- **Why**: the owner, 8 December 2026 (relayed): "cyberpunk experiences of some cities around the world", "neon nights, with like cyberpunk cultures applied and custom trains and tracks, anything to make it look cyberpunk based on real data". The owner chose a real city made cyberpunk over an invented one. The map's geometry stays real (no megatowers, no flying traffic), and the style goes on top.
+- **Owner**: art-direction (the pack, the palette, glow and the weather look); slice-polish (train liveries and station signs); sound later (an ambience).
+- **Status**: not started; agreed 8 December. In Later, as a look change.
+- **What it is**: an optional look, switched on in Settings, that turns any journey after dark cyberpunk. It's built as a style pack under packs and tags, so it works everywhere by rule and is strongest where the data is dense:
+  - **the culture pack**: neon and LED signs on OpenStreetMap's shops, bars, arcades and amenities, in the local script; vertical sign stacks where buildings are tall and close; light from the real street lamps and windows
+  - **trains**: a livery and lighting for the real stock (LED strips, glowing ends, lit interiors, a pantograph's spark), as data
+  - **track**: lit rail edges, glowing sleeper ends, sparks and haze on electrified lines
+  - **stations**: boards and signs restyled, and light pooling on wet platforms
+  - **weather and light**: rain from the seeded weather, wet reflective ground, haze and a magenta and cyan palette as tokens (`--map-neon-*`), with the time of day still real
+  - **sound**, a later slice: a synth hum or rain bed; announcements stay real, in the local language.
+- **Kept**: built from map data with nothing invented in geometry; the world by rules; the seeded sim untouched (look only); colours as tokens; phone first, with emissive materials instanced, and glow only within the frame budget and a cheap path on phones.
+- **First slice** (*suggested* by ideas: start on a dense city already in the network, since Japan arrives with filling the map, R6): Paris Métro 6 or Manchester's Metrolink through the city centre at night, with neon from OpenStreetMap's shops, wet streets and the livery, switched on in Settings. Then the Yamanote line, Osaka, Seoul and Taipei once their countries join, and later Hong Kong.
+- **Done when**: the first slice's golden view at night reads as neon nights on a phone within the frame budget, and switching it off gives back the normal look.
+- **Links**: `docs/IDEAS.md`, Neon nights.
+
 ### R12. More ways to explore
 
 Trails by rule (go to what you saw and next train out are part of R14); step out of the station; watch your train from the viewpoint; funiculars and cable cars; the travel journal (`docs/IDEAS.md`: More ways to explore; Beyond the station and the track; Features, thought through).
@@ -409,6 +426,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **A quicker way to fill the map** (7 December, relayed): "a quicker way to fill the map". Planned as filling the map by rule, a country a job (R6).
 - **The proof lines' hosted terrain retired** (7 December, relayed): on the owner's word, 71 MB freed (R13).
 - **The logbook** (8 December, relayed): asked for "a feature idea around pervasive incentives"; on the coordinator's proposal, "yeah add it to ideas", and "you should be able to flip through it like a passport or stamp book." (R20, with R14)
+- **Neon nights** (8 December, relayed): "cyberpunk experiences of some cities around the world", "neon nights, with like cyberpunk cultures applied and custom trains and tracks, anything to make it look cyberpunk based on real data"; the real city made cyberpunk, not invented fantasy. (R21)
 - **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
 - **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.
 - **Start near me** (7 December, relayed): "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city." (R18; location stays on the device)

@@ -745,6 +745,21 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
+## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world")
+
+On the roadmap as R21. The real city, made cyberpunk after dark by a style pack: the map's geometry stays as it is, and the look goes on top. More ways to use it, each from data:
+
+- **Where neon goes, by data**: sign density follows OpenStreetMap's shops and amenities, and buildings' height and spacing, so Shinjuku blazes, a market town has a few lit fronts, and the countryside stays dark.
+- **Signs in the local script**, with words from the country pack's local words and shop types ("ramen", "pachinko", "karaoke", "kebab", "Späti"), so Berlin's neon isn't Tokyo's.
+- **Real brightness**: night lights from NASA's Black Marble (VIIRS) set how bright a city glows from the train, and how far off its haze shows on the horizon.
+- **Reflections on wet ground**: the seeded rain's puddles and wet platforms mirror the signs; most nights in the pack lean wet, by the real climate.
+- **Ads that move**: the station's adverts (R8's posters) become lit screens playing the artwork stream's posters in loops; a reference stands in for anything real.
+- **Trains in the dark**: lit interiors seen from outside, faces in the windows from the crowd, a spark from the pantograph at a gap in the wires.
+- **The neon logbook**: the logbook (R20) stamps a neon city's page in the pack's ink: the same book, a night page.
+- **Photos at night**: the camera's night mode for long, glowing shots from the window.
+- **Sound, later**: a soft synth bed under the rain; the real announcements on top.
+- **More style packs by the same route**: once one alternative look works, others follow the same switch, such as a watercolour day or an old-postcard look (Better artwork and more colour).
+
 ## Better artwork and more colour (the owner, 30 November 2026)
 
 **Built** (30 November 2026, docs/DESIGN.md, Local culture and Colour in the streets): the poster design system, layers and age, billboards, travel posters; graffiti's forms, crews, buffing and time; murals from motif libraries; painted doors and houses, shopfronts' awnings, window boxes, brighter crowds, neon, the grade; open fonts and the art library. Still open below: Litfaßsäulen, legal walls, characters, trains and boxes, featured artists, street-art trails, hanging baskets at stations, café chairs, roundabout beds, and a second finer atlas.
