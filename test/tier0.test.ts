@@ -231,6 +231,8 @@ test('a skeleton station\'s town from how built up the land round it is (GHSL), 
   // Split: a town reaching about a kilometre and a bit
   const split = builtupTown(hr[builtupKey(43.5072, 16.44)] ?? hr['43.5279,16.4841']!)!;
   assert.ok(split.size >= 2 && split.reach >= 1000 && split.reach <= 1300, `Split ${JSON.stringify(split)}`);
+  // a village whose 2 km ring catches the next town: its reach stops at its own built-up rings
+  assert.equal(builtupTown([6, 3, 2, 25])!.reach, 700);
   // a halt in the fields: no town at all
   assert.equal(builtupTown([0, 0, 0, 0, 25]), null);
   // the key rounds the same on both sides

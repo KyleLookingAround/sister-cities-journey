@@ -153,13 +153,14 @@ export const builtupKey = (lat: number, lon: number): string => `${lat.toFixed(4
 const RINGS = [300, 700, 1200, 2000];   // m: the built-up entry's rings' outer edges
 /** A town's size and reach from how built up the land round its station is (PlaceDef.builtup): its size by the inner
  *  ring's share (a city's middle a third built up or more, a town's a fifth, a village's a twentieth, a hamlet's any),
- *  its reach the size's own or out to the outermost ring still a fifth built up, whichever is further; null where
+ *  its reach the size's own or out to the last ring of those from the middle still a fifth built up, whichever is further; null where
  *  nothing near is built up (a halt in the fields: no town). */
 export function builtupTown(b: number[]): { size: Town['size']; reach: number } | null {
   const inner = b[0] ?? 0;
   if (inner < 1 && (b[1] ?? 0) < 1) return null;
   const size: Town['size'] = inner >= 33 ? 3 : inner >= 18 ? 2 : inner >= 5 ? 1 : 0;
-  let reach = REACH[size]!; for (let k = 0; k < RINGS.length; k++) if ((b[k] ?? 0) >= 20) reach = Math.max(reach, RINGS[k]!);
+  // (out from the middle, stopping at the first ring under a fifth: a ring further out that catches the next town isn't this one's)
+  let reach = REACH[size]!; for (let k = 0; k < RINGS.length && (b[k] ?? 0) >= 20; k++) reach = Math.max(reach, RINGS[k]!);
   return { size, reach };
 }
 
