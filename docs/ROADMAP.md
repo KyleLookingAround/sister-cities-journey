@@ -261,43 +261,40 @@ Each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). In
 
 Licences to confirm at source before use: the terrain tiles, Open-Meteo, PMTiles' layout, OpenHistoricalMap (OpenFreeMap is allowed).
 
-### R21. Iconic routes at their finest (neon nights among them)
+### R21. Themed journeys (parked until the owner calls it)
 
-- **Why**: the owner, 8 December 2026 (relayed): "you can improve some of the existing iconic routes with these ideas and add the rest to ideas". A real route at its most spectacular moment, from real weather, seasons, history or culture. Few, each finished to the night routes' high bar (below), one at a time.
-- **Status**: four in progress on lines already built (sent to streams by the coordinator, 8 December); night routes and the rest wait for their lines.
-- **On lines we have** (in progress):
-  - **Storm on the sea wall**: Dawlish, with a Storm weather choice, and waves by rule on every coastal line (art-direction, sound).
-  - **Northern lights**: an aurora by rule, Rannoch Moor the hero (art-direction).
-  - **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs (slice-polish, sound).
-  - **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar (slice-polish, sound).
-- **For later, once their lines exist** (`docs/IDEAS.md`, Iconic routes at their finest):
-  - **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge, after India lands.
-  - **Cherry blossom week**: a Japanese line in sakura season, with petals and lanterns, only in the real season.
-  - **The grand sleeper**: a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own (no brand).
-  - **Steam days**: a line as it was (the Settle–Carlisle in the 1930s), from historic maps (OpenHistoricalMap, old OS sheets); the most work.
-  - **Under the Milky Way**: Adelaide to Darwin across the outback under the real night sky, after Australia lands (no brand names).
-  - **Northern lights in Norway**: the Ofoten line from Narvik and Bergen to Oslo, once those lines exist.
-- **Done when**: each route's golden views and area review pass, and the owner agrees it shines on a phone.
+- **Why**: a real route at its most spectacular moment, from real weather, seasons, history or culture. The owner, 8 December 2026 (relayed):
+  - "you can improve some of the existing iconic routes with these ideas and add the rest to ideas"
+  - on night routes: "I want them to really shine if we do add any"
+  - then: "update the roadmap with these ideas don't work on it now. I may also want to apply the themes to other lines in the future so everything should be reusable".
+- **Status**: parked, 8 December. Nothing is being built; the streams started on it were stopped.
+- **Owner when picked up** (suggested): art-direction (weather, sky, palette); slice-polish (stock, dressing); sound (beds). One of them owns the theme file format.
+- **The shape, which makes them reusable**: a theme is data, not code. It's a file such as `src/data/themes/<id>.json` saying what the theme brings:
+  - a weather preset or choice
+  - sky effects (aurora, stars)
+  - light and palette tokens
+  - dressing items from a pack (neon signs, market stalls, lanterns, petals)
+  - a livery or kind of stock (steam, neon)
+  - a sound bed
+  - a date or season window (Advent, sakura, monsoon)
+  - where it applies: a list of lines or iconic journeys, or a rule (coastal track, high latitude, a dense city at night).
 
-#### Night routes (part of R21)
-
-
-- **Why**: the owner, 8 December 2026 (relayed): "cyberpunk experiences of some cities around the world", "neon nights, with like cyberpunk cultures applied and custom trains and tracks, anything to make it look cyberpunk based on real data". The same day the owner narrowed it: "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any". So this is not a style for everywhere. It's a short, curated set of routes, each a named exception on top of the real data, as world-by-rules allows for named landmarks: few, but outstanding.
-- **Owner**: art-direction leads; slice-polish for the train and the signs; sound for each route's sound bed.
-- **Status**: not started; agreed and reshaped 8 December. In Later, one route at a time.
-- **What each route gets**:
-  - its own journey, offered from a list of night routes or iconic journeys (not a Settings switch)
-  - the real map, track and stations, dressed by hand: hero signs and sign stacks placed at the famous spots, and neon from OpenStreetMap's shops by rule for the rest
-  - a livery and lighting of its own for the route's train
-  - lit track and stations
-  - its own weather and light: rain, wet reflections and haze
-  - its own sound bed; the announcements stay real, in the local language.
-- **The bar**: each route has its own golden views and an area review before it ships, and doesn't ship until it truly shines on a phone within the frame budget.
-- **Candidates**: Tokyo's Yamanote (Shinjuku, Shibuya, Akihabara); Chongqing Line 2 through Liziba (the monorail through a building); Hong Kong; the Osaka Loop by Namba and Dōtonbori; Seoul; Taipei. Start with one, the best, and finish it fully before a second.
-- *Suggested* by ideas: the Yamanote first, since Japan is in the first wave of filling the map (R6), which the route waits on. China isn't in a wave yet, so Chongqing would need that first.
-- **Kept**: built from map data with nothing invented in geometry; the seeded sim untouched (look only); colours as tokens; emissive materials instanced and glow within the frame budget.
-- **Done when**: the first route's golden views and area review pass, and the owner agrees it shines on a phone.
-- **Links**: `docs/IDEAS.md`, Neon nights.
+  Applying a theme to a new line means adding it to that list. Every effect underneath is built by rule (waves wherever track runs beside the sea, aurora by latitude, neon from OpenStreetMap's shops), so a theme works on any line, with hand-placed hero touches as named extras per line.
+- **The bar**: few, one at a time, each finished to shine on a phone, with its golden views and an area review before it ships.
+- **Kept**: sound's budget may rise to 1.2 MB for these, loaded only when needed. The seeded sim is untouched (look only), colours are tokens, and announcements stay real.
+- **Themes, each with its first line**:
+  - **Storm on the sea wall**: Dawlish, with a Storm weather choice and waves by rule on coastal lines.
+  - **Northern lights**: an aurora by rule; Rannoch Moor, later Norway (the Ofoten line, Bergen to Oslo).
+  - **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs.
+  - **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar.
+  - **Neon nights**: curated night routes, dressed by hand on the real map: the Yamanote first, then Chongqing Line 2 through Liziba, the Osaka Loop, Hong Kong, Seoul and Taipei. Not a style for everywhere, and each is its own journey.
+  - **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge.
+  - **Cherry blossom week**: a Japanese line in sakura season, only in the real season.
+  - **The grand sleeper**: Paris to Venice by the Simplon, under a name of its own.
+  - **Steam days**: a line as it was (the Settle–Carlisle in the 1930s), from historic maps.
+  - **Under the Milky Way**: Adelaide to Darwin under the real night sky.
+- **Done when** (each theme): its golden views and area review pass, and the owner agrees it shines on a phone.
+- **Links**: `docs/IDEAS.md`, Themed journeys.
 
 ### R12. More ways to explore
 
@@ -448,7 +445,8 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **The proof lines' hosted terrain retired** (7 December, relayed): on the owner's word, 71 MB freed (R13).
 - **The logbook** (8 December, relayed): asked for "a feature idea around pervasive incentives"; on the coordinator's proposal, "yeah add it to ideas", and "you should be able to flip through it like a passport or stamp book." (R20, with R14)
 - **The iconic journeys list** (8 December, relayed): "you can also replace iconic routes with better ones, we can keep a growing, but curated, list". The coordinator keeps it, by the rule in `docs/DESIGN.md` (Choosing a journey): a journey joins when it beats the weakest in its country or brings something the list lacks, and weaker ones move to All stations. First pass (dcb35f73): out the Rangaubahn, Along the Neckar and Out to Hazel Grove; in the Dawlish sea wall, the Hope Valley line, London to Brighton, Brunel's line to Bristol and the Blackpool tram. Each round, the ideas stream suggests journeys to add or drop as new lines and themes land.
-- **Iconic routes at their finest** (8 December, relayed): "you can improve some of the existing iconic routes with these ideas and add the rest to ideas". Storm on the sea wall, northern lights, steam special and advent lights on built lines; the rest as ideas (R21).
+- **Themes parked and reusable** (8 December, relayed): "update the roadmap with these ideas don't work on it now. I may also want to apply the themes to other lines in the future so everything should be reusable". Themes are data, applied to lines by list or rule (R21, parked).
+- **Iconic routes at their finest** (8 December, relayed): "you can improve some of the existing iconic routes with these ideas and add the rest to ideas". Storm on the sea wall, northern lights, steam special and advent lights first sent to streams, then parked the same day (below); the rest as ideas (R21).
 - **Neon nights** (8 December, relayed): "cyberpunk experiences of some cities around the world", "neon nights, with like cyberpunk cultures applied and custom trains and tracks, anything to make it look cyberpunk based on real data"; the real city made cyberpunk, not invented fantasy. Then: "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any" (a few curated routes, R21).
 - **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
 - **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.

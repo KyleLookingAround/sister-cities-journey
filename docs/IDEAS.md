@@ -745,11 +745,11 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
-## Iconic routes at their finest (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas")
+## Themed journeys (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas"; then "don't work on it now. I may also want to apply the themes to other lines in the future so everything should be reusable")
 
-On the roadmap as R21. A real route at its most spectacular moment, from real weather, seasons, history or culture, built to the night routes' bar.
+On the roadmap as R21, parked. A real route at its most spectacular moment, from real weather, seasons, history or culture. A theme is a data file applied to lines by list or by rule, so any theme can go on another line later.
 
-**On built lines** (in progress):
+**First lines, on lines already built:**
 - **Storm on the sea wall**: Dawlish in a storm, with waves over the wall. A Storm weather choice, and waves by rule from wind and fetch on every coastal line.
 - **Northern lights**: an aurora by rule (latitude, a clear dark sky, the season), with Rannoch Moor as the hero.
 - **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs: smoke, the whistle in the cuttings, a heritage livery.
@@ -770,9 +770,9 @@ On the roadmap as R21. A real route at its most spectacular moment, from real we
 - **Midsummer night**: a Scandinavian line at midnight in June, lit by the low sun.
 - **Carnival**: Cologne or Nice in carnival week by the real calendar, with costumes on the platforms.
 
-## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
+## Neon nights, a theme (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
 
-On the roadmap as R21: a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
+Part of R21, Themed journeys (parked): a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
 
 - **Hero spots by hand, the rest by rule**: the famous crossings and sign walls placed by hand; the streets between filled with neon from OpenStreetMap's shops and amenities, so the hand work goes where people look.
 - **Signs in the local script**, with words from the country pack ("ramen", "pachinko", "karaoke"); real brands only as references, never logos.
