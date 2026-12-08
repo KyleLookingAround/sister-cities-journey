@@ -311,10 +311,16 @@ console.log(`${rels2.length} route relations, ${ways.size} ways, ${nodes.size} m
 const mph = v => { if (!v) return null; const m = String(v).match(/^(\d+(?:\.\d+)?)\s*(mph)?/); if (!m) return null; return m[2] ? +m[1] : Math.round(+m[1] / 1.609); };
 const wired = t => t.electrified === undefined ? null : !['no', 'none'].includes(t.electrified);
 
-/** A stop's station: one of that name within 1.5 km, else the nearest within 400 m. */
+/** A name in a script with no letters to spell, as its station's is compared: without spaces or the word for station
+ *  after it (서울역 and 서울, 東京駅 and 東京, 臺北車站 and 臺北 are one). */
+const ownKey = n => (n ? n.replace(/\s+/g, '').replace(/(火車站|火车站|車站|车站|역|駅|站)$/u, '') : '');
+/** A stop's station: one of that name within 1.5 km (by its letters, else in its own script), else the nearest within
+ *  400 m. */
 function stationOf(lat, lon, name) {
-  const cands = near(lat, lon, 1500), sn = name && slug(name.replace(/\b(platform|platforms|quai|gleis|bahnsteig|spoor|binario|vía|via) .*$/i, ''));
-  return (sn && cands.find(([s]) => s.keyName === sn || slug(s.name) === sn || sn.startsWith(s.keyName) || s.keyName.startsWith(sn))?.[0]) ?? cands.find(([, d]) => d <= 400)?.[0] ?? null;
+  const cands = near(lat, lon, 1500), sn = name && slug(name.replace(/\b(platform|platforms|quai|gleis|bahnsteig|spoor|binario|vía|via) .*$/i, '')), nk = !sn && ownKey(name);
+  // (|| between them, not ??: a name with no letters gives '' here, which must fall through to the next way, not stand)
+  return (sn && cands.find(([s]) => s.keyName === sn || slug(s.name) === sn || sn.startsWith(s.keyName) || s.keyName.startsWith(sn))?.[0])
+    || (nk && cands.find(([s]) => ownKey(s.name) === nk)?.[0]) || cands.find(([, d]) => d <= 400)?.[0] || null;
 }
 
 /** A relation's member ways as a graph of nodes: neighbours with the metres and the way between. */
@@ -480,6 +486,7 @@ for (const rel of rels2) {
   }).filter(Boolean);
   const stops0 = [];
   for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
+  if (process.env.DEBUG_REL && String(rel.id) === process.env.DEBUG_REL) console.log('rel', rel.id, t.name, pts.map(p => [p.name, p.lat, p.lon]), '->', stops0.map(x => x.id), pts[0] && near(pts[0].lat, pts[0].lon, 1500).slice(0, 4).map(([x, d]) => [x.id, x.name, Math.round(d)]), stations.filter(x => x.cc === 'KR').length);
   const g = graphOf(rel); if (g.pos.size < 2) { skipped.track++; continue; }
   // a relation of a line with no stops, or only one matched (the Cumbrian Coast Line; Ljubljana to Novo mesto, mapped with
   // one stop): every station along its ways, from the two furthest apart, both ways
