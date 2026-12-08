@@ -39,7 +39,10 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=12288
       - id: key
-        run: echo "key=pictures-${{ hashFiles('src/data/network/corridors/**', 'tools/pages/pictures.mjs') }}" >> "$GITHUB_OUTPUT"
+        # (by the tool's VERSION only: each picture's file name holds its line's own data hash, so a changed line's picture
+        # is rendered again while the rest are kept; a key holding every line's hash would start the cache afresh at
+        # any change to any line)
+        run: echo "key=$(node -p "'pictures-v' + require('fs').readFileSync('tools/pages/pictures.mjs', 'utf8').match(/const VERSION = (\\d+)/)[1]")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -81,7 +84,6 @@ jobs:
           key: ${{ needs.build.outputs.key }}-none
           restore-keys: |
             ${{ needs.build.outputs.key }}-
-            pictures-
       - run: mkdir -p build/pictures && ls build/pictures > build/before.txt
       - name: Render shard ${{ matrix.shard }} of 4
         run: node tools/pages/pictures.mjs --out dist --cache build/pictures --shard ${{ matrix.shard }}/4 --budget 35m
@@ -111,7 +113,6 @@ jobs:
           key: ${{ needs.build.outputs.key }}-none
           restore-keys: |
             ${{ needs.build.outputs.key }}-
-            pictures-
       - uses: actions/download-artifact@v4
         with:
           pattern: pictures-*
