@@ -178,7 +178,7 @@ Where a square has no surface model (England's LIDAR round the big stations, Bad
 ### Trees and hedges by rule
 
 Where a line has no built squares (tier 0), the open map tiles give woods, scrub, parks and fields as outlines but no single trees, tree rows or hedges (OpenMapTiles has no barrier layer and no point vegetation). `src/render/canopy-rule.ts` (`canopyRule`) makes them by rule from the areas and the region's pack (`build.fields`):
-- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it.
+- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it; deeper in than 27 m (every cell that far each way still in the wood, the square's border not counting as an edge) only every other cell each way with crowns 1.75 times as wide, so the canopy stays closed with a quarter of the trees (a square of forest about 4,000 trees, not 12,000).
 - Scrub gets bushes on an 11 m grid, about two in three places filled.
 - Parks and gardens get a tree every 26 m or so.
 - Each field edge is hedged in the pack's share (`fields.hedges`), never along a wood or along the square's border (where the map clipped the field). A field bigger than three of the pack's fields (`fields.size`) is split by hedges on a lattice square to its longest side, since OSM often maps several fields as one.
@@ -297,6 +297,10 @@ The packs (`src/data/packs/`, docs/DESIGN.md, Local culture; Italy's `it.json` w
 ## The other passengers
 
 `src/data/crowd.json` sets who else travels: hourly demand profiles for weekdays, Saturdays and Sundays, a weight per station, how many board and how full the train already is, pairs, children, luggage odds and late-November dress. It's made up but meant to be plausible, from memory rather than counts (its `note` says so): the Office of Rail and Road's station usage estimates put Stockport far above Heaton Chapel and Levenshulme, but they aren't read here. Football fixtures (`matches`) are empty until a fixture list is read; meanwhile the culture packs make match days by rule (docs/DESIGN.md, Local culture). Where people wait on a platform comes from the route's mapped canopies and shelters; the way in is a stand-in (under the biggest roof).
+
+## Language hints on the phrase files
+
+`node tools/languagetool.mjs [files] [--md]` sends the pages' phrase files (`tools/pages/strings/<code>.json`, every language but English) to a LanguageTool server running locally (LanguageTool 6.6, LGPL, open source; never its public service) and prints what it flags, as warnings: a speaker's review is still what moves a file's `status`. Slots are filled with neutral names, a suffix slot written straight after a word is left empty, and the credits aren't checked. The Language hints workflow (`.github/workflows/language.yml`) fetches the release (pinned by version and SHA-256, cached), starts the server on the runner and puts the hints in the run's summary, on any push that changes a phrase file. Locally: unzip the release, run `java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081`, then the tool. Approved by the owner on 8 December 2026.
 
 ## More sources
 
