@@ -79,6 +79,9 @@ for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skel
 /** The national and regional operators, whose tourist services run to a timetable like any other. */
 const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL|VR|ZSSK|Iarnród Éireann|Irish Rail|MÁV|GYSEV|SŽ|HŽ|Hellenic Train|CFR|БДЖ|BDŽ|Srbijavoz|Србијавоз|Elron|Pasažieru vilciens|LTG)(?!\p{L})/u;
 const OPERATORS = { 'NMBS/SNCB': 'SNCB', 'SNCB/NMBS': 'SNCB', 'NMBS': 'SNCB', 'Nederlandse Spoorwegen': 'NS', 'Société Nationale des Chemins de fer Luxembourgeois': 'CFL',
+  // (the second wave: as passengers know them, in the page's English)
+  '東日本旅客鉄道': 'JR East', '西日本旅客鉄道': 'JR West', '東海旅客鉄道': 'JR Central', '九州旅客鉄道': 'JR Kyushu', '北海道旅客鉄道': 'JR Hokkaido', '四国旅客鉄道': 'JR Shikoku',
+  '한국철도공사': 'Korail', '코레일': 'Korail', 'SR': 'SR', '에스알': 'SR', '國營臺灣鐵路': 'Taiwan Railway', '臺灣鐵路管理局': 'Taiwan Railway', '台灣鐵路管理局': 'Taiwan Railway', '台灣高鐵': 'Taiwan High Speed Rail', '台灣高速鐵路': 'Taiwan High Speed Rail',
   'Thalys': 'Eurostar', 'Thalys International': 'Eurostar', 'Trenitalia S.p.A.': 'Trenitalia', 'Renfe Viajeros': 'Renfe', 'Renfe Operadora': 'Renfe', 'Danske Statsbaner': 'DSB',
   'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'Irish Rail': 'Iarnród Éireann', 'Iarnrod Eireann': 'Iarnród Éireann', 'VR-Yhtymä Oy': 'VR', 'VR Group': 'VR', 'Železničná spoločnosť Slovensko': 'ZSSK', 'Železničná spoločnosť Slovensko, a.s.': 'ZSSK', 'MÁV-START Zrt.': 'MÁV-START', 'MÁV Személyszállítási Zrt.': 'MÁV-START', 'Slovenske železnice, d.o.o.': 'Slovenske železnice', 'HŽ Putnički prijevoz d.o.o.': 'HŽ Putnički prijevoz', 'TRAINOSE': 'Hellenic Train', 'SNTFC CFR Călători': 'CFR Călători', 'CFR Calatori': 'CFR Călători', 'Български държавни железници': 'БДЖ', 'BDZ': 'БДЖ', 'Srbija Voz': 'Србијавоз', 'Srbijavoz': 'Србијавоз', 'AS Pasažieru vilciens': 'Pasažieru vilciens', 'LTG Link, UAB': 'LTG Link', 'ΤΡΑΙΝΟΣΕ': 'Hellenic Train', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
   'DB Regio AG': 'DB Regio', 'DB Fernverkehr AG': 'DB Fernverkehr', 'SNCF Voyageurs': 'SNCF', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB' };
@@ -175,6 +178,8 @@ for (const cc of CCS) {
     return null;
   };
   const regional = polys.filter(p => p.tags.boundary === 'administrative' && (R.one ? p.tags.admin_level === '6' : R.levels.includes(p.tags.admin_level)) && (!p.tags['ISO3166-2'] || p.tags['ISO3166-2'].startsWith(`${cc}-`)));
+  // (a region's English name, for its id where its own has no letters to spell: 東京都, Tokyo)
+  const enName = new Map(polys.filter(p => p.tags.name).map(p => [p.tags.name, p.tags['name:en'] ?? p.tags['int_name']]));
   const feats = readPoints(dir);
   let n0 = stations.length;
   const mine = [];
@@ -193,11 +198,13 @@ for (const cc of CCS) {
     const lead = (R.local ?? []).map(k => t0[k]).find(n => n && n !== t0.name && t0.name.startsWith(n) && /^\s*[-–/]\s*\S/.test(t0.name.slice(n.length)));
     const t = lead ? { ...t0, name: lead, whole: t0.name } : t0;
     const rname = regionName(lat, lon) ?? (cc === 'GB' ? 'England' : country && cc);
-    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname)}`);
+    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname) || regionSlug(enName.get(rname) ?? '') || slug(String(enName.get(rname) ?? rname)) || 'x'}`);
     countryOfRegion.set(region, cc);
     regionLang.set(region, (R.lang ?? []).find(([re]) => re.test(rname))?.[1] ?? country.lang);
     // a built place: within 150 m, or 400 m with a name one contains the other of
-    const sn = slug(t.name), b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
+    // (an id from the name's letters, else, for a name in a script with none to spell (東京, 서울, 臺北), its romanised
+    // name: name:en, then the country's Latin forms, then int_name; else its OSM element)
+    const sn = slug(t.name) || slug(t['name:en'] ?? t['name:ja-Latn'] ?? t['name:ja_rm'] ?? t['name:ko-Latn'] ?? t['name:zh-Latn-pinyin'] ?? t.int_name ?? '') || `st-${key.replace(/\D/g, '')}`, b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
     let id = b?.[0];
     if (!id) {
       id = sn;
@@ -395,7 +402,7 @@ const kindOf = t => {
   if (t.highspeed === 'yes' || /\bTGV\b/.test(net)) return 'fast';
   if (/\bTER\b|Transilien/.test(`${net} ${t.brand ?? ''} ${t.name ?? ''}`) || t.service === 'regional') return 'regional!';
   if (/international/.test(t.service ?? '')) return 'long';
-  if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria/i.test(s)) return 'fast';
+  if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria|新幹線|Shinkansen|\bKTX\b|\bSRT\b|高鐵|高速鐵路|High Speed Rail|\bTHSR\b/i.test(s)) return 'fast';
   if (/long_distance|night/.test(t.service ?? '') || /Intercity|InterCity|Intercités|EuroCity|EuroNight|Nightjet|CrossCountry|Caledonian Sleeper|Night Riviera|TransPennine|\bI[CR]N?\b|\bE[CN]\b|InterRegio|Frecciabianca|Alvia|Euromed|Snälltåget/i.test(s)) return 'long';
   return 'regional';
 };

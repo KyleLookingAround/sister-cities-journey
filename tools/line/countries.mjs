@@ -43,6 +43,13 @@ export const COUNTRIES = { ...CORE_COUNTRIES,
     units: { electric: { unit: 'ЕР9 elektrychka', cars: 8, vmax: 75, accel: 0.6 }, diesel: { unit: 'ДР1 dyzel-poizd', cars: 4, vmax: 75, accel: 0.5 }, fast: { unit: 'Hyundai Rotem HRCS2 (Intercity+)', cars: 9, vmax: 99, accel: 0.5 }, long: { unit: 'Укрзалізниця carriages', cars: 14, vmax: 87, accel: 0.35 } } },
   TR: { running: 'right', lang: 'tr-TR', currency: '₺', fare: { base: 10, perKm: 0.6 }, operator: 'TCDD Taşımacılık', staff: 'kondüktör',
     units: { electric: { unit: 'CAF EMU (TCDD E23000)', cars: 5, vmax: 87, accel: 0.8 }, diesel: { unit: 'TCDD DM15000', cars: 3, vmax: 75, accel: 0.7 }, fast: { unit: 'Siemens Velaro TR (YHT)', cars: 8, vmax: 186, accel: 0.45 }, long: { unit: 'TCDD carriages', cars: 8, vmax: 87, accel: 0.4 } } },
+  // the second wave (8 December 2026): Japan, South Korea, Taiwan, from memory like the rest
+  JP: { running: 'left', lang: 'ja-JP', currency: '¥', fare: { base: 150, perKm: 17 }, operator: 'JR', staff: '車掌',
+    units: { electric: { unit: 'E233 series', cars: 10, vmax: 75, accel: 0.9 }, diesel: { unit: 'KiHa E130', cars: 2, vmax: 62, accel: 0.6 }, fast: { unit: 'N700S Shinkansen', cars: 16, vmax: 186, accel: 0.7 }, long: { unit: 'E657 limited express', cars: 10, vmax: 81, accel: 0.6 } } },
+  KR: { running: 'right', lang: 'ko-KR', currency: '₩', fare: { base: 1400, perKm: 100 }, operator: 'Korail', staff: '승무원',
+    units: { electric: { unit: 'Korail Class 311000', cars: 6, vmax: 68, accel: 0.8 }, diesel: { unit: 'Mugunghwa carriages', cars: 6, vmax: 75, accel: 0.4 }, fast: { unit: 'KTX-Sancheon', cars: 10, vmax: 186, accel: 0.5 }, long: { unit: 'ITX-Saemaeul', cars: 6, vmax: 93, accel: 0.6 } } },
+  TW: { running: 'left', lang: 'zh-TW', currency: 'NT$', fare: { base: 15, perKm: 1.5 }, operator: 'Taiwan Railway', staff: '列車長',
+    units: { electric: { unit: 'EMU900', cars: 10, vmax: 81, accel: 0.8 }, diesel: { unit: 'DR1000', cars: 3, vmax: 68, accel: 0.6 }, fast: { unit: 'THSR 700T', cars: 12, vmax: 186, accel: 0.6 }, long: { unit: 'EMU3000 Tze-Chiang', cars: 12, vmax: 81, accel: 0.6 } } },
 };
 
 // the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
@@ -90,6 +97,9 @@ export const RULES = {
   MD: { pbf: 'moldova', url: 'https://geo2day.com/europe/moldova.pbf', gf: 'europe/moldova', levels: ['4'], names: ['name:en', 'name:ru', 'name:ro', 'int_name'] },
   UA: { pbf: 'ukraine', url: 'https://geo2day.com/europe/ukraine.pbf', gf: 'europe/ukraine', levels: ['4'], names: ['name:en', 'name:ru', 'int_name', 'name:uk-Latn'] },
   TR: { pbf: 'turkey', gf: 'europe/turkey', levels: ['4'], names: ['name:en', 'int_name'] },
+  JP: { pbf: 'japan', url: 'https://download.openstreetmap.fr/extracts/asia/japan-latest.osm.pbf', gf: 'asia/japan', levels: ['4'], names: ['name:en', 'name:ja-Latn', 'name:ja_rm', 'name:ja-Hira', 'int_name'] },
+  KR: { pbf: 'south_korea', url: 'https://geo2day.com/asia/south_korea.pbf', gf: 'asia/south-korea', levels: ['4'], names: ['name:en', 'name:ko-Latn', 'int_name'] },
+  TW: { pbf: 'taiwan', url: 'https://geo2day.com/asia/taiwan.pbf', gf: 'asia/taiwan', levels: ['4'], names: ['name:en', 'name:zh-Latn-pinyin', 'int_name'] },
 };
 
 /** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
@@ -123,6 +133,9 @@ export const ANNOUNCE = {
   'sq-AL': { board: 'Mirë se vini në trenin e {op} për në {to}. Treni ndalon në {calls}.', next: 'Stacioni i radhës: {next}.', last: 'Stacioni i radhës: {next}, stacioni i fundit. Mos harroni bagazhet tuaja. Faleminderit që udhëtuat me {op}.', and: ' dhe ' },
   'uk-UA': { board: 'Ласкаво просимо до поїзда {op} до {to}. Поїзд зупиняється на станціях {calls}.', next: 'Наступна станція: {next}.', last: 'Наступна станція: {next}, кінцева. Не забувайте свої речі. Дякуємо, що подорожуєте з {op}.', and: ' та ' },
   'tr-TR': { board: '{op} treninin {to} seferine hoş geldiniz. Trenimiz {calls} duraklarında duracaktır.', next: 'Bir sonraki durak: {next}.', last: 'Bir sonraki durak: {next}, son durak. Lütfen eşyalarınızı unutmayınız. {op} ile seyahat ettiğiniz için teşekkür ederiz.', and: ' ve ' },
+  'ja-JP': { board: '本日も{op}をご利用いただきありがとうございます。この電車は{to}行きです。{calls}に停まります。', next: '次は{next}です。', last: 'まもなく終点、{next}です。お忘れ物のないようご注意ください。本日も{op}をご利用いただきありがとうございました。', and: '、' },
+  'ko-KR': { board: '{op} 열차를 이용해 주셔서 감사합니다. 이 열차는 {to}행입니다. {calls}에 정차합니다.', next: '이번 역은 {next}입니다.', last: '이번 역은 종착역인 {next}입니다. 잊으신 물건이 없는지 확인하시기 바랍니다. {op}를 이용해 주셔서 감사합니다.', and: ', ' },
+  'zh-TW': { board: '歡迎搭乘{op}列車，本列車開往{to}，停靠{calls}。', next: '下一站，{next}。', last: '終點站{next}即將到達，請記得您的隨身物品。感謝您搭乘{op}。', and: '、' },
   'sk-SK': { board: 'Vitajte vo vlaku {op} do stanice {to}. Vlak zastavuje v staniciach {calls}.', next: 'Nasledujúca stanica: {next}.', last: 'Nasledujúca stanica: {next}, konečná stanica. Nezabudnite si svoju batožinu. Ďakujeme, že cestujete s {op}.', and: ' a ' },
   'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
   'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },

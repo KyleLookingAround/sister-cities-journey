@@ -345,6 +345,36 @@
       "tram": { "shape": "tram", "livery": "tram" },
       "metro": { "shape": "metro", "livery": "metro" }
     },
+    "jp": {
+      "stopping": { "shape": "regional", "livery": "jr", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "jr", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "jr" },
+      "high-speed": { "shape": "intercity", "livery": "jr", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "jr" },
+      "tram-train": { "shape": "tram-train", "livery": "jr" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "kr": {
+      "stopping": { "shape": "regional", "livery": "korail", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "korail", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "korail" },
+      "high-speed": { "shape": "intercity", "livery": "korail", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "korail" },
+      "tram-train": { "shape": "tram-train", "livery": "korail" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "tw": {
+      "stopping": { "shape": "regional", "livery": "tra", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "tra", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "tra" },
+      "high-speed": { "shape": "intercity", "livery": "tra", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "tra" },
+      "tram-train": { "shape": "tram-train", "livery": "tra" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
     "rs": {
       "stopping": { "shape": "regional", "livery": "srbijavoz", "diesel": "railcar" },
       "regional": { "shape": "regional", "livery": "srbijavoz", "diesel": "railcar" },
@@ -406,6 +436,9 @@
     "cfm": "Calea Ferată din Moldova: from memory, not checked against photographs.",
     "uz": "Укрзалізниця (Ukraine): from memory, not checked against photographs.",
     "tcdd": "TCDD Taşımacılık (Turkey): from memory, not checked against photographs.",
+    "jr": "JR (Japan): the JR companies differ; a plain stand-in: from memory, not checked against photographs.",
+    "korail": "Korail (South Korea): from memory, not checked against photographs.",
+    "tra": "Taiwan Railway: from memory, not checked against photographs.",
     "trenitalia": "Trenitalia's regional trains: from memory, not checked against photographs.",
     "trenitalia-ic": "Trenitalia's Intercity: from memory, not checked against photographs.",
     "frecciarossa": "the Frecciarossa: from memory, not checked against photographs.",
