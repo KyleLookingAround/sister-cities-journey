@@ -842,7 +842,8 @@ export class BuildingsLayer {
   private autumn(x: number, z: number, y: number): THREE.Color {
     const f = this.foliage(z, y), w = hash(x * 0.37, z * 0.53);
     if (w >= f.leaf) return this.leafBare;
-    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 ? this.leafBronze : t < 0.75 ? this.leafRust : this.leafGold; }
+    // (the gold and rust go first: what's left late in the autumn is the held bronze, src/sim/foliage.ts `held`)
+    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 + 0.55 * f.held ? this.leafBronze : t < 0.75 + 0.25 * f.held ? this.leafRust : this.leafGold; }
     // summer's deep green, duller once the autumn has begun, fresher just after leaf-out (from the grass where it stands)
     const g = this.crownGreens(x, z);
     return this.leafMix.copy(f.turn > 0.05 ? g.dull : g.summer).lerp(g.fresh, f.fresh * 0.8);

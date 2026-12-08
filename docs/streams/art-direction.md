@@ -40,6 +40,10 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 
 ## Found
 
+- Cadolzburg–Nürnberg strip, 28 November: crowns still bright gold. The gold and rust (birch, maple, hornbeam) fall first;
+  what's held into late autumn is oak's and young beech's bronze. Foliage now has `held` (the share of the leaves left
+  that are the held dry ones, rising over the month after leaf-fall), and the crowns' colours lean to bronze by it.
+
 - Thusis–St. Moritz strip, 28 November: the valley up to 1,400 m spring-green with broadleaves in autumn colour, snow above.
   `climateAt` is warmer at the valley floor (700 m: 12.3/5.1, no frost) than with no height (8.3/1.1); now fixed here: climate
   and foliage are art direction's (the climate stream closed). A mountain anchor's temperatures count from its valley
