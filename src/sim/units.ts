@@ -9,7 +9,7 @@ import type { ServiceDef, ServiceKind } from './types.ts';
 import LIVERIES from '../data/countries/liveries.json';
 import TRAINS from '../data/countries/trains.json';
 
-export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet';
+export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet' | 'tram';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
 export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean; /** 0 the lower deck (or the only one), 1 the upper */ deck: 0 | 1 }
 /** A row of windows along the body, outside: the floor it's on above rail, its sill and head above that floor. */
@@ -197,11 +197,12 @@ function city(id: string, name: string, cars: number, car: number, doors: number
   const rows: Row[] = [], windows: { c: number; w: number }[] = [], h = car / 2 - CAR_GAP / 2 - 0.25, gap = 0.9;
   const edges = [-h, ...doors.flatMap(d => [d - gap, d + gap]), h];
   for (let k = 0; k + 1 < edges.length; k += 2) bays(edges[k]!, edges[k + 1]!, 'none', rows, windows, 1.7);
-  // a tram's front row: one facing forwards between the last door and the cab, under a window of its own, the seat behind
-  // the driver (UnitSpec.best), and the same at each car's front end
-  if (id === 'tram' || id === 'suspended') { const u = car / 2 - CAB_TRAM - 0.6, d = Math.max(...doors) + 1.3 / 2; if (u - 0.3 > d) { rows.push({ u, facing: 1, table: false }); windows.push({ c: (u - 0.3 + car / 2 - CAB_TRAM) / 2, w: car / 2 - CAB_TRAM - (u - 0.3) - 0.1 }); } }
+  // a tram's front row: one facing forwards between the last door and the cab, under a window of its own (from just past
+  // the door to the cab: wide enough to be drawn, or the seat by it faces a blank wall), the seat behind the driver
+  // (UnitSpec.best), and the same at each car's front end
+  if (id === 'tram' || id === 'suspended') { const u = car / 2 - CAB_TRAM - 0.6, d = Math.max(...doors) + 1.3 / 2; if (u - 0.3 > d) { const w0 = Math.max(d + 0.15, u - 1.0), w1 = car / 2 - CAB_TRAM - 0.05; rows.push({ u, facing: 1, table: false }); windows.push({ c: (w0 + w1) / 2, w: w1 - w0 }); } }
   return { id, name, cars, car, gap: CAR_GAP, halfW, inW: halfW - 0.08, floor: 0.95, ceiling: 2.2, sill: 0.72, head: 1.9, doors, doorW: 1.3, doorH: 1.95, leaves: 2,
-    cab: id === 'tram' || id === 'suspended' ? CAB_TRAM : 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
+    cab: id === 'tram' || id === 'suspended' ? CAB_TRAM : 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: id === 'tram' || id === 'suspended' ? 'tram' : 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
 }
 /** The generic tram (two sections joined over a bogie, like an M5000) or metro (four cars, three doors a side each). */
 function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
@@ -245,7 +246,7 @@ export const SUSPENDED_BEAM = 4.1;
 export const SUSPENDED_RISE = 9;
 function suspendedUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
   const spec = city('suspended', service.unit || 'Suspended car', Math.max(2, service.cars || 0), 12.0, [-2.6, 2.6], 1.1, 'The generic suspension railway car: a stand-in for a Wuppertal Schwebebahn car of the 2010s, two sections hung under the beam, 2+1 in bays, from memory, no one model.');
-  return enlarge({ ...spec, seatV: [-0.72, -0.3, 0.6], aisleV: 0.12, nose: 'round' });
+  return enlarge({ ...spec, seatV: [-0.72, -0.3, 0.6], aisleV: 0.12, nose: 'tram' });
 }
 
 /** A ferry (docs/DESIGN.md, Trams and metros): a passenger boat by reference (a Mersey ferry's shape, no one boat): a
