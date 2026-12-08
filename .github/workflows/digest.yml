@@ -45,7 +45,7 @@ jobs:
           { echo "## The digest, $(date -u +%Y-%m-%d)"; echo; echo "The page is the run's artifact \`digest\`."; echo
             node -e "const h=require('fs').readFileSync('build/digest/index.html','utf8');for(const m of h.matchAll(/<h2>(.*?)<\/h2>\s*(?:<p[^>]*>(.*?)<\/p>)?/g))console.log('- **'+m[1].replace(/<[^>]+>/g,'')+'**'+(m[2]?': '+m[2].replace(/<[^>]+>/g,'').slice(0,300):''))"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: digest
           path: build/digest

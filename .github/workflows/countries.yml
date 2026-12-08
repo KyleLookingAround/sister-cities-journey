@@ -89,7 +89,7 @@ jobs:
         with:
           path: data/raw/skeleton/${{ matrix.cc }}/rail.pbf
           key: countries-rail-${{ matrix.cc }}-${{ steps.week.outputs.week }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rail-${{ matrix.cc }}
           path: data/raw/skeleton/${{ matrix.cc }}/rail.pbf
@@ -139,7 +139,7 @@ jobs:
         env:
           ASKED: ${{ inputs.countries }}
         run: node tools/country-report.mjs "$ASKED" --json build/countries | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: reports, path: build/countries }
       # the countries that passed: a failed one is left out of the skeleton (built again without it) and waits, without
