@@ -68,7 +68,7 @@ jobs:
     timeout-minutes: 15
     steps:
       # main's own copy of the tool (never the branch being landed)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
