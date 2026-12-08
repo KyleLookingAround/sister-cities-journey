@@ -1,5 +1,5 @@
 // Trees and hedges by rule from the map's areas (src/render/canopy-rule.ts): a wood filled with stands of trees inside
-// it; the same square the same every time; a big field split by hedges, a small one hedged round; no hedge on a wood's
+// it, a big one thinned in its middle; the same square the same every time; a big field split by hedges, a small one hedged round; no hedge on a wood's
 // edge and nothing near the track; nothing outside the square, and no hedge where the square's border clipped a field.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ const trees = (t: Float32Array) => Array.from({ length: t.length / 4 }, (_, k) =
 test('a wood is filled with trees of a few stands, all inside it and the square', () => {
   const out = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('w', ring(100, 100, 400, 300))], clear: far, style: {} });
   const t = trees(out.trees);
-  assert.ok(t.length > 500 && t.length < 900, `${t.length} trees in 6 ha`);
+  assert.ok(t.length > 300 && t.length < 600, `${t.length} trees in 6 ha`);
   for (const [x, z, h] of t) { assert.ok(x > 95 && x < 405 && z > 95 && z < 305); assert.ok(h >= 7 && h <= 23); }
 });
 
@@ -48,4 +48,17 @@ test("a field clipped by the square's border has no hedge along the border", () 
   const out = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('f', ring(800, 100, 1000, 250))], clear: far, style: { hedges: 1 } });
   assert.equal(out.hedges.length, 3);
   for (const h of out.hedges) assert.ok(!(h.pts[0]! > 999 && h.pts[2]! > 999), 'none on x = 1000');
+});
+
+test("a big wood is thinned in its middle, dense at its edge, its middle's crowns wider", () => {
+  const out = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('w', ring(0, 0, 1000, 1000))], clear: far, style: {} });
+  // (the wood goes on past the square's border, so only its own edge inside the square, here x 600, is dense)
+  const out2 = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('w', ring(0, 0, 600, 1000))], clear: far, style: {} });
+  const t2 = trees(out2.trees), atBorder = t2.filter(([x, z]) => x > 100 && x < 500 && z < 25), atEdge = t2.filter(([x, z]) => x > 575 && z > 100 && z < 900);
+  assert.ok(atEdge.length / 0.2 > 2.5 * (atBorder.length / 1), `edge ${atEdge.length} in 2 ha, square's border ${atBorder.length} in 1 ha`);
+  const t = trees(out.trees), edge = t2.filter(([x]) => x > 575), mid = t.filter(([x, z]) => x > 300 && x < 700 && z > 300 && z < 700);
+  const perHa = (n: number, ha: number) => n / ha;
+  assert.ok(t.length < 4000, `${t.length} trees in a square of wood`);
+  assert.ok(perHa(edge.length, 2.5) > 3 * perHa(mid.length, 16), `edge ${edge.length}, middle ${mid.length}`);
+  assert.ok(Math.min(...mid.map(m => m[3])) > Math.max(...edge.map(e => e[3])) * 0.9, "the middle's crowns wider");
 });

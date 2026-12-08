@@ -178,7 +178,7 @@ Where a square has no surface model (England's LIDAR round the big stations, Bad
 ### Trees and hedges by rule
 
 Where a line has no built squares (tier 0), the open map tiles give woods, scrub, parks and fields as outlines but no single trees, tree rows or hedges (OpenMapTiles has no barrier layer and no point vegetation). `src/render/canopy-rule.ts` (`canopyRule`) makes them by rule from the areas and the region's pack (`build.fields`):
-- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it.
+- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it; deeper in than 27 m (every cell that far each way still in the wood, the square's border not counting as an edge) only every other cell each way with crowns 1.75 times as wide, so the canopy stays closed with a quarter of the trees (a square of forest about 4,000 trees, not 12,000).
 - Scrub gets bushes on an 11 m grid, about two in three places filled.
 - Parks and gardens get a tree every 26 m or so.
 - Each field edge is hedged in the pack's share (`fields.hedges`), never along a wood or along the square's border (where the map clipped the field). A field bigger than three of the pack's fields (`fields.size`) is split by hedges on a lattice square to its longest side, since OSM often maps several fields as one.
