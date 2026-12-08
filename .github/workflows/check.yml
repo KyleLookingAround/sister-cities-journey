@@ -23,6 +23,8 @@ on:
 
 permissions:
   contents: read
+  # (the build reads the coordinator branch's last green run's bundle.json, to compare the first load with)
+  actions: read
 
 # a newer push to a stream branch replaces its run still going; the coordinator's branch's runs are never cancelled or
 # replaced (each its own group): landing waits on them
@@ -127,6 +129,17 @@ jobs:
           (node tools/rules.mjs && npm test && node tools/build.mjs) 2>&1 | tee build/check/build.log
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+      # the first load against the coordinator branch's last green Check: a warning past +5%, a failure past its ceiling
+      # (tools/bundle.mjs)
+      - name: First-load bytes
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/check.yml/runs?branch=$COORDINATOR&status=success&per_page=1" --jq '.workflow_runs[0].id' || true)
+          art=$( [ -n "$id" ] && gh api "repos/${{ github.repository }}/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name=="check-build") | .id' || true)
+          if [ -n "$art" ]; then gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > base.zip && unzip -o -q base.zip bundle.json -d base 2>/dev/null || true; fi
+          node tools/bundle.mjs --json build/check/bundle.json --base base/bundle.json
       - uses: actions/upload-artifact@v4
         with:
           name: dist

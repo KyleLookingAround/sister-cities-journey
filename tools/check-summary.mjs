@@ -41,6 +41,14 @@ if (existsSync(join(dir, 'build.log'))) {
   if (b.length) out.push('', '### Rules, tests and build', '', ...b.slice(0, 20).map(l => '- `' + esc(l.trim()) + '`'));
 }
 
+// the first load (tools/bundle.mjs): its verdict, and its largest files
+if (existsSync(join(dir, 'bundle.json'))) {
+  try {
+    const b = JSON.parse(readFileSync(join(dir, 'bundle.json'), 'utf8'));
+    out.push('', '### First load', '', `${b.state === 'fail' ? '**Over its ceiling**: ' : b.state === 'warn' ? '**Grew**: ' : ''}${esc(b.line)}`, '', '| KB gzipped | file |', '| --- | --- |', ...b.files.slice(0, 8).map(f => `| ${(f.gz / 1024).toFixed(0)} | ${esc(f.file)} |`));
+  } catch { /* unreadable */ }
+}
+
 if (failed.length) {
   out.push('', '### Failures', '');
   for (const c of failed.slice(0, 40)) out.push(`- **${esc(c.name)}**${c.info ? ' — ' + esc(c.info) : ''}`);
