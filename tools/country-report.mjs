@@ -9,6 +9,7 @@
 //   colours     its trains in its operators' colours by rule (src/data/countries/trains.json has the country)
 //   voice       an announcement template in its language (tools/line/countries.mjs, ANNOUNCE)
 //   journeys    three journeys between its biggest towns' stations that plan, build and ride to arrival in the sim
+//   borders     a journey across each border its trains run over (the index's links), planned and ridden to arrival
 //   bytes       what it adds to the site (its lines and places files, its regions' line bodies and platforms), reported
 // The pass marks are the worst of the 29 countries built first, measured when the checks were written (7 December 2026).
 //
@@ -57,10 +58,10 @@ for (const cc of want) {
   for (const c of cand) { if (big.length >= 5) break; if (big.every(b => km(b.p, c.p) > 15)) big.push(c); }
   const bigIds = big.map(b => b.id);
   const rides = [];
-  for (let i = 0; i < bigIds.length && rides.length < 3; i++) for (let j = i + 1; j < bigIds.length && rides.length < 3; j++) {
-    const from = bigIds[i], to = bigIds[j], r = { from, to, ok: false, why: '' };
+  const ride = (from, to, nb) => {
+    const r = { from, to, ...(nb ? { country: nb } : {}), ok: false, why: '' };
     try {
-      if (!plan(net.net, from, to, morning(net.net, from), 1).length) { r.why = 'no way planned'; rides.push(r); continue; }
+      if (!plan(net.net, from, to, morning(net.net, from), 1).length) { r.why = 'no way planned'; return r; }
       const route = routeOf(net, from, to), trip = new Trip(route, undefined, 1, null);
       const bad = trip.steps.map((s, k) => (!Number.isFinite(s.start + s.end) ? `step ${k} has no end` : s.kind === 'rail' && s.journey.stops[0].dep < 0 ? `step ${k} leaves before the passenger` : '')).filter(Boolean);
       // (and no faster than 300 km/h as the crow flies: a journey that is, ends somewhere other than its town)
@@ -68,12 +69,23 @@ for (const cc of want) {
       if (kmh > 300) bad.push(`${Math.round(crow)} km in ${Math.round(mins)} min`);
       r.ok = trip.steps.length > 0 && !bad.length && Number.isFinite(trip.arrives); r.why = bad.join('; ') || (trip.steps.length ? `${Math.round(mins)} min` : 'no steps');
     } catch (e) { r.why = String(e?.message ?? e).slice(0, 120); }
-    rides.push(r);
-  }
+    return r;
+  };
+  for (let i = 0; i < bigIds.length && rides.length < 3; i++) for (let j = i + 1; j < bigIds.length && rides.length < 3; j++) rides.push(ride(bigIds[i], bigIds[j]));
   // the bytes it adds to the site: its lines and places files, and the line bodies and platforms of its regions
   const regs = new Set(mine.map(regionOf)), fsz = f => (existsSync(f) ? statSync(f).size : 0);
   const files = (dir, base) => existsSync(join(sk, dir)) ? readdirSync(join(sk, dir)).filter(f => regs.has(f.replace(/\.json$/, '')) || regs.has(f.replace(/-\d+\.json$/, ''))).map(f => join(sk, dir, f)) : [];
   const bytes = fsz(join(sk, 'lines', `${cc}.json`)) + fsz(join(sk, 'places', `${cc}.json`)) + [...files('regions'), ...files('platforms')].reduce((a, f) => a + fsz(f), 0);
+  // across each border its trains run over (the index's links): from its biggest station to the nearest of the
+  // neighbour's five biggest, planned and ridden to arrival like the journeys above
+  const borders = [];
+  for (const nb of idx.countries[cc]?.links ?? []) {
+    const theirs = idx.stations.map((_, k) => k).filter(k => ccOf(k) === nb && !passed.has(skIds[k]) && net.net.places[skIds[k]]).map(k => ({ id: skIds[k], p: net.net.places[skIds[k]] }))
+      .sort((a, b) => (b.p.settlement?.population ?? 0) - (a.p.settlement?.population ?? 0)).slice(0, 5);
+    const from = big[0]; if (!from || !theirs.length) continue;
+    const to = theirs.sort((a, b) => km(from.p, a.p) - km(from.p, b.p))[0];
+    borders.push(ride(from.id, to.id, nb));
+  }
   const checks = {
     stations: { value: n || (existsSync(join(root, 'data/raw/skeleton', cc.toLowerCase(), 'rail.pbf')) ? 0 : 'cut failed'), pass: n >= MARKS.stations },
     served: { value: +served.toFixed(3), pass: served >= MARKS.served },
@@ -82,11 +94,12 @@ for (const cc of want) {
     colours: { value: colours, pass: colours },
     voice: { value: voice, pass: voice },
     journeys: { value: rides, pass: rides.length > 0 && rides.every(r => r.ok) },
+    borders: { value: borders, pass: borders.every(r => r.ok) },
     bytes: { value: bytes, pass: true },
   };
   const pass = Object.values(checks).every(c => c.pass); if (!pass) failed++;
   reports.push({ country: cc, pass, checks });
-  const fmt = (k, c) => `${c.pass ? '✓' : '✗'} ${k} ${typeof c.value === 'number' ? (k === 'bytes' ? `${(c.value / 1e6).toFixed(1)} MB` : c.value <= 1 && k !== 'stations' ? `${Math.round(c.value * 100)}%` : c.value) : Array.isArray(c.value) ? c.value.map(r => `${r.from}>${r.to} ${r.ok ? 'ok' : 'FAIL'} (${r.why})`).join(', ') : c.value}`;
+  const fmt = (k, c) => `${c.pass ? '✓' : '✗'} ${k} ${typeof c.value === 'number' ? (k === 'bytes' ? `${(c.value / 1e6).toFixed(1)} MB` : c.value <= 1 && k !== 'stations' ? `${Math.round(c.value * 100)}%` : c.value) : Array.isArray(c.value) ? (c.value.length ? c.value.map(r => `${r.country ? r.country + ': ' : ''}${r.from}>${r.to} ${r.ok ? 'ok' : 'FAIL'} (${r.why})`).join(', ') : 'none') : c.value}`;
   console.log(`${cc} ${pass ? 'PASS' : 'FAIL'}: ${Object.entries(checks).map(([k, c]) => fmt(k, c)).join(' | ')}`);
   if (out) { mkdirSync(join(root, out, cc.toLowerCase()), { recursive: true }); writeFileSync(join(root, out, cc.toLowerCase(), 'report.json'), JSON.stringify({ country: cc, pass, checks }, null, 1) + '\n'); }
 }
