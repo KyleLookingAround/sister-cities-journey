@@ -50,6 +50,11 @@ export const COUNTRIES = { ...CORE_COUNTRIES,
     units: { electric: { unit: 'Korail Class 311000', cars: 6, vmax: 68, accel: 0.8 }, diesel: { unit: 'Mugunghwa carriages', cars: 6, vmax: 75, accel: 0.4 }, fast: { unit: 'KTX-Sancheon', cars: 10, vmax: 186, accel: 0.5 }, long: { unit: 'ITX-Saemaeul', cars: 6, vmax: 93, accel: 0.6 } } },
   TW: { running: 'left', lang: 'zh-TW', currency: 'NT$', fare: { base: 15, perKm: 1.5 }, operator: 'Taiwan Railway', staff: '列車長',
     units: { electric: { unit: 'EMU900', cars: 10, vmax: 81, accel: 0.8 }, diesel: { unit: 'DR1000', cars: 3, vmax: 68, accel: 0.6 }, fast: { unit: 'THSR 700T', cars: 12, vmax: 186, accel: 0.6 }, long: { unit: 'EMU3000 Tze-Chiang', cars: 12, vmax: 81, accel: 0.6 } } },
+  // the third wave (8 December 2026): the USA and Canada, from memory like the rest
+  US: { running: 'right', lang: 'en-US', currency: '$', fare: { base: 3, perKm: 0.12 }, operator: 'Amtrak', staff: 'conductor',
+    units: { electric: { unit: 'Bombardier MultiLevel', cars: 6, vmax: 79, accel: 0.6, decks: 2 }, diesel: { unit: 'Bombardier BiLevel', cars: 5, vmax: 79, accel: 0.5, decks: 2 }, fast: { unit: 'Acela (Avelia Liberty)', cars: 9, vmax: 160, accel: 0.5 }, long: { unit: 'Amtrak Superliner', cars: 8, vmax: 79, accel: 0.35, decks: 2 } } },
+  CA: { running: 'right', lang: 'en-CA', currency: '$', fare: { base: 4, perKm: 0.12 }, operator: 'VIA Rail', staff: 'conductor',
+    units: { electric: { unit: 'Bombardier BiLevel (GO)', cars: 10, vmax: 75, accel: 0.5, decks: 2 }, diesel: { unit: 'Bombardier BiLevel (GO)', cars: 10, vmax: 75, accel: 0.5, decks: 2 }, fast: { unit: 'Siemens Venture (VIA)', cars: 5, vmax: 100, accel: 0.5 }, long: { unit: 'VIA Rail stainless-steel cars', cars: 10, vmax: 75, accel: 0.35 } } },
 };
 
 // the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
@@ -100,6 +105,9 @@ export const RULES = {
   JP: { pbf: 'japan', url: 'https://download.openstreetmap.fr/extracts/asia/japan-latest.osm.pbf', gf: 'asia/japan', levels: ['4'], names: ['name:en', 'name:ja-Latn', 'name:ja_rm', 'name:ja-Hira', 'int_name'] },
   KR: { pbf: 'south_korea', url: 'https://geo2day.com/asia/south_korea.pbf', gf: 'asia/south-korea', levels: ['4'], names: ['name:en', 'name:ko-Latn', 'int_name'] },
   TW: { pbf: 'taiwan', url: 'https://geo2day.com/asia/taiwan.pbf', gf: 'asia/taiwan', levels: ['4'], names: ['name:en', 'name:zh-Latn-pinyin', 'int_name'] },
+  // (the USA in Geofabrik's and OpenStreetMap France's four regions: each cut, the cuts merged, tools/country.mjs)
+  US: { pbf: 'us', parts: [['us-northeast', 'https://download.openstreetmap.fr/extracts/north-america/us-northeast-latest.osm.pbf', 'north-america/us-northeast'], ['us-south', 'https://download.openstreetmap.fr/extracts/north-america/us-south-latest.osm.pbf', 'north-america/us-south'], ['us-midwest', 'https://download.openstreetmap.fr/extracts/north-america/us-midwest-latest.osm.pbf', 'north-america/us-midwest'], ['us-west', 'https://download.openstreetmap.fr/extracts/north-america/us-west-latest.osm.pbf', 'north-america/us-west']], levels: ['4'], names: ['name:en', 'name:es', 'alt_name', 'official_name'] },
+  CA: { pbf: 'canada', url: 'https://download.openstreetmap.fr/extracts/north-america/canada-latest.osm.pbf', gf: 'north-america/canada', levels: ['4'], names: ['name:en', 'name:fr', 'alt_name'], lang: [[/Québec|Quebec/, 'fr-CA']] },
 };
 
 /** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
@@ -136,6 +144,9 @@ export const ANNOUNCE = {
   'ja-JP': { board: '本日も{op}をご利用いただきありがとうございます。この電車は{to}行きです。{calls}に停まります。', next: '次は{next}です。', last: 'まもなく終点、{next}です。お忘れ物のないようご注意ください。本日も{op}をご利用いただきありがとうございました。', and: '、' },
   'ko-KR': { board: '{op} 열차를 이용해 주셔서 감사합니다. 이 열차는 {to}행입니다. {calls}에 정차합니다.', next: '이번 역은 {next}입니다.', last: '이번 역은 종착역인 {next}입니다. 잊으신 물건이 없는지 확인하시기 바랍니다. {op}를 이용해 주셔서 감사합니다.', and: ', ' },
   'zh-TW': { board: '歡迎搭乘{op}列車，本列車開往{to}，停靠{calls}。', next: '下一站，{next}。', last: '終點站{next}即將到達，請記得您的隨身物品。感謝您搭乘{op}。', and: '、' },
+  'en-US': { board: 'Welcome aboard this {op} train to {to}. This train will be making stops at {calls}.', next: 'Next stop, {next}.', last: 'Now arriving at {next}, the last stop on this train. Please take all your belongings with you. Thank you for riding with {op}.', and: ' and ' },
+  'en-CA': { board: 'Welcome aboard this {op} train to {to}. This train will stop at {calls}.', next: 'Next station, {next}.', last: 'We are now arriving at {next}, our final stop. Please take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
+  'fr-CA': { board: 'Bienvenue à bord de ce train de {op} à destination de {to}. Ce train s\'arrêtera à {calls}.', next: 'Prochaine gare : {next}.', last: 'Nous arrivons à {next}, terminus de ce train. Veuillez vous assurer de prendre tous vos effets personnels. Merci d\'avoir voyagé avec {op}.', and: ' et ' },
   'sk-SK': { board: 'Vitajte vo vlaku {op} do stanice {to}. Vlak zastavuje v staniciach {calls}.', next: 'Nasledujúca stanica: {next}.', last: 'Nasledujúca stanica: {next}, konečná stanica. Nezabudnite si svoju batožinu. Ďakujeme, že cestujete s {op}.', and: ' a ' },
   'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
   'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },

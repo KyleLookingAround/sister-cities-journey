@@ -375,6 +375,26 @@
       "tram": { "shape": "tram", "livery": "tram" },
       "metro": { "shape": "metro", "livery": "metro" }
     },
+    "us": {
+      "stopping": { "shape": "regional", "livery": "amtrak", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "amtrak", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "amtrak" },
+      "high-speed": { "shape": "intercity", "livery": "amtrak", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "amtrak" },
+      "tram-train": { "shape": "tram-train", "livery": "amtrak" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "ca": {
+      "stopping": { "shape": "regional", "livery": "via", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "via", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "via" },
+      "high-speed": { "shape": "intercity", "livery": "via", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "via" },
+      "tram-train": { "shape": "tram-train", "livery": "via" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
     "rs": {
       "stopping": { "shape": "regional", "livery": "srbijavoz", "diesel": "railcar" },
       "regional": { "shape": "regional", "livery": "srbijavoz", "diesel": "railcar" },
@@ -439,6 +459,8 @@
     "jr": "JR (Japan): the JR companies differ; a plain stand-in: from memory, not checked against photographs.",
     "korail": "Korail (South Korea): from memory, not checked against photographs.",
     "tra": "Taiwan Railway: from memory, not checked against photographs.",
+    "amtrak": "Amtrak (USA): commuter railroads differ; a plain stand-in: from memory, not checked against photographs.",
+    "via": "VIA Rail (Canada): GO, exo and others differ; a plain stand-in: from memory, not checked against photographs.",
     "trenitalia": "Trenitalia's regional trains: from memory, not checked against photographs.",
     "trenitalia-ic": "Trenitalia's Intercity: from memory, not checked against photographs.",
     "frecciarossa": "the Frecciarossa: from memory, not checked against photographs.",
