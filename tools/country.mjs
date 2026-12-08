@@ -30,8 +30,15 @@ for (const cc of ccs) {
     mkdirSync(join(raw, 'pbf'), { recursive: true });
     console.log(`${cc}: fetching ${url}`);
     // (a country whose extract can't be fetched fails alone: the others go on)
-    try { execFileSync('curl', ['-s', '-f', '-L', '--retry', '6', '--retry-delay', '30', '--retry-all-errors', '--connect-timeout', '30', '-o', `${ext}.part`, url], { stdio: 'inherit' }); renameSync(`${ext}.part`, ext); }
-    catch (e) { console.error(`${cc}: ${url} could not be fetched (curl ${e.status})`); rmSync(`${ext}.part`, { force: true }); process.exitCode = 1; continue; }
+    // (politely: one try, then a growing wait of minutes before each of a few more, and a host that keeps refusing
+    // stops the run: a provider's limit is never routed round, docs/DATA.md)
+    let got = false, why = '';
+    for (const wait of [0, 1, 2, 4, 8, 16]) {
+      if (wait) { console.log(`${cc}: waiting ${wait} min before trying again (${why})`); execFileSync('sleep', [String(wait * 60)]); }
+      try { execFileSync('curl', ['-s', '-f', '-L', '--connect-timeout', '60', '-o', `${ext}.part`, url], { stdio: 'inherit' }); renameSync(`${ext}.part`, ext); got = true; break; }
+      catch (e) { why = `curl ${e.status}`; rmSync(`${ext}.part`, { force: true }); }
+    }
+    if (!got) { console.error(`${cc}: ${url} refused after six tries over half an hour (${why}): stopping, the rest not asked for`); process.exit(3); }
   }
   const rail = cutRail(cc, ext, dir, true), mb = f => (statSync(f).size / 1e6).toFixed(1);
   console.log(`${cc}: ${mb(ext)} MB extract, ${mb(rail)} MB kept in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
