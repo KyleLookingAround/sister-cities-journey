@@ -390,7 +390,7 @@ Sources not used yet, by what they'd improve. Each licence is to confirm at sour
 **How it runs and how real the railway is**
 - **The EU's Register of Infrastructure (RINF)**: the official line data for EU railways (line speeds, electrification, gradients, platform lengths, gauges) where OSM is thin or wrong; licence and access to confirm.
 - **National rail reference data**: Network Rail's open reference data (station codes and timing points) and each country's open stops lists, to check station names and codes.
-- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables (the owner's rule: made-up but realistic times).
+- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables. The owner's rule is made-up but realistic times, confirmed 8 December: "not the real timetable, don't use that".
 - **One archive for the base map**: Protomaps' basemap builds as a single PMTiles file (ODbL data), hosted ourselves, read by range requests (One world archive).
 - **Overture's GeoParquet releases** for the build tools: buildings, places and roads as files that are faster to cut by area than OSM extracts.
 
@@ -1044,6 +1044,17 @@ A reason to ride again, woven into every part of the game, not a reward screen. 
 - **A line lettered when it's whole**. Ride every part of a line and its name is lettered along it on your map, like an old railway map: the reward is the look, not a number. *From*: the network's corridors.
 - **On this day**. A year later, at the start screen: "A year ago today you crossed into France." *From*: the save's dates.
 - **Friends' ink** (with R17). In a party, the lines your friend has ridden and you haven't show on your map as their dashed ink, which you can choose to follow. *From*: Ride with me and logbooks compared on the device.
+
+## The journey by country (the owner, 8 December 2026: "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel")
+
+On the roadmap as R22. A strip of the journey by country, with each border's control, the clock change and how you travel on each leg, all from data. More from the same data:
+
+- **The border as a moment**: approaching a border, the strip slides up for a few seconds, and the signs, boards and announcement voice switch at the real line (packs already change by country).
+- **The control drawn in place**: juxtaposed controls as a real hall at St Pancras and Gare du Nord on the walk in; on-board checks as an officer walking the carriage (seeded); a station stop as a longer dwell with the platform busy.
+- **Currency and language, as texture only**: the strip names each country's language and currency, which shows on the posters and kiosks as you cross. Nothing to buy.
+- **The planner prefers fewer controls**, as a choice in the planner ("fewest border stops"), using the same data.
+- **The world's borders by rule**: the same fields work anywhere, such as the US–Canada pre-clearance at Vancouver and Montréal, the Japan–Korea ferry, and Hong Kong's West Kowloon co-location, once those lines exist.
+- **Into the logbook**: each border crossed stamps the logbook with its kind of control (R20).
 
 ## Journal, not score
 

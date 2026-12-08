@@ -42,6 +42,7 @@ The ground is the lower half of most frames, so it carries the most weight.
 - **Fields by the farm year** (`src/sim/land.ts`, on the season's calendar `fields` in `src/sim/season.ts`): pasture, leys, hay meadow, green cereal, ripe cereal, stubble,
   ploughland, oilseed rape, maize, vines, orchards, weighted by month (one calendar for temperate Europe, a month
   earlier per eight degrees south) and by the region's shares (pack `build.land`: arable, vines, orchards, meadow).
+  Autumn-sown cereal is thin rows over its soil through the winter (a third covered), closing over by April.
   Mapped vineyards, orchards, meadows and heath (OSM `landuse`/`natural`, cover classes V, O, M, H) are drawn as such.
 - **Pattern by kind**: furrows 1.2 to 2 m, drills and tramlines on crops, maize rows, vineyard rows 2.4 m on pale soil,
   orchards a grid of crowns 5.5 m apart. Far plots without a map take the season's arable colour and, by the vines'
