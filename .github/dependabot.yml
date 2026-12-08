@@ -1,0 +1,27 @@
+# Weekly updates of the dev tools and Three.js (npm) and of the workflows' actions (docs/STREAM-BRIEF.md, Landing). They
+# target the coordinator's branch; the Check runs on their dependabot/** branches as on a stream's, and a green one lands
+# by Land as one commit authored as the project notes require (tools/land.mjs). An update of three that changes its
+# major version (or its minor while it's 0.x, where that breaks) is never landed by itself: Land holds it and flags it in
+# the issue "A three.js update needs the coordinator".
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: ccr-6f60bd2f-tyh2n9
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:13"
+    open-pull-requests-limit: 5
+    groups:
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: ccr-6f60bd2f-tyh2n9
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:17"
+    open-pull-requests-limit: 5
