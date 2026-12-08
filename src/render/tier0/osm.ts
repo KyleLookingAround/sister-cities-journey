@@ -15,7 +15,9 @@ import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
-const Z = OFM_Z, KEEP = 24;   // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts)
+// KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts); AGAIN_MS: just past ofm.ts's
+// AGAIN, so a square's second ask for a tile that failed goes out again
+const Z = OFM_Z, KEEP = 24, AGAIN_MS = 10500;
 const LAYERS = ['building', 'water', 'waterway', 'landcover', 'landuse', 'park', 'transportation'];
 const STREET: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, minor: 8, service: 5, track: 3.5, raceway: 8 };
 // (the subclass first, where it says what a field holds: src/render/land.ts)
@@ -49,7 +51,9 @@ export class OsmSource {
   private tile(x: number, y: number): Promise<MvtLayer[] | null> {
     const key = `${x}/${y}`; let p = this.tiles.get(key);
     if (!p) {
-      p = ofmTile(x, y).then(b => { if (!b) { this.counts.failed++; return null; } this.counts.tiles++; return readTile(b, LAYERS); }).catch(() => { this.counts.failed++; return null; });
+      // (a failed tile isn't kept, so the next ask tries again: src/render/tier0/ofm.ts)
+      const miss = (): null => { this.counts.failed++; if (this.tiles.get(key) === p) this.tiles.delete(key); return null; };
+      p = ofmTile(x, y).then(b => (b ? (this.counts.tiles++, readTile(b, LAYERS)) : miss())).catch(miss);
       this.tiles.set(key, p);
       if (this.tiles.size > KEEP) this.tiles.delete(this.tiles.keys().next().value!);
     }
@@ -64,7 +68,10 @@ export class OsmSource {
     const want: [number, number][] = [];
     for (let x = Math.floor(tileX(lon0)); x <= Math.floor(tileX(lon1)); x++) for (let y = Math.floor(tileY(lat1)); y <= Math.floor(tileY(lat0)); y++) want.push([x, y]);
     // each tile waits its turn (AT_ONCE at a time), then has WAIT ms; a square with any tile missing is rule-made
-    const got = await Promise.all(want.map(([x, y]) => this.tile(x, y)));
+    // (a tile that failed is asked once more after the shared wait, src/render/tier0/ofm.ts's AGAIN, before the square
+    // is made by rule without it)
+    let got = await Promise.all(want.map(([x, y]) => this.tile(x, y)));
+    if (got.some(t => !t)) { await new Promise(r => setTimeout(r, AGAIN_MS)); got = await Promise.all(want.map(([x, y]) => this.tile(x, y))); }   // cosmetic: when to ask again
     if (got.some(t => !t)) return null;
     this.counts.squares++;
     const pieces: Piece[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [], bridges: RealSquare['bridges'] = [];

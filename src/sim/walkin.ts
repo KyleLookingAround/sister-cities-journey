@@ -3,7 +3,7 @@
 // station's walkable data (each place's `walkable`, from tools/osm-to-walkable.mjs; src/sim/walkable.ts joins its
 // areas): the entrance is a mapped exit, one by the ticket office or on a concourse first, and the nearest of those by
 // the way through; the way is the areas' route to the platform, through the barriers' gates, along each corridor (the
-// subway, the footbridge, the stairs and the travelators) and across each floor from join to join. Where the data has
+// subway, the footbridge, the stairs and the travelators) and across each floor from join to join, inside it (round its corners and curves). Where the data has
 // no way from an entrance to the platform (only the platforms mapped, or nothing), the walk starts at the platform's
 // end nearest where people come in (the nearest mapped exit, else the station building, else the station's point) and
 // goes along the platform. A long walk is quickened on its long level stretches (the dull bits), never on stairs.
@@ -65,9 +65,9 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
       for (const pl of w.places) if (pl.kind === 'platform' && pl.area && nums.some(n => pl.name === `Platform ${n}`)) { const a = w.areas.find(x => x.id === pl.area); const d = a ? polyDist(probe, a.outline.map(xz)) : Infinity; if (d < 15 && d < td + 15) { td = d; target = pl.area; } }
     }
     if (target) {
-      const net = netOf(w, o), kindOf = new Map(w.areas.map(a => [a.id, a.kind]));
+      const net = netOf(w, o), kindOf = new Map(w.areas.map(a => [a.id, a.kind])), areaById = new Map(w.areas.map(a => [a.id, a]));
       const tickets = new Set(w.places.filter(p => p.kind === 'tickets' && p.area).map(p => p.area!));
-      type Way = { route: string[]; pts: WalkPoint[]; len: number; good: boolean; seen: number; name: string };
+      type Way = { route: string[]; segArea: string[]; pts: WalkPoint[]; len: number; good: boolean; seen: number; name: string };
       // what there is to pass in the station: its shops, cafes, food and ticket office
       const sights = w.places.filter(p => p.kind === 'shop' || p.kind === 'cafe' || p.kind === 'food' || p.kind === 'tickets').map(p => xz(p.at));
       const passed = (pts: WalkPoint[]) => sights.filter(q => pts.some((a, k) => { const b = pts[k + 1]; if (!b) return false; const ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((q.x - a.x) * ex + (q.z - a.z) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(a.x + ex * t - q.x, a.z + ez * t - q.z) < 15; })).length;
@@ -76,7 +76,16 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
         if (ex.kind !== 'exit' || !ex.area || kindOf.get(ex.area) === 'platform') continue;
         const s = xz(ex.at), r = shortest(net, ex.area, target, s); if (!r) continue;
         const pts: WalkPoint[] = [{ x: s.x, z: s.z, dy: ex.level }];
-        for (let k = 0; k + 1 < r.length; k++) { const p = net.portals.get(r[k] + '|' + r[k + 1]); if (p) pts.push({ x: p.x, z: p.z, dy: p.dy }); }
+        // each segment in the area it crosses (segment k from point k to k+1)
+        const segArea: string[] = [];
+        for (let k = 0; k + 1 < r.length; k++) { const p = net.portals.get(r[k] + '|' + r[k + 1]); if (p) { pts.push({ x: p.x, z: p.z, dy: p.dy }); segArea.push(r[k]!); } }
+        // across a floor from join to join inside it, round the inside of its corners and curves (a concourse behind a
+        // curved front, crossed in a straight line, would be walked outside the glass)
+        for (let k = segArea.length - 1; k >= 0; k--) {
+          const a = areaById.get(segArea[k]!); if (!a || !FLOORS.test(a.kind) || a.outline.length < 4) continue;
+          const dy = pts[k]!.dy, via = within(pts[k]!, pts[k + 1]!, a.outline.map(xz)).map(q => ({ x: q.x, z: q.z, dy }));
+          if (via.length) { pts.splice(k + 1, 0, ...via); segArea.splice(k + 1, 0, ...via.map(() => segArea[k]!)); }
+        }
         // start a little way in from the exit, along the first stretch (the exit is the way's end, where its end wall
         // stands: src/render/underpass.ts), so the walk begins inside, facing along it
         if (pts.length > 1) { const a = pts[0]!, b = pts[1]!, L = Math.hypot(b.x - a.x, b.z - a.z), d = Math.min(START_IN, L * 0.4); if (L > 0.5) { a.x += (b.x - a.x) * d / L; a.z += (b.z - a.z) * d / L; } }
@@ -106,17 +115,17 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
         // by the ticket office or on a concourse first, then past the most (in fours, so a step's difference doesn't
         // count), then the shortest
         const better = !best || (good !== best.good ? good : Math.floor(seen / 4) !== Math.floor(best.seen / 4) ? seen > best.seen : len < best.len);
-        if (better) best = { route: r, pts, len, good, seen, name: ex.name };
+        if (better) best = { route: r, segArea, pts, len, good, seen, name: ex.name };
       }
       if (best) {
         // on to the platform where the way reaches it, kept on the passenger's side of the track
         const end = best.pts[best.pts.length - 1]!, n = f.track.nearest(end.x, end.z);
         const u = n.s - f.at, v = n.offset * side > 0 ? vOn(n.offset) : side * (EDGE + 1.2), q = fxz(f, u, v);
         const pts = [...best.pts, { x: q.x, z: q.z, dy: 0 }];
-        // each segment k (points k to k+1) crosses area route[k]: stairs, and travelators and escalators
-        // (a long climb that isn't stairs is a ramp or an inclined travelator, walked up at the level pace)
+        // each segment k (points k to k+1) crosses area segArea[k], the last on to the platform: stairs, and travelators
+        // and escalators (a long climb that isn't stairs is a ramp or an inclined travelator, walked up at the level pace)
         const steps: number[] = [], moving: number[] = [], ramps: number[] = [];
-        best.route.forEach((id, k) => {
+        [...best.segArea, best.route[best.route.length - 1]!].forEach((id, k) => {
           const kind = kindOf.get(id), a = pts[k]!, b = pts[k + 1]!;
           if (kind === 'stairs') steps.push(k);
           if (kind === 'travelator') moving.push(k);
@@ -134,6 +143,63 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
   const end = Math.hypot(pa.x - access.x, pa.z - access.z) <= Math.hypot(pb.x - access.x, pb.z - access.z) ? lo : hi;
   const u = Math.max(uWait - ALONG_MAX, Math.min(uWait + ALONG_MAX, end));
   return { walk: null, u, v: side * (EDGE + 1.2), from: 'Platform end', by: 'platform-end', kinds: ['platform'] };
+}
+
+/** The floors a walk crosses in a straight line from join to join, kept inside their outlines. */
+const FLOORS = /^(concourse|walkway|bridge|footway|corridor|hall)$/;
+/** m in from a floor's outline that a way round its corner keeps (clear of a glass front), less where it's narrow. */
+const INSIDE = [2.5, 1.2];
+/** The points a walk from a to b goes by to stay inside outline P (none where the straight line does): the shortest
+ *  way between them over P's corners, each set INSIDE in. */
+export function within(a: XZ, b: XZ, P: XZ[]): XZ[] {
+  const n = P.length, cross = (p: XZ, q: XZ, r: XZ) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
+  const inside = (x: number, z: number) => { let c = false; for (let i = 0, k = n - 1; i < n; k = i++) { const u = P[i]!, v = P[k]!; if ((u.z > z) !== (v.z > z) && x < (v.x - u.x) * (z - u.z) / (v.z - u.z) + u.x) c = !c; } return c; };
+  // p to q stays inside: it crosses none of P's edges (a touch at an end doesn't count) and its middle and quarters are in
+  const clear = (p: XZ, q: XZ) => {
+    for (let i = 0, k = n - 1; i < n; k = i++) {
+      const u = P[k]!, v = P[i]!, d1 = cross(p, q, u), d2 = cross(p, q, v), d3 = cross(u, v, p), d4 = cross(u, v, q);
+      if (((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) && ((d3 > 1e-6 && d4 < -1e-6) || (d3 < -1e-6 && d4 > 1e-6))) return false;
+    }
+    return [0.25, 0.5, 0.75].every(t => inside(p.x + (q.x - p.x) * t, p.z + (q.z - p.z) * t));
+  };
+  // a join on the outline's edge, or a little outside it (the map's areas meet roughly), stepped just inside
+  const inward = (p: XZ): XZ => {
+    let best = p, bd = Infinity;
+    for (let i = 0, k = n - 1; i < n; k = i++) {
+      const u = P[k]!, v = P[i]!, ex = v.x - u.x, ez = v.z - u.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - u.x) * ex + (p.z - u.z) * ez) / L2));
+      const q = { x: u.x + ex * t, z: u.z + ez * t }, d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (d < bd) { bd = d; const L = Math.sqrt(L2); best = [1, -1].map(sg => ({ x: q.x - ez / L * 0.5 * sg, z: q.z + ex / L * 0.5 * sg })).find(r => inside(r.x, r.z)) ?? p; }
+    }
+    return inside(p.x, p.z) && bd > 0.5 ? p : best;
+  };
+  const a0 = inward(a), b0 = inward(b);
+  if (clear(a0, b0)) return [];
+  // each corner set in along its bisector, kept where that's inside
+  const nodes: XZ[] = [a0, b0];
+  for (let i = 0; i < n; i++) {
+    const p = P[(i + n - 1) % n]!, c = P[i]!, q = P[(i + 1) % n]!;
+    const l1 = Math.hypot(c.x - p.x, c.z - p.z) || 1, l2 = Math.hypot(q.x - c.x, q.z - c.z) || 1;
+    const bx = (p.x - c.x) / l1 + (q.x - c.x) / l2, bz = (p.z - c.z) / l1 + (q.z - c.z) / l2, bl = Math.hypot(bx, bz);
+    const dx = bl > 1e-3 ? bx / bl : -(q.z - c.z) / l2, dz = bl > 1e-3 ? bz / bl : (q.x - c.x) / l2;
+    let put = false;
+    for (const d of INSIDE) for (const sg of [1, -1]) { if (put) break; const x = c.x + dx * d * sg, z = c.z + dz * d * sg; if (inside(x, z)) { nodes.push({ x, z }); put = true; } }
+  }
+  // the shortest way from a (0) to b (1) over the nodes that see each other
+  const m = nodes.length, dist = new Array<number>(m).fill(Infinity), prev = new Array<number>(m).fill(-1), done = new Array<boolean>(m).fill(false);
+  dist[0] = 0;
+  for (;;) {
+    let i = -1; for (let k = 0; k < m; k++) if (!done[k] && dist[k]! < Infinity && (i < 0 || dist[k]! < dist[i]!)) i = k;
+    if (i < 0 || i === 1) break;
+    done[i] = true;
+    for (let k = 0; k < m; k++) {
+      if (done[k]) continue;
+      const d = dist[i]! + Math.hypot(nodes[k]!.x - nodes[i]!.x, nodes[k]!.z - nodes[i]!.z);
+      if (d < dist[k]! && clear(nodes[i]!, nodes[k]!)) { dist[k] = d; prev[k] = i; }
+    }
+  }
+  if (prev[1]! < 0) return [];
+  const out: XZ[] = []; for (let k = prev[1]!; k > 0; k = prev[k]!) out.unshift(nodes[k]!);
+  return out;
 }
 
 /** The shortest way through the areas from one to another, starting at a point in the first: by the distance from join

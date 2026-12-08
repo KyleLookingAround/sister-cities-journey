@@ -57,3 +57,9 @@ test('foliage: higher up the leaves are gone sooner', async () => {
   assert.ok(foliageAt('2026-11-15', 46.6, 1300).leaf < 0.1, 'Bergün bare by mid-November');
   assert.ok(foliageAt('2026-11-28', 53.48, 50).leaf > 0.3, 'Manchester\'s oaks still holding theirs in late November');
 });
+
+test('foliage: by late autumn the leaves left are the held bronze, not the early gold', async () => {
+  const { foliageAt } = await import('../src/sim/foliage.ts');
+  assert.ok(foliageAt('2026-10-10', 49.45, 310).held < 0.1, 'Nuremberg in early October: the gold still up');
+  assert.ok(foliageAt('2026-11-28', 49.45, 310).held > 0.6, 'late November: mostly the held bronze');
+});
