@@ -29,13 +29,27 @@ mkdirSync(cache, { recursive: true });
 const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
 
 // the listed journeys and what to look at on each
+// the iconic journeys (src/data/iconic.json): each gets its picture even before it's listed, first in the queue, and
+// at its `hero` where the entry names one (a structure or landmark on the route, by its name as the map gives it)
+const ICONIC = new Map((JSON.parse(readFileSync(join(root, 'src/data/iconic.json'), 'utf8')).journeys ?? []).map(x => [`${x.from}-to-${x.to}`, x]));
 const jobs = [];
 for (const slug of existsSync(join(dist, 'journeys')) ? readdirSync(join(dist, 'journeys')) : []) {
   const f = join(dist, 'journeys', slug, 'facts.json'); if (!existsSync(f)) continue;
-  const j = JSON.parse(readFileSync(f, 'utf8')); if (!j.listed || (only && slug !== only)) continue;
+  const j = JSON.parse(readFileSync(f, 'utf8')), icon = ICONIC.get(slug); if ((!j.listed && !icon) || (only && slug !== only)) continue;
   const body = join(root, 'src/data/network/corridors', `${j.line.id}.json`);
-  const key = createHash('sha1').update(`${VERSION}:${slug}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
-  jobs.push({ slug, j, key, file: join(cache, `${slug}-${key}.jpg`), target: target(j) });
+  const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
+  jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: (icon?.hero && heroTarget(j, icon.hero)) || target(j) });
+}
+/** An iconic journey's hero as the picture's subject: a viaduct at its middle, a tunnel just before its mouth, a
+ *  landmark as it's passed; null where the route has nothing of that name (the rule's choice then). */
+function heroTarget(j, hero) {
+  const h = hero.toLowerCase(), named = x => x.name.toLowerCase() === h || x.name.toLowerCase().includes(h);
+  const st = (j.structures ?? []).find(named);
+  if (st) return st.kind === 'tunnel'
+    ? { km: Math.max(0.2, st.km - 0.05), side: 'left', sight: st.name, alt: `The train at the mouth of ${st.name}, ${Math.round(st.km)} km from ${j.from.name}` }
+    : { km: st.km + st.length / 2000, side: 'left', sight: st.name, alt: `The train crossing ${st.name}, ${Math.round(st.km)} km from ${j.from.name}` };
+  const m = (j.sights ?? []).find(x => x.kind === 'landmark' && named(x));
+  return m ? { km: m.km, side: m.side ?? 'left', sight: m.name, alt: `The view from the train as it passes ${m.name}, ${m.km} km from ${j.from.name}` } : null;
 }
 /** What the picture looks at: the landmark with most to say about it, else the longest viaduct, else halfway. */
 function target(j) {
@@ -56,7 +70,7 @@ function target(j) {
 // --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
 // own and together all; each still skips what's cached)
 const shard = (m => (m ? [+m[1], +m[2]] : null))(/^(\d+)\/(\d+)$/.exec(opt('shard', '') ?? ''));
-jobs.sort((a, b) => a.slug.localeCompare(b.slug));
+jobs.sort((a, b) => Number(b.iconic) - Number(a.iconic) || a.slug.localeCompare(b.slug));
 const mine = shard ? jobs.filter((_, i) => i % shard[1] === shard[0] - 1) : jobs;
 const fresh = mine.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
 console.log(`pictures: ${jobs.length} listed journeys${shard ? `, shard ${shard[0]}/${shard[1]} has ${mine.length}` : ''}, ${mine.length - fresh.length} cached, ${todo.length} to render`);
