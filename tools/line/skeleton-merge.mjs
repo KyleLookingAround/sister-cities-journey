@@ -67,20 +67,42 @@ export function mergeAdded(add, sk, ccs, slug) {
   // the lines files: the new countries' new, a neighbour's with the lines over its border added (a line or train of an
   // id the skeleton already has renamed; a relation it already has kept as it is unless the new one calls at more)
   const existingOsm = new Map(), existingIds = new Set(), existingPats = new Set();
-  for (const f of readdirSync(join(sk, 'lines'))) { const L = read(join(sk, 'lines', f)); for (const [id, c] of Object.entries(L.corridors)) { existingIds.add(id); existingOsm.set(c.osm, { id, n: (c.stations ?? []).length }); } for (const p of L.patterns) existingPats.add(p.id); }
+  const stOf = (L, c) => c.stations ?? L.corridors[c.twin]?.stations ?? [];
+  for (const f of readdirSync(join(sk, 'lines'))) { const L = read(join(sk, 'lines', f)); for (const [id, c] of Object.entries(L.corridors)) { existingIds.add(id); if (c.osm !== undefined) existingOsm.set(c.osm, { id, n: stOf(L, c).length }); } for (const p of L.patterns) existingPats.add(p.id); }
   const idRen = new Map(), drop = new Set(), replaced = new Set();
   const Afiles = readdirSync(join(add, 'lines')).map(f => [f, read(join(add, 'lines', f))]);
   // (a line all of whose stations the skeleton has already is its own line, from a relation over the border)
-  const allOld = (L, c) => { const st = c.stations ?? L.corridors[c.twin]?.stations ?? []; return st.length > 0 && st.every(x => typeof x === 'string'); };
+  const allOld = (L, c) => { const st = stOf(L, c); return st.length > 0 && st.every(x => typeof x === 'string'); };
   // (a renamed line's new id taken by no other: the skeleton's, the build's own, or another renamed)
   const taken = new Set([...existingIds, ...Afiles.flatMap(([, L]) => Object.keys(L.corridors))]);
+  const wasOf = new Map();
   for (const [, L] of Afiles) for (const [id, c] of Object.entries(L.corridors)) {
-    if (allOld(L, c)) { drop.add(id); continue; }
-    const was = existingOsm.get(c.osm);
-    if (was && was.id !== id && !c.twin) { if ((c.stations ?? []).length > was.n) replaced.add(was.id); else { drop.add(id); continue; } }
+    // (a relation the skeleton has replaced where the new one calls at more, as a country built again under a new rule
+    // does: Genova to La Spezia, now on to La Spezia; else left out)
+    const was = c.osm !== undefined ? existingOsm.get(c.osm) : undefined;
+    if (was) { wasOf.set(id, was.id); if (stOf(L, c).length > was.n) replaced.add(was.id); else drop.add(id); }
+    else if (allOld(L, c)) drop.add(id);
+  }
+  // (a line's two directions replaced together: the one without stations of its own reads them from its twin)
+  for (const [, L] of Afiles) for (const [id, c] of Object.entries(L.corridors)) {
+    if (!c.twin) continue;
+    const a = wasOf.get(id), b = wasOf.get(c.twin);
+    if ((a && replaced.has(a)) || (b && replaced.has(b))) for (const [n, o] of [[id, a], [c.twin, b]]) { if (o) replaced.add(o); drop.delete(n); }
+  }
+  for (const f of readdirSync(join(sk, 'lines'))) for (const [id, c] of Object.entries(read(join(sk, 'lines', f)).corridors)) if (c.twin && replaced.has(c.twin)) replaced.add(id);
+  for (const [, L] of Afiles) for (const id of Object.keys(L.corridors)) {
+    if (drop.has(id)) continue;
     if (existingIds.has(id) && !replaced.has(id)) { let n = 2; while (taken.has(`${id}-${n}`)) n++; idRen.set(id, `${id}-${n}`); taken.add(`${id}-${n}`); }
   }
   const nid = id => idRen.get(id) ?? id;
+  // (a replaced line gone from every lines file that has it, its trains too: a line over a border is in each)
+  const gonePats = new Set();
+  if (replaced.size) for (const f of readdirSync(join(sk, 'lines'))) {
+    const L = read(join(sk, 'lines', f)); if (!Object.keys(L.corridors).some(id => replaced.has(id))) continue;
+    for (const r of replaced) delete L.corridors[r];
+    L.patterns = L.patterns.filter(p => { if (!replaced.has(p.corridor)) return true; gonePats.add(p.id); return false; });
+    write(join(sk, 'lines', f), L);
+  }
   // the line bodies: a file of the build's whose name the skeleton already has is renamed, the lines naming it after
   const ren = new Map();
   for (const f of readdirSync(join(add, 'regions'))) {
@@ -95,7 +117,7 @@ export function mergeAdded(add, sk, ccs, slug) {
   const fix = c => ({ ...c, ...(c.stations ? { stations: c.stations.map(at) } : {}), ...(c.twin ? { twin: nid(c.twin) } : {}), ...(ren.has(c.file ?? c.region) ? { file: ren.get(c.file ?? c.region) } : {}) });
   for (const [f, L] of Afiles) {
     const corridors = Object.fromEntries(Object.entries(L.corridors).filter(([id]) => !drop.has(id)).map(([id, c]) => [nid(id), fix(c)]));
-    const patterns = L.patterns.filter(p => !drop.has(p.corridor)).map(p => ({ ...p, corridor: nid(p.corridor), id: existingPats.has(p.id) ? `${p.id}-${ccs.join('').toLowerCase()}` : p.id }));
+    const patterns = L.patterns.filter(p => !drop.has(p.corridor)).map(p => ({ ...p, corridor: nid(p.corridor), id: existingPats.has(p.id) && !gonePats.has(p.id) ? `${p.id}-${ccs.join('').toLowerCase()}` : p.id }));
     const file = join(sk, 'lines', f);
     if (existsSync(file)) {
       const old = read(file);

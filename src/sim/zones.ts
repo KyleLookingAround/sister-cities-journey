@@ -85,7 +85,9 @@ export function timeChangeWords(from: string, to: string, date: string, clock: n
   const dh = (utcOffset(to, date) - utcOffset(from, date)) / 3600;
   if (!dh) return null;
   const tmpl = Z.said[lang.split('-')[0]!] ?? null; if (!tmpl) return null;
-  const time = hm(clock + shiftTo(base, to, date));
+  // (the time as the language says it: French "15 h", "15 h 05")
+  const t24 = hm(clock + shiftTo(base, to, date)), [th = '0', tm = '00'] = t24.split(':');
+  const time = lang.startsWith('fr') ? `${Number(th)} h${tm === '00' ? '' : ` ${tm}`}` : t24;
   const text = tmpl.replace('{time}', time).replace('{n} {hours}', hoursWords(dh))
     .replace('{way}', dh > 0 ? 'ahead of' : 'behind').replace('{country}', countryName(from));
   return { lang, text };

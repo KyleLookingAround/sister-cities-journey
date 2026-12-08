@@ -31,7 +31,8 @@ test("zones: crossing onto other clocks is said once, in the train's language; t
   const back = timeChangeWords('FR', 'GB', '2026-11-28', 12 * 3600, 'FR', 'en-GB');
   assert.ok(back && /11:00/.test(back.text) && /behind France/.test(back.text), back?.text);
   assert.equal(timeChangeWords('FR', 'BE', '2026-11-28', 0, 'FR', 'en-GB'), null);
-  assert.ok(/13:05/.test(timeChangeWords('GB', 'FR', '2026-11-28', 12 * 3600 + 5 * 60, 'GB', 'fr-FR')!.text));
+  assert.ok(/13 h 05/.test(timeChangeWords('GB', 'FR', '2026-11-28', 12 * 3600 + 5 * 60, 'GB', 'fr-FR')!.text));
+  assert.ok(/\b15 h,/.test(timeChangeWords('GB', 'FR', '2026-11-28', 14 * 3600, 'GB', 'fr-FR')!.text));
 });
 
 test("zones: London to Paris keeps London's clock, says the hour on once, and Paris trains run on Paris time", () => {
