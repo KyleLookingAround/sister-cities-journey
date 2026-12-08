@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["index.html", "src/main.ts", "src/boot.ts", "src/**/*.worker.ts", "tools/**/*.mjs", "test/**/*.ts", "vite.config.ts", "public/sw.js", "supabase/functions/**/index.ts"],
+  "project": ["src/**/*.{ts,mjs}", "tools/**/*.mjs", "test/**/*.ts"],
+  "rules": { "types": "off", "nsTypes": "off", "enumMembers": "off", "duplicates": "off" }
+}

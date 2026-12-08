@@ -94,6 +94,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      # the import graph (madge): a change counts for every file that imports it too (tools/check-plan.mjs, importersOf)
+      - run: npm ci --no-audit --no-fund && npx madge --json --extensions ts --ts-config tsconfig.json src > graph.json || echo '{}' > graph.json
+        timeout-minutes: 5
       - id: plan
         run: |
           since=""; max=""
@@ -108,7 +112,7 @@ jobs:
             git fetch -q --filter=blob:none origin main
             since=$(git merge-base HEAD FETCH_HEAD || true)
           fi
-          node tools/check-plan.mjs ${since:+--changed $since} $max 2> plan.txt >> "$GITHUB_OUTPUT"
+          node tools/check-plan.mjs ${since:+--changed $since} --graph graph.json $max 2> plan.txt >> "$GITHUB_OUTPUT"
           cat plan.txt
           { echo "### Plan"; echo; cat plan.txt; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -126,9 +130,15 @@ jobs:
         run: |
           mkdir -p build/check
           set -o pipefail
-          (node tools/rules.mjs && npm test && node tools/build.mjs) 2>&1 | tee build/check/build.log
+          # (the tests under c8: how much of the sim they reach, a report in the summary, no threshold yet)
+          (node tools/rules.mjs && npx c8 --include 'src/sim/**' --reporter=text-summary --reporter=json-summary --report-dir build/check/coverage npm test && node tools/build.mjs) 2>&1 | tee build/check/build.log
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+      # unused files, exports and dependencies (knip, knip.json): warnings only, in the summary
+      - name: Unused code
+        timeout-minutes: 5
+        continue-on-error: true
+        run: npx knip --reporter compact --no-exit-code > build/check/knip.txt 2>&1 || true
       # the first load against the coordinator branch's last green Check: a warning past +5%, a failure past its ceiling
       # (tools/bundle.mjs)
       - name: First-load bytes
