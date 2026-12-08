@@ -110,11 +110,17 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
   // (which side of each track beside it the platform stands, from its middle, so every edge point near that track
   // snaps to the same side: a track drawn a metre off, as a skeleton line's simplified one, wanders across the mapped
   // edge, and snapped point by point its outline twisted across the rails and drew nothing)
-  const raw = p.outline.map(([lat, lon]) => ctx.xz(lat, lon)), mid = centroid(raw), sides = new Map<number, number>();
-  for (const q of raw) {
-    const n = ctx.index.nearest(q.x, q.z, SNAP + 0.6); if (!n || sides.has(n.t)) continue;
-    const o = signedOffset(ctx.tracks[n.t]!.path, mid.x, mid.z); if (Math.abs(o) > 0.3) sides.set(n.t, Math.sign(o));
+  // (only where the outline's points near a track fall on both sides of it, the track drawn a metre off and wandering
+  // across the mapped edge, is its side decided for the platform as a whole, from its middle; where they agree each
+  // point keeps its own side as always)
+  const raw = p.outline.map(([lat, lon]) => ctx.xz(lat, lon)), mid = centroid(raw), sides = new Map<number, number>(), seen = new Map<number, Set<number>>();
+  const edgeRaw = (p.edge ?? []).map(([lat, lon]) => ctx.xz(lat, lon));
+  for (const q of [...raw, ...edgeRaw]) {
+    const n = ctx.index.nearest(q.x, q.z, SNAP + 0.6); if (!n) continue;
+    const c = ctx.tracks[n.t]!.path.at(n.s), o = (q.x - c.x) * -c.dz + (q.z - c.z) * c.dx; if (Math.abs(o) < 0.15 || Math.abs(o) > SNAP) continue;
+    let set = seen.get(n.t); if (!set) { set = new Set(); seen.set(n.t, set); } set.add(Math.sign(o));
   }
+  for (const [t, set] of seen) if (set.size > 1) { const o = signedOffset(ctx.tracks[t]!.path, mid.x, mid.z); if (Math.abs(o) > 0.3) sides.set(t, Math.sign(o)); }
   const ring = raw.map(q => snapEdge(ctx, q, sides));
   const yOf = (q: XZ) => ctx.railY(q.x, q.z) + 0.915;
   // the top: the outline triangulated, less the openings where stairs come up through it (those wholly on it)
@@ -198,7 +204,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     });
     return { nrm, run };
   };
-  const edge = (p.edge ?? []).map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon)));
+  // (the mapped edge snapped to the same side of each track as the outline: snapped point by point it could land on the
+  // far side of the rails, the platform measured from it nothing deep, and its shelter and benches went)
+  const edge = (p.edge ?? []).map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon), sides));
   const onEdge = (q: XZ) => edge.some(e => Math.hypot(e.x - q.x, e.z - q.z) < 0.3);
   // the other runs of set vertices, round the ring from one that isn't
   const start = ring.findIndex(q => !q.set || onEdge(q));
@@ -452,7 +460,10 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatf
     /** A rib's frame at s along the shed: the middle of its span, along and across, and its width. */
     type Frame = { x: number; z: number; dx: number; dz: number; rx: number; rz: number; w: number };
     let s0: number, s1: number, frameAt: (s: number) => Frame;
-    const run = ribs.length >= 2 ? null : trackRun(ctx, pts);
+    // (the straight span only where its ribs reach across most of the outline's length: an irregular outline, a
+    // terminus's whole roof, can be full width in one or two places only, and its vault was a sliver there)
+    const spanned = ribs.length >= 2 && ribs[ribs.length - 1]!.s - ribs[0]!.s >= ax.len * 0.6;
+    const run = spanned ? null : trackRun(ctx, pts);
     if (run) {
       s0 = run[0]!.s; s1 = run[run.length - 1]!.s;
       frameAt = s => {

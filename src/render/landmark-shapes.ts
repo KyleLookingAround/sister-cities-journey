@@ -78,7 +78,7 @@ function shapeMaterials(): NonNullable<typeof mats> {
   return mats = {
     stone: flood(own(matte('lm-stone', '#ddd6c6', ashlarTex('lm-stone', '#ddd6c6', true))), 0.55),
     sand: flood(own(matte('lm-sandstone', '#9b5a46', ashlarTex('lm-sandstone', '#9b5a46', false))), 0.45),
-    brick: flood(own(matte('lm-brick', '#8e4d38', brickTex('lm-brick', '#8e4d38'))), 0.3),
+    brick: flood(own(matte('lm-brick', '#7c4332', brickTex('lm-brick', '#7c4332'))), 0.3),
     mill: flood(own(matte('lm-mill', '#8a4a35', millTex())), 0.3),
     slate: matte('lm-slate', '#50565c'),
     copper: flood(own(matte('lm-copper', '#7fa595')), 0.4),
