@@ -30,7 +30,9 @@ import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from './cull.ts';
 import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
-export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean }
+export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean;
+  /** Whether nothing grows at (x, z): water, the sea, a beach (the world's bareAt). */
+  bare?(x: number, z: number): boolean }
 
 const CELL = 100, CHUNK = 1250, BLOCK = 2500;
 /** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
