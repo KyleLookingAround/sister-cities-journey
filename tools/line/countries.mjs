@@ -55,6 +55,12 @@ export const COUNTRIES = { ...CORE_COUNTRIES,
     units: { electric: { unit: 'Bombardier MultiLevel', cars: 6, vmax: 79, accel: 0.6, decks: 2 }, diesel: { unit: 'Bombardier BiLevel', cars: 5, vmax: 79, accel: 0.5, decks: 2 }, fast: { unit: 'Acela (Avelia Liberty)', cars: 9, vmax: 160, accel: 0.5 }, long: { unit: 'Amtrak Superliner', cars: 8, vmax: 79, accel: 0.35, decks: 2 } } },
   CA: { running: 'right', lang: 'en-CA', currency: '$', fare: { base: 4, perKm: 0.12 }, operator: 'VIA Rail', staff: 'conductor',
     units: { electric: { unit: 'Bombardier BiLevel (GO)', cars: 10, vmax: 75, accel: 0.5, decks: 2 }, diesel: { unit: 'Bombardier BiLevel (GO)', cars: 10, vmax: 75, accel: 0.5, decks: 2 }, fast: { unit: 'Siemens Venture (VIA)', cars: 5, vmax: 100, accel: 0.5 }, long: { unit: 'VIA Rail stainless-steel cars', cars: 10, vmax: 75, accel: 0.35 } } },
+  AU: { running: 'left', lang: 'en-AU', currency: 'A$', fare: { base: 4, perKm: 0.1 }, operator: 'NSW TrainLink', staff: 'guard',
+    units: { electric: { unit: 'Waratah', cars: 8, vmax: 71, accel: 0.6, decks: 2 }, diesel: { unit: 'Xplorer', cars: 3, vmax: 99, accel: 0.5 }, fast: { unit: 'XPT', cars: 7, vmax: 99, accel: 0.45 }, long: { unit: 'Indian Pacific', cars: 20, vmax: 71, accel: 0.3 } } },
+  NZ: { running: 'left', lang: 'en-NZ', currency: 'NZ$', fare: { base: 4, perKm: 0.12 }, operator: 'KiwiRail', staff: 'train manager',
+    units: { electric: { unit: 'AM class', cars: 3, vmax: 68, accel: 0.7 }, diesel: { unit: 'ADL class', cars: 2, vmax: 62, accel: 0.5 }, fast: { unit: 'Northern Explorer', cars: 6, vmax: 62, accel: 0.4 }, long: { unit: 'Northern Explorer', cars: 6, vmax: 62, accel: 0.4 } } },
+  IN: { running: 'left', lang: 'hi-IN', currency: '₹', fare: { base: 10, perKm: 0.5 }, operator: 'Indian Railways', staff: 'TTE',
+    units: { electric: { unit: 'MEMU', cars: 12, vmax: 68, accel: 0.5 }, diesel: { unit: 'DEMU', cars: 8, vmax: 62, accel: 0.45 }, fast: { unit: 'Vande Bharat Express', cars: 16, vmax: 99, accel: 0.6 }, long: { unit: 'LHB coaches', cars: 22, vmax: 81, accel: 0.3 } } },
 };
 
 // the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
@@ -109,6 +115,9 @@ export const RULES = {
   // (the USA in Geofabrik's and OpenStreetMap France's four regions: each cut, the cuts merged, tools/country.mjs)
   US: { pbf: 'us', parts: [['us-northeast', 'https://download.openstreetmap.fr/extracts/north-america/us-northeast-latest.osm.pbf', 'north-america/us-northeast'], ['us-south', 'https://download.openstreetmap.fr/extracts/north-america/us-south-latest.osm.pbf', 'north-america/us-south'], ['us-midwest', 'https://download.openstreetmap.fr/extracts/north-america/us-midwest-latest.osm.pbf', 'north-america/us-midwest'], ['us-west', 'https://download.openstreetmap.fr/extracts/north-america/us-west-latest.osm.pbf', 'north-america/us-west']], levels: ['4'], names: ['name:en', 'name:es', 'alt_name', 'official_name'] },
   CA: { pbf: 'canada', url: 'https://download.openstreetmap.fr/extracts/north-america/canada-latest.osm.pbf', gf: 'north-america/canada', levels: ['4'], names: ['name:en', 'name:fr', 'alt_name'], lang: [[/Québec|Quebec/, 'fr-CA']] },
+  AU: { pbf: 'australia', url: 'https://download.openstreetmap.fr/extracts/oceania/australia-latest.osm.pbf', gf: 'australia-oceania/australia', levels: ['4'], names: ['name:en', 'alt_name', 'official_name'] },
+  NZ: { pbf: 'new-zealand', gf: 'australia-oceania/new-zealand', levels: ['4'], names: ['name:en', 'name:mi', 'alt_name'] },
+  IN: { pbf: 'india', url: 'https://download.openstreetmap.fr/extracts/asia/india-latest.osm.pbf', gf: 'asia/india', levels: ['4'], names: ['name:en', 'name:hi', 'alt_name', 'official_name'] },
 };
 
 /** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
@@ -148,6 +157,9 @@ export const ANNOUNCE = {
   'en-US': { board: 'Welcome aboard this {op} train to {to}. This train will be making stops at {calls}.', next: 'Next stop, {next}.', last: 'Now arriving at {next}, the last stop on this train. Please take all your belongings with you. Thank you for riding with {op}.', and: ' and ' },
   'en-CA': { board: 'Welcome aboard this {op} train to {to}. This train will stop at {calls}.', next: 'Next station, {next}.', last: 'We are now arriving at {next}, our final stop. Please take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
   'fr-CA': { board: 'Bienvenue à bord de ce train de {op} à destination de {to}. Ce train s\'arrêtera à {calls}.', next: 'Prochaine gare : {next}.', last: 'Nous arrivons à {next}, terminus de ce train. Veuillez vous assurer de prendre tous vos effets personnels. Merci d\'avoir voyagé avec {op}.', and: ' et ' },
+  'en-AU': { board: 'Welcome aboard this {op} service to {to}, stopping at {calls}.', next: 'The next station is {next}.', last: 'We are now arriving at {next}, where this train terminates. Please take all your belongings with you.', and: ' and ' },
+  'en-NZ': { board: 'Kia ora, and welcome aboard this {op} service to {to}, stopping at {calls}.', next: 'Next stop, {next}.', last: 'We are now arriving at {next}, our final stop. Please remember to take all your belongings with you. Ngā mihi.', and: ' and ' },
+  'hi-IN': { board: 'यात्रीगण कृपया ध्यान दें। {op} की यह गाड़ी {to} तक जाएगी और {calls} पर रुकेगी।', next: 'अगला स्टेशन {next} है।', last: 'हम {next} पहुँच रहे हैं, यह इस गाड़ी का अंतिम स्टेशन है। कृपया अपना सामान साथ ले जाएँ। धन्यवाद।', and: ' और ' },
   'sk-SK': { board: 'Vitajte vo vlaku {op} do stanice {to}. Vlak zastavuje v staniciach {calls}.', next: 'Nasledujúca stanica: {next}.', last: 'Nasledujúca stanica: {next}, konečná stanica. Nezabudnite si svoju batožinu. Ďakujeme, že cestujete s {op}.', and: ' a ' },
   'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
   'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },
