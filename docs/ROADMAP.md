@@ -231,6 +231,20 @@ In order of value: the two brought forward first, then the release with its part
 - **Done when**: Stockport to Paris shows its strip of two countries before departure, the juxtaposed control at St Pancras, the Channel Tunnel as the border, the clock change and the French announcements, all from data; and a journey from Zagreb to Belgrade shows the check on board.
 - **Links**: `docs/IDEAS.md`, The journey by country.
 
+### R23. Real timetables where the data is open
+
+- **Why**: the owner, 8 December 2026 (relayed), approved real timetables from published GTFS feeds where the licence is open. This changes the decision of 28 November (made-up timetables everywhere). A journey runs at the real times, with the real stopping patterns, wherever an open feed covers it, and the rule-made timetable stays everywhere else.
+- **Owner**: skeleton-europe.
+- **Status**: not started; approved 8 December. In Later.
+- **Next**: a list of feeds by country with each licence checked (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's where open), credited in `docs/DATA.md`; then one country's feed into the service patterns.
+- **Keep**:
+  - the service patterns stay data, and the sim stays seeded: the same seed and day give the same journey
+  - delays and who's on board still come from `rand(g)`
+  - the first train still comes within a few minutes (the next real departure, or the condensed time when the real gap is long)
+  - `SAVE_VERSION` is raised if the save's shape changes.
+- **Done when**: a journey in one country with an open feed runs at its real times and calls, the same seed gives the same journey, and the feed is credited on the page.
+- **Links**: `docs/IDEAS.md`, More open data to use (Stopping patterns from GTFS).
+
 ### R9. Story mode
 
 - **Why**: the owner, 5 December 2026: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
@@ -406,7 +420,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 The owner's words, dated. Those relayed by the coordinator say so.
 
-- **Timetable** (28 November): made up but realistic everywhere; no real timetables or feeds; the first train due within a few minutes.
+- **Timetable** (28 November): made up but realistic everywhere; no real timetables or feeds; the first train due within a few minutes. *Changed 8 December*: real timetables from open GTFS feeds where the licence allows (R23, below).
 - **Trains, units and seats: all of them** (28 November): the player chooses the train and the seat; each unit drawn as itself.
 - **Announcements** (28 November): licensed recordings if any are found, otherwise the device's voice in the local language with the chime.
 - **Stations, transfers and platform changes** (28 November): wanted; done in the slice.
@@ -462,7 +476,14 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **A quicker way to fill the map** (7 December, relayed): "a quicker way to fill the map". Planned as filling the map by rule, a country a job (R6).
 - **The proof lines' hosted terrain retired** (7 December, relayed): on the owner's word, 71 MB freed (R13).
 - **The logbook** (8 December, relayed): asked for "a feature idea around pervasive incentives"; on the coordinator's proposal, "yeah add it to ideas", and "you should be able to flip through it like a passport or stamp book." (R20, with R14)
-- **A Blender trial** (8 December, relayed): asked "would blender be useful", then "yes" to a trial. Blender is a build tool only: exported glTF loaded by Three.js's own loader, with no runtime dependency. The trial rebuilds the Northern unit on Stockport to Piccadilly, compared side by side with today's train (cities). If it wins, trains and named landmarks move to Blender, with kits placed by rule and lower-detail versions with baked light; the world itself stays built from data by rule.
+- **A Blender trial** (8 December, relayed): asked "would blender be useful", then "yes" to a trial. Blender is a build tool only: exported glTF loaded by Three.js's own loader, with no runtime dependency. The trial rebuilds the Northern unit on Stockport to Piccadilly, compared side by side with today's train (cities). If it wins, trains and named landmarks move to Blender, with kits placed by rule and lower-detail versions with baked light; the world itself stays built from data by rule. Confirmed again at 08:10 UTC: "yes".
+- **Six more tools** (8 December, relayed): asked "any other tools?", then "approve all" to six, each a build-time tool or open data source with no runtime dependency:
+  1. **gltfpack** (meshoptimizer) to compress models and make lower-detail versions, as an npm dev dependency; decoded at run time by Three.js's own MeshoptDecoder. Cities, with the Blender trial.
+  2. **KTX2/Basis texture compression** (toktx or basisu as session tools); loaded by Three.js's own KTX2Loader. Cities, for model textures.
+  3. **Lighthouse** scoring the journey and station pages for speed and search in the Checks, as an npm dev dependency. The pages stream, with pipeline for the workflow.
+  4. **Real timetables** from published GTFS feeds where the licence is open, checked per country and credited in `docs/DATA.md`. Skeleton-europe (R23). This changes the timetable decision of 28 November.
+  5. **Wikidata** (CC0) for station and landmark facts and names in every language. The pages stream, feeding the pages, facts and the iconic whys.
+  6. **Panoramax** street-level photos as reference only for models and stations, never shown in the game. Cities.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
 - **Iconic journeys are rated first** (8 December, relayed): "iconic journeys have to pass a rating before being made available". Area-review rates each journey on five points: the why is true from the window, the ride, the world, phone budgets, and the journey plans. Every point must hold, with 4/5 or better overall. A journey without a pass is hidden from Iconic, search and the Daily journey, and it's re-rated when its region changes. Then: "the review for the route can also work the page review for showing up on Google". So ratings are kept per line (`src/data/ratings.json`): an iconic journey shows when all its lines pass plus its own "why" check, and a journey page is listed in the sitemap only when all its lines pass too (R19). Then: "and iconic routes just have an even higher threshold and additional checks". There are two tiers:
