@@ -471,7 +471,7 @@ const intervalOf = t => { const v = t.interval; if (!v) return null; const m = S
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
-let gaps = 0, lineRels = 0, done = 0;
+let gaps = 0, lineRels = 0, done = 0, ended = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
   const t = rel.tags ?? {};
@@ -492,6 +492,15 @@ for (const rel of rels2) {
   for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
   if (process.env.DEBUG_REL && String(rel.id) === process.env.DEBUG_REL) console.log('rel', rel.id, t.name, pts.map(p => [p.name, p.lat, p.lon]), '->', stops0.map(x => x.id), pts[0] && near(pts[0].lat, pts[0].lon, 1500).slice(0, 4).map(([x, d]) => [x.id, x.name, Math.round(d)]), stations.filter(x => x.cc === 'KR').length);
   const g = graphOf(rel); if (g.pos.size < 2) { skipped.track++; continue; }
+  // a relation whose stops end short of the station its `to` (or `from`) names, its own ways running on to it (the
+  // Genova to La Spezia regional, mapped stopping at Riomaggiore): that station added at that end
+  for (const [tag, atEnd] of [['to', true], ['from', false]]) {
+    const key = slug(t[tag] ?? ''), end = atEnd ? stops0[stops0.length - 1] : stops0[0]; if (!key || !end || stops0.length < 2 || slug(end.name) === key) continue;
+    const s = near(end.lat, end.lon, 30000).filter(([x]) => !stops0.includes(x) && (slug(x.name) === key || slug(x.name).startsWith(`${key}-`))).sort((x, y) => x[1] - y[1])[0]?.[0];
+    if (!s) continue;
+    let reach = Infinity; for (const p of g.pos.values()) reach = Math.min(reach, dist([s.lat, s.lon], p));
+    if (reach <= 300) { if (atEnd) stops0.push(s); else stops0.unshift(s); ended++; }
+  }
   // a relation of a line with no stops, or only one matched (the Cumbrian Coast Line; Ljubljana to Novo mesto, mapped with
   // one stop): every station along its ways, from the two furthest apart, both ways
   let variants = [stops0];
@@ -597,7 +606,7 @@ for (const rel of rels2) {
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
   }
 }
-console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${gaps} gaps crossed straight`);
+console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${gaps} gaps crossed straight; ${ended} relations ended at the station they name`);
 
 // a train OSM names no operator for (a line's relation): the commonest operator of the trains calling at its stations
 for (const p of patterns.filter(x => x.operator === 'National Rail')) {
