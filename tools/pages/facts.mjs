@@ -25,7 +25,8 @@ export async function loadNetwork({ ride = true } = {}) {
   // the places as the facts read them: name, where, language, and the notes and secrets from their files
   const places = {};
   for (const [id, p] of Object.entries(net.places)) { const f = `src/data/network/places/${id}.json`, file = existsSync(join(root, f)) ? read(f) : null; places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(file?.secrets ? { secrets: file.secrets } : {}) }; }
-  return { net, bodies, places, cache: {}, rails: railIndex(), ride: ride ? await rideIndex(net, bodies) : null };
+  const wd = join(root, 'src/data/wikidata.json'), wikidata = existsSync(wd) ? JSON.parse(readFileSync(wd, 'utf8')).items : {};
+  return { net, bodies, places, wikidata, cache: {}, rails: railIndex(), ride: ride ? await rideIndex(net, bodies) : null };
 }
 
 /** What judges a ride (tools/pages/ride.json): the corridors with a call off its platforms, the open findings with the
@@ -107,6 +108,13 @@ export function journeyFacts(N, from, to, base = null) {
 function factsOfRoute(N, route, from, to) {
   const sum = summarise(route, N.places, leg => profileOf(N, leg));
   if (!sum || sum.from !== from || sum.to !== to) return null;
+  // Wikidata's facts on the landmarks (src/data/wikidata.json, CC0): the year, height and length where the map has none,
+  // and their names in the pages' languages
+  for (const x of sum.sights) {
+    const w = x.qid && N.wikidata[x.qid]; if (!w) continue;
+    x.detail = { ...(w.year ? { built: w.year } : {}), ...(w.height ? { height: w.height } : {}), ...(w.length ? { length: w.length } : {}), ...(x.detail ?? {}) };
+    if (w.names) x.names = w.names;
+  }
   const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
   const corridors = [...new Set(route.legs.filter(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))).map(l => l.corridor).filter(Boolean))];
   return { ...sum, corridor, corridors, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };

@@ -17,7 +17,7 @@ import type { FeatureDef, LatLon, RailLegDef, RouteDef } from './types.ts';
 
 /** What the facts need to know about a place: its name, where it is, its language tag, and its note and secrets. */
 export interface FactPlace { name: string; lat: number; lon: number; lang?: string; note?: string; secrets?: { name: string; text: string }[] }
-export interface Sight { name: string; km: number; side: 'left' | 'right' | null; kind: 'landmark' | 'river'; minute: number; detail?: Record<string, number | string>; note?: string }
+export interface Sight { name: string; km: number; side: 'left' | 'right' | null; kind: 'landmark' | 'river'; minute: number; detail?: Record<string, number | string>; note?: string; /** Its Wikidata item, from its OpenStreetMap wikidata tag (in its note): src/data/wikidata.json's facts. */ qid?: string }
 export interface Structure { name: string; kind: 'tunnel' | 'viaduct'; km: number; length: number; minute: number; detail?: Record<string, number | string> }
 export interface SunCell { date: string; hour: number; side: 'left' | 'right' | 'both' | 'ahead' | 'down'; left?: number; right?: number }
 /** A journey's facts as numbers and names (the pages' sentences and the loading screen's lines are made from them). */
@@ -64,7 +64,7 @@ export function summarise(route: RouteDef, places: Record<string, FactPlace>, pr
     for (const f of leg.features as FeatureDef[]) {
       const mid = (f.from + f.to) / 2; if (mid < s0 || mid > s1 || !f.name) continue;
       if (f.kind === 'landmark' && CODE.test(f.name.trim())) continue;
-      if (f.kind === 'landmark' && f.worth && f.at) { const q = toXZ(f.at.lat, f.at.lon, origin); sights.push({ name: f.name, km: km(mid), side: sideOf(track, q.x, q.z), kind: 'landmark', minute: minuteAt(mid), ...(f.detail ? { detail: f.detail } : {}) }); }
+      if (f.kind === 'landmark' && f.worth && f.at) { const q = toXZ(f.at.lat, f.at.lon, origin); const qid = /wikidata (Q\d+)/.exec((f as { note?: string }).note ?? '')?.[1]; sights.push({ name: f.name, km: km(mid), side: sideOf(track, q.x, q.z), kind: 'landmark', minute: minuteAt(mid), ...(f.detail ? { detail: f.detail } : {}), ...(qid ? { qid } : {}) }); }
       else if (f.kind === 'river' && !GENERIC_RIVER.test(f.name)) sights.push({ name: f.name, km: km(mid), side: null, kind: 'river', minute: minuteAt(mid) });
       else if (f.kind === 'tunnel' || f.kind === 'viaduct') {
         // (a short viaduct with no name of its own, "Viaduct over a road", is a bridge to the eye: under 40 m it's left out)
