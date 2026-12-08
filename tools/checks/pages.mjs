@@ -3,12 +3,16 @@
 // page is under the size budget (100 KB before a picture) with no script but its JSON-LD; each has a title, a
 // description and a canonical link, and its facts.json beside it; the sitemap lists only pages above the bar (no
 // noindex among them); every language version is linked from the others with an x-default; robots.txt and llms.txt
-// are there; and a journey page fits 320 px and loads with no errors.
+// are there; a journey page fits 320 px and loads with no errors; and Lighthouse on a sample (mobile) scores SEO 90 and
+// performance 80 or more, accessibility and best practice reported.
 // Covers: tools/pages/** tools/pages/strings/*.json src/data/site.json src/data/network/network.json src/data/network/corridors/** tools/build.mjs src/ui/styles/tokens.css
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, normalize } from 'node:path';
 
 export default async function ({ ok, root, url, browser, scale }) {
+  const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8')), base = (site.base || '').replace(/\/$/, '');
+  // (an absolute address under the site's base is a page in dist/)
+  const local = h => (base && h.startsWith(base + '/') ? h.slice(base.length + 1) : h);
   const dist = join(root, 'dist'), net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
   const pages = [];
   // English at the root, the other languages under their code (tools/pages/strings/)
@@ -26,7 +30,7 @@ export default async function ({ ok, root, url, browser, scale }) {
     if (/<script(?![^>]*application\/ld\+json)/.test(html)) scripts.push(rel);
     if ((rel.startsWith('journeys/') || rel.startsWith('stations/')) && !existsSync(join(dirname(f), 'facts.json'))) noJson.push(rel);
     // a page in several languages links each version, and an x-default, and each version is there
-    for (const m of html.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)) { const t = normalize(join(dirname(f), m[2])); if (!existsSync(join(t, 'index.html'))) broken.push(`${rel} → ${m[1]} ${m[2]}`); }
+    for (const m of html.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)) { const h = local(m[2]), t = h === m[2] ? normalize(join(dirname(f), h)) : join(dist, h); if (!existsSync(join(t, 'index.html'))) broken.push(`${rel} → ${m[1]} ${m[2]}`); }
     if (/hreflang="(?!x-default)/.test(html) && !/hreflang="x-default"/.test(html)) noHead.push(rel + ' (no x-default)');
     for (const m of html.matchAll(/href="([^"#]+)"/g)) {
       const h = m[1].replace(/&amp;/g, '&'); if (/^(https?:|mailto:)/.test(h) || h === 'facts.json') continue;
@@ -42,7 +46,7 @@ export default async function ({ ok, root, url, browser, scale }) {
   ok('pages: no page runs a script (only JSON-LD)', scripts.length === 0, scripts.slice(0, 3).join(', '));
   ok('pages: every journey and station page has its facts.json', noJson.length === 0, noJson.slice(0, 3).join(', '));
   const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';
-  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace(/^https?:\/\/[^/]+\//, ''));
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => local(m[1]).replace(/^https?:\/\/[^/]+\//, ''));
   const noindexListed = listed.filter(p => { const f = join(dist, p, 'index.html'); return !existsSync(f) || /noindex/.test(readFileSync(f, 'utf8')); });
   ok('pages: the sitemap lists only pages that exist and are above the bar', listed.length > 0 && noindexListed.length === 0, `${listed.length} listed, ${noindexListed.length} missing or noindex ${noindexListed.slice(0, 3)}`);
   ok('pages: robots.txt and llms.txt are there', existsSync(join(dist, 'robots.txt')) && existsSync(join(dist, 'llms.txt')));
@@ -56,5 +60,25 @@ export default async function ({ ok, root, url, browser, scale }) {
       const w = await p.evaluate(() => document.documentElement.scrollWidth);
       ok('pages: a journey page fits 320 px with no errors', w <= 320 && errs.length === 0, `width ${w}, ${errs.join('; ')}`);
     } finally { await ctx.close(); }
+  }
+  // Lighthouse (the owner, 8 December) on a sample of the listed pages, the mobile preset: three journeys in English and
+  // one in each other language, and a station; SEO must reach 90 and performance 80, accessibility and best practice
+  // reported beside them
+  const sample = [...listed.filter(p => p.startsWith('journeys/')).slice(0, 3), ...['de', 'fr'].map(l => listed.find(p => p.startsWith(`${l}/journeys/`))).filter(Boolean), listed.find(p => p.startsWith('stations/'))].filter(Boolean);
+  if (sample.length) {
+    const { default: lighthouse } = await import('lighthouse'), { launch } = await import('chrome-launcher'), { chromium } = await import('playwright');
+    const chrome = await launch({ chromePath: process.env.CHROMIUM_PATH || chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu'] });
+    const low = { seo: [], performance: [] }, rows = [];
+    try {
+      for (const p of sample) {
+        const r = await lighthouse(url + p, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance', 'seo', 'accessibility', 'best-practices'], formFactor: 'mobile' });
+        const c = r?.lhr?.categories ?? {}, sc = k => Math.round((c[k]?.score ?? 0) * 100);
+        rows.push(`${p} perf ${sc('performance')} seo ${sc('seo')} a11y ${sc('accessibility')} bp ${sc('best-practices')}`);
+        if (sc('seo') < 90) low.seo.push(`${p} ${sc('seo')}`);
+        if (sc('performance') < 80) low.performance.push(`${p} ${sc('performance')}`);
+      }
+    } finally { await chrome.kill(); }
+    ok('pages: Lighthouse SEO is 90 or more on the sample (mobile)', low.seo.length === 0, low.seo.join('; ') || rows.join(' | '));
+    ok('pages: Lighthouse performance is 80 or more on the sample (mobile)', low.performance.length === 0, low.performance.join('; ') || `${sample.length} pages`);
   }
 }
