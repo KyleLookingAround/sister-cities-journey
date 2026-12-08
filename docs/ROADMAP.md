@@ -261,7 +261,26 @@ Each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). In
 
 Licences to confirm at source before use: the terrain tiles, Open-Meteo, PMTiles' layout, OpenHistoricalMap (OpenFreeMap is allowed).
 
-### R21. Neon nights: a few iconic routes that shine
+### R21. Iconic routes at their finest (neon nights among them)
+
+- **Why**: the owner, 8 December 2026 (relayed): "you can improve some of the existing iconic routes with these ideas and add the rest to ideas". A real route at its most spectacular moment, from real weather, seasons, history or culture. Few, each finished to the night routes' high bar (below), one at a time.
+- **Status**: four in progress on lines already built (sent to streams by the coordinator, 8 December); night routes and the rest wait for their lines.
+- **On lines we have** (in progress):
+  - **Storm on the sea wall**: Dawlish, with a Storm weather choice, and waves by rule on every coastal line (art-direction, sound).
+  - **Northern lights**: an aurora by rule, Rannoch Moor the hero (art-direction).
+  - **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs (slice-polish, sound).
+  - **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar (slice-polish, sound).
+- **For later, once their lines exist** (`docs/IDEAS.md`, Iconic routes at their finest):
+  - **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge, after India lands.
+  - **Cherry blossom week**: a Japanese line in sakura season, with petals and lanterns, only in the real season.
+  - **The grand sleeper**: a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own (no brand).
+  - **Steam days**: a line as it was (the Settle–Carlisle in the 1930s), from historic maps (OpenHistoricalMap, old OS sheets); the most work.
+  - **Under the Milky Way**: Adelaide to Darwin across the outback under the real night sky, after Australia lands (no brand names).
+  - **Northern lights in Norway**: the Ofoten line from Narvik and Bergen to Oslo, once those lines exist.
+- **Done when**: each route's golden views and area review pass, and the owner agrees it shines on a phone.
+
+#### Night routes (part of R21)
+
 
 - **Why**: the owner, 8 December 2026 (relayed): "cyberpunk experiences of some cities around the world", "neon nights, with like cyberpunk cultures applied and custom trains and tracks, anything to make it look cyberpunk based on real data". The same day the owner narrowed it: "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any". So this is not a style for everywhere. It's a short, curated set of routes, each a named exception on top of the real data, as world-by-rules allows for named landmarks: few, but outstanding.
 - **Owner**: art-direction leads; slice-polish for the train and the signs; sound for each route's sound bed.
@@ -428,6 +447,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **A quicker way to fill the map** (7 December, relayed): "a quicker way to fill the map". Planned as filling the map by rule, a country a job (R6).
 - **The proof lines' hosted terrain retired** (7 December, relayed): on the owner's word, 71 MB freed (R13).
 - **The logbook** (8 December, relayed): asked for "a feature idea around pervasive incentives"; on the coordinator's proposal, "yeah add it to ideas", and "you should be able to flip through it like a passport or stamp book." (R20, with R14)
+- **Iconic routes at their finest** (8 December, relayed): "you can improve some of the existing iconic routes with these ideas and add the rest to ideas". Storm on the sea wall, northern lights, steam special and advent lights on built lines; the rest as ideas (R21).
 - **Neon nights** (8 December, relayed): "cyberpunk experiences of some cities around the world", "neon nights, with like cyberpunk cultures applied and custom trains and tracks, anything to make it look cyberpunk based on real data"; the real city made cyberpunk, not invented fantasy. Then: "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any" (a few curated routes, R21).
 - **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
 - **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.

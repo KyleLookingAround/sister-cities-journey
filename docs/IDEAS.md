@@ -745,6 +745,31 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
+## Iconic routes at their finest (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas")
+
+On the roadmap as R21. A real route at its most spectacular moment, from real weather, seasons, history or culture, built to the night routes' bar.
+
+**On built lines** (in progress):
+- **Storm on the sea wall**: Dawlish in a storm, with waves over the wall. A Storm weather choice, and waves by rule from wind and fetch on every coastal line.
+- **Northern lights**: an aurora by rule (latitude, a clear dark sky, the season), with Rannoch Moor as the hero.
+- **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs: smoke, the whistle in the cuttings, a heritage livery.
+- **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar, with stalls, lights and mulled-wine steam.
+
+**For later, once their lines exist**:
+- **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge (after India lands).
+- **Cherry blossom week**: a Japanese line in sakura season, with petals and lanterns, only in the real season (Japan's forecast dates by latitude).
+- **The grand sleeper**: a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own.
+- **Steam days**: a line as it was, such as the Settle–Carlisle in the 1930s, from historic maps (OpenHistoricalMap, old OS sheets, licences to check).
+- **Under the Milky Way**: Adelaide to Darwin across the outback under the real night sky, from a star catalogue such as Hipparcos for the real stars (after Australia lands).
+- **Northern lights in Norway**: the Ofoten line from Narvik, and Bergen to Oslo.
+
+**More of the kind** (new ideas):
+- **Fog on the Forth**: the Forth Bridge rising out of sea fog (the haar), on mornings when the seeded weather makes it.
+- **The vendanges**: the Douro line or the Rhine in harvest week, with pickers among the vines and the river busy.
+- **Snowbound Bernina**: the Bernina line after heavy snow, with the snow plough out ahead and drifts at Alp Grüm.
+- **Midsummer night**: a Scandinavian line at midnight in June, lit by the low sun.
+- **Carnival**: Cologne or Nice in carnival week by the real calendar, with costumes on the platforms.
+
 ## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
 
 On the roadmap as R21: a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
