@@ -50,7 +50,7 @@ In order of value; each card names the area that owns it.
 - **Status**: in progress, 7 December. Built: Calm as the default (10 to 16 dB quieter, what grated cut back), Speaker or Headphones (Speaker drops the lows on phones), the annoyance budget in the sound check, ears that adapt (a steady layer eases about 3 dB over three minutes), Full's station murmur no longer like static, and the listening page (`node tools/listen.mjs`). Waiting on the owner's ear (question 40).
 - **Next**: recorded CC0 beds for the carriage, rain and stations, loaded lazily, under 1 MB in all.
 - **Then**: a simple mix in the settings (Train, Station, Weather, People, Announcements) once Calm and Full sound right.
-- **Tools**: ffmpeg loudness levelling, CC0 recordings from Freesound, Piper (trial).
+- **Tools**: ffmpeg loudness levelling, CC0 recordings from Freesound, Piper (trial), GBIF.
 - **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
 - **Links**: `docs/IDEAS.md`, A soundscape you'd leave on.
 
@@ -94,7 +94,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Stage D done for the proof lines** (7 December, evening, on the owner's word): their hosted fine terrain removed where the device makes it (`tools/line/retire-fine.mjs`): London to Paris 55.9 MB, Paddington to Bristol 10.3 MB, Glasgow to Fort William 4.8 MB (Arrochar to Corrour kept hosted, where the source has no survey that fine). 71 MB freed of the 1 GB.
 - **Next**: the rest of the built lines onto device terrain, line by line by the same proof, and their hosted `terrain/fine/` retired.
 - **Then**: stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
-- **Tools**: gltfpack, KTX2/Basis, the bundle size watch.
+- **Tools**: gltfpack, KTX2/Basis, the bundle size watch, Overture Maps, Planetiler, Copernicus GLO-30, GHSL.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
 ### R14. A journey that goes on (brought forward)
@@ -104,7 +104,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: in progress. Built 7 December: you stay on the platform when you arrive, with the next trains from there to ride on.
 - **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
 - **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal; then **the logbook** (R20, part of this card).
-- **Tools**: fast-check (journeys that chain).
+- **Tools**: fast-check (journeys that chain), Natural Earth.
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
 - **Links**: `docs/IDEAS.md`, Features, thought through (1. Go to what you saw); More ways to explore; Large ideas.
 
@@ -125,7 +125,7 @@ In order of value: the two brought forward first, then the release with its part
   - a logbook page shared through the existing share link
   - friends in a party (R17) comparing logbooks, later.
 - **Kept**: no streaks, levels, percentages, badges or counts; nothing is ever lost or locked; no money, no score. Saves stay on the device, and `SAVE_VERSION` is raised when it's added.
-- **Tools**: Wikidata (station names), axe.
+- **Tools**: Wikidata (station names), axe, Natural Earth, svgo, flag-icons.
 - **Done when**: after riding Stockport to Paris, the book opens on the phone and flips through a page of British and a page of French station stamps, with the border and its time, all from the device.
 - **Links**: `docs/IDEAS.md`, The logbook; Features, thought through (7. The travel journal); Journal, not score.
 
@@ -142,7 +142,7 @@ In order of value: the two brought forward first, then the release with its part
   - **A second trailer**, made by the tools.
   - **The domain**: later, the owner's.
 - **Then, separately: opening contributions**, blocked on a licence (question 28): Idea and Bug forms, a CONTRIBUTING page, CI on pull requests from forks.
-- **Tools**: Lighthouse, axe, the bundle size watch, Dependabot, LanguageTool.
+- **Tools**: Lighthouse, axe, the bundle size watch, Dependabot, LanguageTool, html-validate, linkinator.
 - **Done when**: the link can be shared: reports, start near me and the pages are in, the supporter slot is ready for the owner's address, and the full Check and golden views are green on `main`.
 - *Suggested*: Pages waits for the Check run on `main`.
 
@@ -162,6 +162,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Owner**: the pages stream (artwork), with skeleton-europe (the planner) and slice-polish (the start).
 - **Status**: not started.
 - **Next**: with the player's permission, the nearest station from the device's location, and a journey from there to the nearest city, offered on the start screen; the location used on the device only, never sent or stored.
+- **Tools**: GeoNames cities15000.
 - **Done when**: allowing location in a test browser at a known place picks its nearest station and a sensible city trip, and declining leaves the start as it is.
 
 ### R19. A page for every journey and station (part of R10)
@@ -171,7 +172,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: in progress. Built 7 December: `tools/pages/` in the build, 956 journey pages (418 above the quality bar) and 315 station pages, in English, German and French (the German and French strings unreviewed by a speaker), sitemap, robots.txt, llms.txt, facts.json, the `pages` check group, and a picture from the ride for each listed journey and its link preview.
 - **Next**: the pictures' deploy step (pipeline), then looking at a few dozen and tuning the frame; titles, canonical links and JSON-LD.
 - **Listed only when rated** (the owner, 8 December: "the review for the route can also work the page review for showing up on Google"): one review serves both. Area-review rates lines (`src/data/ratings.json`). A journey page is listed in the sitemap only when it clears the content bar and every line rates 3/5 or better; otherwise it's `noindex`. Iconic journeys need more (4/5 a line, 4.5/5 for the journey, with extra checks: see the Owner's decisions). Ratings go in this order: iconic lines, then built lines by page count, then skeleton lines by country. Listed pages fall at first, which is accepted.
-- **Tools**: Lighthouse, sharp (the ride pictures), LanguageTool, Wikidata, axe.
+- **Tools**: Lighthouse, sharp (the ride pictures), LanguageTool, Wikidata, axe, html-validate, linkinator, schema-dts.
 - **Done when**: every station and the iconic journeys have a page that opens the game at that journey.
 
 ### R8. A world that feels alive
@@ -188,7 +189,7 @@ In order of value: the two brought forward first, then the release with its part
   - metro and tram stations by network
   - rare moments, starting with five (a school trip, a hen party, the roaming café, the carriage crossword, a steam special)
   - data that shapes the culture: a pack-drafting tool from Wikidata, OSM's tags, the census, holidays and MusicBrainz.
-- **Tools**: Wikidata (lore for every place).
+- **Tools**: Wikidata (lore for every place), GHSL, NASA Black Marble, GBIF.
 - **Done when**: each feature's first slice shows in the slice's golden views and holds the perf budgets.
 - **Links**: `docs/IDEAS.md`: Features, thought through; The world alive; Rare moments; Data that shapes the culture; Reusing the data we already have.
 
@@ -198,7 +199,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Owner**: skeleton-europe with junctions.
 - **Status**: in progress. A route that asks for frames measures each line in its own region's frame, and with `?frames=1` the page draws one frame at a time, freeing and loading the world at a seam's step (the walk from Euston to St Pancras on Stockport to Paris), 7 December.
 - **Next**: seams in long tunnels (stage 4), then frames on by default.
-- **Tools**: fast-check (frames and seams).
+- **Tools**: fast-check (frames and seams), proj4 (tests).
 - **Done when**: Stockport to Paris shows the Channel line's built detail, and Manchester to Fürth shows Franconia's, with no visible jump.
 
 ### R6. Europe, each country as its own
@@ -212,7 +213,7 @@ In order of value: the two brought forward first, then the release with its part
   - style packs for countries on the neutral base (Greece's flat roofs, Ireland's pebble-dash, Scandinavia's timber)
   - each unit family drawn as itself (TGV Duplex, TER 2N, DB Dosto, KISS, VIRM), metre-gauge track, the RhB's own trains; in Blender if its trial wins (the Owner's decisions, 8 December)
   - beyond Europe.
-- **Tools**: Blender (each unit family, if its trial wins), gltfpack, KTX2/Basis, Wikidata (names in every language), Piper (announcements, trial).
+- **Tools**: Blender (each unit family, if its trial wins), gltfpack, KTX2/Basis, Wikidata (names in every language), Piper (announcements, trial), GHSL.
 - **Done when**: every skeleton country has its own trains and towns in the golden views of one journey there.
 - *Suggested*: pick-up-only and set-down-only calls for sleepers and international trains. Found: Finland, Slovenia, Bulgaria and Lithuania have few route relations in OSM.
 - **Data by country** (each licence to confirm): Wales and Scotland's LIDAR or OS Terrain 50; France's IGN RGE ALTI and LIDAR HD; each German Land's DGM1 and LoD2; the Netherlands' AHN and 3D BAG; Belgium's LIDAR; Denmark's model; Spain's PNOA; Poland's GUGiK; swisstopo; Austria's Länder; Norway's Kartverket; Italy regional; Copernicus GLO-30 elsewhere.
@@ -226,6 +227,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: proposal accepted, 7 December (option B, decided by the coordinator on the owner's say-so): riding with others returns friends-only, by link. Improvements 1 to 4 are built now, 5 later. It stays off for players until the owner has tried it.
 - **Built** (7 December): the review of riding with others as it is; riding with others switched off for players behind one setting; where a player rides told every 50 s, not 10 (about a fifth of the calls); Ride with me (1), a link with no account and a platform that waits, built against a stand-in; the steps for moving to a project of the game's own written down.
 - **Next**: See your friends (2), then Choose seats together (3) and Stay together to the end (4); the seated message rate down to the design's 20 a minute.
+- **Tools**: the Supabase CLI local stack.
 - **Done when**: the owner has tried guests by link and turns it on for players.
 
 ### R22. The journey by country
@@ -240,7 +242,7 @@ In order of value: the two brought forward first, then the release with its part
 - **On the journey pages** (R19): the owner, 8 December: "and then for pages it would show multiple for each leg of the journey". A journey with changes shows the breakdown once per leg: each leg's strip of countries and stations, its border and control, its kind of travel and operator, and the change between legs (the station, the time to change, the platform walk where known). Each leg links to its own journey page where one exists, so a long trip's page is a chain of leg pages, which helps search too.
 - **As data, by rule**: each crossing has a control in the network data (`control`: none, juxtaposed, onboard or station, with a `note` and a source). Schengen and customs-union membership are kept per country. Everything is computed from the plan (`src/sim/facts.ts` already knows the crossings and clock changes), with nothing written per journey.
 - **Ties in**: the logbook's border stamps (R20) and the onward card (R14). A passport check could be a real moment on board in the seeded sim: an officer walking the carriage, drawn with `rand(g)`, never a random story card.
-- **Tools**: Wikidata (countries, Schengen membership), Piper (the announcement language switching, trial), fast-check (clock changes and crossings).
+- **Tools**: Wikidata (countries, Schengen membership), Piper (the announcement language switching, trial), fast-check (clock changes and crossings), Natural Earth, flag-icons.
 - **Done when**: Stockport to Paris shows its strip of two countries before departure, the juxtaposed control at St Pancras, the Channel Tunnel as the border, the clock change and the French announcements, all from data; and a journey from Zagreb to Belgrade shows the check on board.
 - **Links**: `docs/IDEAS.md`, The journey by country.
 
@@ -251,6 +253,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: not started. Questions 12 to 15 and 24 to 27 are answered: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
 - **Next**: the story pack format and its validator.
 - **Then**: a ten-minute original mystery on Stockport to Piccadilly as the pilot (the Story choice on the start screen, the cast in the crowd, beats by chainage, clues in the journal, endings); then the Caledonian Sleeper.
+- **Tools**: ajv, Project Gutenberg.
 - **Done when**: the pilot plays start to end, passes the validator, and its text playthrough runs in the tests.
 - **Also**: choices on the move for both modes (get off and re-plan, change seat while riding, walk between carriages).
 - **Links**: `docs/IDEAS.md`, Story mode; Choices on the move.
@@ -261,7 +264,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Owner**: cities.
 - **Status**: in progress on cities' own list. Ranks 1 to 10 are built, Paddington to Bristol on 7 December (its fine terrain from the device), with train sheds by rule. Moved to Later on 7 December: once R13 lands, hosted detail is needed only where the open data falls short (the detail pack), so the ranking is to be re-weighed by what R13 can't draw.
 - **Next**: Temple Meads' curved shed; the next batch scored inside the 120 KB a km budget.
-- **Tools**: Panoramax for reference, gltfpack.
+- **Tools**: Panoramax for reference, gltfpack, OS OpenMap Local, PDAL.
 - **Done when**: each line's golden views pass and its tiles are within the storage plan.
 - **How the ranking works**: by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes), over the estimated size (about 0.1 MB a km, 0.06 to 0.07 in open country). Lines joining the built network come first within a near score. The owner's asks come first.
 
@@ -324,7 +327,7 @@ Licences to confirm at source before use: the terrain tiles, Open-Meteo, PMTiles
   - **The grand sleeper**: Paris to Venice by the Simplon, under a name of its own.
   - **Steam days**: a line as it was (the Settle–Carlisle in the 1930s), from historic maps.
   - **Under the Milky Way**: Adelaide to Darwin under the real night sky.
-- **Tools**: Blender (themed trains and hero dressing), the Yale Bright Star Catalogue (Under the Milky Way, Northern lights), CC0 recordings from Freesound (sound beds).
+- **Tools**: Blender (themed trains and hero dressing), the Yale Bright Star Catalogue (Under the Milky Way, Northern lights), CC0 recordings from Freesound (sound beds), Copernicus Marine waves, OpenHistoricalMap.
 - **Done when** (each theme): its golden views and area review pass, and the owner agrees it shines on a phone.
 - **Links**: `docs/IDEAS.md`, Themed journeys.
 
@@ -356,7 +359,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 - **Built already** (7 December, evening): the test-name guard and a warning when a branch takes tests or checks away (17); check groups split into parts over up to 20 shards by measured minutes (part of 14); the coordinator branch checking only what changed since main, with a failed group run once more and a red run's culprit named (part of 8); each stream's cards in the digest (part of 20); a warning when a stream's branch conflicts.
 - **Status**: ranked, 7 December, from the notes of area-review, art-direction, artwork, canopy, cities, ideas, junctions, pipeline, skeleton-europe, slice-polish, sound, trams and world-on-device (some still on their stream branches). Duplicates merged; the number of streams asking is in brackets.
 - **Next**: the coordinator assigns the top ten.
-- **Tools**: Dependabot, fast-check, axe, the bundle size watch.
+- **Tools**: Dependabot, fast-check, axe, the bundle size watch, madge, c8, knip.
 - **Done when**: the top ten are assigned and each is built or turned down.
 
 **Ranked by saving over cost**
@@ -387,7 +390,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ## Tools
 
-Approved by the owner on 8 December 2026 (the Owner's decisions). Each is a build-time tool, a check or open data, with no runtime dependency beyond Three.js. The owner's words: "also link them to things on the roadmap or find tools for those".
+Approved by the owner on 8 December 2026 in three batches (the Owner's decisions); the npm ones are in `package.json`. Each is a build-time tool, a check or open data, with no runtime dependency beyond Three.js. The owner's words: "also link them to things on the roadmap or find tools for those".
 
 | Tool | What for | Owner | Items |
 | --- | --- | --- | --- |
@@ -407,6 +410,29 @@ Approved by the owner on 8 December 2026 (the Owner's decisions). Each is a buil
 | axe | Accessibility checks | pipeline | R10, R15, R19, R20 |
 | The bundle size watch | Keeps the page small | pipeline | R10, R13, R15 |
 | Dependabot | Keeps the dev tools current | pipeline | R10, R15 |
+| Overture Maps (ODbL/CDLA) | Building heights, footprints and places where OSM is thin | world-on-device | R13 |
+| Planetiler | Vector tiles and PMTiles from OSM in minutes | world-on-device | R13 |
+| Copernicus GLO-30 | A second heights fallback | world-on-device | R13 |
+| GHSL (JRC, CC BY 4.0) | Built-up density and height: towns' character and crowds by rule | world-on-device | R6, R8, R13 |
+| NASA Black Marble | How lit each town is at night | world-on-device | R8 |
+| OS OpenMap Local (OGL) | Britain's buildings where OSM lacks them | junctions | R7 |
+| PDAL | LIDAR point clouds to building heights | junctions | R7 |
+| Natural Earth | The logbook's map and borders, offline | slice-polish | R14, R20, R22 |
+| svgo | Small stamp SVGs | slice-polish | R20 |
+| flag-icons (as assets) | Flags for the strip and the stamps | slice-polish | R20, R22 |
+| GeoNames cities15000 (CC BY 4.0) | The next nearest city, offline | skeleton-europe | R18 |
+| proj4 (tests only) | Checks each frame's projection | skeleton-europe | R5 |
+| html-validate, linkinator | Valid HTML and no broken links across the pages | the pages stream | R10, R19 |
+| schema-dts | Typed structured data | the pages stream | R19 |
+| GBIF (CC0 and CC BY records only) | Which birds sing where and when | sound | R4, R8 |
+| Supabase CLI local stack (dev only) | Realtime rules tested offline | online | R17 |
+| madge | The import graph for the repository map and check selection | pipeline | R15 |
+| c8 | Test coverage | pipeline | R15 |
+| knip | Unused files and exports | pipeline | R15 |
+| ajv | Validates story packs | story mode's future owner | R9 |
+| Project Gutenberg | Plots and characters to reference | story mode's future owner | R9 |
+| Copernicus Marine waves | Real wave heights by coast (parked) | with R21 | R21 |
+| OpenHistoricalMap (ODbL) | Lines as they were (parked) | with R21 | R21 |
 
 Not used: real published timetables (the owner, 8 December: "not the real timetable, don't use that").
 
@@ -510,6 +536,19 @@ The owner's words, dated. Those relayed by the coordinator say so.
   3. **Lighthouse** scoring the journey and station pages for speed and search in the Checks, as an npm dev dependency. The pages stream, with pipeline for the workflow.
   4. **Wikidata** (CC0) for station and landmark facts and names in every language. The pages stream, feeding the pages, facts and the iconic whys.
   5. **Panoramax** street-level photos as reference only for models and stations, never shown in the game. Cities.
+- **Every suggested tool approved** (8 December, relayed): on the ideas stream's list, "you can use any of the those tools". Twenty-three more, each build-time, a check or open data, with owners assigned by the coordinator (the Tools section):
+  - world-on-device: Overture Maps, Planetiler, Copernicus GLO-30, GHSL and NASA Black Marble
+  - junctions: OS OpenMap Local and PDAL
+  - slice-polish: Natural Earth, svgo and flag-icons
+  - skeleton-europe: GeoNames cities15000, and proj4 in tests
+  - the pages stream: html-validate, linkinator and schema-dts
+  - sound: GBIF (CC0 and CC BY records only)
+  - online: the Supabase CLI local stack (dev only)
+  - pipeline: madge, c8 and knip
+  - story mode's future owner: ajv and Project Gutenberg
+  - parked with R21: Copernicus Marine waves and OpenHistoricalMap.
+
+  The npm ones were added to `package.json` by the coordinator (f1d0b81a).
 - **Tools linked to the roadmap** (8 December, relayed): "also link them to things on the roadmap or find tools for those". Each item names its tools, and the Tools section lists them; further suggestions go to the owner through the coordinator.
 - **Ten tools for other parts** (8 December, relayed): asked "tools for other parts of window seat?", then "approve all". Each is build-time or a check, with no runtime dependency:
   - sound: ffmpeg loudness levelling, CC0 recordings from Freesound, and a trial of Piper text-to-speech
