@@ -57,7 +57,11 @@ for (const cc of want) {
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.32, (a.lon - b.lon) * 111.32 * Math.cos(a.lat * Math.PI / 180));
   // (a town's station on the main network where it has one: a short line apart in its suburbs, Sapporo's Hachiken, says
   // nothing of the country's)
-  const apart = new Set(idx.parts.flat()); cand.sort((a, b) => (apart.has(a.id) ? 1 : 0) - (apart.has(b.id) ? 1 : 0));
+  // (its own main network: the part of the world's network holding most of its stations, the largest unlisted)
+  const partOf = new Map(idx.parts.flatMap((p, i) => p.map(x => [x, i]))), count = new Map();
+  for (const c of cand) { const k = partOf.get(c.id) ?? -1; count.set(k, (count.get(k) ?? 0) + 1); }
+  const ownPart = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1;
+  cand.sort((a, b) => ((partOf.get(a.id) ?? -1) === ownPart ? 0 : 1) - ((partOf.get(b.id) ?? -1) === ownPart ? 0 : 1));
   for (const c of cand) { if (big.length >= 5) break; if (big.every(b => km(b.p, c.p) > 15)) big.push(c); }
   const bigIds = big.map(b => b.id);
   const rides = [];
