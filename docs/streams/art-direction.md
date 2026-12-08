@@ -27,9 +27,13 @@ rains where November stays mild, and each region's warmth halved in midwinter (t
 
 In order; the top one is under way.
 
-1. Night ground and the dusk grade from the golden views, once junctions lowers the formation under yards' sidings
-   (the black yard at the Gare du Nord was the ground over the beds, not the ballast's tone).
-2. A colour script check along whole lines (linestrip) in each region of the table in docs/ART.md.
+1. Storm on the sea wall (the owner's iconic moment, exeter-plymouth): stage 1 landed with this push (the Storm choice,
+   the seeded gale, the storm sea, surf and sky, the carriage rocking). Stage 2: spray over the parapet where the track
+   runs within a few metres of the sea (from the data, every coastal line), spray on the window at Dawlish, a golden view
+   at Parson's Tunnel, an area review; the sound stream's gale and surf beds.
+2. Northern lights over Rannoch Moor and the Mallaig line.
+3. Night ground and the dusk grade, once junctions lowers the formation under yards' sidings.
+4. Line strips in Franconia and Hauts-de-France.
 
 ## Found
 

@@ -184,17 +184,20 @@ export class WeatherView {
       (u['uCam']!.value as THREE.Vector3).copy(o.cam); u['uTime']!.value = (o.clock % 3600);
       // snow falls slowly and drifts on the wind, short flakes rather than streaks; rain falls fast
       const sn = w.snow > 0.5;
-      (u['uFall']!.value as THREE.Vector3).set(w.wind * (sn ? 0.25 : 0.3), sn ? -1.2 : -7.5, sn ? Math.sin(o.clock * 0.3) * 0.4 : 0);
+      // (the wind is across the line, + from the left: it drives the fall to the train's right; a gale's rain flies
+      // almost flat)
+      const across = w.wind * (sn ? 0.25 : 0.3) * (1 + 0.6 * w.gale);
+      (u['uFall']!.value as THREE.Vector3).set(-o.dirZ * across, sn ? -1.2 : -7.5, o.dirX * across + (sn ? Math.sin(o.clock * 0.3) * 0.4 : 0));
       (u['uColor']!.value as THREE.Color).copy(sn ? mapColor('snow', '#eef2f6') : mapColor('rain', '#c9d3dc'));
       (u['uTrain']!.value as THREE.Vector3).set(o.dirX * o.speed, 0, o.dirZ * o.speed);
       if (o.car) { o.car.updateMatrixWorld(); this.carInv.copy(o.car.matrixWorld).invert(); (u['uCarInv']!.value as THREE.Matrix4).copy(this.carInv); (u['uCarHalf']!.value as THREE.Vector3).copy(o.carHalf); }
       else (u['uCarHalf']!.value as THREE.Vector3).set(0, -1e5, 0);
       // snow brighter than rain but fewer: flakes at a heavy fall's full count read as a white-out, not a snowfall
-      u['uAlpha']!.value = (0.18 + 0.2 * (1 - night)) * (sn ? SNOW_ALPHA : 1);
+      u['uAlpha']!.value = (0.18 + 0.2 * (1 - night)) * (sn ? SNOW_ALPHA : 1) * (1 + 0.5 * w.gale);
       this.rainLines.geometry.setDrawRange(0, Math.round(this.nRain * rain * (sn ? SNOW_SHARE : 1)) * 2);
     }
     // the windows: the rain on them, and their night
-    this.glassU.uRain.value = Math.max(rain * (w.snow > 0.5 ? 0.4 : 1), w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;
+    this.glassU.uRain.value = Math.max(rain * (w.snow > 0.5 ? 0.4 : 1), w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = Math.max(o.speed, 16 * w.gale); this.glassU.uNight.value = night;
     if (this.glass) {
       const gm = this.glass;
       // after dark the glass gives back a faint warm sheen of the lit carriage, but the lamps and platforms outside
@@ -208,7 +211,8 @@ export class WeatherView {
     // the world's surfaces: snow lying, wet, frost (eased, so a change along the line comes on gradually)
     // (a big change, as at the start or after a jump, at once)
     const ease = (v: { value: number }, to: number) => { v.value = Math.abs(to - v.value) > 0.3 ? to : v.value + (to - v.value) * Math.min(1, o.real * 0.5); };
-    ease(SURFACE.snow, w.cover); ease(SURFACE.wet, wet); ease(SURFACE.frost, w.frost ? 1 : 0);
+    ease(SURFACE.snow, w.cover); ease(SURFACE.wet, wet); ease(SURFACE.frost, w.frost ? 1 : 0); ease(SURFACE.gale, w.gale);
+    SURFACE.seaT.value = o.clock % 3600;
     this.puddles.visible = wet > 0.3 && w.cover < 0.5; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);
     // the light near you after dark
     this.lamp.intensity = night * (o.inside ? 1.8 : o.onPlatform ? 2.8 : 0);

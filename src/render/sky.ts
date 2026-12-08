@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { sunVector } from '../sim/sun.ts';
+import { SURFACE } from './scene.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
 const CLOUD_Y = 1100, CLOUD_SPREAD = 14000, CLOUDS = 46;
@@ -113,13 +114,16 @@ export class Sky {
     const zn = mapColor('sky-zenith-night', '#0a1022'), hn = mapColor('sky-horizon-night', '#1c2232'), dg = mapColor('sky-glow-dusk', '#ff9a5a');
     this.u.zenith.value.copy(this.base.zenith).lerp(zg, c * 0.92).lerp(zn, night);
     this.u.horizon.value.copy(this.base.horizon).lerp(hg, c * 0.85).lerp(hn, night).lerp(dg, dusk * 0.28);
+    // a storm's sky: low slate cloud, darker overhead than any grey day (src/render/scene.ts SURFACE.gale)
+    const storm = SURFACE.gale.value * (1 - night);
+    if (storm > 0.01) { this.u.zenith.value.lerp(mapColor('sky-storm-zenith', '#4b545d'), storm * 0.8); this.u.horizon.value.lerp(mapColor('sky-storm-horizon', '#717a82'), storm * 0.7); }
     this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar(1 - c * 0.85);
     this.u.disc.value = 1 - Math.min(1, Math.max(0, (c - 0.35) / 0.4));
     // the sun's own colour: warmer as it nears the horizon (through more air), white-gold high up
     const low = 1 - Math.min(1, Math.max(0, this.dir.y / 0.35));
     this.u.sun.value.copy(mapColor('sun', '#fff4dc')).lerp(dg, low * low * 0.45);
     this.cloudMat.opacity = 0.5 + 0.45 * c;
-    this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar(0.12 + 0.88 * Math.min(1, dl * 1.4));
+    this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar((0.12 + 0.88 * Math.min(1, dl * 1.4)) * (1 - 0.45 * storm));
     this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));
   }
 

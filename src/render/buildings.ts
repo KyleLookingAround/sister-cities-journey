@@ -25,7 +25,7 @@ import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { clumps, soften, weathered } from './materials.ts';
-import { FILL, UNEXPOSE } from './scene.ts';
+import { FILL, SURFACE, UNEXPOSE } from './scene.ts';
 import { foliageAt, type Foliage } from '../sim/foliage.ts';
 import { fieldPaint, groundColours, landLookup } from './land.ts';
 import type { FieldKind } from '../sim/land.ts';
@@ -1159,6 +1159,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
     uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
     uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL, uUnexpose: UNEXPOSE, uShallow: { value: mapColor('water-shallow', '#5f7e78') },
+    uGale: SURFACE.gale, uSeaT: SURFACE.seaT, uSurf: { value: mapColor('surf', '#dfe6e8') }, uStormSea: { value: mapColor('storm-sea', '#2c3a40') },
   };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
@@ -1167,7 +1168,8 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     shader.vertexShader = 'varying vec2 vCoverXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCoverXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vCoverXZ;
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
-float gShallow = 0.0;
+float gShallow = 0.0; float gStormWhite = 0.0;
+uniform float uGale; uniform float uSeaT; uniform vec3 uSurf; uniform vec3 uStormSea;
 uniform vec3 uWater; uniform vec3 uShallow; uniform vec3 uFillW; uniform float uUnexpose; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
 float cHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -1237,7 +1239,23 @@ if (gWater > 0.01) {
   vec3 skyC = mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.0, 0.4, cosT + 0.1));
   // a slow swell: the reflection brighter and darker in long patches, eased out before a pixel covers a fifth of them
   float swell = mix(cNoise(vCoverXZ * vec2(0.012, 0.03)) * 0.6 + cNoise(vCoverXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
-  totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell) * (1.0 - 0.5 * gShallow);
+  // a storm (docs/ART.md, Water): the sea darker and heaving, its reflection broken (a rough sea scatters the sky),
+  // whitecaps blown across it downwind, and the surf breaking white over the shallows along every shore in waves rolling
+  // in (the shallows are painted strongest at the sea's beaches and walls, faint at a lake's, so the surf is the sea's);
+  // every pattern eased out before a pixel covers a fifth of it
+  float storm = uGale * gWater;
+  if (storm > 0.01) {
+    vec2 drift = vec2(uSeaT * 1.1, uSeaT * 0.4);
+    float near = 1.0 - smoothstep(3.0, 9.0, fwW);
+    float caps = smoothstep(0.7, 0.9, cNoise((vCoverXZ + drift) * vec2(0.05, 0.16)) * 0.65 + cNoise((vCoverXZ - drift * 0.5) * vec2(0.18, 0.4) + 9.0) * 0.35);
+    caps = mix(caps, 0.08, 1.0 - near);
+    float surge = 0.5 + 0.5 * sin(cNoise(vCoverXZ * 0.004) * 40.0 + dot(vCoverXZ, vec2(0.031, 0.047)) - uSeaT * 0.7);
+    // (the band broken: a wave breaks along a stretch, then the next stretch, never one white ring)
+    float surf = smoothstep(0.45, 0.8, gShallow * (0.3 + 0.9 * surge) * (0.55 + 0.9 * cNoise(vCoverXZ * 0.03 + uSeaT * 0.05)) + (cNoise((vCoverXZ + drift) * 0.21) - 0.5) * 0.4 * near);
+    float white = clamp(caps * 0.5 + surf * 0.95, 0.0, 1.0) * storm; gStormWhite = white;
+    diffuseColor.rgb = mix(mix(diffuseColor.rgb, uStormSea * 0.5, storm * (1.0 - gShallow) * 0.6), uSurf, white);
+  }
+  totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell * (1.0 + uGale)) * (1.0 - 0.5 * gShallow) * (1.0 - 0.45 * storm) * (1.0 - 0.8 * gStormWhite);
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|cover';

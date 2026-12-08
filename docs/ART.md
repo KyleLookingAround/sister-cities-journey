@@ -84,6 +84,11 @@ out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a 
 (`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky. Never
 a mirror: the reflection is capped at 60% even at a glance (waves tilt it towards the higher, bluer sky), and never
 brighter than the sky it shows (the exposure taken back out of it).
+In a storm (the weather's `gale`, src/sim/weather.ts; the Storm choice is a full one) the sea goes dark slate
+(`--map-storm-sea`), its reflection broken, whitecaps blown downwind across it, and the surf breaks white
+(`--map-surf`) over the shallows in waves rolling along each shore, a stretch at a time: by rule wherever the sea's
+shallows are painted, so every coast line has it. The sky goes to low slate (`--map-sky-storm-*`), the light drops, the
+rain flies almost flat across the line and runs along the glass, and the carriage rocks in the gusts.
 Water sits at its own level (the junctions stream's tier-0 levelling); never pale or tiled.
 
 ## Buildings close up

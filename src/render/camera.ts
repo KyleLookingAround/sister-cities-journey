@@ -15,6 +15,7 @@ import type { Pax, PlatformFrame } from '../sim/journey.ts';
 import { frameXZ } from '../sim/journey.ts';
 import type { Ground } from './train.ts';
 import { PLATFORM } from '../sim/units.ts';
+import { SURFACE } from './scene.ts';
 import { DEG, Flick, clamp, clampZoom, zoomRange, ease, glide, keyVelocity, limitMove, limitsFor, pinchZoom, radPerPx, snapPart, springBack, stick, wheelFactor, wrap, deviceLook, smooth, type Limits, type Look } from './look.ts';
 
 const FOV_MIN = 30, FOV_MAX = 85;
@@ -317,6 +318,13 @@ export class EyeRig {
       this.bump = Math.max(0, this.bump - dt * 3); if (Math.sin(t * 0.9 + speed) > 0.995) this.bump = 1;   // cosmetic: an occasional joint
       lift += this.bump * Math.sin(this.bump * 20) * 0.006 * amp;
       roll = (Math.sin(t * 1.3) * 0.004 + Math.sin(t * 0.47) * 0.003) * amp + this.sway;
+    }
+    // a gale rocks the carriage on its springs, moving or standing: gusts leaning it a degree or so and letting it go
+    // (src/render/scene.ts SURFACE.gale, from the weather)
+    const gale = SURFACE.gale.value;
+    if (!this.reduced && pax.where === 'train' && gale > 0.01) {
+      const gust = Math.max(0, Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91 + 2) * 0.4);
+      roll += gale * (gust * 0.016 + Math.sin(t * 2.4) * 0.003 * gust);
     }
 
     // the body's moves: a snap in where it is or which way it faces is eased out (a person doesn't jump)
