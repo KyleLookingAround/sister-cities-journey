@@ -390,7 +390,7 @@ Sources not used yet, by what they'd improve. Each licence is to confirm at sour
 **How it runs and how real the railway is**
 - **The EU's Register of Infrastructure (RINF)**: the official line data for EU railways (line speeds, electrification, gradients, platform lengths, gauges) where OSM is thin or wrong; licence and access to confirm.
 - **National rail reference data**: Network Rail's open reference data (station codes and timing points) and each country's open stops lists, to check station names and codes.
-- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables (the owner's rule: made-up but realistic times).
+- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables. The owner's rule is made-up but realistic times, confirmed 8 December: "not the real timetable, don't use that".
 - **One archive for the base map**: Protomaps' basemap builds as a single PMTiles file (ODbL data), hosted ourselves, read by range requests (One world archive).
 - **Overture's GeoParquet releases** for the build tools: buildings, places and roads as files that are faster to cut by area than OSM extracts.
 
