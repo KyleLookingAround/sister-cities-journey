@@ -745,6 +745,46 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
+## Iconic routes at their finest (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas")
+
+On the roadmap as R21. A real route at its most spectacular moment, from real weather, seasons, history or culture, built to the night routes' bar.
+
+**On built lines** (in progress):
+- **Storm on the sea wall**: Dawlish in a storm, with waves over the wall. A Storm weather choice, and waves by rule from wind and fetch on every coastal line.
+- **Northern lights**: an aurora by rule (latitude, a clear dark sky, the season), with Rannoch Moor as the hero.
+- **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs: smoke, the whistle in the cuttings, a heritage livery.
+- **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar, with stalls, lights and mulled-wine steam.
+
+**For later, once their lines exist**:
+- **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge (after India lands).
+- **Cherry blossom week**: a Japanese line in sakura season, with petals and lanterns, only in the real season (Japan's forecast dates by latitude).
+- **The grand sleeper**: a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own.
+- **Steam days**: a line as it was, such as the Settle–Carlisle in the 1930s, from historic maps (OpenHistoricalMap, old OS sheets, licences to check).
+- **Under the Milky Way**: Adelaide to Darwin across the outback under the real night sky, from a star catalogue such as Hipparcos for the real stars (after Australia lands).
+- **Northern lights in Norway**: the Ofoten line from Narvik, and Bergen to Oslo.
+
+**More of the kind** (new ideas):
+- **Fog on the Forth**: the Forth Bridge rising out of sea fog (the haar), on mornings when the seeded weather makes it.
+- **The vendanges**: the Douro line or the Rhine in harvest week, with pickers among the vines and the river busy.
+- **Snowbound Bernina**: the Bernina line after heavy snow, with the snow plough out ahead and drifts at Alp Grüm.
+- **Midsummer night**: a Scandinavian line at midnight in June, lit by the low sun.
+- **Carnival**: Cologne or Nice in carnival week by the real calendar, with costumes on the platforms.
+
+## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
+
+On the roadmap as R21: a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
+
+- **Hero spots by hand, the rest by rule**: the famous crossings and sign walls placed by hand; the streets between filled with neon from OpenStreetMap's shops and amenities, so the hand work goes where people look.
+- **Signs in the local script**, with words from the country pack ("ramen", "pachinko", "karaoke"); real brands only as references, never logos.
+- **Real brightness**: NASA's Black Marble night lights set how brightly the city glows and how far its haze reaches on the horizon.
+- **Wet ground**: the route's rain makes the platforms and streets mirror the signs.
+- **Screens that move**: the stations' adverts become lit screens looping the artwork stream's posters.
+- **The train in the dark**: lit interiors seen from outside, faces in the windows from the crowd, a spark from the pantograph at a gap in the wires.
+- **A night page in the logbook** (R20): a night route stamps its page in neon ink.
+- **Photos at night**: the camera's night mode for long, glowing shots from the window.
+- **The list as an event**: a new night route is a what's-new moment and a page of its own (R19), one at a time.
+- **Other iconic dressings by the same route**: once one hand-dressed route works, the same bar suits other one-off journeys, such as a lantern-lit festival line or a snowbound night on the Albula.
+
 ## Better artwork and more colour (the owner, 30 November 2026)
 
 **Built** (30 November 2026, docs/DESIGN.md, Local culture and Colour in the streets): the poster design system, layers and age, billboards, travel posters; graffiti's forms, crews, buffing and time; murals from motif libraries; painted doors and houses, shopfronts' awnings, window boxes, brighter crowds, neon, the grade; open fonts and the art library. Still open below: Litfaßsäulen, legal walls, characters, trains and boxes, featured artists, street-art trails, hanging baskets at stations, café chairs, roundabout beds, and a second finer atlas.
