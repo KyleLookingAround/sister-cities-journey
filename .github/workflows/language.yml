@@ -1,0 +1,61 @@
+# Language hints: LanguageTool, the open-source grammar and spelling checker, over the pages' phrase files in every
+# language but English (tools/pages/strings/), run as a local server on the runner (never its public service). Warnings
+# only: the findings go in the run's summary and never fail it, since a speaker's review is what moves a file's status.
+# Runs when a phrase file or the client changes, and by hand. The release is pinned by version and checksum and cached.
+name: Language hints
+
+on:
+  push:
+    branches: ['ccr-6f60bd2f-tyh2n9', 'stream/**']
+    paths: ['tools/pages/strings/**', 'tools/languagetool.mjs', '.github/workflows/language.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: language-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LT_VERSION: '6.6'
+  LT_SHA256: 53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631
+
+jobs:
+  hints:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: lt
+          key: languagetool-${{ env.LT_VERSION }}-${{ env.LT_SHA256 }}
+      - name: Fetch LanguageTool
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 8
+        run: |
+          curl -sSfL --retry 3 -o lt.zip "https://languagetool.org/download/LanguageTool-${LT_VERSION}.zip"
+          echo "${LT_SHA256}  lt.zip" | sha256sum -c -
+          mkdir -p lt && unzip -q lt.zip -d lt && rm lt.zip
+      - name: Start the server
+        timeout-minutes: 3
+        run: |
+          cd "lt/LanguageTool-${LT_VERSION}"
+          nohup java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081 > "$RUNNER_TEMP/lt.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8081/v2/languages > /dev/null && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/lt.log"; exit 1
+      - name: Check the phrase files
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          node tools/languagetool.mjs
+          node tools/languagetool.mjs --md >> "$GITHUB_STEP_SUMMARY"

@@ -298,6 +298,10 @@ The packs (`src/data/packs/`, docs/DESIGN.md, Local culture; Italy's `it.json` w
 
 `src/data/crowd.json` sets who else travels: hourly demand profiles for weekdays, Saturdays and Sundays, a weight per station, how many board and how full the train already is, pairs, children, luggage odds and late-November dress. It's made up but meant to be plausible, from memory rather than counts (its `note` says so): the Office of Rail and Road's station usage estimates put Stockport far above Heaton Chapel and Levenshulme, but they aren't read here. Football fixtures (`matches`) are empty until a fixture list is read; meanwhile the culture packs make match days by rule (docs/DESIGN.md, Local culture). Where people wait on a platform comes from the route's mapped canopies and shelters; the way in is a stand-in (under the biggest roof).
 
+## Language hints on the phrase files
+
+`node tools/languagetool.mjs [files] [--md]` sends the pages' phrase files (`tools/pages/strings/<code>.json`, every language but English) to a LanguageTool server running locally (LanguageTool 6.6, LGPL, open source; never its public service) and prints what it flags, as warnings: a speaker's review is still what moves a file's `status`. Slots are filled with neutral names, a suffix slot written straight after a word is left empty, and the credits aren't checked. The Language hints workflow (`.github/workflows/language.yml`) fetches the release (pinned by version and SHA-256, cached), starts the server on the runner and puts the hints in the run's summary, on any push that changes a phrase file. Locally: unzip the release, run `java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081`, then the tool. Approved by the owner on 8 December 2026.
+
 ## More sources
 
 Researched on 29 November 2026. "Reachable" means a request from the build container's proxy answered (HTTP 200) that day; nothing here is adopted yet unless a line says so. Overpass (`overpass-api.de`) is not reachable (the main API is, as the tools use it).
