@@ -334,7 +334,8 @@
       "why": [
         "the viaduct from the seat and its hero views (stk-viaduct-seat, -side, -high); Stockport and Piccadilly built; day, dusk, night and rain views all right",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "sound: Northern's announcements in English, See it. Say it. Sorted., the change for Metrolink"
       ],
       "lines": [
         "stockport-piccadilly"
@@ -356,9 +357,9 @@
       "date": "2026-12-08",
       "why": [
         "the Landwasser Viaduct's hero views from the seat, alongside and high, and the spirals; snow in January",
-        "sound: the announcements in German and Romansh not yet checked",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "sound: the announcements in Swiss German, the names as RhB writes them (Bergün/Bravuogn, Celerina/Schlarigna); the train called IR38 where RhB runs a RegioExpress"
       ],
       "lines": [
         "thusis-st-moritz"
@@ -369,7 +370,7 @@
         "ends": true,
         "ridden": false,
         "lights": true,
-        "sound": false,
+        "sound": true,
         "page": false
       }
     },
@@ -429,10 +430,10 @@
       "date": "2026-12-08",
       "why": [
         "the tunnel's mouth and Paris at night have hero views; both ends built",
-        "lights: dusk and rain not looked at",
-        "sound: the French announcements past the tunnel not yet checked",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "lights: day (channel-portal, channel-portal-seat), dusk (channel-portal-dusk), night (channel-paris-night) and rain (channel-kent-rain) all right",
+        "sound: English at St Pancras, French and English past the tunnel and into Gare du Nord, the clock change in both"
       ],
       "lines": [
         "london-st-pancras-international-paris-gare-du-nord"
@@ -442,8 +443,8 @@
         "hero": true,
         "ends": true,
         "ridden": false,
-        "lights": false,
-        "sound": false,
+        "lights": true,
+        "sound": true,
         "page": false
       }
     },

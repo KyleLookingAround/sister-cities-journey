@@ -29,6 +29,8 @@ These must stay with the data and on the page's credits:
 
 - **Fonts** (`src/render/fonts/`, the posters', signs' and graffiti's lettering, `src/render/art/fonts.ts`): five open-licence typefaces, the Latin subset of each as WOFF2 from the Fontsource packages (fetched once, 30 November 2026, not a dependency), 112 KB in all, loaded once before the decal atlas is painted: Bebas Neue (© 2019 The Bebas Neue Project Authors), Archivo Black (© 2017 The Archivo Black Project Authors), Abril Fatface (© 2011 TypeTogether, Reserved Font Names "Abril" and "Abril Fatface"), Pacifico (© 2018 The Pacifico Project Authors) and Sedgwick Ave Display (© 2017 The Sedgwick Ave Project Authors). All under the SIL Open Font License 1.1 (`src/render/fonts/OFL.txt`, each copyright in `src/render/fonts/COPYRIGHT.txt`): free to use and pass on with the font, never sold on its own, the reserved names not used for a changed font. The page's credits name them. A device that can't load them paints in its own fonts.
 
+- **Freesound** (<https://freesound.org>), the recorded beds under the synthesised sound (`public/sound/`, `src/data/soundscape.json`'s `beds`, docs/DESIGN.md, Sound): three recordings under Creative Commons 0 (public domain dedication, <https://creativecommons.org/publicdomain/zero/1.0/>, each checked on its own page on 7 December 2026), no credit needed, given anyway in the data and on the page: the carriage, "train interior ambience 1a" by Yoyodaman234 (<https://freesound.org/people/Yoyodaman234/sounds/341208/>); rain on the roof, "Hard Rain on Car Roof" by eRobb4 (<https://freesound.org/people/eRobb4/sounds/344460/>); a station's hall, "Train Station ambience" by eaglechopper (<https://freesound.org/people/eaglechopper/sounds/237999/>). `node tools/sound-beds.mjs search` finds and ranks CC0 candidates from Freesound's pages (the steadiest 24 s of each, least sudden, least like static) into the git-ignored `data/raw/sound/`; `make` cuts each into a 24 s loop with a 3 s crossfade, filters and levels it and encodes it as a mono 48 kbit/s MP3 (about 140 KB each, 430 KB in all; the limit is 1.2 MB in all, agreed with the coordinator on 8 December 2026 for the themed beds, each loaded only when Recorded sound is on and its moment needs it, none on the first load). The page fetches them only when Recorded sound is on (Settings, Sound).
+
 Each world tile's header line names its sources, and the terrain's `base.json` carries its attribution in its `note`.
 
 ## Privacy: what leaves the device
@@ -180,7 +182,7 @@ Where a square has no surface model (England's LIDAR round the big stations, Bad
 ### Trees and hedges by rule
 
 Where a line has no built squares (tier 0), the open map tiles give woods, scrub, parks and fields as outlines but no single trees, tree rows or hedges (OpenMapTiles has no barrier layer and no point vegetation). `src/render/canopy-rule.ts` (`canopyRule`) makes them by rule from the areas and the region's pack (`build.fields`):
-- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it.
+- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it; deeper in than 27 m (every cell that far each way still in the wood, the square's border not counting as an edge) only every other cell each way with crowns 1.75 times as wide, so the canopy stays closed with a quarter of the trees (a square of forest about 4,000 trees, not 12,000).
 - Scrub gets bushes on an 11 m grid, about two in three places filled.
 - Parks and gardens get a tree every 26 m or so.
 - Each field edge is hedged in the pack's share (`fields.hedges`), never along a wood or along the square's border (where the map clipped the field). A field bigger than three of the pack's fields (`fields.size`) is split by hedges on a lattice square to its longest side, since OSM often maps several fields as one.
@@ -299,6 +301,10 @@ The packs (`src/data/packs/`, docs/DESIGN.md, Local culture; Italy's `it.json` w
 ## The other passengers
 
 `src/data/crowd.json` sets who else travels: hourly demand profiles for weekdays, Saturdays and Sundays, a weight per station, how many board and how full the train already is, pairs, children, luggage odds and late-November dress. It's made up but meant to be plausible, from memory rather than counts (its `note` says so): the Office of Rail and Road's station usage estimates put Stockport far above Heaton Chapel and Levenshulme, but they aren't read here. Football fixtures (`matches`) are empty until a fixture list is read; meanwhile the culture packs make match days by rule (docs/DESIGN.md, Local culture). Where people wait on a platform comes from the route's mapped canopies and shelters; the way in is a stand-in (under the biggest roof).
+
+## Language hints on the phrase files
+
+`node tools/languagetool.mjs [files] [--md]` sends the pages' phrase files (`tools/pages/strings/<code>.json`, every language but English) to a LanguageTool server running locally (LanguageTool 6.6, LGPL, open source; never its public service) and prints what it flags, as warnings: a speaker's review is still what moves a file's `status`. Slots are filled with neutral names, a suffix slot written straight after a word is left empty, and the credits aren't checked. The Language hints workflow (`.github/workflows/language.yml`) fetches the release (pinned by version and SHA-256, cached), starts the server on the runner and puts the hints in the run's summary, on any push that changes a phrase file. Locally: unzip the release, run `java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081`, then the tool. Approved by the owner on 8 December 2026.
 
 ## More sources
 
