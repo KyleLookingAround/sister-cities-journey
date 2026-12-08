@@ -2,7 +2,7 @@
 
 ## Status
 
-Twenty-two rounds done (29 November to 7 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
+Twenty-three rounds done (29 November to 7 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
 trailer's `docs/reviews/trailer-2026-11-30.md`. Built by this stream: the `review-*` moments in `tools/shots.mjs`,
 `tools/linestrip.mjs` (contact sheets and slit-scan strips of a whole line), and the repository's map (`tools/map.mjs`,
 `tools/where.mjs`, round 20). It now owns the review tools too: the golden views, the digest and the map. Fixed by rule along the way: trees clear
