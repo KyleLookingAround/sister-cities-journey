@@ -18,7 +18,7 @@ import { extname, join, normalize } from 'node:path';
 // the Outside view alongside the train at 70 m: the train, the land and the sky (from above it was all ground; nearer,
 // the lineside trees fill it); PICTURE_PRESET and PICTURE_DIST to try others
 const VIEW = { preset: process.env.PICTURE_PRESET ?? 'alongside', dist: +(process.env.PICTURE_DIST ?? 70) };
-const VERSION = 4, W = 1200, H = 630, TIMEOUT = 75000, GIVE_UP = 3;
+const VERSION = 4, W = 1200, H = 630, TIMEOUT = 100000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
 // --budget 12m (or 600s): stop rendering in time to place what's made, well before the step's own limit
@@ -79,7 +79,8 @@ if (todo.length) {
   let inRow = 0;
   for (const x of todo) {
     // (several failing in a row is the set-up, not a line: stop rather than spend the budget on it)
-    if (inRow >= GIVE_UP) { console.log(`  stopping: ${GIVE_UP} pictures failed in a row, so something in the set-up is wrong (see their reasons above)`); break; }
+    // (only failures before the page is ready count: that's the set-up; a slow frame on one line never ends the run)
+    if (inRow >= GIVE_UP) { console.log(`  stopping: ${GIVE_UP} pages in a row never got ready, so something in the set-up is wrong (see their reasons above)`); break; }
     // (each picture is in the cache the moment it's made; past the budget, stop and place what there is)
     if (Date.now() - began + TIMEOUT > budget) { console.log(`  stopping at the time budget: ${made} made, the rest next time`); break; }
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -87,7 +88,7 @@ if (todo.length) {
       const stage = { at: 'opening the page' }, t1 = Date.now();
       await Promise.race([render(ctx, url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
       made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s`);
-    } catch (e) { failed++; inRow++; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]})`); }
+    } catch (e) { failed++; if (/opening the page|waiting for the journey to be ready/.test(e.message) && !/ready after/.test(e.message)) inRow++; else inRow = 0; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]}${/screenshot/.test(e.message) ? ', a frame of the view took too long to draw' : ''})`); }
     finally { await ctx.close().catch(() => {}); }
     if ((made + failed) % 20 === 0) console.log(`  ${made + failed}/${todo.length}`);
   }
@@ -122,7 +123,7 @@ async function render(ctx, url, x, stage) {
   for (let last = -2, steady = 0, until = Date.now() + 20000; steady < 4 && Date.now() < until;) { await page.waitForTimeout(400); const n = await look(); steady = n === last && n >= 0 ? steady + 1 : 0; last = n; }
   await page.waitForTimeout(600);
   stage.at = `taking the picture (ready after ${Math.round(ready / 1000)} s)`;
-  writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72, timeout: 20000 }));
+  writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72, timeout: 45000 }));
 }
 
 // each listed journey's page, in every language written, gets its picture (alt text from the facts) and its preview
