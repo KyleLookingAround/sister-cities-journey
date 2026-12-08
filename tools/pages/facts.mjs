@@ -46,6 +46,23 @@ async function rideIndex(net, bodies) {
   return { rules, callsOff, findings, golden };
 }
 
+/** Area-review's line ratings (src/data/ratings.json, its rubric and threshold: we read only `pass`), or null while
+ *  there's no file: then the ride's part of the gate stays as below. */
+export function loadRatings() {
+  const f = join(root, 'src/data/ratings.json'); if (!existsSync(f)) return null;
+  const j = JSON.parse(readFileSync(f, 'utf8')); return { lines: j.lines ?? {}, regions: j.regions ?? {} };
+}
+/** Whether every line a journey rides has a passing rating: its corridor's own entry, or its twin's (the other way),
+ *  else its region's; none means not rated, so not listed. The lines that don't pass, for the report. */
+export function ratingsPass(N, R, corridors) {
+  const failing = [];
+  for (const c of corridors) {
+    const net = N.net.corridors[c] ?? {}, twin = net.twin, e = R.lines[c] ?? (twin ? R.lines[twin] : undefined) ?? R.regions[net.region ?? ''];
+    if (!e?.pass) failing.push(`${c}${e ? '' : ' (not rated)'}`);
+  }
+  return { pass: failing.length === 0, failing };
+}
+
 /** A journey's ride score and the reasons (tools/pages/ride.json). */
 export function rideScore(N, f) {
   const { rules, callsOff, findings, golden } = N.ride, body = N.bodies[f.corridor] ?? {}, ids = new Set(f.stops.map(s => s.id));
@@ -91,7 +108,8 @@ function factsOfRoute(N, route, from, to) {
   const sum = summarise(route, N.places, leg => profileOf(N, leg));
   if (!sum || sum.from !== from || sum.to !== to) return null;
   const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
-  return { ...sum, corridor, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };
+  const corridors = [...new Set(route.legs.filter(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))).map(l => l.corridor).filter(Boolean))];
+  return { ...sum, corridor, corridors, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };
 }
 
 /** The route the game plans for a journey (the morning's first train), or null. */
