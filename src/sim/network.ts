@@ -533,6 +533,57 @@ function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
   for (const sv of leg.services ?? []) fill(sv.calls, (sv.track ?? leg.track) as [number, number][]);
 }
 
+/** m beyond a station's roof, along the track, that a tunnel under it is still the station's. */
+const COVER_EASE = 10;
+/** A station under its own roof isn't a tunnel: OpenStreetMap tags the tracks under a terminus's train shed or
+ *  canopies tunnel=yes (London Paddington's, Victoria's), which would darken the platform like a bore and hide the sky.
+ *  On a train's line, each tunnel loses the stretch alongside a station's shed and canopies (their outlines' corners
+ *  put on the track, within 60 m of it), and a tunnel with a mouth among a station's platforms the stretch alongside
+ *  them (a terminus's roof that isn't mapped: Victoria's); what's left of it stays a tunnel, and a bore going on
+ *  through a station's platforms at both ends (an underground station's) keeps them. By rule, from the stations' data; a
+ *  metro's stations underground keep their halls (src/render/tunnels.ts, hallsOf). */
+function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
+  if (leg.mode || !leg.features.some(f => f.kind === 'tunnel')) return;
+  const R = 6371000, rad = Math.PI / 180, lat0 = leg.track[0]![0], k = Math.cos(lat0 * rad) * R * rad;
+  const xy = (q: [number, number]): [number, number] => [(q[1] - leg.track[0]![1]) * k, (q[0] - lat0) * R * rad];
+  const T = leg.track.map(xy), S: number[] = [0];
+  for (let i = 1; i < T.length; i++) S.push(S[i - 1]! + Math.hypot(T[i]![0] - T[i - 1]![0], T[i]![1] - T[i - 1]![1]));
+  // where a point is along the track, if within 60 m of it
+  const along = (q: [number, number]): number | null => {
+    const [x, y] = xy(q); let best: number | null = null, bd = 60;
+    for (let i = 1; i < T.length; i++) {
+      const [ax, ay] = T[i - 1]!, [bx, by] = T[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
+      const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = S[i - 1]! + Math.sqrt(L2) * t; }
+    }
+    return best;
+  };
+  // (a roof covers what it's over; a station's platforms cover a tunnel that ends among them, a terminus's tracks
+  // under a roof that isn't mapped, but not a bore going on through both ends, an underground station's)
+  const covers: { c0: number; c1: number; roof: boolean; used?: boolean }[] = [];
+  const extent = (qs: [number, number][], roof: boolean) => { const at = qs.map(along).filter((a): a is number => a !== null); if (at.length) covers.push({ c0: Math.min(...at) - COVER_EASE, c1: Math.max(...at) + COVER_EASE, roof }); };
+  for (const st of leg.stations ?? []) {
+    const pl = places[st.place];
+    extent((pl?.structures ?? []).filter(x => x.kind === 'shed' || x.kind === 'canopy').flatMap(r => r.outline), true);
+    extent((pl?.platforms ?? []).flatMap(q => q.outline ?? q.edge ?? []), false);
+  }
+  if (!covers.length) return;
+  const out: FeatureDef[] = [];
+  for (const f of leg.features) {
+    if (f.kind !== 'tunnel') { out.push(f); continue; }
+    let pieces: [number, number][] = [[f.from, f.to]];
+    for (const c of covers) if (c.roof || (f.from >= c.c0 && f.from <= c.c1) || (f.to >= c.c0 && f.to <= c.c1)) { const { c0, c1 } = c; if (f.from < c1 && f.to > c0) c.used = true; pieces = pieces.flatMap(([a, b]): [number, number][] => b <= c0 || a >= c1 ? [[a, b]] : [...(c0 > a ? [[a, c0] as [number, number]] : []), ...(c1 < b ? [[c1, b] as [number, number]] : [])]); }
+    pieces.forEach(([a, b], n) => out.push(n === 0 && a === f.from && b === f.to ? f : { ...f, id: n ? `${f.id}-part${n}` : f.id, from: a, to: b }));
+  }
+  if (out.length !== leg.features.length || out.some((f, n) => f !== leg.features[n])) leg.features = out;
+  // and the station's other tracks under the same roof, which OSM tags tunnel=yes too: no longer a tunnel where most of
+  // their points are alongside a cover that took a bore away (the ground is cut for them as for the line's own)
+  const took = covers.filter(c => c.used); if (!took.length) return;
+  const under = (pts: [number, number][]) => { const at = pts.map(along); return at.filter(a => a !== null && took.some(c => a >= c.c0 && a <= c.c1)).length * 2 > pts.length; };
+  // (in place: the same roof over the same tracks for every leg, and the network's pieces are shared and streamed into
+  // by identity, src/app/network.ts)
+  for (const x of [...(leg.lines ?? []), ...(leg.network?.pieces ?? [])]) if (x.tunnel && under(x.points)) delete x.tunnel;
+}
+
 const nameOf = (net: NetworkDef, id: string): string => net.places[id]?.name ?? id;
 /** What a passenger calls the vehicle on a ride: train, tram or metro (the corridor's mode). */
 export const vehicleOf = (net: NetworkDef, key: string): TransitMode | 'train' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
@@ -621,7 +672,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const c = c0.tier === 0 && !c0.reframed ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
-    if (leg) fillPlatforms(leg, parts.places);
+    if (leg) { fillPlatforms(leg, parts.places); coverStations(leg, parts.places); }
     if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
