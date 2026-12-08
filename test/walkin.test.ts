@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Journey, blankSnapshot } from '../src/sim/journey.ts';
 import { routeOf, stockport, heilbronn } from './net.ts';
+import { toXZ } from '../src/sim/geo.ts';
+import { polyDist } from '../src/sim/walkable.ts';
 
 const route = stockport();
 
@@ -46,6 +48,23 @@ test('Piccadilly walks in across the concourse and over the bridge, quickened to
   assert.ok(w.kinds.includes('concourse') && w.kinds.includes('bridge'), w.kinds.join());
   assert.ok(j.tPlatform < 170, String(j.tPlatform));
   assert.ok(j.stops[0]!.arr > j.tReady);
+});
+
+test('Piccadilly\'s walk in keeps to its floors: round the inside of the concourse\'s curved front, never outside the glass', () => {
+  // (the concourse is a crescent behind a curved glass front; crossed in a straight line from Store Street to the
+  // travelator, the walk went outside the glass on a floor of its own)
+  const r = routeOf('piccadilly', 'stockport'), j = new Journey(r, 1, { walkIn: true }), w = j.walkIn!, pl = r.places['piccadilly']!;
+  const polys = pl.walkable!.areas.map(a => a.outline.map(ll => toXZ(ll[0], ll[1], r.origin)));
+  const pts = w.walk!.points, off: string[] = [];
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1]!, b = pts[k]!, L = Math.hypot(b.x - a.x, b.z - a.z);
+    for (let d = 0; d <= L; d += 1) {
+      const p = { x: a.x + (b.x - a.x) * d / (L || 1), z: a.z + (b.z - a.z) * d / (L || 1) };
+      const near = Math.min(...polys.map(P => polyDist(p, P)));
+      if (near > 1.5) off.push(`${Math.round(p.x)},${Math.round(p.z)} ${near.toFixed(1)} m off`);
+    }
+  }
+  assert.equal(off.length, 0, off.slice(0, 5).join('; '));
 });
 
 test('a station with no way through in its data starts at the platform\'s end and walks along it', () => {
