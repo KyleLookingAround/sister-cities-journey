@@ -83,7 +83,7 @@ Stockport to Piccadilly, the default journey, goes last: its tiles are bundled, 
 
 ## Consequences
 
-- Hosting stops bounding coverage: a line costs its pack (about 20 KB a kilometre) or nothing, and the 1 GB holds tens of thousands of kilometres, not hundreds.
+- Hosting stops bounding coverage: a line costs its pack (about 25 KB a kilometre: its buildings about 18, the trees within 300 m of the line and the walls about 8; the coordinator, 8 December 2026) or nothing, and the 1 GB holds tens of thousands of kilometres, not hundreds.
 - A world rule change applies to every line at once, with no re-cut; the golden views and line strips catch a rule that's wrong everywhere.
 - The game leans on two free services (OpenFreeMap, Mapterhorn) as it already leans on one; each has an open archive to host ourselves if it goes, at the cost of hosting.
 - The phone does more work: decoding WebP and vector tiles and building squares as the train goes. The gate holds it to the built tiles' time and bytes; if it can't, a line keeps its tiles.

@@ -62,6 +62,10 @@ export interface PlaceDef {
   /** The settlement round it, from the nearest OSM place node (a skeleton import's size hint for the town drawn by
    *  rule, src/sim/tier0.ts). */
   settlement?: { kind: 'city' | 'town' | 'suburb' | 'village' | 'hamlet'; population?: number };
+  /** How built up the land round it is, from GHSL (src/data/builtup/<country>.json, tools/line/ghsl.mjs): the per cent
+   *  built up within 300, 700, 1,200 and 2,000 m (each ring outside the last), then the mean building height (dm) within
+   *  700 m. A skeleton station's town is sized from it (src/sim/tier0.ts, townsOf). */
+  builtup?: number[];
   /** Its altitude in metres, where the map gives it (OSM's ele: a skeleton import's). */
   ele?: number;
   /** Its minimum connection time, minutes (the national timetable's interchange time). */

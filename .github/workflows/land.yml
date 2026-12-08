@@ -55,6 +55,8 @@ permissions:
   actions: write
   # the "Coordinator branch is red" and "Branches too far behind to land" issues (tools/land.mjs)
   issues: write
+  # a dependency update's pull request, for its title (tools/land.mjs)
+  pull-requests: read
 
 concurrency:
   group: land

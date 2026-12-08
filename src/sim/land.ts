@@ -35,6 +35,9 @@ export interface Land {
   fields: Record<FieldKind, number>;
   /** How the vines look: 0 bare wood, 1 in full leaf; `turn` how far their leaves have gone gold and red. */
   vineLeaf: number; vineTurn: number;
+  /** How far the green cereal covers its soil: winter wheat and barley sown in autumn are thin rows over brown soil
+   *  through the winter (about a third), closing over in spring, full from April to the harvest. */
+  cerealCover: number;
   /** The soil's token, if the region has its own (LandStyle soil). */
   soil?: string;
 }
@@ -93,7 +96,10 @@ export function landAt(month: number, lat: number, c: MonthClimate, style: LandS
   const vm = m + farmShift(lat) * 0.5;
   const vineLeaf = clamp01((vm - 4) / 2) * (1 - clamp01((vm - 10.6) / 1.2));
   const vineTurn = clamp01((vm - 9.2) / 1.2);
-  return { grass: style.grass ?? 'atlantic', fresh, dry, dormant, fields, vineLeaf, vineTurn, ...(style.soil ? { soil: style.soil } : {}) };
+  // the cereal's cover: sown in October, a third by November, through the winter, closed over by April
+  const cm = ((m + farmShift(lat) - 1) % 12 + 12) % 12 + 1;   // (the farm year's month, 1 to 12)
+  const cerealCover = cm >= 10 ? 0.2 + 0.15 * clamp01((cm - 10) / 1.5) : cm <= 2 ? 0.35 : cm < 4 ? 0.35 + 0.65 * (cm - 2) / 2 : 1;
+  return { grass: style.grass ?? 'atlantic', fresh, dry, dormant, fields, vineLeaf, vineTurn, cerealCover, ...(style.soil ? { soil: style.soil } : {}) };
 }
 
 /** The field kind at a share u (0 to 1) of the weights: the same u gives the same kind, so a field's own hash picks it. */

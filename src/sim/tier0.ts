@@ -6,7 +6,9 @@
 //                          its own structures gets a canopy and a glass shelter on each platform, a small building
 //                          behind the first and a footbridge across for two or more
 //   townsOf(route)         the towns round the stations, for the scenery by rule (src/render/tier0/scenery.ts): where
-//                          each is, how far it reaches and which way the line runs through it
+//                          each is, how far it reaches and which way the line runs through it; sized from how built up
+//                          the land round the station is (GHSL, PlaceDef.builtup) where there's an entry, else from its
+//                          settlement or platforms
 //   asSkeleton(route)      a built line as the skeleton import would give it (?tier=0, to compare the look): its
 //                          stations' outlines, structures and walkable areas left out
 import { Track } from './route.ts';
@@ -145,6 +147,23 @@ function ruleStructures(track: Track, o: { lat: number; lon: number }, pl: Place
   return out;
 }
 
+/** The key a station's built-up entry is filed under (src/data/builtup/<country>.json, tools/line/ghsl.mjs): its
+ *  latitude and longitude to four places, rounded the same way on both sides. */
+export const builtupKey = (lat: number, lon: number): string => `${lat.toFixed(4)},${lon.toFixed(4)}`;
+const RINGS = [300, 700, 1200, 2000];   // m: the built-up entry's rings' outer edges
+/** A town's size and reach from how built up the land round its station is (PlaceDef.builtup): its size by the inner
+ *  ring's share (a city's middle a third built up or more, a town's a fifth, a village's a twentieth, a hamlet's any),
+ *  its reach the size's own or out to the last ring of those from the middle still a fifth built up, whichever is further; null where
+ *  nothing near is built up (a halt in the fields: no town). */
+export function builtupTown(b: number[]): { size: Town['size']; reach: number } | null {
+  const inner = b[0] ?? 0;
+  if (inner < 1 && (b[1] ?? 0) < 1) return null;
+  const size: Town['size'] = inner >= 33 ? 3 : inner >= 18 ? 2 : inner >= 5 ? 1 : 0;
+  // (out from the middle, stopping at the first ring under a fifth: a ring further out that catches the next town isn't this one's)
+  let reach = REACH[size]!; for (let k = 0; k < RINGS.length && (b[k] ?? 0) >= 20; k++) reach = Math.max(reach, RINGS[k]!);
+  return { size, reach };
+}
+
 /** A town round a station, for the scenery by rule: its middle (x, z in the route's frame), how far it reaches (m),
  *  the line's heading through it (radians from +x towards +z), and how big it is (0 a halt to 3 a city). */
 export interface Town { id: string; name: string; x: number; z: number; reach: number; heading: number; size: 0 | 1 | 2 | 3 }
@@ -166,10 +185,13 @@ export function townsOf(route: RouteDef): Town[] {
   const out: Town[] = [];
   for (const [id, pl] of Object.entries(route.places)) {
     const on = legAt(route, id); if (!on || on.leg.track.length < 2) continue;
-    const t = new Track(on.leg.track, route.origin), p = t.at(on.at), q = toXZ(pl.lat, pl.lon, route.origin), size = sizeOf(pl);
+    // (sized from how built up the land round it is where GHSL says, else from its settlement or its platforms; a station
+    // with nothing built up near it has no town)
+    const data = pl.builtup ? builtupTown(pl.builtup) : undefined; if (data === null) continue;
+    const t = new Track(on.leg.track, route.origin), p = t.at(on.at), q = toXZ(pl.lat, pl.lon, route.origin), size = data?.size ?? sizeOf(pl);
     // the place's own point where it's near the line (the station building), else the stop on the track
     const near = Math.hypot(q.x - p.x, q.z - p.z) < 400;
-    out.push({ id, name: pl.name, x: near ? q.x : p.x, z: near ? q.z : p.z, reach: REACH[size]!, heading: Math.atan2(p.dz, p.dx), size });
+    out.push({ id, name: pl.name, x: near ? q.x : p.x, z: near ? q.z : p.z, reach: data?.reach ?? REACH[size]!, heading: Math.atan2(p.dz, p.dx), size });
   }
   return out;
 }

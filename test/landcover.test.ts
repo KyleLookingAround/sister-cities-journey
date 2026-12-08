@@ -63,3 +63,9 @@ test('foliage: by late autumn the leaves left are the held bronze, not the early
   assert.ok(foliageAt('2026-10-10', 49.45, 310).held < 0.1, 'Nuremberg in early October: the gold still up');
   assert.ok(foliageAt('2026-11-28', 49.45, 310).held > 0.6, 'late November: mostly the held bronze');
 });
+
+test('land: autumn-sown cereal is thin rows over its soil through the winter, closed over by April', () => {
+  const nov = at(50.0, 2.8, 11), may = at(50.0, 2.8, 5);
+  assert.ok(nov.cerealCover < 0.45, `Picardy in November ${nov.cerealCover.toFixed(2)}`);
+  assert.equal(may.cerealCover, 1, 'closed over in May');
+});

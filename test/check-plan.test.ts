@@ -28,3 +28,11 @@ test('every unit on one shard, the shards near even', () => {
   assert.ok(pd >= 2 && pd <= plan.PARTS['perf-desktop'], `perf-desktop alone in ${pd} shards, at most one a part`);
   assert.equal(plan.shardsFor([]), 0);
 });
+
+test('a change counts for every file that imports it, but not through the page\'s entry', () => {
+  const graph = { 'render/sky.ts': [], 'render/world.ts': ['render/sky.ts'], 'render/scene.ts': ['render/world.ts'], 'main.ts': ['render/scene.ts', 'ui/hud.ts'], 'ui/hud.ts': [] };
+  assert.deepEqual(plan.importersOf(['src/render/sky.ts'], graph).sort(), ['src/render/scene.ts', 'src/render/world.ts'], 'its importers, all the way up, not main.ts');
+  assert.deepEqual(plan.importersOf(['docs/x.md'], graph), [], 'nothing outside src/');
+  const by = plan.groupsFor(['src/render/sky.ts'], { always: false, graph }), plain = plan.groupsFor(['src/render/sky.ts'], { always: false });
+  assert.ok([...plain].every((g: string) => by.has(g)) && by.size >= plain.size, 'by imports: at least the groups its Covers lines pick');
+});

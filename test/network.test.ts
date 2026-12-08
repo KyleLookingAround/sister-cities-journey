@@ -11,6 +11,7 @@ import { Track } from '../src/sim/route.ts';
 import { toXZ } from '../src/sim/geo.ts';
 import type { CorridorDef, NetworkDef, PlaceFileDef } from '../src/sim/types.ts';
 import { net, partsFor, routeOf } from './net.ts';
+import { Journey } from '../src/sim/journey.ts';
 
 const dir = new URL('../src/data/network/', import.meta.url);
 const file = <T>(p: string): T => JSON.parse(readFileSync(new URL(p, dir), 'utf8')) as T;
@@ -213,4 +214,12 @@ test('the next trains out: soonest first from the clock, each going on, and a pl
   }
   // past midnight it carries on into the night (or the morning's first)
   assert.ok(departuresFrom(net, 'piccadilly', hm('23:30'), 3, seed, undefined, 10 * 3600).every(d => d.dep >= hm('23:30')));
+});
+
+test('a terminus under its own roof is the station, not a tunnel: Paddington\'s shed and Victoria\'s platforms', () => {
+  // (OSM tags the tracks under each roof tunnel=yes; read as a bore it darkened the platform and hid the sky)
+  for (const [a, b, upTo] of [['london-paddington', 'bristol-temple-meads', 150], ['london-victoria', 'brighton', 300]] as const) {
+    const j = new Journey(routeOf(a, b), 1, {}), bores = j.leg.features.filter(f => f.kind === 'tunnel' && f.to - f.from >= 80 && f.from < upTo);
+    assert.equal(bores.length, 0, `${a}: ${JSON.stringify(bores.map(f => [f.id, Math.round(f.from), Math.round(f.to)]))}`);
+  }
 });

@@ -745,10 +745,19 @@ function featuresOf(c) {
       add(f);
     }
   }
-  // tunnels on the train's track
+  // tunnels on the train's track; not under a train shed (tools/line/sheds.mjs), where OSM's mappers often tag the tracks
+  // tunnel=yes for the roof over them (Paddington's, layer -1), though it's a station in daylight, not a bore
   {
+    const sheds = [];
+    for (const w of ways.values()) {
+      const t = w.tags; if (!t || !(t.building === 'roof' || t.building === 'train_station') || w.nodes[0] !== w.nodes[w.nodes.length - 1]) continue;
+      const ring = ringOf(w); if (ring.length < 4) continue;
+      if (shedKind(t, shedOver(ring, rail.map(r => r.nodes.map(P)))) === 'shed') sheds.push(ring);
+    }
+    const inPolyXZ = (q, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a.z > q.z) !== (b.z > q.z) && q.x < (b.x - a.x) * (q.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+    const underShed = g => { const q = { x: (g.a.x + g.b.x) / 2, z: (g.a.z + g.b.z) / 2 }; return sheds.some(R => inPolyXZ(q, R)); };
     let cur = null; const rs = [];
-    for (const g of segs) { if (g.w.tags.tunnel && g.w.tags.tunnel !== 'no') { if (cur && g.s0 - cur.s1 < 2) cur.s1 = g.s1; else rs.push(cur = { s0: g.s0, s1: g.s1, w: g.w }); } else cur = null; }
+    for (const g of segs) { if (g.w.tags.tunnel && g.w.tags.tunnel !== 'no' && !underShed(g)) { if (cur && g.s0 - cur.s1 < 2) cur.s1 = g.s1; else rs.push(cur = { s0: g.s0, s1: g.s1, w: g.w }); } else cur = null; }
     for (const r of rs) {
       const named = r.w.tags['tunnel:name'] ?? (r.w.tags.tunnel === 'yes' ? null : null);
       add({ id: named ? slug(named) : `tunnel-${Math.round(r.s0)}`, kind: 'tunnel', name: named ?? (r.s1 - r.s0 > 100 ? 'Tunnel' : 'Covered way'), from: Math.round(r.s0), to: Math.round(r.s1), detail: { length: Math.round(r.s1 - r.s0) }, osm: `way/${r.w.id}`,

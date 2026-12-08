@@ -30,6 +30,7 @@ Not mine, noted: Levenshulme's Stockport Road stair is enclosed because OSM maps
 
 ## Found
 
+- Victoria's platform canopy reads as brick underneath (victoria-platform): its OSM material is brick or the canopy takes the brick token; to look at in stations.ts.
 - Levenshulme's exits are named Albert Road because OSM puts both entrances there, 8 and 11 m away (Stockport Road is 52 m off).
 - A hidden mesh can't be found by setting `visible` while the distance culler runs, nor by a material shared with the buildings: compare shots with one thing changed at a time, and check the far versions.
 

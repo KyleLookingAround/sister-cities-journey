@@ -86,10 +86,13 @@ for (const cc of want) {
   // across each border its trains run over (the index's links): from its biggest station to the nearest of the
   // neighbour's five biggest, planned and ridden to arrival like the journeys above
   const borders = [];
+  const from = big[0], fromPart = from ? partOf.get(from.id) ?? -1 : -1;
   for (const nb of idx.countries[cc]?.links ?? []) {
     const theirs = idx.stations.map((_, k) => k).filter(k => ccOf(k) === nb && !passed.has(skIds[k]) && net.net.places[skIds[k]]).map(k => ({ id: skIds[k], p: net.net.places[skIds[k]] }))
-      .sort((a, b) => (b.p.settlement?.population ?? 0) - (a.p.settlement?.population ?? 0)).slice(0, 5);
-    const from = big[0]; if (!from || !theirs.length) continue;
+      // (on the network part its own biggest station is on where they have one: Brooklyn's Atlantic Terminal, on a line
+      // OSM leaves apart, says nothing of the border)
+      .sort((a, b) => ((partOf.get(a.id) ?? -1) === fromPart ? 0 : 1) - ((partOf.get(b.id) ?? -1) === fromPart ? 0 : 1) || (b.p.settlement?.population ?? 0) - (a.p.settlement?.population ?? 0)).slice(0, 5);
+    if (!from || !theirs.length) continue;
     const to = theirs.sort((a, b) => km(from.p, a.p) - km(from.p, b.p))[0];
     borders.push(ride(from.id, to.id, nb));
   }

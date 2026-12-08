@@ -91,10 +91,40 @@ export function landMain(sha, { checked = false } = {}) {
 /** The stream branches not yet in the coordinator's head `base` that last met it at most MAX_BEHIND first-parent
  *  commits back: [[`stream/<name>`, sha], ...]. (Whether one merges cleanly is found when its round merges it.) */
 export function readyBranches(base) {
-  git('fetch', '-q', 'origin', '+refs/heads/stream/*:refs/remotes/origin/stream/*');
+  git('fetch', '-q', 'origin', '+refs/heads/stream/*:refs/remotes/origin/stream/*', '+refs/heads/dependabot/*:refs/remotes/origin/dependabot/*');
   // (strip=3 leaves refs/remotes/origin/ off: the names come out whole, stream/<name>)
-  return git('for-each-ref', '--format=%(refname:strip=3) %(objectname)', 'refs/remotes/origin/stream/').split('\n').filter(Boolean)
-    .map(l => l.split(' ')).filter(([, sha]) => sha !== base && !isAncestor(sha, base) && distance(sha, base) <= MAX_BEHIND);
+  const heads = prefix => git('for-each-ref', '--format=%(refname:strip=3) %(objectname)', `refs/remotes/origin/${prefix}/`).split('\n').filter(Boolean).map(l => l.split(' '));
+  return [...heads('stream'), ...heads('dependabot').filter(([, sha]) => !alreadyApplied(sha, base))]
+    .filter(([, sha]) => sha !== base && !isAncestor(sha, base) && distance(sha, base) <= MAX_BEHIND);
+}
+/** Whether a branch's changes are already in `base` (a dependency update lands as one commit of its own, so its branch
+ *  never becomes an ancestor): merging it changes nothing. */
+function alreadyApplied(sha, base) {
+  try { return git('merge-tree', '--write-tree', base, sha).split('\n')[0] === git('rev-parse', `${base}^{tree}`); } catch { return false; }
+}
+
+// ---- dependency updates (.github/dependabot.yml): they land as one commit authored as the project notes require; an
+// update of three that changes its major version, or its minor while it's 0.x, is held for the coordinator ----
+export const THREE_TITLE = 'A three.js update needs the coordinator';
+/** Whether a version change of three can land by itself: not across a major, nor a minor while the major is 0. */
+export function threeSafe(from, to) {
+  const [a, b] = [from, to].map(v => String(v).replace(/^[^\d]*/, '').split('.').map(Number));
+  return a[0] === b[0] && (a[0] !== 0 || a[1] === b[1]);
+}
+/** The open pull request's title for a dependency branch (its branch name where GitHub isn't reachable). */
+function depTitle(name) {
+  if (process.env.LAND_NO_DISPATCH) return name;
+  try { return ghJson(`repos/${REPO}/pulls?state=open&head=${REPO.split('/')[0]}:${name}&per_page=1`)[0]?.title ?? name; } catch { return name; }
+}
+/** Whether a dependency branch may land: false (and the coordinator flagged) for a breaking three update. */
+function depMayLand(name) {
+  const t = depTitle(name), m = t.match(/\bthree from (\S+) to (\S+)/i);
+  if (m && !threeSafe(m[1], m[2])) {
+    say(`${name}: not landed, it updates three from ${m[1]} to ${m[2]}, which can break the game: the coordinator decides`);
+    issueUpsert(THREE_TITLE, [`Dependabot proposes updating three from ${m[1]} to ${m[2]} (branch ${name}), across a version that can break the game.`, '', 'Land holds it: the coordinator decides, and a stream moves the game to it (or the pull request is closed).', '', 'Kept by Land (tools/land.mjs).'].join('\n'));
+    return false;
+  }
+  return true;
 }
 
 /** The coordinator's commits that have a green Check run of their own on the coordinator branch (always a full run). */
@@ -125,7 +155,10 @@ function drivers() {
 export function landRound(base, list) {
   drivers();
   let cur = base; const landed = [];
+  // (dependency updates first, so a round that lands a stream ends on its Land commit, the one that holds the next round)
+  list = [...list].sort((a, b) => Number(b[0].startsWith('dependabot/')) - Number(a[0].startsWith('dependabot/')));
   for (const [name, sha] of list) {
+    if (name.startsWith('dependabot/') && !depMayLand(name)) continue;
     let tree;
     if (isAncestor(cur, sha)) tree = git('rev-parse', `${sha}^{tree}`);   // it holds everything so far: its own tree
     else {
@@ -140,7 +173,9 @@ export function landRound(base, list) {
       const ours = pics(cur), kept = [...pics(sha)].filter(f => ours.has(f));
       if (kept.length) say(`${name} ${short(sha)}: re-accepted golden views the coordinator branch had changed too, so its own were kept: ${kept.map(f => f.replace(/^tools\/golden\/|\.jpg$/g, '')).join(', ')} (the Golden views run after this round shows them; accept them again if they're still meant)`);
     }
-    cur = git('commit-tree', tree, '-p', cur, '-p', sha, '-m', `Land ${name} (${short(sha)})`);
+    // (a dependency update: one commit of its own, so the bot's commits stay out of the history)
+    cur = name.startsWith('dependabot/') ? git('commit-tree', tree, '-p', cur, '-m', `${depTitle(name).replace(/^Bump /, 'Update ')} (${short(sha)})`)
+      : git('commit-tree', tree, '-p', cur, '-p', sha, '-m', `Land ${name} (${short(sha)})`);
     landed.push([name, sha, cur]);
   }
   if (!landed.length) return [];

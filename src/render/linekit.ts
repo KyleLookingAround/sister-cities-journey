@@ -305,7 +305,9 @@ export class Path2 {
 // ---- what the line's builders share ----
 
 /** The ground the line stands on (src/render/line.ts's Ground). */
-export interface GroundLike { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
+export interface GroundLike { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number;
+  /** Whether nothing grows at (x, z): water, the sea, a beach (where the page knows). */
+  bare?(x: number, z: number): boolean }
 /** A track the line draws: a run's (the trains the passenger can take) or a neighbour's (leg.lines). */
 export interface DrawnTrack {
   path: Path2; kind: 'run' | 'line'; electrified: boolean; ref?: string; service?: string; covered?: boolean; tunnel?: boolean;

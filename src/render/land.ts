@@ -72,7 +72,8 @@ export function fieldFill(kind: FieldKind, land: Land, grass: THREE.Color): THRE
     case 'pasture': return grass.clone().lerp(tok('field-pale', '#8a9459'), 0.25);
     case 'ley': return grass.clone().lerp(tok('field-lush', '#5f8240'), 0.45);
     case 'meadow': return grass.clone().lerp(tok('field-meadow', '#7f8a4e'), 0.5);
-    case 'cereal': return tok('field-cereal', '#6c8a3a').clone().lerp(tok('field-corn', '#b4a159'), land.dry * 0.4);
+    // (young winter cereal thin rows over its soil until spring: land.cerealCover)
+    case 'cereal': return soilOf(land).lerp(tok('field-cereal', '#6c8a3a').clone().lerp(tok('field-corn', '#b4a159'), land.dry * 0.4), 0.25 + 0.75 * land.cerealCover);
     case 'ripe': return tok('field-corn', '#b4a159').clone();
     case 'stubble': return tok('field-stubble', '#a39a63').clone();
     case 'plough': return soilOf(land).lerp(tok('soil-dry', '#a48d6c'), Math.min(1, land.dry * 1.3));
@@ -97,7 +98,8 @@ export function fieldPaint(land: Land, grass: THREE.Color, u: number, v: number,
   const kind = mapped ?? pickField(land, u), fill = fieldFill(kind, land, grass);
   switch (kind) {
     case 'plough': return { fill: css(fill), pitch: 1.2 + v * 0.8, width: 0.4, ink: 'rgba(30,22,14,0.22)', headland: true };
-    case 'cereal': return { fill: css(fill), pitch: 2 + v * 2, width: 0.35, ink: 'rgba(40,30,15,0.14)', tramlines: true, headland: true };
+    // (thin young rows: the soil between them shows darker until the crop closes over)
+    case 'cereal': return { fill: css(fill), pitch: 2 + v * 2, width: 0.35, ink: `rgba(40,30,15,${(0.14 + 0.16 * (1 - land.cerealCover)).toFixed(2)})`, tramlines: true, headland: true };
     case 'ripe': return { fill: css(fill), pitch: 3 + v * 3, width: 0.3, ink: 'rgba(255,240,200,0.12)', tramlines: true, headland: true };
     case 'stubble': return { fill: css(fill), pitch: 4 + v * 3, width: 0.45, ink: 'rgba(90,75,40,0.16)', headland: true };
     case 'rape': return { fill: css(fill), pitch: 3 + v * 3, width: 0.3, ink: 'rgba(80,90,20,0.18)', tramlines: true, headland: true };
