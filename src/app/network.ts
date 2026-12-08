@@ -3,6 +3,7 @@
 // wants it. The journey is picked before the page starts (src/boot.ts): from the address (?from=stockport&to=piccadilly,
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
+import { builtupKey } from '../sim/tier0.ts';
 import netJson from '../data/network/network.json';
 import { JOIN, departuresFrom, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Onward, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
@@ -39,12 +40,22 @@ const platformFile = (r: string): Promise<SkeletonPlatformsDef | null> => {
   if (!p) { const f = SKELETON_PLATFORMS[`../data/network/skeleton/platforms/${r}.json`]; p = f ? retrying(f).catch(() => null) : Promise.resolve(null); platformFiles.set(r, p); }
   return p;
 };
-/** A skeleton station's place with its mapped platforms and buildings (src/sim/skeleton.ts, stationParts). */
+// (each country's stations' built-up land round them from GHSL, tools/line/ghsl.mjs, fetched for a journey through it)
+const BUILTUP = import.meta.glob('../data/builtup/*.json', { import: 'default' }) as unknown as Loaders<{ stations: Record<string, number[]> }>;
+const builtupFiles = new Map<string, Promise<{ stations: Record<string, number[]> } | null>>();
+const builtupFile = (cc: string): Promise<{ stations: Record<string, number[]> } | null> => {
+  let p = builtupFiles.get(cc);
+  if (!p) { const f = BUILTUP[`../data/builtup/${cc}.json`]; p = f ? retrying(f).catch(() => null) : Promise.resolve(null); builtupFiles.set(cc, p); }
+  return p;
+};
+/** A skeleton station's place with its mapped platforms and buildings (src/sim/skeleton.ts, stationParts), and how
+ *  built up the land round it is (src/sim/tier0.ts, townsOf). */
 async function skeletonPlace(id: string): Promise<PlaceFileDef | undefined> {
   const p = placeOf(NET, id), r = NET.places[id]?.region;
   if (!p || !IDX || !r || indexOf(IDX, id) === undefined) return p;
-  const f = await platformFile(r);
-  return f ? stationParts(IDX, f, id, p) : p;
+  const [f, b] = await Promise.all([platformFile(r), builtupFile(IDX.regions[r]?.country ?? '')]);
+  const out = f ? stationParts(IDX, f, id, p) : p, built = b?.stations[builtupKey(p.lat, p.lon)];
+  return built ? { ...out, builtup: built } : out;
 }
 // the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
 // folded in after the national skeleton, their bodies in a folder each

@@ -17,6 +17,16 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**GHSL round the skeleton's stations (8 December).** `tools/line/ghsl.mjs --country <cc>` writes `src/data/builtup/<cc>.json`: each station's built-up share in four rings (to 300, 700, 1,200 and 2,000 m) and its buildings' mean height within 700 m, from GHSL's 100 m layers, a country's tiles fetched, read block by block and deleted. Croatia: 687 stations, 2 tiles (about 6 MB fetched), 22 KB; Split 23% built within 300 m with buildings of 10.5 m on average, a halt in the fields 0%. Next: the tier-0 towns' reach, density and storeys from it (the towns are skeleton-europe's `townsOf`, the storeys my scenery's), agreed with skeleton-europe; then the other countries, one at a time.
+
+
+**The Hope Valley drawn from the open map and the pack (8 December, a local proof, nothing wired in).** `src/render/device/square.ts`: a built line's squares from OpenFreeMap (streets, water, land), the pack's buildings in place of the map's merged outlines, and trees and hedges by the tier-0 rules. With a temporary hook routing the Hope Valley's squares to it, its golden views were "changed" against their own references (the moor 40%, the seat 18%): not the buildings, but what the pack doesn't carry yet. The hosted squares' dry-stone walls along the fields are gone (OpenFreeMap has no barriers), the trees stand where the rules put them instead of where the LIDAR's canopy has them, and a long Overture outline stands where the hosted view has a wall. So buildings alone don't retire a rural line's squares: the pack's other half (the ADR's walls from OpenStreetMap's barriers and trees from the LIDAR or the global canopy map) comes next, with canopy's rules and tools.
+
+**The detail pack's buildings (8 December).** `tools/line/detail-pack.mjs --set hazel-grove-sheffield`: 43,505 Overture buildings inside the line's 150 world squares (38% with a height, 18% more with floors only), 865 KB gzipped, about 18 KB a kilometre: within the 20 KB/km target. Next, the device drawing a line's squares from OpenFreeMap plus the pack (behind a per-line flag, as the fine terrain is), then the Hope Valley's golden views and bytes against its world squares.
+
+**Overture buildings over the Hope Valley (8 December, measured).** Its 150 world squares lie on 117 of Overture's zoom-14 building tiles (release 2026-11-18.0), 5.5 MB as served (gzipped MVT), 75,112 buildings in those tiles (they reach past the squares): 40% carry a height, a further 15% only a floor count, 12.5% a roof shape; every one has its `sources` (OSM, Microsoft's ML, national cadastres) and `class` on about half. The line's world squares today are about 2.7 MB (5.9 MB less its 3.2 MB fine terrain), buildings with LIDAR heights and fitted roofs plus the canopy's trees. A pack of footprints and heights for the buildings inside the squares, quantized, should come to about 20 KB/km; the trees, walls and roofs the LIDAR gives are the pack's other half (ADR stage E).
+
+
 **paddington-bristol on the device (7 December, junctions' flag d7b17c20; nothing retired).** All of it has Mapterhorn's EA LIDAR at zoom 13: the whole line's 1,541 fine tiles from 94 web tiles, about 5.8 MB, against about 9.5 MB hosted (0.61×; its hosted tiles were already built from Mapterhorn, so the golden views barely move). At 4× CPU throttling, cache cold:
 
 | Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
@@ -112,12 +122,11 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 ## Next
 
-The coordinator's go (7 December): stages C and D, each line proved by its golden views and its `fetch` group before anything is retired; no hosted file removed until the coordinator has the owner's word for that line (sent per line: before and after views, bytes freed, the phone's extra load and decode time). Hosted terrain kept on two reference lines, the Hope Valley and Exeter to Plymouth (the coast), and wherever Mapterhorn has only GLO-30. In order:
-1. junctions' stage C hook (`fine: 'device'` in a set's tiles.json), then london-paris proved behind it.
-2. glasgow-fort-william (its hosted terrain is GLO-30; Mapterhorn has Scotland's LIDAR, so the device's is finer).
-3. paddington-bristol.
-4. Phone decode time per web tile and per fine tile, measured with the first line.
-5. Stage E: the detail pack (with data-cache's raw store), then F.
+In order (the coordinator, 8 December):
+1. Stage E with Overture buildings: `tools/line/detail-pack.mjs` cuts Overture's buildings archive (`tiles.overturemaps.org/<release>/buildings.pmtiles`, range reads for the corridor only, the PMTiles parts shared with cities' `tools/line/mapterhorn.mjs`, asked) to a line set's world squares, and writes its detail pack (about 20 KB/km): each building's footprint, its height (Overture's, else its floors by rule, else the LIDAR's from the build where the line has it) and roof shape where given; the device draws the line's squares from OpenFreeMap plus the pack (the tier-0 path, src/render/tier0/osm.ts, with the pack's footprints and heights in place of OFM's merged outlines). First proof: the Hope Valley against its world squares, golden views and bytes. Credit Overture (ODbL for its OSM part, CDLA Permissive 2.0 for the rest) in docs/DATA.md.
+2. GHSL (built-up density and height, 100 m) for tier-0 towns: its tiles a country at a time, cropped to the skeleton's station areas into small per-station grids, each country's raw tiles deleted before the next (nothing raw kept or hosted).
+3. The rest of the built lines onto device terrain, by the same proof.
+4. Later: Planetiler (our own tiles), Black Marble (night lights, with art-direction).
 
 ## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
 
