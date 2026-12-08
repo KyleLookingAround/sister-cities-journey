@@ -1,0 +1,805 @@
+{
+  "note": "The ratings of lines and journeys (docs/DESIGN.md, Rating lines and journeys), by the area-review stream: a line listed (its journey pages in the sitemap) at 3 or more with every check passing; a journey iconic (shown in the Iconic tab, the search and as the Daily journey) when every line it rides scores 4 or more and its own rating is 4.5 or more with every check passing. The reasons for each are in docs/reviews/areas.md.",
+  "lines": {
+    "stockport-piccadilly": {
+      "score": 4,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "Stockport's canopies and Piccadilly's shed, the arrival at a platform, the 323 in Northern's colours",
+        "the Heaton Chapel cutting's scrub fills the lower window for a stretch",
+        "at most 207 calls and 0.92M triangles on a phone; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "thusis-st-moritz": {
+      "score": 4,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Albula in snow on its January date: Bergün, Preda, the tunnels, St Moritz's platform",
+        "RhB's red train",
+        "at most 164 calls and 0.50M triangles; 51 s late at most"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "beziers-agde": {
+      "score": 3.5,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the TER over the Languedoc plain to Agde's platform",
+        "a tree right at the window for a stretch, the vineyards faint from the seat",
+        "at most 180 calls and 0.63M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof": {
+      "score": 4,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "Fürth's and Nuremberg's platforms with their crowds, the S-Bahn in DB red, the yards between",
+        "at most 220 calls and 0.99M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "london-st-pancras-international-paris-gare-du-nord": {
+      "score": 4,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "St Pancras' platforms and Gare du Nord's, Kent and the Nord by their fields and viaducts",
+        "a bush filling the window once near the tunnel",
+        "at most 127 calls and 0.87M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "skipton-carlisle": {
+      "score": 3.5,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the moors round Ribblehead and Dent, Carlisle's platform",
+        "Settle's station building close against the start, a cutting filling the window once",
+        "at most 139 calls and 0.53M triangles; 41 s late"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "glasgow-queen-street-fort-william": {
+      "score": 3.5,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "Loch Lomond's side, Rannoch Moor open to the horizon, Fort William's platform",
+        "trees right at the window on several stretches",
+        "at most 152 calls and 0.50M triangles; 2 min late"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "hazel-grove-sheffield": {
+      "score": 3.5,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Hope Valley's moors and the stations at Edale, Hope and Bamford",
+        "Sheffield's arrival faces a brick wall a few metres off",
+        "at most 134 calls and 0.57M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "charles-de-gaulle-etoile-nation-metro-6": {
+      "score": 3,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Métro's stations and the flats past Bir-Hakeim are right from the seat",
+        "world: from Outside high there is no city over the underground stretch from Étoile to Boissière, bare ground with the line's white shape (sent to cities)",
+        "at most 208 calls and 0.73M triangles; 2 min late"
+      ],
+      "checks": {
+        "ride": true,
+        "world": false,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "exeter-st-davids-plymouth": {
+      "score": 3,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the red cliffs and sand along the sea wall, Plymouth's platform",
+        "world: the lineside scrub on the beach at Dawlish fills the window (an open finding, canopy)",
+        "at most 139 calls and 0.60M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": false,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "london-victoria-brighton": {
+      "score": 3,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the run to Brighton is fine",
+        "ride: at Victoria the platforms read as black above, the station's tracks tagged tunnel so the station is dark and the sky hidden (sent to slice-polish)",
+        "at most 156 calls and 0.97M triangles; on time"
+      ],
+      "checks": {
+        "ride": false,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "london-paddington-bristol-temple-meads": {
+      "score": 3,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "Reading, Swindon and Chippenham, Temple Meads' shed",
+        "ride: at Paddington the shed's sky is black, its platform tracks tagged tunnel (sent to slice-polish)",
+        "at most 144 calls and 0.68M triangles; on time"
+      ],
+      "checks": {
+        "ride": false,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60": {
+      "score": 2,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the town and the Wupper from outside are right",
+        "ride: the window seat faces a solid panel the whole way (sent to trams)",
+        "4 min late at the end"
+      ],
+      "checks": {
+        "ride": false,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "blackpool-north-pleasure-beach-t1": {
+      "score": 2,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Promenade from outside is right",
+        "ride: the window seat faces a solid panel the whole way (an open finding, trams)",
+        "2 min late at the end"
+      ],
+      "checks": {
+        "ride": false,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "athina-thessaloniki": {
+      "score": 3,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "a skeleton line: Athens' and Thessaloniki's platforms and canopies, the plains, one long tunnel",
+        "the train a stand-in in the country's colours",
+        "at most 117 calls and 0.87M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "st-moritz-tirano-rhb": {
+      "score": 4,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "a skeleton line: the Bernina's forests and passes, Poschiavo, Tirano's platform among Italian houses",
+        "RhB's red train",
+        "at most 153 calls and 0.72M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "lisboa-santa-apolonia-braga-2": {
+      "score": 3,
+      "pass": true,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "a skeleton line: Coimbra, Aveiro and Gaia, Porto Campanhã's platform",
+        "trees and bushes right at the window on several stretches",
+        "at most 115 calls and 0.60M triangles; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "zagreb-glavni-kolodvor-split": {
+      "score": 3,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "a skeleton line: Lika's forests and uplands, the hills to Split",
+        "phone: 1.22M triangles at the heaviest point, over the 1.2M budget (sent to world-on-device)",
+        "on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": false,
+        "journey": true
+      }
+    },
+    "shin-yokohama-hakata": {
+      "score": 2,
+      "pass": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "a skeleton line on its first day",
+        "world: drawn at night at midday, Japan having no clock yet (fixed by skeleton-europe, to land), so Mount Fuji isn't seen",
+        "at most 111 calls and 0.89M triangles"
+      ],
+      "checks": {
+        "ride": true,
+        "world": false,
+        "phone": true,
+        "journey": true
+      }
+    }
+  },
+  "regions": {},
+  "journeys": {
+    "stockport>piccadilly": {
+      "score": 4,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the viaduct from the seat and its hero views (stk-viaduct-seat, -side, -high); Stockport and Piccadilly built; day, dusk, night and rain views all right",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "sound: Northern's announcements in English, See it. Say it. Sorted., the change for Metrolink"
+      ],
+      "lines": [
+        "stockport-piccadilly"
+      ],
+      "checks": {
+        "why": true,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": true,
+        "sound": true,
+        "page": false
+      }
+    },
+    "thusis>st-moritz": {
+      "score": 4,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Landwasser Viaduct's hero views from the seat, alongside and high, and the spirals; snow in January",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "sound: the announcements in Swiss German, the names as RhB writes them (Bergün/Bravuogn, Celerina/Schlarigna); the train called IR38 where RhB runs a RegioExpress"
+      ],
+      "lines": [
+        "thusis-st-moritz"
+      ],
+      "checks": {
+        "why": true,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": true,
+        "sound": true,
+        "page": false
+      }
+    },
+    "beziers>agde": {
+      "score": 3.5,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "why: the vineyards read faintly from the seat",
+        "lights: day only looked at",
+        "sound: French announcements not yet checked",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "beziers-agde"
+      ],
+      "checks": {
+        "why": false,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "furth-bayern-hauptbahnhof>nurnberg-hauptbahnhof": {
+      "score": 3.5,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "why: the first railway's history isn't shown on the way",
+        "sound: German announcements not yet checked",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof"
+      ],
+      "checks": {
+        "why": false,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "london-st-pancras-international>paris-gare-du-nord": {
+      "score": 4,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the tunnel's mouth and Paris at night have hero views; both ends built",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "lights: day (channel-portal, channel-portal-seat), dusk (channel-portal-dusk), night (channel-paris-night) and rain (channel-kent-rain) all right",
+        "sound: English at St Pancras, French and English past the tunnel and into Gare du Nord, the clock change in both"
+      ],
+      "lines": [
+        "london-st-pancras-international-paris-gare-du-nord"
+      ],
+      "checks": {
+        "why": true,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": true,
+        "sound": true,
+        "page": false
+      }
+    },
+    "settle>carlisle": {
+      "score": 3.5,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "hero: no golden view at Ribblehead Viaduct yet",
+        "why: Ribblehead from the seat not yet checked closely",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "skipton-carlisle"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "glasgow-queen-street>mallaig": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "only the leg to Fort William was looked at: Fort William to Mallaig and the Glenfinnan Viaduct still to rate",
+        "hero: Glenfinnan has no golden view yet",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "glasgow-queen-street-fort-william",
+        "fort-william-mallaig"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "vohwinkel-schwebebahn>wuppertal-oberbarmen": {
+      "score": 2,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "why: the Wupper can't be seen from the seat, which faces a panel",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60"
+      ],
+      "checks": {
+        "why": false,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "charles-de-gaulle-etoile>la-motte-picquet-grenelle": {
+      "score": 3.5,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Eiffel Tower from the viaduct and its hero views by day and night",
+        "world: no city over the tunnel from Outside",
+        "sound: French announcements not yet checked",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "charles-de-gaulle-etoile-nation-metro-6"
+      ],
+      "checks": {
+        "why": true,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "levanto>la-spezia-centrale": {
+      "score": 1,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "journey: it plans west from Levanto to Chiavari and changes there, away from La Spezia and the five villages (sent to skeleton-europe); no skeleton line through Levanto to La Spezia"
+      ],
+      "lines": [],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "exeter-st-davids>plymouth": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the sea wall and red cliffs from the seat and their hero views",
+        "world: the scrub on the beach fills the window",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "exeter-st-davids-plymouth"
+      ],
+      "checks": {
+        "why": true,
+        "hero": true,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "hazel-grove>sheffield": {
+      "score": 3.5,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the moors from the seat and the hero view",
+        "ends: Sheffield's arrival faces a wall",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "hazel-grove-sheffield"
+      ],
+      "checks": {
+        "why": true,
+        "hero": true,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "london-victoria>brighton": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "ends: Victoria black above the platforms",
+        "hero: no golden view yet",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "london-victoria-brighton"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "london-paddington>bristol-temple-meads": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "ends: Paddington's shed black overhead",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "london-paddington-bristol-temple-meads"
+      ],
+      "checks": {
+        "why": false,
+        "hero": true,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "blackpool-north>pleasure-beach": {
+      "score": 2,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "why: the Promenade can't be seen from the seat, which faces a panel",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "blackpool-north-pleasure-beach-t1"
+      ],
+      "checks": {
+        "why": false,
+        "hero": true,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "st-moritz>tirano-rhb": {
+      "score": 3.5,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the Bernina's passes and Tirano, but the Brusio spiral not yet looked at",
+        "hero: no golden view yet",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "st-moritz-tirano-rhb"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "lisboa-santa-apolonia>porto-campanha": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "hero: no golden view yet",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "lisboa-santa-apolonia-braga-2"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "zagreb-glavni-kolodvor>split": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "the arrival at Split in the dark of a December evening",
+        "hero: no golden view yet",
+        "phone: over the triangle budget",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "zagreb-glavni-kolodvor-split"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "athina>thessaloniki": {
+      "score": 3,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "why: Olympus not yet looked for",
+        "hero: no golden view yet",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "athina-thessaloniki"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": true,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    },
+    "shin-yokohama>nagoya": {
+      "score": 2,
+      "iconic": false,
+      "round": 24,
+      "date": "2026-12-08",
+      "why": [
+        "drawn at night at midday (Japan's clock, fixed, to land): Fuji not seen",
+        "ridden: not yet ridden end to end in real time on the phone profile",
+        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+      ],
+      "lines": [
+        "shin-yokohama-hakata"
+      ],
+      "checks": {
+        "why": false,
+        "hero": false,
+        "ends": false,
+        "ridden": false,
+        "lights": false,
+        "sound": false,
+        "page": false
+      }
+    }
+  }
+}

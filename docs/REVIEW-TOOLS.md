@@ -1,4 +1,4 @@
-# Review tools: golden views, line strips on change, the daily digest, the repository's map
+# Review tools: golden views, line strips on change, the daily digest, the repository's map, the ratings
 
 Faults that only show in a picture (the Landwasser gorge filled with ground, slabs along the default journey, green trees in snow, a camera inside a hillside, a loch shore drawn as a wall) were found by eye, hours later. These tools catch them the same day, and give the owner an easy way to follow progress (the owner, 30 November 2026). All three need nothing beyond Playwright; the pictures are compared and composed in the browser's own canvas.
 
@@ -32,12 +32,12 @@ One page for the owner, `build/digest/index.html`, phone first, in the game's pa
 - **Players' reports**: the new reports from "Report a problem" (`tools/reports.mjs`, the online stream's), grouped by place and kind with their owning stream and a link back to the moment; "not read here" where the backend can't be reached.
 - **How it looks**: the golden views whose references were retaken on main since the date, before and after from git; and, if `build/golden/report.json` is there (or `--golden <file>`), the views that run found changed and not yet taken.
 - **The streams**: each stream's `docs/streams/<stream>.md` on main (its first heading as its name, the roadmap cards its `Serves:` line names, the first lines of its Status, and the list under its Next; docs/streams/README.md); without any, the roadmap's Next, in order.
-- **Storage**: the tiles bucket's size, the line sets' growth over the last 7 days and the days to the 750 MB stop line at that rate with the store full (`node tools/rawstore.mjs forecast`; left out without access to the bucket).
+- **Storage**: the tiles bucket's size, the line sets' growth over the last 7 days and the days to the 750 MB stop line at that rate with the store full (`node tools/rawstore.mjs forecast`; left out without access to the bucket), and the published site's size as packed for Pages, whose limit is 1 GB (the newest green publish's artifact).
 - **The journey and station pages**: how many are in the sitemap by language, how many journeys are listed, and the commonest reason one isn't, from the last build's `build/pages-report.json` (left out without a build).
 - **Flaky checks**: the checks that failed and then passed when their group ran once more, in the Check runs since the date, counted and worst first (`tools/flakes.mjs`, from each run's `flaky` artifact; left out where the gh CLI isn't).
 - **Questions for you**: the owner's open questions from `docs/ROADMAP.md`.
 
-`--since YYYY-MM-DD` (yesterday by default), `--ref` (origin/main, else main), `--out` (build/digest). **To publish each day**, the coordinator runs `git fetch origin main && node tools/digest.mjs --inline`: `--inline` puts the pictures in the page, so `build/digest/index.html` is one file to publish anywhere (an artifact page, a gist, an email); without it, publish the folder with its `img/`.
+`--since YYYY-MM-DD` (yesterday by default), `--ref` (origin/main, else main), `--out` (build/digest). **Made every morning by itself**: the Digest workflow (`.github/workflows/digest.yml`, 06:47 UTC and by hand) runs it with `--inline`, keeps the page as the run's artifact `digest` (14 days), puts its section titles and first lines in the run's summary, and opens the issue "Storage past its report line" past 600 MB on the bucket or 500 MB on the site (`tools/storage-watch.mjs`; the run has no key to the bucket, so its figure is the last reading the coordinator's sweep pushed, `data/storage.json` from `node tools/rawstore.mjs forecast --write`, shown with its age). **To publish it elsewhere**, the coordinator runs `git fetch origin main && node tools/digest.mjs --inline`: `--inline` puts the pictures in the page, so `build/digest/index.html` is one file to publish anywhere (an artifact page, a gist, an email); without it, publish the folder with its `img/`.
 
 ## The repository's map: `node tools/where.mjs`
 
@@ -50,6 +50,14 @@ Ask before reading the tree (the owner, 7 December 2026: "a knowledge graph for 
 - `--json` gives the same answers as data, for tools; `--all` lists in full.
 
 What it reads: `git ls-files` (the regions' world and terrain squares left out); docs/OWNERS.md's rows and docs/COORDINATOR.md's directory (a stream's session and branch, and the files it names with "also"); each check group's `Covers:` line, with tools/check-plan.mjs's `@page` and `@sim` sets (a group that matches most of `src/` counts as broad, not as a file's own); the imports and `require`s of the code; the names `src/` exports; the tests' imports (a test covers what it imports, and what those import is reached through them); every doc's headings and the paths and names in backticks under each; a tool's writes (a data path on a write's line, or held by a name the write uses), with the paths it only names as "may build"; docs/DATA.md's licence list; the stream notes' `Serves:` lines and docs/ROADMAP.md's R ids. An inferred owner says how it was inferred, and a guess says so. Its answers are only as true as those files: a gap it reports is a finding for the file's owner.
+
+## The ratings: `node tools/ratings.mjs`
+
+The lines' and journeys' ratings (`src/data/ratings.json`, docs/DESIGN.md, Rating lines and journeys) are the area-review stream's judgement on top of what can be checked by machine, so re-rating is a queue to work from rather than something to remember (the owner, 8 December 2026: "automate any and all processes that you can").
+
+- `node tools/ratings.mjs stale [--write]`: every rating whose files changed after it was made (a line's corridor and track data and its twin's, its tile sets' `tiles.json` and terrain; a region's lines'; a journey's lines' and its hero views' references), when, and whether it still counts. A stale rating counts for 7 days, then stops (the journey hidden, its pages unlisted) until rated again. `--write` marks each with `stale: "<the first change's date>"` and clears it where nothing changed, so the gate and the pages read it with no git. Exits 1 when a rating is past its 7 days.
+- `node tools/ratings.mjs auto <corridor>`: a built line's automatic part. Its journey end to end plans and runs in the sim (seeds 1 and 2) and reaches every stop within 5 minutes of the timetable, and no open finding in `docs/streams/area-review.md` names the line, its region or one of its stations. The phone's frame budgets and the pictures need the browser (`tools/perf.mjs`, `tools/golden.mjs`) and are said so. Exits 1 on a failure.
+- `--json` for tools.
 
 ## In CI
 

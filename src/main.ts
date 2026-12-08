@@ -212,10 +212,11 @@ if (world) { const w = world; const poll = setInterval(() => screen.progress('ti
 const flat = 40;
 // small static things hidden far off (src/render/cull.ts)
 const culler = new Culler();
-const ground: Ground & { railIn(x0: number, z0: number, x1: number, z1: number): boolean } = {
+const ground: Ground & { railIn(x0: number, z0: number, x1: number, z1: number): boolean; bare(x: number, z: number): boolean } = {
   heightAt: (x, z) => (world ? world.heightAt(x, z) : flat),
   railLevel: (x, z) => { const y = world ? world.railLevel(x, z) : flat; return Number.isFinite(y) ? y : flat; },
   railIn: (x0, z0, x1, z1) => world?.railIn(x0, z0, x1, z1) ?? true,
+  bare: (x, z) => world?.bareAt(x, z) ?? false,
 };
 // local culture on the walls (src/render/decals.ts): the packs' posters, graffiti and murals along the line and on the
 // buildings by it, each from its place's context (its packs, the map round it, the date and the day's weather)
@@ -653,6 +654,7 @@ const settings = settingsSheet(prefs, {
   detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
   mix: m => { prefs.soundMix = m; keepPrefs(); sound.setMode(m); },
   output: o => { prefs.soundOut = o; keepPrefs(); sound.setOutput(o); },
+  beds: v => { prefs.soundBeds = v; keepPrefs(); sound.setBeds(v); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
@@ -1194,6 +1196,16 @@ window.__view = {
   poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { pose = at && look ? [...at, ...look] : null; },
   /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
    *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
+  /** Hold the camera over the train's own track `ahead` m beyond its front (negative: that far behind its tail, looking
+   *  back), `up` m over the rail, looking along the track to `far` m further (the checks: tools/checks/track.mjs). */
+  poseAhead: (ahead: number, up: number, far: number) => {
+    // (negative: behind the train's tail, looking back along the track it has come by, which is all there; ahead the
+    // track held can end a couple of hundred metres on)
+    const back = ahead < 0, s0 = back ? Math.max(0, snap.s - j.length / 2 + ahead) : Math.min(j.track.length, snap.s + j.length / 2 + ahead);
+    const a = j.track.at(s0), b = j.track.at(back ? Math.max(0, s0 - far) : Math.min(j.track.length, s0 + far));
+    // (aimed at the rail's level under the camera, not the far point's: at tier 0 that can be a stand-in level)
+    const y = ground.railLevel(a.x, a.z); pose = [a.x, y + up, a.z, b.x, y, b.z];
+  },
   poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {
     // (NaN for lat: where the train is now)
     const q = Number.isFinite(lat) ? toXZ(lat, lon, route.origin) : { x: trainAt.x, z: trainAt.z }, s = j.track.nearest(q.x, q.z).s, p = j.track.at(s);
@@ -1228,6 +1240,26 @@ window.__view = {
   /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
   /** The scene, for the checks that look at what's drawn (read only). */
   scene: () => scene,
+  /** Points on the line's track (the train's own, clear of the train) at about each distance from the camera, on
+   *  screen, in CSS pixels (for the checks: the track's colour near and far, tools/checks/track.mjs). */
+  trackOnScreen: (dists: number[]) => {
+    // every point of the train's own track (clear of the train) within 15% of each distance, on screen; the check
+    // keeps those that read near grey and takes their median, so a bridge over the line or a crest in the way doesn't
+    // decide it
+    const v = new THREE.Vector3(), w = new THREE.Vector3(), half = j.length / 2 + 10, L = j.track.length;
+    return dists.map(want => {
+      const pts: { d: number; x: number; y: number; r: number }[] = [];
+      for (let s = 0; s <= L; s += 3) {
+        if (Math.abs(s - snap.s) < half) continue;
+        const p = j.track.at(s); v.set(p.x, ground.railLevel(p.x, p.z) - 0.2, p.z);
+        const d = v.distanceTo(camera.position); if (Math.abs(d - want) > want * 0.15) continue;
+        w.copy(v).project(camera); if (w.z > 1 || Math.abs(w.x) > 0.97 || Math.abs(w.y) > 0.97) continue;
+        // (and how many pixels 1.2 m of track covers there, so each sample spans a sleeper and the ballast between)
+        pts.push({ d, x: (w.x + 1) / 2 * innerWidth, y: (1 - w.y) / 2 * innerHeight, r: Math.max(1, Math.round(1.2 * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) / d / 2)) });
+      }
+      return pts;
+    });
+  },
   /** Inside a station's subway (src/render/underpass.ts): whether the camera is, and the shells drawn. */
   subway: () => ({ inside: insideUnderpass(camera.position.x, camera.position.y, camera.position.z), clear: underpassClearance(camera.position.x, camera.position.y, camera.position.z), world: world?.group.visible ?? null, over: overShown, shells: underpassShells() }),
   /** The named landmarks drawn on the journey's legs (src/render/landmarks.ts), by feature id. */

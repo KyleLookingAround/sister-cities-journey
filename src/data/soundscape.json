@@ -404,5 +404,34 @@
         }
       ]
     }
+  },
+  "beds": {
+    "carriage": {
+      "file": "sound/carriage.mp3",
+      "seconds": 24,
+      "title": "train interior ambience 1a",
+      "author": "Yoyodaman234",
+      "source": "https://freesound.org/people/Yoyodaman234/sounds/341208/",
+      "licence": "CC0 1.0",
+      "note": "the steadiest 24 s of Freesound sound 341208 (from 20 s), looped with a 3 s crossfade, levelled and filtered by tools/sound-beds.mjs"
+    },
+    "rain": {
+      "file": "sound/rain.mp3",
+      "seconds": 24,
+      "title": "Hard Rain on Car Roof",
+      "author": "eRobb4",
+      "source": "https://freesound.org/people/eRobb4/sounds/344460/",
+      "licence": "CC0 1.0",
+      "note": "the steadiest 24 s of Freesound sound 344460 (from 5 s), looped with a 3 s crossfade, levelled and filtered by tools/sound-beds.mjs"
+    },
+    "station": {
+      "file": "sound/station.mp3",
+      "seconds": 24,
+      "title": "Train Station ambience",
+      "author": "eaglechopper",
+      "source": "https://freesound.org/people/eaglechopper/sounds/237999/",
+      "licence": "CC0 1.0",
+      "note": "the steadiest 24 s of Freesound sound 237999 (from 88.5 s), looped with a 3 s crossfade, levelled and filtered by tools/sound-beds.mjs"
+    }
   }
 }

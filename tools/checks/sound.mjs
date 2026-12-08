@@ -4,9 +4,14 @@
 // with the journey, it follows the ride (seated in the carriage, then on the platform), the place and space it reports
 // change with it, it starts in Calm on headphones (a desktop), the Sound mix setting switches it to Full and Sound output to Speaker, the Sound detail setting rebuilds it
 // as Light, and nothing errs.
-// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts
+// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts public/sound/**
 import { bundle, render, SCENES } from '../sound-bench.mjs';
 import { analyse } from '../audio-analyse.mjs';
+import { readFileSync } from 'node:fs';
+
+/** Every recorded bed and one-shot is levelled to this (EBU R128 integrated loudness, LUFS), within LOUD_TOL
+ *  (tools/sound-beds.mjs's two-pass loudnorm): one level, so the mix's gains mean the same for each. */
+export const LOUD_TARGET = -20, LOUD_TOL = 1.5;
 
 // The annoyance budget (docs/IDEAS.md, A soundscape you'd leave on): every scene rendered through the page's own master
 // chain (compressor, limiter, the default volume) and measured (tools/audio-analyse.mjs). Calm, the default, on
@@ -101,6 +106,33 @@ export default async function ({ open, ok, side, browser }) {
         const spoke = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound output"] [data-o="speaker"]'); b?.click(); return !!b; });
         await page.waitForFunction(() => window.__view.heard().output === 'speaker', null, { timeout: 10000, polling: 100 }).catch(() => {});
         ok('sound: the settings\' Sound output switches it to Speaker', spoke && (await page.evaluate(() => window.__view.heard())).output === 'speaker');
+        // Recorded sound: the beds are fetched only when it's turned on, and all three decode
+        const bedsBefore = (await page.evaluate(() => window.__view.heard())).bedsLoaded;
+        const bedOn = await page.evaluate(() => { const i = document.querySelector('[data-row="sound-beds"] input'); i?.click(); return !!i; });
+        await page.waitForFunction(() => window.__view.heard().bedsLoaded >= 3, null, { timeout: 20000, polling: 200 }).catch(() => {});
+        const bedsAfter = await page.evaluate(() => window.__view.heard());
+        ok('sound: Recorded sound loads the beds only when turned on', bedOn && bedsBefore === 0 && bedsAfter.beds && bedsAfter.bedsLoaded === 3, `${bedOn} before ${bedsBefore}, after ${bedsAfter.bedsLoaded}`);
+        // the recordings' loudness, measured as EBU R128 does: K-weighted (a high shelf and a high-pass), mean square
+        // in 400 ms blocks overlapping by 75%, gated at -70 LUFS and again 10 LU under the first mean
+        const files = Object.values(JSON.parse(readFileSync(new URL('../../src/data/soundscape.json', import.meta.url), 'utf8')).beds ?? {}).map(b => b.file);
+        const loud = await page.evaluate(async files => {
+          const out = {};
+          for (const f of files) {
+            const raw = await (await fetch(f)).arrayBuffer(), dec = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(raw);
+            const ctx = new OfflineAudioContext(1, dec.length, dec.sampleRate), src = ctx.createBufferSource(); src.buffer = dec;
+            const shelf = ctx.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 1681; shelf.gain.value = 4;
+            const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.5;
+            src.connect(shelf).connect(hp).connect(ctx.destination); src.start();
+            const k = (await ctx.startRendering()).getChannelData(0), sr = dec.sampleRate, w = Math.round(0.4 * sr), hop = Math.round(0.1 * sr), blocks = [];
+            for (let a = 0; a + w <= k.length; a += hop) { let s = 0; for (let i = a; i < a + w; i++) s += k[i] * k[i]; blocks.push(s / w); }
+            const lufs = ms => -0.691 + 10 * Math.log10(ms), mean = bs => bs.reduce((x, y) => x + y, 0) / bs.length;
+            const abs = blocks.filter(b => lufs(b) > -70), rel = lufs(mean(abs)) - 10;
+            out[f] = +lufs(mean(abs.filter(b => lufs(b) > rel))).toFixed(1);
+          }
+          return out;
+        }, files);
+        const off = Object.entries(loud).filter(([, v]) => !(Math.abs(v - LOUD_TARGET) <= LOUD_TOL));
+        ok(`sound: every recording levelled to ${LOUD_TARGET} LUFS within ${LOUD_TOL}`, files.length > 0 && !off.length, Object.entries(loud).map(([f, v]) => `${f.replace(/^.*\//, '')} ${v}`).join(', '));
         ok('sound: Sound detail Light rebuilds the engine smaller', clicked && light.detail === 'light' && light.nodes < plat.nodes, `${clicked} ${light.detail} ${light.nodes} < ${plat.nodes}`);
         ok('sound: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }

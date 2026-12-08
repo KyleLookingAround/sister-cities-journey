@@ -32,6 +32,8 @@ export interface CanopyOut { trees: Float32Array; hedges: Hedge[] }
 
 /** m from a track that nothing grows within: a tree's trunk (plus half its spread), a hedge. */
 export const CLEAR = 9;
+/** A wood's edge, in 9 m cells: deeper in than this its trees are thinned (wood, below). */
+const WOOD_EDGE_CELLS = 3;
 const FIELD = new Set(['f', 'e', 'M', 'H']);
 
 /** A hash in [0, 1) of up to three integers. */
@@ -98,6 +100,34 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
       if (inside(r, qx, qz)) fn(qx, qz);
     }
   };
+  // a wood: a jittered 9 m grid, each stand its own height and each tree a little off it; deeper in than WOOD_EDGE m
+  // (every cell that far each way still in the wood) only every other cell each way, its crowns wider, so the canopy
+  // stays closed with a quarter of the trees where nobody sees between them (a forest square of 12,000 trees about
+  // 4,000)
+  const wood = (r: Float32Array) => {
+    const step = 9, b = boxOf(r), ax = Math.max(b.x0, X0), bx = Math.min(b.x1, X1), az = Math.max(b.z0, Z0), bz = Math.min(b.z1, Z1);
+    if (!(bx > ax && bz > az)) return;
+    const i0 = Math.floor(ax / step) - WOOD_EDGE_CELLS, j0 = Math.floor(az / step) - WOOD_EDGE_CELLS;
+    const ni = Math.ceil(bx / step) + WOOD_EDGE_CELLS - i0 + 1, nj = Math.ceil(bz / step) + WOOD_EDGE_CELLS - j0 + 1;
+    // which cell centres are in the wood (the margin round the square too, so a wood's edge beyond it counts)
+    const inMask = new Uint8Array(ni * nj), cx = (i: number) => (i0 + i) * step + step / 2, cz = (j: number) => (j0 + j) * step + step / 2;
+    for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) if (inside(r, cx(i), cz(j))) inMask[j * ni + i] = 1;
+    // beyond the square's border a wood is taken to go on as it is at the border (the map's woods come clipped to the
+    // square, so its border isn't a wood's edge)
+    const iA = Math.floor(X0 / step) - i0, iB = Math.floor((X1 - 1e-6) / step) - i0, jA = Math.floor(Z0 / step) - j0, jB = Math.floor((Z1 - 1e-6) / step) - j0;
+    const at = (i: number, j: number) => { const a = Math.max(iA, Math.min(iB, i)), c = Math.max(jA, Math.min(jB, j)); return a >= 0 && c >= 0 && a < ni && c < nj && inMask[c * ni + a] === 1; };
+    const E = WOOD_EDGE_CELLS;
+    for (let j = E; j < nj - E; j++) for (let i = E; i < ni - E; i++) {
+      if (!at(i, j)) continue;
+      const x = cx(i), z = cz(j); if (x < ax || x >= bx || z < az || z >= bz) continue;
+      const deep = at(i - E, j) && at(i + E, j) && at(i, j - E) && at(i, j + E) && at(i - E, j - E) && at(i + E, j + E) && at(i - E, j + E) && at(i + E, j - E);
+      if (deep && ((i0 + i) % 2 !== 0 || (j0 + j) % 2 !== 0)) continue;
+      const qx = x + (hx(x, z, 51) - 0.5) * step * 0.7, qz = z + (hx(x, z, 52) - 0.5) * step * 0.7;
+      if (!inside(r, qx, qz)) continue;
+      const stand = 10 + noise(qx / 150, qz / 150, 53) * 10;
+      tree(qx, qz, stand + (hx(qx, qz, 54) - 0.5) * 5, (3 + hx(qx, qz, 55) * 2.5) * (deep ? 1.75 : 1));
+    }
+  };
   // a hedge along a segment (its parts in the square and clear of the line), and a tree along it every so often
   const hedge = (ax: number, az: number, bx: number, bz: number) => {
     const c = clipBox(ax, az, bx, bz, X0, Z0, X1, Z1); if (!c) return;
@@ -123,7 +153,7 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
     const r = c.pts;
     if (c.cls === 'w') {
       // a wood: each stand its own height, each tree a little off it
-      grid(r, 9, 51, (x, z) => { const stand = 10 + noise(x / 150, z / 150, 53) * 10; tree(x, z, stand + (hx(x, z, 54) - 0.5) * 5, 3 + hx(x, z, 55) * 2.5); });
+      wood(r);
     } else if (c.cls === 's') {
       grid(r, 11, 56, (x, z) => { if (hx(x, z, 58) < 0.65) tree(x, z, 2 + hx(x, z, 59) * 3, 2 + hx(x, z, 60) * 1.5); });
     } else if (c.cls === 'p') {

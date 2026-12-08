@@ -51,16 +51,21 @@ function texture(key: string, c: HTMLCanvasElement, srgb = true): THREE.CanvasTe
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; texs.set(key, t); return t;
 }
-const css = (c: THREE.Color, k = 1) => `rgb(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0})`;
+// (a canvas holds sRGB, and the textures painted on it are read back as sRGB: a colour's components are linear in
+// three.js, so painted as they are a token came out much darker, the far track bed near black brown where the
+// sleepers drawn near it, in their material's colour, were light grey)
+const srgb = (c: THREE.Color) => c.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+const css = (c: THREE.Color, k = 1) => { const s = srgb(c); return `rgb(${Math.min(255, s.r * 255 * k) | 0},${Math.min(255, s.g * 255 * k) | 0},${Math.min(255, s.b * 255 * k) | 0})`; };
 const rnd = () => Math.random(); // cosmetic
 
 /** Stones: a speckle of greys and browns, tiling both ways. Drawn near white-centred so the material's colour leads. */
 function speckle(g: CanvasRenderingContext2D, w: number, h: number, base: THREE.Color, n: number, size: number, spread = 0.35): void {
   g.fillStyle = css(base); g.fillRect(0, 0, w, h);
+  const b = srgb(base);
   for (let i = 0; i < n; i++) {
     const k = 1 - spread / 2 + rnd() * spread, x = rnd() * w, y = rnd() * h, r = size * (0.5 + rnd());
     const warm = rnd() < 0.3 ? 1.08 : 1;
-    g.fillStyle = `rgb(${Math.min(255, base.r * 255 * k * warm) | 0},${Math.min(255, base.g * 255 * k) | 0},${Math.min(255, base.b * 255 * k / warm) | 0})`;
+    g.fillStyle = `rgb(${Math.min(255, b.r * 255 * k * warm) | 0},${Math.min(255, b.g * 255 * k) | 0},${Math.min(255, b.b * 255 * k / warm) | 0})`;
     g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * Math.PI, 0, Math.PI * 2); g.fill();
     // wrap at the edges so it tiles
     if (x < r) { g.beginPath(); g.ellipse(x + w, y, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
@@ -80,7 +85,9 @@ export const BED = 3.4, BED_ALONG = M.sleeperGap * 4;
 export function bedTex(): THREE.CanvasTexture {
   const hit = texs.get('bed'); if (hit) return hit;
   const W = 256, H = 192, px = W / BED, [c, g] = canvas(W, H);
-  speckle(g, W, H, mapColor('ballast', '#8a847a'), 1800, 2, 0.55);
+  // (the ballast between and round the rails a shade under the loose ballast's own, for the rust and brake dust and
+  // the rails' shadows, so the far bed reads as the near track does with its sleepers and rails drawn: art-direction)
+  speckle(g, W, H, mapColor('ballast', '#8a847a').clone().multiplyScalar(0.8), 1800, 2, 0.55);
   const sl = mapColor('sleeper', '#a9a49a'), rail = mapColor('rail-web', '#4a3a30');
   for (let i = 0; i < 4; i++) {
     const y = (i + 0.5) * H / 4, hh = M.sleeperW * px;
@@ -92,7 +99,7 @@ export function bedTex(): THREE.CanvasTexture {
 }
 /** Brick in stretcher bond, BRICK_W by BRICK_H m per repeat, each brick a little different. */
 export const BRICK_W = 1.2, BRICK_H = 0.6;
-export function brickTex(token = 'brick', fallback = '#8c4a36'): THREE.CanvasTexture {
+export function brickTex(token = 'brick', fallback = '#7a3f2e'): THREE.CanvasTexture {
   const key = 'brick:' + token, hit = texs.get(key); if (hit) return hit;
   const W = 256, H = 128, [c, g] = canvas(W, H), base = mapColor(token, fallback), mortar = mapColor('mortar', '#b9ad9c');
   g.fillStyle = css(mortar); g.fillRect(0, 0, W, H);
@@ -298,7 +305,9 @@ export class Path2 {
 // ---- what the line's builders share ----
 
 /** The ground the line stands on (src/render/line.ts's Ground). */
-export interface GroundLike { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
+export interface GroundLike { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number;
+  /** Whether nothing grows at (x, z): water, the sea, a beach (where the page knows). */
+  bare?(x: number, z: number): boolean }
 /** A track the line draws: a run's (the trains the passenger can take) or a neighbour's (leg.lines). */
 export interface DrawnTrack {
   path: Path2; kind: 'run' | 'line'; electrified: boolean; ref?: string; service?: string; covered?: boolean; tunnel?: boolean;

@@ -794,6 +794,8 @@
    ],
    "km": 110,
    "height": 1545,
+   "floor": 800,
+   "floorNote": "The cell's mean height is 1,545 m, but its temperatures are the valleys' (ERA5's cell averages the warm valley air with the mountains' height): set to the height they match, from the MeteoSwiss 1991-2020 November normals of Chur (556 m, 9.6/1.6), Thusis (about 700 m) and Davos (1,594 m, 4.3/-5.5).",
    "seasons": {
     "winter": {
      "kinds": {

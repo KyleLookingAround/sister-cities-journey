@@ -11,13 +11,23 @@ The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/sound
 - **Speaker or Headphones** (step 2): Speaker, the default on phones, turns the lows down and cuts below about 160 Hz at the end (`speaker()`); Settings, Sound, Playing through.
 - **The annoyance budget** (step 3): the sound check renders every scene through the page's master chain at the default volume and holds loudness, the phone speaker's level, sharpness (above 4 kHz), how like static it is, small sounds a minute and periodicity to `BUDGET` in `tools/checks/sound.mjs`: Calm on headphones and a phone speaker, Full (looser, so it can't get worse) on headphones.
 - **Ears adapt**: `EarAdapt` in `mix.ts` eases each steady layer about 3 dB over three minutes on; a new or clearly louder one is heard afresh, and a quiet spell recovers (tested).
-- **The listening page**: `node tools/listen.mjs` renders eight scenes before (main) and now, Calm and Full, into `build/listen/index.html`.
+- **The listening page**: `node tools/listen.mjs` renders eight scenes before (main) and now (Calm, Speaker, Recorded, Full) into `build/listen/index.html`.
+- **Recorded beds** (step 4, behind Settings, Sound, Recorded sound, off by default while being tried): a carriage, rain on a roof and a station's hall, three CC0 recordings from Freesound cut into 24 s loops by `tools/sound-beds.mjs` (434 KB in all, under the 1 MB limit), fetched only when turned on, credited in `docs/DATA.md` and the page's credits. They take over part of the synthesised roar, roof rain and murmur, and sit within 1 to 2 dB of Calm. Measured on the listening page: less periodic in every scene (rain 0.24 to 0.06) and less like static except the rain (0.04 to 0.11, still far inside the budget). The sound check proves they load only when turned on.
 
 ## Next
 
-1. Recorded beds (carriage, rain, stations) from CC0 recordings, credited in `docs/DATA.md`, loaded lazily, asking the coordinator before passing 1 MB in all; synthesis kept for what follows the sim.
+1. The owner's verdict on Recorded on the listening page; if it's liked, make it the default and hold Calm with beds to the budget in the check.
+2. A simple mix in the settings (Train, Station, Weather, People, Announcements), if Calm and Recorded still leave something to turn down.
+
+## Parked
+
+**Themed beds** (8 December 2026; the owner: "update the roadmap with these ideas don't work on it now"), each by rule so any line can use it: gale and surf by the sea (Dawlish's storm), a steam chuff locked to the driving wheels with a whistle and carriage creak as recorded one-shots (needs a `steam` unit kind from slice-polish), a frozen night's hush (snow cover, a clear night, open country), an Advent market's bustle and brass band (the date's `christmas` tag; carols in the public domain, a CC0 recording, credited). Up to 1.2 MB of audio in all, each fetched only when Recorded sound is on and its moment needs it.
+
+Already in, switched off: the sea's rules (`beds()` in `mix.ts`: `bedSurf` by the share of sea round the listener and the wind, `bedGale` from about 10 m/s taking over the synthesised wind, both through a high-cut that closes inside; Calm softer, Speaker leading with the surf; tested), the engine's outdoor path, and the page fetching a `moment` bed only when the mix first wants it. They do nothing yet: nothing passes `sea` (it wants `seaAt(x, z)` on World in `src/render/world.ts`, passed on from Heights: junctions adds it, or sound with their nod), and there are no surf or gale recordings (`surf` and `gale` queries are in `tools/sound-beds.mjs`).
 
 ## Found
+
+- Freesound's search wants short queries ("rain roof", not "rain on roof") and its previews (128 kbit/s MP3) are enough for 48 kbit/s mono beds. In ffmpeg, one input split into two trims came out empty; reading the file twice works.
 
 - Full's station scenes measured as static (flatness 0.57) because the murmur's formant bands were too broad (Q 2 to 3); narrower bands (Q 5 to 6) at the same level took them to 0.44 to 0.46, and Full's budget to 0.55. The voices under them weren't the cause.
 - The old mix's loudest complaints were continuous synthesised bands (an air hiss, the PA's 50 Hz hum with its harmonics, the flange squeal's two tones) and up to 33 rattles a minute at speed.

@@ -115,7 +115,10 @@ export async function prefetchTerrain(sets: string[], at: { x: number; z: number
 export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string;
   /** 'device': its fine terrain made on the device from the open heights (src/render/device/fine.ts,
    *  docs/decisions/ADR-2026-12-06-world-on-device.md, stage C) instead of fetched from `url`, the hosted folder kept. */
-  fineSource?: 'device' }
+  fineSource?: 'device';
+  /** Once its hosted fine tiles were removed where the device makes them (tools/line/retire-fine.mjs): the keys still
+   *  hosted, where the device has nothing that fine. */
+  fineHosted?: string[] }
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
@@ -195,7 +198,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   if (!whole) {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
     // the fine keys of the sets whose fine terrain is made on the device (their manifest's fineSource)
-    const onDevice = new Set<string>(), flag = (set: string, keys: Iterable<string>) => { if (REGION_TILES[`../data/regions/${set}/tiles.json`]?.fineSource === 'device') for (const k of keys) onDevice.add(k); };
+    const onDevice = new Set<string>(), noHosted = new Set<string>(), flag = (set: string, keys: Iterable<string>) => {
+      const m = REGION_TILES[`../data/regions/${set}/tiles.json`]; if (m?.fineSource !== 'device') return;
+      const kept = m.fineHosted ? new Set(m.fineHosted) : null;
+      for (const k of keys) { onDevice.add(k); if (kept && !kept.has(k)) noHosted.add(k); }
+    };
     if (region) flag(region, fu.keys());
     base = region ? BASES.get(region)?.meta : undefined;
     if (region && !base) throw new Error(`no terrain for the region ${region}`);
@@ -209,7 +216,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     fineUrls = fetched(fu); worldUrls = fetched(wu);
     // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
-    if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
+    if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
   } else { fineUrls = new Map(); worldUrls = new Map(); }
   if (legs0.length) {
     // skeleton legs: the ground and the world made by rule round their track (src/render/tier0/), the coarse heights

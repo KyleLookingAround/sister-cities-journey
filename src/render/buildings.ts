@@ -810,6 +810,9 @@ export class BuildingsLayer {
     if (sp === SP.spruce) return g.spruce;
     if (sp === SP.pine) return g.pine;
     if (sp === SP.holm) return g.holm;
+    // late in the autumn the early droppers (birch, ash, poplar, larch) are bare while oak and beech hold their bronze
+    // (src/sim/foliage.ts `held`)
+    if (sp === SP.birch || sp === SP.ash || sp === SP.poplar || sp === SP.larch) { const f = this.foliage(z, y); if (f.held > 0.6 && hash(x * 0.29, z * 0.61) < f.held) return sp === SP.larch ? this.larchBare : this.leafBare; }
     const c = this.autumn(x, z, y);
     // a bare larch a warm grey-brown, between the bare twigs and the bark
     return sp === SP.larch && c === this.leafBare ? this.larchBare : c;
@@ -842,7 +845,8 @@ export class BuildingsLayer {
   private autumn(x: number, z: number, y: number): THREE.Color {
     const f = this.foliage(z, y), w = hash(x * 0.37, z * 0.53);
     if (w >= f.leaf) return this.leafBare;
-    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 ? this.leafBronze : t < 0.75 ? this.leafRust : this.leafGold; }
+    // (the gold and rust go first: what's left late in the autumn is the held bronze, src/sim/foliage.ts `held`)
+    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 + 0.55 * f.held ? this.leafBronze : t < 0.75 + 0.25 * f.held ? this.leafRust : this.leafGold; }
     // summer's deep green, duller once the autumn has begun, fresher just after leaf-out (from the grass where it stands)
     const g = this.crownGreens(x, z);
     return this.leafMix.copy(f.turn > 0.05 ? g.dull : g.summer).lerp(g.fresh, f.fresh * 0.8);
@@ -961,9 +965,12 @@ export class BuildingsLayer {
     // differ one from the next by a rule (a hash of where each is): a green ley, pale grazing, stubble or ploughland,
     // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
     // the land here (src/render/land.ts): the region's grass and what its fields hold this month
-    const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
+    // (at the square's own height: a valley 1,000 m up has its own climate, dormant after the frosts while the lowlands
+    // are still green)
+    const cx0 = (i + 0.5) * SQUARE, cz0 = (j + 0.5) * SQUARE;
+    const land = this.landAt(cx0, cz0, this.h.heightAt(cx0, cz0)), grass = groundColours(land).grass;
     // the local stone (pack `build.stone`): Devon's red cliffs and red sand, where the region has its own
-    const stone = this.styleAt?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE).stone;
+    const stone = this.styleAt?.(cx0, cz0).stone;
     const sandC = stone?.sand ? '#' + mapColor(stone.sand, C.colours.n!).getHexString() : C.colours.n!;
     const rockC = stone?.rock ? '#' + mapColor(stone.rock, C.colours.rock!).getHexString() : C.colours.rock!;
     for (const c of list) {

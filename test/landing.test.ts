@@ -191,3 +191,33 @@ test('a golden reference picture re-accepted on two branches lands, keeping the 
     assert.equal(git(work, 'show', `origin/${C}:tools/golden/view.jpg`).replace(/\0/g, ''), 'a', 'the coordinator branch\'s picture (landed first) is kept');
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('a stream head whose push started no Check gets one from the sweep', async () => {
+  process.env.LAND_NO_DISPATCH = '1';
+  try {
+    const { strandedHeads, STRANDED } = await import(join(root, 'tools/land.mjs'));
+    const now = 1_000_000_000, at: Record<string, number> = { old: now - STRANDED - 60000, older: now - 3 * STRANDED, fresh: now - 60000, ran: now - 5 * STRANDED };
+    const v = (name: string, state: string) => ({ name: `stream/${name}`, sha: name, v: { state } });
+    const got = strandedHeads([v('old', 'none'), v('fresh', 'none'), v('ran', 'green'), v('older', 'none')], (sha: string) => at[sha]!, now);
+    assert.deepEqual(got.map((r: any) => r.name), ['stream/older', 'stream/old'], 'heads with no run, pushed a while ago, oldest first; not a fresh push (its run may be on its way), not one that ran');
+  } finally { delete process.env.LAND_NO_DISPATCH; }
+});
+
+test('a red round: a clear culprit is reverted after an hour, an unclear one has its groups run once more', async () => {
+  process.env.LAND_NO_DISPATCH = '1';
+  try {
+    const { redAction, REVERT_AFTER } = await import(join(root, 'tools/land.mjs'));
+    const now = 10 * REVERT_AFTER, s = (name: string, hits: string[], broad = false) => ({ name, hits, broad, files: [] });
+    const clear = [s('stream/camera 2222222', ['camera', 'layout']), s('stream/sound 4444444', ['camera'])];
+    assert.equal(redAction({ sus: clear, redSince: now - REVERT_AFTER - 1, now }).kind, 'revert', 'a clear culprit, red over an hour: reverted');
+    assert.equal(redAction({ sus: clear, redSince: now - REVERT_AFTER - 1, now }).landing, 'stream/camera 2222222');
+    assert.equal(redAction({ sus: clear, redSince: now - 60000, now }).kind, 'wait', 'red only a minute: it waits');
+    assert.equal(redAction({ sus: clear, redSince: now - 2 * REVERT_AFTER, now, landedSince: ['stream/camera'] }).kind, 'none', 'the stream landed again since: its new run decides');
+    const tied = [s('stream/camera 2222222', ['camera']), s('stream/sound 4444444', ['camera'])];
+    assert.equal(redAction({ sus: tied, redSince: 0, now }).kind, 'rerun', 'two suspects alike: not clear, so the failed groups run once more');
+    assert.equal(redAction({ sus: tied, redSince: 0, now, attempt: 2 }).kind, 'none', 'and only once');
+    assert.equal(redAction({ sus: [s('stream/harness 3333333', ['camera'], true)], redSince: 0, now }).kind, 'rerun', 'a culprit only through the harness or the build is not clear');
+    assert.equal(redAction({ sus: [s('abc1234 "Fix docs" (pushed by hand)', ['camera'])], redSince: 0, now }).kind, 'rerun', 'a hand push is never reverted by Land');
+    assert.equal(redAction({ sus: [], redSince: 0, now }).kind, 'rerun', 'no suspect at all: likely flaky');
+  } finally { delete process.env.LAND_NO_DISPATCH; }
+});
