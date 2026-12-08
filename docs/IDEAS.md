@@ -963,7 +963,7 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
-## From what landed on 7 December (afternoon and evening)
+## From what landed on 7 and 8 December
 
 Each tied to what it builds on.
 
@@ -985,6 +985,16 @@ Each tied to what it builds on.
 - **Ride with me on the Daily journey** (R17, R3). Builds on Ride with me's link. The day's journey gets its own "ride together" link that anyone can send, so the Daily journey becomes a shared one without strangers or accounts.
 - **Seasons by place** (R8). Builds on the mild south greening after the autumn rains. Leaf-out, blossom, leaf fall and the green-up come from a phenology rule by latitude, height and climate (the same Copernicus and climate data), not one calendar for Europe.
 - **Storage freed, more lines** (R7). Builds on fine terrain made on the device for three lines. Each line moved off hosted terrain frees megabytes in the 1 GB, and the coverage page shows what that buys: the next lines in the ranking that now fit.
+- **A country's report as a list to fix at the source** (*suggested*, R6, 8 December). Builds on `tools/country.mjs`'s pass-or-fail report. The places that fail it go into a public list per country, ready for OpenStreetMap mappers (MapRoulette's format fits):
+  - stations no line serves
+  - lines with gaps crossed straight
+  - stations with no mapped platforms
+
+  Each fix improves the next run for every country that shares the rule.
+- **The ride's pictures in the picker** (*suggested*, R19, 8 December). Builds on the pages' pictures from alongside the train, now made nightly. The same pictures serve as the picker's thumbnails, the loading screen's picture of where you're going and the link preview, from one cache.
+- **Liveries and voices from Wikidata for new countries** (R6, packs, 8 December). Builds on the first wave beyond Europe. An operator's official colours (Wikidata's colour properties) draft its livery rule, and the country's language picks the announcement template. A country then joins with its trains in their own colours from the first run, and a pack writer only refines.
+- **The snow line by rule** (R8, 8 December). Builds on mountain climate counted from the valley floor, and trees bared sooner higher up. The day's snow line comes from the month and the region's climate, so a winter ride up the Albula climbs from bare valley to white slopes.
+- **Start near me without the whole index** (R18, R6, 8 December). Builds on splitting the station index by country. Start near me loads only the player's own country's index, which keeps the first view fast as the world fills up.
 - **Quiet hours by the clock** (R4). Builds on ears that adapt. The mix follows the time of day: late trains hushed, the morning rush busier. The time comes from the sim's clock, so the same seed sounds the same.
 
 ## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
