@@ -15,6 +15,9 @@ type GradeAt = (x: number, z: number) => { warmth: number; colour: number; haze?
 type LandAt = (x: number, z: number, y?: number) => Land;
 interface Target { doors: THREE.Color[]; frame: THREE.Color; shutters: THREE.Color[]; share: number; boxes: number; flowers: THREE.Color[]; warmth: number; haze: number; sun: number; shadow: number; ground: GroundColours; rock: THREE.Color }
 
+/** How much of a region's warm or cool grade the light takes in a month: all of it in midsummer, half in midwinter (a
+ *  Languedoc January is clear and pale, not golden; the low sun already warms it). */
+const seasonWarmth = (month: number) => 0.75 - 0.25 * Math.cos(((month - 1) / 12) * Math.PI * 2);
 /** The window boxes' season: full from May to September, a few evergreen ones in winter. */
 const boxSeason = (month: number) => (month >= 5 && month <= 9 ? 1 : month === 4 || month === 10 ? 0.5 : 0.15);
 
@@ -32,7 +35,7 @@ export class RegionLook {
       t = {
         doors: [0, 1, 2, 3].map(i => col(c.doors?.[i], d.doors[i]!)), frame: col(c.frame, d.frame),
         shutters: [0, 1].map(i => col(c.shutterColours?.[i], d.shutters[i]!)), share: c.shutters ?? 0,
-        boxes: (c.boxes ?? 0) * boxSeason(this.month), flowers: [0, 1].map(i => col(c.flowers?.[i], d.flowers[i]!)), warmth: this.gradeAt(x, z).warmth,
+        boxes: (c.boxes ?? 0) * boxSeason(this.month), flowers: [0, 1].map(i => col(c.flowers?.[i], d.flowers[i]!)), warmth: this.gradeAt(x, z).warmth * seasonWarmth(this.month),
         ground: groundColours(land), rock: rockColour(st.stone?.rock), haze: 1, sun: this.gradeAt(x, z).sun ?? 1, shadow: this.gradeAt(x, z).shadow ?? 1,
       };
       // the air: the region's, hazier in a hot dry summer, clearer in a cold spell

@@ -15,14 +15,21 @@
 // rewrites history. Every Land run sweeps (step 2, then step 1), so a run that was replaced while queued loses
 // nothing. A line per outcome goes to the run's summary; what landed is also the coordinator branch's history
 // (`git log --first-parent --grep '^Land ' origin/ccr-6f60bd2f-tyh2n9`).
+// A Check run the Land workflow starts (with its own token) starts no workflow when it ends, GitHub's rule against runs
+// starting runs, so the coordinator branch's Check starts Land itself from its last job with its verdict (and its run
+// id, RUN_ID, so that run, still finishing, isn't taken for a full Check running); Land also runs on a push to the
+// coordinator branch and every quarter of an hour, so nothing ready waits for an unrelated Check to end.
 //   node tools/land.mjs run <branch> <sha> <conclusion>   what the Land workflow runs after a Check
 //   node tools/land.mjs sweep                             step 2 then step 1 for whatever is ready
+//   node tools/land.mjs nightly                           start a Check of every group on the coordinator's branch
 //   --dry-run: say what would be done, push and start nothing (safe to run in a session)
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
-import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPO, checkRuns, verdict } from './green.mjs';
+import { REPO, checkRuns, publishVerdict, verdict } from './green.mjs';
+import { groupsFor } from './check-plan.mjs';
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 
 export const COORDINATOR = 'ccr-6f60bd2f-tyh2n9';
 const AUTHOR = { GIT_AUTHOR_NAME: 'KyleLookingAround', GIT_AUTHOR_EMAIL: 'KyleMck10@hotmail.com', GIT_COMMITTER_NAME: 'KyleLookingAround', GIT_COMMITTER_EMAIL: 'KyleMck10@hotmail.com' };
@@ -44,10 +51,10 @@ function say(line) {
 }
 const fetch = (...refs) => git('fetch', '-q', 'origin', ...refs.map(r => `+refs/heads/${r}:refs/remotes/origin/${r}`));
 const head = b => tryGit('rev-parse', '--verify', `refs/remotes/origin/${b}`);
-function dispatch(workflow, ref) {
+function dispatch(workflow, ref, inputs = {}) {
   if (DRY) return say(`(dry run) would start ${workflow} on ${ref}`);
   if (process.env.LAND_NO_DISPATCH) return;   // (the tests: no GitHub to start anything on)
-  gh('api', '-X', 'POST', `repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-f', `ref=${ref}`);
+  gh('api', '-X', 'POST', `repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-f', `ref=${ref}`, ...Object.entries(inputs).flatMap(([k, v]) => ['-f', `inputs[${k}]=${v}`]));
 }
 
 /** Step 1 for one branch (a round of one): its green head, merged onto the coordinator's head. Returns true if it landed. */
@@ -92,16 +99,31 @@ export function readyBranches(base) {
 
 /** The coordinator's commits that have a green Check run of their own on the coordinator branch (always a full run). */
 const fullGreen = sha => checkRuns(sha).some(r => r.head_branch === COORDINATOR && r.conclusion === 'success');
-/** A Check run on the coordinator branch's head still going (queued or running), or null. */
+/** Of a list of Check runs, one on the coordinator's head `base` still going (queued or running), or null; never the
+ *  run `self` (RUN_ID: the run that started this Land from its own last job, so still going while it reports, its
+ *  verdict already given). */
+export const pickRunning = (runs, base, self = '') => runs.find(r => r.head_sha === base && r.status !== 'completed' && String(r.id) !== String(self)) ?? null;
+/** What holds a round: a Check still going on the coordinator's head, and only when that head is a landing round's
+ *  (`Land …`): a commit pushed by hand there (docs, a fix) never holds landings, so pushes can't keep resetting the
+ *  wait (7 December: six hand pushes held every landing for three hours), and as only a round starts a round's run, a
+ *  branch ready now waits at most for the run in flight, never for a newer one behind it. */
+export const holding = (runs, base, subject, self = '') => /^Land /.test(subject) ? pickRunning(runs, base, self) : null;
 function fullRunning(base) {
   const runs = JSON.parse(gh('api', `repos/${REPO}/actions/workflows/check.yml/runs?branch=${COORDINATOR}&per_page=30`)).workflow_runs;
-  return runs.find(r => r.head_sha === base && r.status !== 'completed') ?? null;
+  return holding(runs, base, git('log', '-1', '--format=%s', base), process.env.RUN_ID);
 }
 
 /** One landing round onto the coordinator's head `base`: each [name, sha] in turn (each already green), merged onto
  *  the one before (git's own three-way merge, no working tree, a real merge commit), skipping one that doesn't merge
  *  cleanly; one push, one full Check for the lot. Returns the names landed. */
+/** The merge drivers .gitattributes names (the session-start hook registers them in a session's clone; Land's runner
+ *  has none): the JSON files by key and id, and a golden reference picture changed on both sides keeps the coordinator's. */
+function drivers() {
+  tryGit('config', 'merge.json-by-id.driver', 'node tools/json-merge.mjs %O %A %B %P');
+  tryGit('config', 'merge.golden-ours.driver', 'true');
+}
 export function landRound(base, list) {
+  drivers();
   let cur = base; const landed = [];
   for (const [name, sha] of list) {
     let tree;
@@ -111,6 +133,13 @@ export function landRound(base, list) {
       try { tree = git('merge-tree', '--write-tree', cur, sha).split('\n')[0]; }
       catch { say(`${name} ${short(sha)}: not landed, it doesn't merge cleanly onto ${COORDINATOR}${landed.length ? ` with ${landed.map(l => l[0]).join(', ')} landed just before it` : ''}: merge ${COORDINATOR} in, settle the conflict and push again`); continue; }
     }
+    // golden reference pictures this branch re-accepted that the coordinator's side changed too: the coordinator's kept
+    const mb = tryGit('merge-base', cur, sha);
+    if (mb) {
+      const pics = d => new Set(git('diff', '--name-only', mb, d, '--', 'tools/golden/').split('\n').filter(f => f.endsWith('.jpg')));
+      const ours = pics(cur), kept = [...pics(sha)].filter(f => ours.has(f));
+      if (kept.length) say(`${name} ${short(sha)}: re-accepted golden views the coordinator branch had changed too, so its own were kept: ${kept.map(f => f.replace(/^tools\/golden\/|\.jpg$/g, '')).join(', ')} (the Golden views run after this round shows them; accept them again if they're still meant)`);
+    }
     cur = git('commit-tree', tree, '-p', cur, '-p', sha, '-m', `Land ${name} (${short(sha)})`);
     landed.push([name, sha, cur]);
   }
@@ -119,17 +148,75 @@ export function landRound(base, list) {
   try { git('push', '-q', 'origin', `${cur}:refs/heads/${COORDINATOR}`); }
   catch (e) { say(`not landed (${landed.map(l => l[0]).join(', ')}): ${COORDINATOR} moved while merging; the next Land run retries (${String(e.stderr || e.message).split('\n')[0]})`); return []; }
   for (const [n, sha, m] of landed) say(`LANDED ${n} ${short(sha)} into ${COORDINATOR} as ${short(m)} at ${now()}`);
-  say(`${landed.length === 1 ? 'Its' : `One for all ${landed.length}: their`} full Check starts now on ${short(cur)}; main follows when that's green`);
+  say(`${landed.length === 1 ? 'Its' : `One for all ${landed.length}: their`} full Check starts now on ${short(cur)} (the groups the changes since main can break); main follows when that's green`);
   dispatch('check.yml', COORDINATOR);
+  // (the round's push starts no workflow by itself: the golden views on the coordinator's branch are started here)
+  dispatch('golden.yml', COORDINATOR);
   return landed.map(l => l[0]);
 }
 
-/** For a full Check that ended red on a coordinator commit: which branches it brought in, all landed since main. */
-export function redRound(sha, conclusion = 'failure') {
+/** Which of the changes since main most likely turned a full Check red: each change ({ name, files }) with the failed
+ *  groups its files can reach (each group's Covers: line, tools/check-plan.mjs), most reached first; one that changed
+ *  the harness or the build reaches every group but ranks after one that reaches them by name. A failure in the build
+ *  (rules, tests, types) is reached by any change to code. */
+export function suspects(failed, changes) {
+  const fail = new Set(failed);
+  return changes.map(c => {
+    const g = groupsFor(c.files, { always: false }), code = c.files.some(f => !/^docs\/|\.md$/.test(f));
+    const hits = [...fail].filter(f => f === 'build' ? code : g === null || g.has(f));
+    return { ...c, hits, broad: g === null };
+  }).filter(c => c.hits.length).sort((a, b) => b.hits.length - a.hits.length || Number(a.broad) - Number(b.broad));
+}
+
+/** The groups that failed in a Check run (from its shards' results), and 'build' when the build job failed. */
+function failedGroups(run) {
+  const jobs = JSON.parse(gh('api', `repos/${REPO}/actions/runs/${run}/jobs?per_page=100`)).jobs;
+  const out = new Set(jobs.filter(j => j.name === 'build' && j.conclusion === 'failure').map(() => 'build'));
+  const arts = JSON.parse(gh('api', `repos/${REPO}/actions/runs/${run}/artifacts?per_page=100`)).artifacts.filter(a => /^check-\d+$/.test(a.name));
+  const tmp = mkdtempSync(join(tmpdir(), 'red-')), zip = join(tmp, 'a.zip');
+  try {
+    for (const a of arts) {
+      try {
+        writeFileSync(zip, execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 28 }));
+        const names = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).split('\n').filter(n => /^results-\d+\.json$/.test(n));
+        for (const n of names) for (const g of JSON.parse(execFileSync('unzip', ['-p', zip, n], { encoding: 'utf8', maxBuffer: 1 << 28 })).groups) if (g.failed) out.add(g.group);
+      } catch { /* a shard with no results: its job's failure says so */ }
+    }
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+  return [...out];
+}
+
+/** The stream heads with no Check run of their own (verdict 'none') whose commit is over STRANDED ms old, oldest first:
+ *  the ones whose push started nothing. `when` gives a commit's time in ms. */
+export const STRANDED = 10 * 60000;
+export function strandedHeads(verdicts, when, now = Date.now()) {
+  return verdicts.filter(r => r.v.state === 'none' && now - when(r.sha) > STRANDED).sort((a, b) => when(a.sha) - when(b.sha));
+}
+
+/** For a full Check that ended red on a coordinator commit: which branches it brought in, all landed since main, and
+ *  which of them (or of the commits pushed by hand) most likely did it. */
+export function redRound(sha, conclusion = 'failure', run = process.env.RUN_ID) {
   fetch(COORDINATOR, 'main');
   const main = head('main');
-  const lands = git('log', '--first-parent', '--format=%s', `${main}..${sha}`).split('\n').map(l => l.match(/^Land (\S+) \((\w+)\)$/)).filter(Boolean).map(m => `${m[1]} ${m[2]}`);
-  return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}`;
+  const line = git('log', '--first-parent', '--format=%H %s', `${main}..${sha}`).split('\n').filter(Boolean).map(l => [l.slice(0, 40), l.slice(41)]);
+  const lands = line.map(([, s]) => s.match(/^Land (\S+) \((\w+)\)$/)).filter(Boolean).map(m => `${m[1]} ${m[2]}`);
+  let blame = '';
+  if (!run && process.env.LAND_NO_DISPATCH) return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}.`;
+  try {
+    run ||= checkRuns(sha).find(r => r.head_branch === COORDINATOR && r.status === 'completed' && r.conclusion !== 'success')?.id;
+    const failed = run ? failedGroups(run) : [];
+    const changes = line.map(([c, s]) => { const m = s.match(/^Land (\S+) \((\w+)\)$/); return { name: m ? `${m[1]} ${m[2]}` : `${short(c)} "${s.slice(0, 60)}" (pushed by hand)`, files: git('diff', '--name-only', `${c}^1`, c).split('\n').filter(Boolean) }; });
+    const sus = suspects(failed, changes);
+    // the nightly run (every group): what failed there that the rounds' own runs let through, and the landings since the
+    // night before that could have done it, so the group's Covers line can be made to catch it
+    if (process.env.FULL === 'true' && failed.length) {
+      const day = git('log', '--first-parent', '--since=26 hours ago', '--format=%H %s', sha).split('\n').filter(Boolean).map(l => [l.slice(0, 40), l.slice(41)]);
+      const recent = day.map(([c, s2]) => ({ name: (s2.match(/^Land (\S+ \(\w+\))$/) ?? [, `${short(c)} (pushed by hand)`])[1], files: git('diff', '--name-only', `${c}^1`, c).split('\n').filter(f => f && !/^docs\/|\.md$/.test(f)) })).filter(c => c.files.length);
+      return `RED nightly full Check on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Failed: ${failed.join(', ')}. ${recent.length ? `A round's run didn't pick ${failed.length > 1 ? 'these groups' : 'that group'}, so ${failed.map(g => `tools/checks/${g}.mjs`).join(', ')} should cover a file one of these changed: ${recent.slice(0, 8).map(c => `${c.name}: ${c.files.slice(0, 4).join(' ')}${c.files.length > 4 ? ' …' : ''}`).join('; ')}. Tell the group's owner.` : 'Nothing but docs landed in the last day: a flaky check, or the world it reads changed.'}`;
+    }
+    if (failed.length) blame = ` Failed: ${failed.join(', ')}. ${sus.length ? `Most likely ${sus[0].name} (its changes reach ${sus[0].hits.join(', ')}${sus[0].broad ? ', through the harness or the build' : ''})${sus.length > 1 ? `; then ${sus.slice(1, 4).map(x => `${x.name} (${x.hits.join(', ')})`).join('; ')}` : ''}.` : 'None of the changes since main reaches those groups by their Covers lines: a flaky check, or one whose Covers line misses a file.'}`;
+  } catch (e) { blame = ` (couldn't read which groups failed: ${String(e.message).split('\n')[0]})`; }
+  return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}.${blame}`;
 }
 
 /** Whatever is ready: main up to the newest coordinator commit with a green full Check; then, unless a full Check is
@@ -137,6 +224,8 @@ export function redRound(sha, conclusion = 'failure') {
  *  a full run), one round landing every stream branch that's green and holds the coordinator's head. */
 export function sweep() {
   fetch(COORDINATOR, 'main');
+  // the live site: a publish that failed or was cancelled is said at every sweep until one goes green
+  try { const p = publishVerdict(); if (p.state === 'red') say(p.line); } catch { /* no GitHub here */ }
   let base = head(COORDINATOR); const main = head('main');
   if (main !== base && isAncestor(main, base)) {
     const ahead = git('rev-list', '--first-parent', '--max-count=40', `${main}..${base}`).split('\n').filter(Boolean);
@@ -147,7 +236,14 @@ export function sweep() {
   const running = fullRunning(base);
   if (running) { say(`landing held: a full Check is running on ${COORDINATOR}'s head ${short(base)} (${running.html_url}); branches ready then land together in the round after it`); return; }
   const ready = readyBranches(base);
-  const green = ready.map(([name, sha]) => ({ name, sha, v: verdict(sha) })).filter(r => r.v.state === 'green')
+  const verdicts = ready.map(([name, sha]) => ({ name, sha, v: verdict(sha) }));
+  // a stream head with no Check run at all, pushed a while ago: its push event was lost (7 December: art-direction's
+  // eb3886f started none), so its Check is started here, a few a sweep, and it lands in a later round once green
+  for (const r of strandedHeads(verdicts, sha => Number(git('log', '-1', '--format=%ct', sha)) * 1000).slice(0, 3)) {
+    say(`${r.name} ${short(r.sha)}: no Check ever started for it (its push event was lost?); starting one now`);
+    dispatch('check.yml', r.name);
+  }
+  const green = verdicts.filter(r => r.v.state === 'green')
     .sort((a, b) => String(a.v.run.updated_at).localeCompare(String(b.v.run.updated_at)));
   const notYet = ready.filter(([n]) => !green.some(g => g.name === n)).map(([n]) => n);
   if (green.length) landRound(base, green.map(g => [g.name, g.sha]));
@@ -167,5 +263,6 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
     // a stream branch lands in the sweep, with any others ready (and not while a full Check runs on the coordinator)
     sweep();
   } else if (mode === 'sweep') sweep();
-  else { console.log('usage: node tools/land.mjs run <branch> <sha> <conclusion> | sweep  [--dry-run]'); process.exit(2); }
+  else if (mode === 'nightly') { say(`nightly: every group on ${COORDINATOR}'s head`); dispatch('check.yml', COORDINATOR, { full: 'true' }); sweep(); }
+  else { console.log('usage: node tools/land.mjs run <branch> <sha> <conclusion> | sweep | nightly  [--dry-run]'); process.exit(2); }
 }

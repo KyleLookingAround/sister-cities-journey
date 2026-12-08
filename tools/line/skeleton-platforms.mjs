@@ -214,18 +214,19 @@ export async function readParts(file) {
   return out;
 }
 
-/** Write src/data/network/skeleton/platforms/<region>.json from the written skeleton (its index and places files) and
+/** Write src/data/network/skeleton/platforms/<region>.json (or `dir`'s, for the countries `only`) from the written skeleton (its index and places files) and
  *  every country's cut (data/raw/skeleton/<cc>/platforms.geojsonseq): the bytes each country's stations take. */
-export async function writePlatformFiles(root) {
+export async function writePlatformFiles(root, { dir, only } = {}) {
   const { readFileSync, readdirSync, writeFileSync, rmSync, mkdirSync, existsSync } = await import('node:fs'), { join } = await import('node:path');
-  const sk = join(root, 'src/data/network/skeleton'), idx = JSON.parse(readFileSync(join(sk, 'index.json'), 'utf8'));
+  // (with --add, the build's own output for the new countries only: tools/line/skeleton-merge.mjs merges it)
+  const sk = dir ?? join(root, 'src/data/network/skeleton'), idx = JSON.parse(readFileSync(join(sk, 'index.json'), 'utf8'));
   const stations = new Map();
   for (const f of readdirSync(join(sk, 'places'))) {
     const cc = f.replace('.json', ''), pf = JSON.parse(readFileSync(join(sk, 'places', f), 'utf8'));
     for (const [ix, lat, lon] of pf.places) if (!stations.has(ix)) stations.set(ix, { ix, lat, lon, cc: idx.regions[idx.regionIds[idx.stations[ix][2]]]?.country ?? cc, region: idx.regionIds[idx.stations[ix][2]] });
   }
   const all = [...stations.values()], raw = join(root, 'data/raw/skeleton'), parts = {}, railsNear = railIndex(join(sk, 'regions'), readdirSync, readFileSync, join);
-  for (const d of readdirSync(raw).filter(d => existsSync(join(raw, d, 'platforms.geojsonseq'))).sort()) {
+  for (const d of readdirSync(raw).filter(d => existsSync(join(raw, d, 'platforms.geojsonseq')) && (!only || only.includes(d.toUpperCase()))).sort()) {
     const cc = d.toUpperCase(), feats = await readParts(join(raw, d, 'platforms.geojsonseq'));
     // (a country's cut against its own stations and its neighbours' near the border)
     const mine = all.filter(s => s.cc === cc || feats.length && near(s, feats));

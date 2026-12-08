@@ -116,9 +116,6 @@
 @media (prefers-reduced-motion:reduce){.sheet.whatsnew:not(.gone) .sheet-panel{animation:none}}
 
 /* the arrival card */
-.arrived{text-align:center}
-.arrived .big{margin:var(--s-1) 0 var(--s-2);font-size:var(--text-xl);font-weight:700;text-wrap:balance}
-.arrived .btn{width:100%;margin-top:var(--s-4)}
 
 /* the seat, and when and weather (from the start screen) */
 .seats .sheet-body>.set-rows{margin:0}

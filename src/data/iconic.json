@@ -4,15 +4,18 @@
     { "from": "stockport", "to": "piccadilly", "name": "Over Stockport Viaduct", "why": "Across the Mersey on 27 brick arches, into Piccadilly", "country": "GB", "tags": ["viaduct", "city"] },
     { "from": "thusis", "to": "st-moritz", "name": "The Albula line", "why": "Over the Landwasser Viaduct and up through the spiral tunnels to St. Moritz", "country": "CH", "tags": ["viaduct", "mountains", "metre gauge"] },
     { "from": "beziers", "to": "agde", "name": "Béziers to the sea", "why": "Across the vineyards of the Languedoc plain to the coast at Agde", "country": "FR", "tags": ["coast"] },
-    { "from": "cadolzburg", "to": "nurnberg-hauptbahnhof", "name": "The Rangaubahn", "why": "A single-track branch through the Franconian countryside into Nuremberg", "country": "DE", "tags": ["branch line", "countryside"] },
     { "from": "furth-bayern-hauptbahnhof", "to": "nurnberg-hauptbahnhof", "name": "Fürth to Nuremberg", "why": "Germany's first railway ran between these two towns in 1835", "country": "DE", "tags": ["history", "city"] },
-    { "from": "neckarsulm", "to": "heilbronn-hbf", "name": "Along the Neckar", "why": "Down the river valley to Heilbronn on the RE 8", "country": "DE", "tags": ["river"] },
-    { "from": "stockport", "to": "hazel-grove", "name": "Out to Hazel Grove", "why": "The branch south through Davenport and Woodsmoor", "country": "GB", "tags": ["suburban"] },
     { "from": "london-st-pancras-international", "to": "paris-gare-du-nord", "name": "London to Paris", "why": "Under the Channel through the tunnel, into the Gare du Nord", "country": "GB", "tags": ["international", "tunnel", "high speed"] },
     { "from": "settle", "to": "carlisle", "name": "Settle to Carlisle", "why": "Over Ribblehead Viaduct and across the roof of the Pennines", "country": "GB", "tags": ["viaduct", "mountains"] },
     { "from": "glasgow-queen-street", "to": "mallaig", "name": "The West Highland line", "why": "Over Rannoch Moor and the Glenfinnan Viaduct to the sea at Mallaig", "country": "GB", "tags": ["viaduct", "mountains", "coast"] },
     { "from": "vohwinkel-schwebebahn", "to": "wuppertal-oberbarmen", "name": "The Wuppertal Schwebebahn", "why": "Hanging under its beam over the River Wupper, end to end through the town", "country": "DE", "tags": ["icon", "river"] },
     { "from": "charles-de-gaulle-etoile", "to": "la-motte-picquet-grenelle", "name": "Métro 6 past the Eiffel Tower", "why": "Out of the tunnel at Passy and over the Seine on the Bir-Hakeim viaduct, the tower beside you", "country": "FR", "tags": ["viaduct", "river", "city"] },
-    { "from": "levanto", "to": "la-spezia-centrale", "name": "The Cinque Terre", "why": "In and out of tunnels along the cliffs past the five villages", "country": "IT", "tags": ["coast", "tunnel"] }
-  ]
+    { "from": "levanto", "to": "la-spezia-centrale", "name": "The Cinque Terre", "why": "In and out of tunnels along the cliffs past the five villages", "country": "IT", "tags": ["coast", "tunnel"] },
+    { "from": "exeter-st-davids", "to": "plymouth", "name": "The Dawlish sea wall", "why": "Along the sea wall under red cliffs, waves breaking beside the train", "country": "GB", "tags": ["coast", "sea wall", "cliffs"] },
+    { "from": "hazel-grove", "to": "sheffield", "name": "The Hope Valley line", "why": "Through the Peak District past Edale and under the moors in the Totley Tunnel", "country": "GB", "tags": ["mountains", "tunnel", "countryside"] },
+    { "from": "london-victoria", "to": "brighton", "name": "London to Brighton", "why": "Out of London and over the Ouse Valley Viaduct to the sea", "country": "GB", "tags": ["viaduct", "coast", "city"] },
+    { "from": "london-paddington", "to": "bristol-temple-meads", "name": "Brunel’s line to Bristol", "why": "Brunel’s Great Western: through the Box Tunnel to Temple Meads", "country": "GB", "tags": ["history", "tunnel"] },
+    { "from": "blackpool-north", "to": "pleasure-beach", "name": "The Blackpool tram", "why": "Along the Promenade past the Tower and the piers", "country": "GB", "tags": ["tram", "coast", "icon"] }
+  ],
+  "curation": "A growing but curated list (the owner, 8 December 2026): each journey is famous beyond its region, passes a sight worth crossing a country for, or rides an icon. A new journey joins when it beats the weakest in its country or brings something the list lacks; a weaker one is taken out rather than the list growing without end. Taken-out journeys stay in All stations. Journeys waiting for their line may stay listed."
 }

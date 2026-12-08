@@ -38,36 +38,17 @@
 // (fetched when a journey rides one of its lines) and a platforms file a region (fetched for the stations a journey
 // calls at).
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
-import { COUNTRIES as CORE_COUNTRIES, OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
-/** The countries only the skeleton has (the built lines' are tools/line/core.mjs's): which side trains run, the language,
- *  fares, the usual operator and staff, and the units by kind, from memory. */
-const COUNTRIES = { ...CORE_COUNTRIES,
-  HU: { running: 'right', lang: 'hu-HU', currency: 'Ft ', fare: { base: 300, perKm: 25 }, operator: 'MÁV-START', staff: 'jegyvizsgáló',
-    units: { electric: { unit: 'Stadler FLIRT', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Bz motor car', cars: 1, vmax: 50, accel: 0.5 }, fast: { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'MÁV InterCity carriages', cars: 7, vmax: 100, accel: 0.4 } } },
-  SI: { running: 'right', lang: 'sl-SI', currency: '€', fare: { base: 1.5, perKm: 0.08 }, operator: 'Slovenske železnice', staff: 'sprevodnik',
-    units: { electric: { unit: 'Stadler FLIRT (SŽ 510)', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler FLIRT (SŽ 610)', cars: 3, vmax: 87, accel: 0.8 }, fast: { unit: 'SŽ 310 Pendolino', cars: 3, vmax: 124, accel: 0.5 }, long: { unit: 'SŽ InterCity carriages', cars: 5, vmax: 100, accel: 0.4 } } },
-  HR: { running: 'right', lang: 'hr-HR', currency: '€', fare: { base: 1.5, perKm: 0.07 }, operator: 'HŽ Putnički prijevoz', staff: 'kondukter',
-    units: { electric: { unit: 'HŽ 6112', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'HŽ 7023', cars: 3, vmax: 75, accel: 0.7 }, fast: { unit: 'HŽ 7123 tilting', cars: 3, vmax: 100, accel: 0.6 }, long: { unit: 'HŽ InterCity carriages', cars: 5, vmax: 100, accel: 0.4 } } },
-  GR: { running: 'left', lang: 'el-GR', currency: '€', fare: { base: 1.8, perKm: 0.08 }, operator: 'Hellenic Train', staff: 'ελεγκτής',
-    units: { electric: { unit: 'Siemens Desiro (460)', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler GTW (560)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ETR 470', cars: 9, vmax: 124, accel: 0.45 }, long: { unit: 'Hellenic Train carriages', cars: 6, vmax: 100, accel: 0.4 } } },
-  RO: { running: 'right', lang: 'ro-RO', currency: 'lei ', fare: { base: 3, perKm: 0.25 }, operator: 'CFR Călători', staff: 'conductor',
-    units: { electric: { unit: 'Alstom Coradia Stream', cars: 6, vmax: 100, accel: 0.8 }, diesel: { unit: 'Siemens Desiro (DMU)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'CFR InterCity carriages', cars: 7, vmax: 100, accel: 0.4 }, long: { unit: 'CFR InterCity carriages', cars: 7, vmax: 100, accel: 0.4 } } },
-  BG: { running: 'right', lang: 'bg-BG', currency: 'лв ', fare: { base: 1, perKm: 0.08 }, operator: 'БДЖ', staff: 'кондуктор',
-    units: { electric: { unit: 'Siemens Desiro (30)', cars: 3, vmax: 87, accel: 0.8 }, diesel: { unit: 'Siemens Desiro (10)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'БДЖ carriages', cars: 6, vmax: 100, accel: 0.4 }, long: { unit: 'БДЖ carriages', cars: 6, vmax: 100, accel: 0.4 } } },
-  RS: { running: 'right', lang: 'sr-RS', currency: 'дин ', fare: { base: 100, perKm: 6 }, operator: 'Србијавоз', staff: 'кондуктер',
-    units: { electric: { unit: 'Stadler FLIRT (413)', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Metrowagonmash (711)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler KISS (Soko)', cars: 6, vmax: 124, accel: 0.6, decks: 2 }, long: { unit: 'Srbijavoz carriages', cars: 5, vmax: 100, accel: 0.4 } } },
-  EE: { running: 'right', lang: 'et-EE', currency: '€', fare: { base: 1.5, perKm: 0.07 }, operator: 'Elron', staff: 'piletikontrolör',
-    units: { electric: { unit: 'Stadler FLIRT', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler FLIRT (DMU)', cars: 3, vmax: 100, accel: 0.8 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 } } },
-  LV: { running: 'right', lang: 'lv-LV', currency: '€', fare: { base: 1, perKm: 0.06 }, operator: 'Pasažieru vilciens', staff: 'konduktors',
-    units: { electric: { unit: 'Škoda 16Ev', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'DR1A', cars: 3, vmax: 75, accel: 0.6 }, fast: { unit: 'DR1A', cars: 4, vmax: 75, accel: 0.6 }, long: { unit: 'DR1A', cars: 4, vmax: 75, accel: 0.6 } } },
-  LT: { running: 'right', lang: 'lt-LT', currency: '€', fare: { base: 1, perKm: 0.06 }, operator: 'LTG Link', staff: 'konduktorius',
-    units: { electric: { unit: 'Škoda EJ575', cars: 3, vmax: 100, accel: 0.8, decks: 2 }, diesel: { unit: 'PESA 730ML', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'LTG Link carriages', cars: 6, vmax: 100, accel: 0.4 } } } };
+import { OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
+import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
+
 import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
+import { fixedStations, boxOf, mergeAdded } from './line/skeleton-merge.mjs';
+import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
 const { encodeLine, translit } = await import('../src/sim/skeleton.ts');
@@ -85,81 +66,22 @@ const condensedFor = (stations, feats, callIdx) => {
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const CCS = opt('--countries', opt('--country', 'GB')).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
 const raw = join(root, 'data/raw'), EXTRACTS = 'https://download.openstreetmap.fr/extracts/europe';
+// --add: build only the countries given and merge them into the skeleton already written (tools/line/skeleton-merge.mjs):
+// its stations stand as built places (a new line may call at them, a new station beside one is that one) and nothing of
+// theirs is read from OpenStreetMap again, so a country lands or waits on its own and a run holds only the new countries
+const ADD = args.includes('--add'), SK = join(root, 'src/data/network/skeleton');
 
 // ---------------------------------------------------------------------------------------------------------------
-// the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
-// admin_level), its other languages (the names searched by), the language its station signs lead with where a name carries
-// two (`local`: Bodø - Bådåddjo is shown as Bodø, the whole kept to search by), and what language each region speaks where
-// it differs
-const RULES = {
-  GB: { pbf: 'united_kingdom', levels: ['4', '5', '6'], ceremonial: true, names: ['name:cy', 'name:gd', 'name:ga', 'official_name', 'alt_name'] },
-  FR: { pbf: 'france', levels: ['6'], names: ['name:en', 'name:br', 'name:eu', 'name:ca', 'name:oc'] },
-  BE: { pbf: 'belgium', levels: ['6', '4'], names: ['name:en', 'name:fr', 'name:nl', 'name:de'], lang: [[/Antwerpen|Limburg|Vlaanderen|Vlaams/, 'nl-BE']] },
-  NL: { pbf: 'netherlands', levels: ['4'], names: ['name:en', 'name:fy'] },
-  LU: { pbf: 'luxembourg', levels: [], one: 'Luxembourg', names: ['name:en', 'name:lb', 'name:fr', 'name:de'] },
-  DE: { pbf: 'germany', levels: ['5', '4'], names: ['name:en', 'name:hsb', 'name:dsb', 'name:fy', 'name:da'] },
-  CH: { pbf: 'switzerland', levels: ['4'], names: ['name:en', 'name:de', 'name:fr', 'name:it', 'name:rm'], lang: [[/Genève|Vaud|Neuchâtel|Jura|Fribourg|Valais/, 'fr-CH'], [/Ticino/, 'it-CH']] },
-  AT: { pbf: 'austria', levels: ['4'], names: ['name:en', 'name:sl', 'name:hr', 'name:hu'] },
-  IT: { pbf: 'italy', levels: ['4'], names: ['name:en', 'name:de', 'name:fr', 'name:sl'] },
-  ES: { pbf: 'spain', levels: ['6'], names: ['name:en', 'name:ca', 'name:eu', 'name:gl'] },
-  DK: { pbf: 'denmark', levels: ['4'], names: ['name:en', 'name:de'] },
-  PT: { pbf: 'portugal', levels: ['6'], names: ['name:en', 'name:mwl'] },
-  CZ: { pbf: 'czech_republic', levels: ['6'], names: ['name:en', 'name:de', 'name:pl'] },
-  PL: { pbf: 'poland', levels: ['4'], names: ['name:en', 'name:de', 'name:csb', 'name:szl'] },
-  SE: { pbf: 'sweden', levels: ['4'], local: ['name:sv'], names: ['name:en', 'name:se', 'name:fi'] },
-  NO: { pbf: 'norway', levels: ['4'], local: ['name:no', 'name:nb'], names: ['name:en', 'name:se', 'name:smj', 'name:nn', 'name:nb'] },
-  IE: { pbf: 'ireland', levels: ['6'], names: ['name:en', 'name:ga'] },
-  FI: { pbf: 'finland', levels: ['6', '4'], local: ['name:fi'], names: ['name:en', 'name:sv', 'name:se'] },
-  SK: { pbf: 'slovakia', levels: ['4'], names: ['name:en', 'name:hu', 'name:de'] },
-  // (OpenStreetMap France serves no extract of these four, and Geofabrik is out of this container's reach: geo2day's daily
-  // country extracts, the same OpenStreetMap data)
-  HU: { pbf: 'hungary', url: 'https://geo2day.com/europe/hungary.pbf', levels: ['6'], names: ['name:en', 'name:de', 'name:sk', 'name:ro', 'name:hr'] },
-  SI: { pbf: 'slovenia', url: 'https://geo2day.com/europe/slovenia.pbf', levels: ['5', '6', '4'], names: ['name:en', 'name:it', 'name:hu', 'name:de'] },
-  HR: { pbf: 'croatia', url: 'https://geo2day.com/europe/croatia.pbf', levels: ['6'], names: ['name:en', 'name:it', 'name:hu', 'name:sr'] },
-  GR: { pbf: 'greece', url: 'https://geo2day.com/europe/greece.pbf', levels: ['5', '4'], names: ['name:en', 'name:el-Latn', 'int_name'] },
-  RO: { pbf: 'romania', url: 'https://geo2day.com/europe/romania.pbf', levels: ['4'], names: ['name:en', 'name:hu', 'name:de'] },
-  BG: { pbf: 'bulgaria', url: 'https://geo2day.com/europe/bulgaria.pbf', levels: ['6', '4'], names: ['name:en', 'name:bg-Latn', 'int_name'] },
-  RS: { pbf: 'serbia', url: 'https://geo2day.com/europe/serbia.pbf', levels: ['6', '5', '4'], names: ['name:en', 'name:sr-Latn', 'name:hu', 'int_name'] },
-  EE: { pbf: 'estonia', url: 'https://geo2day.com/europe/estonia.pbf', levels: ['6'], names: ['name:en', 'name:ru'] },
-  LV: { pbf: 'latvia', url: 'https://geo2day.com/europe/latvia.pbf', levels: ['5', '6', '4'], names: ['name:en', 'name:ru'] },
-  LT: { pbf: 'lithuania', url: 'https://geo2day.com/europe/lithuania.pbf', levels: ['4'], names: ['name:en', 'name:pl', 'name:ru'] },
-};
+
 for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skeleton rules for ${cc} yet`); process.exit(1); }
-/** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
-const ANNOUNCE = {
-  'en-GB': { board: 'Welcome aboard this {op} service to {to}. This train will call at {calls}.', next: 'The next station is {next}.', last: 'We will shortly be arriving at {next}, where this train terminates. Please take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
-  'fr-FR': { board: 'Bienvenue à bord de ce train {op} à destination de {to}. Il desservira {calls}.', next: 'Prochain arrêt : {next}.', last: 'Nous arrivons à {next}, terminus de ce train. Veillez à ne rien oublier à bord. Merci d\'avoir voyagé avec {op}.', and: ' et ' },
-  'nl-NL': { board: 'Welkom in deze trein van {op} naar {to}. Deze trein stopt in {calls}.', next: 'De volgende halte is {next}.', last: 'We naderen {next}, waar deze trein eindigt. Vergeet uw bagage niet. Bedankt voor het reizen met {op}.', and: ' en ' },
-  'de-DE': { board: 'Willkommen im {op} nach {to}. Nächste Halte: {calls}.', next: 'Nächster Halt: {next}.', last: 'Nächster Halt: {next}. Endstation. Bitte alle aussteigen.', and: ' und ' },
-  'de-CH': { board: 'Willkommen im {op} nach {to}. Nächste Halte: {calls}.', next: 'Nächster Halt: {next}.', last: 'Nächster Halt: {next}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag.', and: ' und ' },
-  'de-AT': { board: 'Herzlich willkommen im {op} nach {to}.', next: 'Nächster Halt: {next}.', last: 'In Kürze erreichen wir {next}. Dieser Zug endet hier. Bitte alle aussteigen.', and: ' und ' },
-  'it-IT': { board: 'Benvenuti a bordo di questo treno {op} per {to}. Fermerà a {calls}.', next: 'Prossima fermata: {next}.', last: 'Stiamo arrivando a {next}, capolinea di questo treno. Vi invitiamo a non dimenticare i vostri bagagli. Grazie per aver viaggiato con {op}.', and: ' e ' },
-  'es-ES': { board: 'Bienvenidos a bordo de este tren de {op} con destino {to}. Efectuará parada en {calls}.', next: 'Próxima estación: {next}.', last: 'Próxima estación: {next}, final de trayecto. Por favor, no olviden sus pertenencias. Gracias por viajar con {op}.', and: ' y ' },
-  'pt-PT': { board: 'Bem-vindos a bordo deste comboio da {op} com destino a {to}. Este comboio efetua paragem em {calls}.', next: 'Próxima estação: {next}.', last: 'Próxima estação: {next}, término deste comboio. Não se esqueça dos seus pertences. Obrigado por viajar com a {op}.', and: ' e ' },
-  'cs-CZ': { board: 'Vítáme vás ve vlaku {op} do stanice {to}. Vlak zastavuje ve stanicích {calls}.', next: 'Příští stanice: {next}.', last: 'Příští stanice: {next}, konečná. Prosíme, nezapomeňte si svá zavazadla. Děkujeme, že jste cestovali s {op}.', and: ' a ' },
-  'pl-PL': { board: 'Witamy w pociągu {op} do stacji {to}. Pociąg zatrzymuje się na stacjach {calls}.', next: 'Następna stacja: {next}.', last: 'Następna stacja: {next}, stacja końcowa. Prosimy o zabranie bagażu. Dziękujemy za podróż z {op}.', and: ' i ' },
-  'en-IE': { board: 'Welcome aboard this {op} service to {to}. This train will call at {calls}.', next: 'The next station is {next}.', last: 'We will shortly be arriving at {next}, where this train terminates. Please remember to take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
-  'fi-FI': { board: 'Tervetuloa {op}:n junaan, määränpää {to}. Juna pysähtyy asemilla {calls}.', next: 'Seuraava asema: {next}.', last: 'Seuraava asema: {next}, pääteasema. Muistathan ottaa matkatavarasi mukaan. Kiitos, että matkustit {op}:n kanssa.', and: ' ja ' },
-  'hu-HU': { board: 'Üdvözöljük a(z) {op} {to} felé közlekedő vonatán. A vonat megáll: {calls}.', next: 'Következő állomás: {next}.', last: 'Következő állomás: {next}, a vonat végállomása. Kérjük, ne hagyják csomagjaikat a vonaton. Köszönjük, hogy a(z) {op} szolgáltatását választották.', and: ' és ' },
-  'sl-SI': { board: 'Dobrodošli na vlaku {op} proti {to}. Vlak ustavlja na postajah {calls}.', next: 'Naslednja postaja: {next}.', last: 'Naslednja postaja: {next}, končna postaja. Ne pozabite svoje prtljage. Hvala, da potujete z {op}.', and: ' in ' },
-  'hr-HR': { board: 'Dobro došli u vlak {op} za {to}. Vlak staje na kolodvorima {calls}.', next: 'Sljedeći kolodvor: {next}.', last: 'Sljedeći kolodvor: {next}, završni kolodvor. Ne zaboravite svoju prtljagu. Hvala što putujete s {op}.', and: ' i ' },
-  'el-GR': { board: 'Καλώς ήρθατε στο τρένο της {op} για {to}. Το τρένο σταματά στους σταθμούς {calls}.', next: 'Επόμενος σταθμός: {next}.', last: 'Επόμενος σταθμός: {next}, τέρμα διαδρομής. Μην ξεχνάτε τις αποσκευές σας. Ευχαριστούμε που ταξιδέψατε με την {op}.', and: ' και ' },
-  'ro-RO': { board: 'Bine ați venit în trenul {op} spre {to}. Trenul oprește în stațiile {calls}.', next: 'Următoarea stație: {next}.', last: 'Următoarea stație: {next}, ultima stație. Vă rugăm să nu uitați bagajele. Vă mulțumim că ați călătorit cu {op}.', and: ' și ' },
-  'bg-BG': { board: 'Добре дошли във влака на {op} за {to}. Влакът спира на гарите {calls}.', next: 'Следваща гара: {next}.', last: 'Следваща гара: {next}, крайна гара. Моля, не забравяйте багажа си. Благодарим ви, че пътувахте с {op}.', and: ' и ' },
-  'sr-RS': { board: 'Добродошли у воз {op} за {to}. Воз стаје у станицама {calls}.', next: 'Следећа станица: {next}.', last: 'Следећа станица: {next}, крајња станица. Не заборавите свој пртљаг. Хвала што путујете са {op}.', and: ' и ' },
-  'et-EE': { board: 'Tere tulemast {op} rongi, mis sõidab {to}. Rong peatub {calls}.', next: 'Järgmine peatus: {next}.', last: 'Järgmine peatus: {next}, lõpp-peatus. Palun ärge unustage oma pagasit. Täname, et sõitsite {op} rongiga.', and: ' ja ' },
-  'lv-LV': { board: 'Laipni lūdzam {op} vilcienā uz {to}. Vilciens pietur {calls}.', next: 'Nākamā stacija: {next}.', last: 'Nākamā stacija: {next}, galastacija. Lūdzu, neaizmirstiet savu bagāžu. Paldies, ka braucāt ar {op}.', and: ' un ' },
-  'lt-LT': { board: 'Sveiki atvykę į {op} traukinį į {to}. Traukinys sustoja stotyse {calls}.', next: 'Kita stotis: {next}.', last: 'Kita stotis: {next}, galinė stotis. Nepamirškite savo bagažo. Dėkojame, kad keliavote su {op}.', and: ' ir ' },
-  'sk-SK': { board: 'Vitajte vo vlaku {op} do stanice {to}. Vlak zastavuje v staniciach {calls}.', next: 'Nasledujúca stanica: {next}.', last: 'Nasledujúca stanica: {next}, konečná stanica. Nezabudnite si svoju batožinu. Ďakujeme, že cestujete s {op}.', and: ' a ' },
-  'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
-  'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },
-  'da-DK': { board: 'Velkommen om bord på dette tog fra {op} mod {to}. Toget standser i {calls}.', next: 'Næste station er {next}.', last: 'Vi ankommer nu til {next}, hvor toget ender. Husk venligst din bagage. Tak fordi du rejste med {op}.', and: ' og ' },
-};
-for (const [a, b] of [['fr-BE', 'fr-FR'], ['fr-CH', 'fr-FR'], ['fr-LU', 'fr-FR'], ['nl-BE', 'nl-NL'], ['it-CH', 'it-IT']]) ANNOUNCE[a] = ANNOUNCE[b];
+
 /** An operator OSM names in long or several languages, as passengers know it (from memory, 2026). */
 /** The national and regional operators, whose tourist services run to a timetable like any other. */
 const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL|VR|ZSSK|Iarnród Éireann|Irish Rail|MÁV|GYSEV|SŽ|HŽ|Hellenic Train|CFR|БДЖ|BDŽ|Srbijavoz|Србијавоз|Elron|Pasažieru vilciens|LTG)(?!\p{L})/u;
 const OPERATORS = { 'NMBS/SNCB': 'SNCB', 'SNCB/NMBS': 'SNCB', 'NMBS': 'SNCB', 'Nederlandse Spoorwegen': 'NS', 'Société Nationale des Chemins de fer Luxembourgeois': 'CFL',
+  // (the second wave: as passengers know them, in the page's English)
+  '東日本旅客鉄道': 'JR East', '西日本旅客鉄道': 'JR West', '東海旅客鉄道': 'JR Central', '九州旅客鉄道': 'JR Kyushu', '北海道旅客鉄道': 'JR Hokkaido', '四国旅客鉄道': 'JR Shikoku',
+  '한국철도공사': 'Korail', '코레일': 'Korail', 'SR': 'SR', '에스알': 'SR', '國營臺灣鐵路': 'Taiwan Railway', '臺灣鐵路管理局': 'Taiwan Railway', '台灣鐵路管理局': 'Taiwan Railway', '台灣高鐵': 'Taiwan High Speed Rail', '台灣高速鐵路': 'Taiwan High Speed Rail',
   'Thalys': 'Eurostar', 'Thalys International': 'Eurostar', 'Trenitalia S.p.A.': 'Trenitalia', 'Renfe Viajeros': 'Renfe', 'Renfe Operadora': 'Renfe', 'Danske Statsbaner': 'DSB',
   'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'Irish Rail': 'Iarnród Éireann', 'Iarnrod Eireann': 'Iarnród Éireann', 'VR-Yhtymä Oy': 'VR', 'VR Group': 'VR', 'Železničná spoločnosť Slovensko': 'ZSSK', 'Železničná spoločnosť Slovensko, a.s.': 'ZSSK', 'MÁV-START Zrt.': 'MÁV-START', 'MÁV Személyszállítási Zrt.': 'MÁV-START', 'Slovenske železnice, d.o.o.': 'Slovenske železnice', 'HŽ Putnički prijevoz d.o.o.': 'HŽ Putnički prijevoz', 'TRAINOSE': 'Hellenic Train', 'SNTFC CFR Călători': 'CFR Călători', 'CFR Calatori': 'CFR Călători', 'Български държавни железници': 'БДЖ', 'BDZ': 'БДЖ', 'Srbija Voz': 'Србијавоз', 'Srbijavoz': 'Србијавоз', 'AS Pasažieru vilciens': 'Pasažieru vilciens', 'LTG Link, UAB': 'LTG Link', 'ΤΡΑΙΝΟΣΕ': 'Hellenic Train', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
   'DB Regio AG': 'DB Regio', 'DB Fernverkehr AG': 'DB Fernverkehr', 'SNCF Voyageurs': 'SNCF', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB' };
@@ -169,8 +91,10 @@ const INFRA = /^(Infraestruturas de Portugal|Správa železnic|PKP Polskie Linie
 // ---------------------------------------------------------------------------------------------------------------
 // the extracts, cut
 for (const cc of CCS) {
-  const pbf = join(raw, 'pbf', `${RULES[cc].pbf}-latest.osm.pbf`);
-  if (!existsSync(pbf) || args.includes('--fetch')) {
+  // (the country's one-pass cut where there is one, tools/country.mjs, and the extract gone: every layer reads the same)
+  const rail = join(raw, 'skeleton', cc.toLowerCase(), 'rail.pbf'), ext = join(raw, 'pbf', `${RULES[cc].pbf}-latest.osm.pbf`);
+  const pbf = existsSync(rail) && (!existsSync(ext) || statSync(rail).mtimeMs >= statSync(ext).mtimeMs) && !args.includes('--fetch') ? rail : ext;
+  if (pbf === ext && (!existsSync(pbf) || args.includes('--fetch'))) {
     mkdirSync(join(raw, 'pbf'), { recursive: true });
     console.log(`${cc}: downloading ${RULES[cc].pbf}-latest.osm.pbf`);
     execFileSync('curl', ['-s', '-f', '-L', '--retry', '4', '-o', `${pbf}.part`, RULES[cc].url ?? `${EXTRACTS}/${RULES[cc].pbf}-latest.osm.pbf`], { stdio: 'inherit' }); renameSync(`${pbf}.part`, pbf);
@@ -178,6 +102,8 @@ for (const cc of CCS) {
   const R = RULES[cc];
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));
   preparePlatforms(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
+  // (France's régions for its TER names, and their small copy put in the shared raw store for any session's tools)
+  if (cc === 'FR') { prepareRegions(cc, pbf, join(raw, 'skeleton', 'fr'), 4, args.includes('--fetch')); await keepRegions(cc, join(raw, 'skeleton', 'fr'), 4); }
 }
 if (args.includes('--cut')) process.exit(0);   // (only cut the extracts)
 
@@ -218,6 +144,8 @@ const isStation = (cc, t) => (STATION[cc] ?? STATION.any)(t) && /^(station|halt)
  *  Stuttgart is de-stuttgart, Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest be-bruxelles-capitale). */
 const regionSlug = n => slug(n.split(/ [-–\/] | \/ |\//)[0].replace(/^(Regierungsbezirk|Région de|Région|Region|Provincia di|Provincia de|Province de|Province|Provincie|Kanton|Canton|Département de la|Département de|Département|Land)\s+/i, '')) || slug(n);
 const builtRegionByName = new Map(Object.entries(net.regions).map(([id, r]) => [r.name, id]));
+// (with --add, the skeleton's stations as built places, their regions with their countries: tools/line/skeleton-merge.mjs)
+const fixed = ADD ? fixedStations(SK, net, slug) : [];
 const builtPlaces = Object.entries(net.places);
 const stations = [], byId = new Map(), usedIds = new Set(Object.keys(net.places)), seenOsm = new Set();
 const settlements = [], countryOfRegion = new Map(), regionLang = new Map();
@@ -250,6 +178,8 @@ for (const cc of CCS) {
     return null;
   };
   const regional = polys.filter(p => p.tags.boundary === 'administrative' && (R.one ? p.tags.admin_level === '6' : R.levels.includes(p.tags.admin_level)) && (!p.tags['ISO3166-2'] || p.tags['ISO3166-2'].startsWith(`${cc}-`)));
+  // (a region's English name, for its id where its own has no letters to spell: 東京都, Tokyo)
+  const enName = new Map(polys.filter(p => p.tags.name).map(p => [p.tags.name, p.tags['name:en'] ?? p.tags['int_name']]));
   const feats = readPoints(dir);
   let n0 = stations.length;
   const mine = [];
@@ -268,11 +198,13 @@ for (const cc of CCS) {
     const lead = (R.local ?? []).map(k => t0[k]).find(n => n && n !== t0.name && t0.name.startsWith(n) && /^\s*[-–/]\s*\S/.test(t0.name.slice(n.length)));
     const t = lead ? { ...t0, name: lead, whole: t0.name } : t0;
     const rname = regionName(lat, lon) ?? (cc === 'GB' ? 'England' : country && cc);
-    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname)}`);
+    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname) || regionSlug(enName.get(rname) ?? '') || slug(String(enName.get(rname) ?? rname)) || 'x'}`);
     countryOfRegion.set(region, cc);
     regionLang.set(region, (R.lang ?? []).find(([re]) => re.test(rname))?.[1] ?? country.lang);
     // a built place: within 150 m, or 400 m with a name one contains the other of
-    const sn = slug(t.name), b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
+    // (an id from the name's letters, else, for a name in a script with none to spell (東京, 서울, 臺北), its romanised
+    // name: name:en, then the country's Latin forms, then int_name; else its OSM element)
+    const sn = slug(t.name) || slug(t['name:en'] ?? t['name:ja-Latn'] ?? t['name:ja_rm'] ?? t['name:ko-Latn'] ?? t['name:zh-Latn-pinyin'] ?? t.int_name ?? '') || `st-${key.replace(/\D/g, '')}`, b = builtPlaces.find(([id, p]) => { const d = dist([lat, lon], [p.lat, p.lon]), bn = slug(p.name); return net.regions[p.region] && p.kind === 'station' && (d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn.includes(id)))); });
     let id = b?.[0];
     if (!id) {
       id = sn;
@@ -297,6 +229,8 @@ for (const s of stations.filter(x => (x.regionName === x.cc || ['England', 'Wale
   const n = stations.filter(x => x.cc === s.cc && x.regionName !== x.cc && !['England', 'Wales', 'Scotland'].includes(x.regionName)).sort((a, b) => dist([s.lat, s.lon], [a.lat, a.lon]) - dist([s.lat, s.lon], [b.lat, b.lon]))[0];
   if (n) { s.region = n.region; s.regionName = n.regionName; }
 }
+// (with --add, the skeleton's stations near the new countries, for their lines' stops over the border: built ones)
+if (ADD) { const box = boxOf(stations, 0.5); for (const f of fixed) if (!byId.has(f.id) && f.lat > box[0] && f.lat < box[2] && f.lon > box[1] && f.lon < box[3]) { stations.push(f); byId.set(f.id, f); } }
 // close pairs and duplicates, by the built places' rule: a station within 150 m of another, or 400 m with a name one
 // contains the other of (Gare de Lyon's three nodes; Paris Austerlitz and Paris Austerlitz RER), or a station named only
 // for what it is, is that one. And one station, one place: OSM maps some twice (a station node and its Elizabeth line
@@ -377,10 +311,16 @@ console.log(`${rels2.length} route relations, ${ways.size} ways, ${nodes.size} m
 const mph = v => { if (!v) return null; const m = String(v).match(/^(\d+(?:\.\d+)?)\s*(mph)?/); if (!m) return null; return m[2] ? +m[1] : Math.round(+m[1] / 1.609); };
 const wired = t => t.electrified === undefined ? null : !['no', 'none'].includes(t.electrified);
 
-/** A stop's station: one of that name within 1.5 km, else the nearest within 400 m. */
+/** A name in a script with no letters to spell, as its station's is compared: without spaces or the word for station
+ *  after it (서울역 and 서울, 東京駅 and 東京, 臺北車站 and 臺北 are one). */
+const ownKey = n => (n ? n.replace(/\s+/g, '').replace(/(火車站|火车站|車站|车站|역|駅|站)$/u, '') : '');
+/** A stop's station: one of that name within 1.5 km (by its letters, else in its own script), else the nearest within
+ *  400 m. */
 function stationOf(lat, lon, name) {
-  const cands = near(lat, lon, 1500), sn = name && slug(name.replace(/\b(platform|platforms|quai|gleis|bahnsteig|spoor|binario|vía|via) .*$/i, ''));
-  return (sn && cands.find(([s]) => s.keyName === sn || slug(s.name) === sn || sn.startsWith(s.keyName) || s.keyName.startsWith(sn))?.[0]) ?? cands.find(([, d]) => d <= 400)?.[0] ?? null;
+  const cands = near(lat, lon, 1500), sn = name && slug(name.replace(/\b(platform|platforms|quai|gleis|bahnsteig|spoor|binario|vía|via) .*$/i, '')), nk = !sn && ownKey(name);
+  // (|| between them, not ??: a name with no letters gives '' here, which must fall through to the next way, not stand)
+  return (sn && cands.find(([s]) => s.keyName === sn || slug(s.name) === sn || sn.startsWith(s.keyName) || s.keyName.startsWith(sn))?.[0])
+    || (nk && cands.find(([s]) => ownKey(s.name) === nk)?.[0]) || cands.find(([, d]) => d <= 400)?.[0] || null;
 }
 
 /** A relation's member ways as a graph of nodes: neighbours with the metres and the way between. */
@@ -461,9 +401,14 @@ function runs(vals, ss, min) {
 }
 
 // the line's type: high speed, intercity or regional, from the relation's service and the trains' names
+// (highspeed=yes or a TGV network is high speed, an international service long; a TER, Transilien or service=regional
+// stays regional however far it runs, never promoted by the distance rule below: cities' finding, 7 December)
 const kindOf = t => {
-  const s = `${t.name ?? ''} ${t.brand ?? ''} ${t.operator ?? ''} ${t.ref ?? ''}`;
-  if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria/i.test(s)) return 'fast';
+  const net = t.network ?? '', s = `${t.name ?? ''} ${t.brand ?? ''} ${t.operator ?? ''} ${t.ref ?? ''} ${net}`;
+  if (t.highspeed === 'yes' || /\bTGV\b/.test(net)) return 'fast';
+  if (/\bTER\b|Transilien/.test(`${net} ${t.brand ?? ''} ${t.name ?? ''}`) || t.service === 'regional') return 'regional!';
+  if (/international/.test(t.service ?? '')) return 'long';
+  if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria|新幹線|Shinkansen|\bKTX\b|\bSRT\b|高鐵|高速鐵路|High Speed Rail|\bTHSR\b/i.test(s)) return 'fast';
   if (/long_distance|night/.test(t.service ?? '') || /Intercity|InterCity|Intercités|EuroCity|EuroNight|Nightjet|CrossCountry|Caledonian Sleeper|Night Riviera|TransPennine|\bI[CR]N?\b|\bE[CN]\b|InterRegio|Frecciabianca|Alvia|Euromed|Snälltåget/i.test(s)) return 'long';
   return 'regional';
 };
@@ -490,6 +435,12 @@ const opOf = (t, kind, cc) => {
   if (kind === 'regional' && /^SNCF$/i.test(o)) return 'TER';
   return OPERATOR_NOW[o] ?? o;
 };
+// a French regional train is the TER of the région holding most of its stops (ties to its first stop's; OSM's network
+// tag is left be: Narbonne to Avignon is Occitanie's though tagged Provence-Alpes-Côte d'Azur's), one rule with the
+// built lines (tools/line/regions.mjs)
+const frRegion = existsSync(join(raw, 'skeleton', 'fr', 'regions-4.geojsonseq')) ? regionAt(join(raw, 'skeleton', 'fr'), 4) : null;
+// (Île-de-France's are Transilien: SNCF runs no TER of its own there)
+const terOf = (op, stops) => (op === 'TER' && frRegion ? (r => (!r ? op : r === 'Île-de-France' ? 'Transilien' : `TER ${r}`))(mostOf(frRegion, stops.filter(s => s.cc === 'FR').map(s => [s.lat, s.lon]))) : op);
 /** When a pattern's trains leave: a sleeper once a night, a night line hourly through the small hours, any other at set
  *  minutes past each hour through the day, the last in by half past midnight. */
 const timesFor = (night, every, pid, run, kind) => {
@@ -535,6 +486,7 @@ for (const rel of rels2) {
   }).filter(Boolean);
   const stops0 = [];
   for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
+  if (process.env.DEBUG_REL && String(rel.id) === process.env.DEBUG_REL) console.log('rel', rel.id, t.name, pts.map(p => [p.name, p.lat, p.lon]), '->', stops0.map(x => x.id), pts[0] && near(pts[0].lat, pts[0].lon, 1500).slice(0, 4).map(([x, d]) => [x.id, x.name, Math.round(d)]), stations.filter(x => x.cc === 'KR').length);
   const g = graphOf(rel); if (g.pos.size < 2) { skipped.track++; continue; }
   // a relation of a line with no stops, or only one matched (the Cumbrian Coast Line; Ljubljana to Novo mesto, mapped with
   // one stop): every station along its ways, from the two furthest apart, both ways
@@ -580,7 +532,7 @@ for (const rel of rels2) {
   // high speed, a long line with its stops far apart (20 km on average) intercity
   const fastLen = spd.reduce((a, v, i) => a + (v && v >= 155 ? ss[i] - ss[i - 1] : 0), 0), kind0 = kindOf(t);
   const night = nightOf(t, total, stops[0].cc);
-  const kind = night === 'sleeper' ? 'long' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
+  const kind = night === 'sleeper' ? 'long' : kind0 === 'regional!' ? 'regional' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
   const isWired = wiredLen > 0.6 * total;
   const dflt = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length / 5) * 5 : (isWired ? 75 : 60);
   if (spd[1] === null) spd[1] = dflt;
@@ -612,8 +564,9 @@ for (const rel of rels2) {
     lines.set(key, line);
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
-  const cc = stops[0].cc, country = COUNTRIES[cc], op = opOf(t, kind, cc);
-  const u0 = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
+  const cc = stops[0].cc, country = COUNTRIES[cc], op = terOf(opOf(t, kind, cc), stops);
+  // (a country with no fast or long unit of its own runs its intercity's, else its everyday one)
+  const u0 = kind === 'fast' && country.units.fast ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : (kind === 'long' || kind === 'fast') && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
   // (a sleeper runs as the country's intercity would, in sleeper coaches)
   const u = night === 'sleeper' ? { ...(country.units.long ?? (isWired ? country.units.electric : country.units.diesel)), ...SLEEPER_UNIT } : u0;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));
@@ -674,7 +627,7 @@ for (const l of [...lines.values()]) {
     const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);
     const calls = []; let prevDep = 0;
     callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (p.night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
-    const pid0 = slug(`${p.operator}-${r.first.name}-${r.last.name}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
+    const pid0 = slug(`${p.operator}-${slug(r.first.name) || r.first.id}-${slug(r.last.name) || r.last.id}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
     if (p.night === 'sleeper') padSleeper(calls, pid);
     const when = timesFor(p.night, p.every, pid, calls[calls.length - 1][1], p.kind === 'regional' ? 'regional' : 'long');
     const lang = regionLang.get(r.first.region) ?? COUNTRIES[r.first.cc].lang, { lang: _l, condense: _c, ...rest } = p;
@@ -687,7 +640,9 @@ console.log(`${reversed} lines OSM maps one way only, run the other way too`);
 // ids and twins, deterministic: by the first relation's id
 const used = new Set(Object.keys(net.corridors));
 const sorted = [...lines.values()].sort((a, b) => a.osm - b.osm);
-for (const l of sorted) { const base = slug(`${l.first.name}-${l.last.name}`); let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); l.id = id; }
+// (a name with no letters to spell stands as its station's id, romanised: tools/build-network.mjs, the stations)
+const spelt = st => slug(st.name) || st.id;
+for (const l of sorted) { const base = slug(`${spelt(l.first)}-${spelt(l.last)}`); let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); l.id = id; }
 const byKey = new Map(sorted.map(l => [l.ids.join('>'), l]));
 for (const l of sorted) { const tw = byKey.get([...l.ids].reverse().join('>')); if (tw && tw !== l) l.twin = tw.id; }
 
@@ -708,7 +663,7 @@ for (const [id, r] of Object.entries(regions)) { r.origin = { lat: r5(r.lat / r.
 // loads the lines of the countries on the shortest ways between its ends' (src/app/network.ts)
 const ccOfBuilt = id => { const p = net.places[id]; return p ? (net.regions[p.region]?.country ?? p.lang?.split('-')[1]) : undefined; };
 const ccOf = id => byId.get(id)?.built ? ccOfBuilt(id) ?? byId.get(id).cc : byId.get(id)?.cc ?? ccOfBuilt(id);
-const links = Object.fromEntries(CCS.map(c => [c, new Set()]));
+const links = Object.fromEntries([...new Set([...CCS, ...(ADD ? fixed.map(f => f.cc) : [])])].map(c => [c, new Set()]));
 const meet = cs => { for (const a of cs) for (const b of cs) if (a !== b && links[a] && links[b]) links[a].add(b); };
 for (const p of patterns) meet(new Set(p.calls.map(c => ccOf(p.line.ids[c[0]])).filter(Boolean)));
 for (const p of net.patterns) meet(new Set(p.calls.map(c => ccOfBuilt(c.place)).filter(Boolean)));
@@ -726,7 +681,7 @@ const comps = new Map(); for (const id of parent.keys()) { const r = find(id); (
 const parts = [...comps.values()].sort((a, b) => b.length - a.length).slice(1).map(c => c.sort());
 
 // a corridor in the lines file of every country it calls in (a journey through either has it)
-const ccsOf = l => new Set(l.ids.map(ccOf).filter(c => CCS.includes(c)));
+const ccsOf = l => new Set(l.ids.map(ccOf).filter(c => CCS.includes(c) || (ADD && links[c])));
 // the index: every station in brief (the picker lists and searches them all, the planner tells their countries), each
 // country's places in full in places/<country>.json (loaded with its lines)
 places.sort((a, b) => a.id.localeCompare(b.id));
@@ -751,8 +706,8 @@ const index = {
   units: Object.fromEntries(Object.entries(units).sort((a, b) => a[0].localeCompare(b[0]))),
   announce: Object.fromEntries([...new Set(['en-GB', ...patterns.map(p => p.lang ?? COUNTRIES[p.cc].lang)])].sort().map(l => [l, ANNOUNCE[l] ?? ANNOUNCE['en-GB']])),
 };
-const out = join(root, 'src/data/network/skeleton');
-for (const d of ['regions', 'lines', 'places']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
+const out = ADD ? join(raw, 'skeleton-add') : SK;
+for (const d of ['regions', 'lines', 'places', 'platforms']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
 writeFileSync(join(out, 'index.json'), JSON.stringify(index) + '\n');
 const pats = patterns.sort((a, b) => a.id.localeCompare(b.id));
 // the line bodies a file of about 150 KB at most, a region's in as few as hold them (a line and the one it reverses
@@ -777,8 +732,9 @@ const placeIx = new Map(places.map((s, i) => [s.id, i]));
 // (a line whose stations are its other direction's the other way round leaves them out)
 const byId2 = new Map(sorted.map(l => [l.id, l]));
 const lineBytes = {}, placeBytes = {};
-for (const cc of CCS) {
+for (const cc of ADD ? Object.keys(links) : CCS) {
   const mine = sorted.filter(l => ccsOf(l).has(cc)), ids = new Set(mine.map(l => l.id));
+  if (ADD && !CCS.includes(cc) && !mine.length) continue;
   const file = {
     country: cc,
     corridors: Object.fromEntries(mine.map(l => [l.id, { region: l.region, ...(fileOf.get(l.id) !== l.region ? { file: fileOf.get(l.id) } : {}), ...(l.twin && l.id > l.twin && byId2.get(l.twin)?.ids.join('>') === [...l.ids].reverse().join('>') ? {} : { stations: l.ids.map(id => placeIx.get(id) ?? id) }), km: l.km, osm: l.osm, ...(l.twin ? { twin: l.twin } : {}) }])),
@@ -800,4 +756,6 @@ const ib = JSON.stringify(index).length;
 console.log(`wrote index ${(ib / 1024).toFixed(0)} KB (${index.stations.length} stations, ${Object.keys(index.regions).length} new regions, ${parts.length} parts apart), places ${Object.entries(placeBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')}, lines ${Object.entries(lineBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')} (${sorted.length} corridors, ${patterns.length} patterns), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);
 for (const cc of CCS) console.log(`  ${cc}: ${places.filter(s => s.cc === cc).length} stations, ${sorted.filter(l => l.first.cc === cc).length} lines starting there, links ${[...links[cc]].join(' ') || 'none'}`);
 // and each station's mapped platforms and buildings, a file a region (tools/line/skeleton-platforms.mjs; also run alone)
-await writePlatformFiles(root);
+await writePlatformFiles(root, ADD ? { dir: out, only: CCS } : {});
+// (with --add, the new countries merged into the skeleton)
+if (ADD) mergeAdded(out, SK, CCS, slug);

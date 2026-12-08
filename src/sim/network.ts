@@ -235,6 +235,8 @@ export function joinCorridors(key: string, joins: { corridor: string; at: string
         track: [...path.track.slice(0, st.iA + 1), ...fill, ...B.track.slice(st.iB)],
         speeds: joinSteps(path.speeds, B.speeds, st.cut, st.from, st.off)!,
         ...(path.electrified || B.electrified ? { electrified: joinSteps(path.electrified, B.electrified, st.cut, st.from, st.off) } : {}),
+        // (the street's lights of each part within its stretch, the later's shifted along)
+        ...(path.streetSignals || B.streetSignals ? { streetSignals: [...(path.streetSignals ?? []).filter(keepA), ...shiftAll(B.streetSignals, x => x, (_, s) => Math.round(s), keepB, st.off)] } : {}),
         ...(path.profile && B.profile ? { profile: [...path.profile.filter(([s]) => keepA(s)), ...shiftAll(B.profile, x => x[0], (x, s) => [Math.round(s), x[1]] as [number, number], keepB, st.off)] } : {}),
         stations,
       };
@@ -490,7 +492,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   const first = runs[0]!, onRef = first.path === c.ref ? first : { ...first, ...callsOf(trips[0]!, c.ref) };
   if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service!, ...(first.condense ? { condense: true } : {}) }; runs[0] = keep; }
   const leg: RailLegDef = {
-    kind: 'rail', id, from, to, corridor: c.id, ...(c.tier !== undefined ? { tier: c.tier } : {}), ...(c.mode ? { mode: c.mode } : {}), ...(ref.street ? { street: ref.street } : {}), service: first.service!,
+    kind: 'rail', id, from, to, corridor: c.id, ...(c.tier !== undefined ? { tier: c.tier } : {}), ...(c.mode ? { mode: c.mode } : {}), ...(ref.street ? { street: ref.street } : {}), ...(ref.streetSignals ? { streetSignals: ref.streetSignals } : {}), service: first.service!,
     track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}), ...(c.gauge ? { gauge: c.gauge } : {}),
     calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}),
     ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
@@ -654,8 +656,13 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
             : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
+        // (the next train is one the passenger can make after the walk, as the planner counted it: Taichung's high-speed
+        // station to Wuri's, not the train leaving Wuri while they're still on the way)
+        t += (walk.minutes ?? 0) * 60;
       }
-      const leg = legFor(r.corridor, r.from, r.to, t, k ? ON_WINDOW : FIRST_WINDOW, k === 0);
+      // (a connection after a long wait, beyond the window, takes the next train out as the planner did: Bucharest Nord's
+      // night train to Deva eight hours on, not the way dropped and the journey cut to its first hop)
+      const leg = legFor(r.corridor, r.from, r.to, t, k ? ON_WINDOW : FIRST_WINDOW, true);
       if (!leg) { ok = false; break; }
       ids.push(leg.id);
       // the next leg's trains from the first arrival this one's could make

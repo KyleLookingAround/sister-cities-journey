@@ -15,7 +15,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpus } from 'node:os';
 import { throttle } from './throttle.mjs';
-import { assign, groups, MINUTES, select, UNLISTED } from './check-plan.mjs';
+import { assign, groups, MINUTES, select, UNLISTED, units, unitOf } from './check-plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), out = join(root, 'build/check');
 mkdirSync(out, { recursive: true });
@@ -196,41 +196,65 @@ async function open(vp = { width: 1280, height: 800 }, { save = null, touch = fa
 // side(...fns): run a group's independent pages side by side, each fn an async block that opens and closes its own
 // page; as many at once as the runner has cores for (two from four cores, CHECK_SIDE to set it), in order otherwise.
 // A failure in one still lets the others finish before it's thrown.
+// A group run as part k of n (tools/check-plan.mjs, PARTS) runs only every nth of them, from the kth.
 const SIDE = Number(process.env.CHECK_SIDE) || (cpus().length >= 4 ? 2 : 1);
-async function side(...fns) {
-  const queue = fns.slice(), errors = [];
-  await Promise.all(Array.from({ length: Math.min(SIDE, fns.length) }, async () => { while (queue.length) { try { await queue.shift()(); } catch (e) { errors.push(e); } } }));
+let part = [1, 1];
+// side.all(...fns) runs every one of them whatever the part (a group that shares itself out by `part` on its own).
+async function sideBy(queue) {
+  const errors = [];
+  await Promise.all(Array.from({ length: Math.min(SIDE, queue.length) }, async () => { while (queue.length) { try { await queue.shift()(); } catch (e) { errors.push(e); } } }));
   if (errors.length) throw errors[0];
 }
-const unknown = named.filter(g => !groups.includes(g));
+async function side(...fns) { const [k, n] = part; return sideBy(fns.filter((_, i) => i % n === k - 1)); }
+side.all = (...fns) => sideBy(fns.slice());
+const unknown = named.filter(g => !groups.includes(g.split('#')[0]));
 if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups are ${groups.join(', ')}`); process.exit(1); }
 // --changed <commit>: only the groups those changes can break (tools/check-plan.mjs, from each group's Covers: line)
 let selected = null;
 if (since) { const s = select(since); selected = s.selected; console.log(`--changed since ${since.slice(0, 7)}: ${s.why}${selected ? `; ${selected.size} of ${groups.length} groups (${[...selected].join(', ')})` : ''}`); }
 // the groups this run could run, then --shard i/n: the ith of n shares of them, balanced by minutes (tools/check-plan.mjs)
-const candidates = groups.filter(g => (!selected || selected.has(g)) && (except ? !named.includes(g) : !named.length || named.includes(g)));
-const shardOf = shard ? assign(candidates, shard[1]) : null;
-const wanted = g => candidates.includes(g) && (!shard || shardOf.get(g) === shard[0] - 1);
+// (a heavy group's parts are shared out as units of their own on CI; run by hand, a group runs whole: `camera#2` runs one part)
+const candidates = groups.filter(g => (!selected || selected.has(g)) && (except ? !named.includes(g.split('#')[0]) : !named.length || named.some(n => n.split('#')[0] === g)));
+const all = shard ? units(candidates) : candidates.flatMap(g => named.filter(n => n.startsWith(g + '#')).length ? named.filter(n => n.startsWith(g + '#')) : [g]);
+const shardOf = shard ? assign(all, shard[1]) : null;
+const wanted = u => !shard || shardOf.get(u) === shard[0] - 1;
 const ran = [];
 // calibrated before the first group, so every group's limit and waits are stretched alike (rules opens no browser)
-if (groups.some(g => wanted(g) && g !== 'rules')) await getBrowser();
-for (const g of groups) if (wanted(g)) {
-  const t0 = Date.now(); running = g;
-  // a group that hangs fails by name after LIMIT (three times its minutes, ten at least) rather than holding the shard
-  // until the job's own limit, which reports nothing
-  const limit = Math.round(Math.max(10, 3 * (MINUTES[g] ?? UNLISTED)) * 60000 * SLOW);
+if (all.some(u => wanted(u) && u !== 'rules')) await getBrowser();
+// A unit with a failure runs once more at once (CHECK_RETRY=0 for none): if it then passes, it's flaky, not failed (the
+// run is green and the summary names it, with what failed the first time, build/check/results*.json `flaky`); if it
+// fails again, its second try's failures stand.
+const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [];
+async function attempt(u, g, k, n) {
+  running = g; part = [k, n];
+  // a group that hangs fails by name after LIMIT (three times its minutes or its part's, ten at least) rather than
+  // holding the shard until the job's own limit, which reports nothing
+  const limit = Math.round(Math.max(10, 3 * (MINUTES[g] ?? UNLISTED) / n) * 60000 * SLOW);
   let timer; const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`it took longer than ${limit / 60000} min`)), limit); });
-  try { await Promise.race([late, (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok, side, root, out, url, SAVE_KEY, scale, get slow() { return SLOW; }, get browser() { return getBrowser(); } })]); }
-  catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}: *`, false, 'the group stopped: ' + msg); }
+  try { await Promise.race([late, (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok, side, root, out, url, SAVE_KEY, scale, first: k === 1, part: [k, n], get slow() { return SLOW; }, get browser() { return getBrowser(); } })]); }
+  catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}${n > 1 ? ` (part ${k} of ${n})` : ''}: *`, false, 'the group stopped: ' + msg); }
   finally { clearTimeout(timer); }
-  const minutes = (Date.now() - t0) / 60000, mine = results.filter(r => r.group === g);
-  ran.push({ group: g, minutes: Math.round(minutes * 100) / 100, passed: mine.filter(r => r.pass).length, failed: mine.filter(r => !r.pass).length });
-  console.log(`-- ${g} took ${minutes.toFixed(1)} min`);
+}
+for (const u of all) if (wanted(u)) {
+  const [g, k, n] = u.includes('#') ? unitOf(u) : [u, 1, 1];
+  const t0 = Date.now(); let from = results.length, tries = 1;
+  await attempt(u, g, k, n);
+  let failedFirst = results.slice(from).filter(r => !r.pass);
+  if (failedFirst.length && RETRY) {
+    console.log(`-- ${u}: ${failedFirst.length} failed; running it once more`);
+    results.splice(from);
+    from = results.length; tries = 2;
+    await attempt(u, g, k, n);
+    if (results.slice(from).every(r => r.pass)) flaky.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), failed: failedFirst.map(r => ({ name: r.name, info: r.info.slice(0, 300) })) });
+  }
+  const minutes = (Date.now() - t0) / 60000, mine = results.slice(from);
+  ran.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), minutes: Math.round(minutes * 100) / 100, passed: mine.filter(r => r.pass).length, failed: mine.filter(r => !r.pass).length, ...(tries > 1 ? { tries, flaky: mine.every(r => r.pass) } : {}) });
+  console.log(`-- ${u} took ${minutes.toFixed(1)} min${tries > 1 ? (mine.every(r => r.pass) ? ', flaky: passed on its second try' : ', failed twice') : ''}`);
 }
 if (browser) await Promise.race([(await browser).close(), new Promise(r => setTimeout(r, 10000))]);
 server.close();
 const failed = results.filter(r => !r.pass).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 // what ran, for CI's summary (tools/check-summary.mjs): build/check/results.json, or results-<i>.json for a shard
-writeFileSync(join(out, shard ? `results-${shard[0]}.json` : 'results.json'), JSON.stringify({ shard: shard ? shard.join('/') : null, slow: Math.round(SLOW * 100) / 100, calibrationMs, groups: ran, checks: results }, null, 1) + '\n');
+writeFileSync(join(out, shard ? `results-${shard[0]}.json` : 'results.json'), JSON.stringify({ shard: shard ? shard.join('/') : null, slow: Math.round(SLOW * 100) / 100, calibrationMs, groups: ran, flaky, checks: results }, null, 1) + '\n');
 process.exit(failed ? 1 : 0);

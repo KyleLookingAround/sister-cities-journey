@@ -179,8 +179,8 @@ for (const c of LANGS) if (c !== 'en') console.log(`pages: ${c}: ${missing(c).le
 /** A journey's facts as JSON beside its page (shape window-seat/journey@1, docs/DESIGN.md). */
 function factsJson(f) {
   return { shape: 'window-seat/journey@1', id: f.slug, from: { id: f.from, name: f.fromName }, to: { id: f.to, name: f.toName }, line: { id: f.corridor, name: f.line }, country: f.country,
-    distanceKm: f.distanceKm, minutes: f.minutes, minutesNote: 'the usual pattern, made by rule, not a live timetable', operator: f.operator, train: f.unit,
-    summary: journeySentences(f), summaries: Object.fromEntries((f.langs ?? ['en']).map(c => [c, journeySentences(f, kitFor(c, [f.from, f.to]))])), stops: f.stops, sights: f.sights.map(s => ({ name: s.name, kind: s.kind, side: s.side, km: s.km, ...(s.note ? { note: s.note } : {}) })),
+    distanceKm: f.distanceKm, minutes: f.minutes, minutesNote: f.minutesEstimated ? 'estimated from the line speeds (the game\'s timetable plays long stretches shorter)' : 'the usual pattern, made by rule, not a live timetable', operator: f.operator, train: f.unit,
+    summary: journeySentences(f), summaries: Object.fromEntries((f.langs ?? ['en']).map(c => [c, journeySentences(f, kitFor(c, [f.from, f.to]))])), stops: f.stops, sights: f.sights.map(s => ({ name: s.name, kind: s.kind, side: s.side, km: s.km, minute: s.minute, ...(s.detail ? { detail: s.detail } : {}), ...(s.note ? { note: s.note } : {}) })),
     structures: f.structures, highest: f.highest && { km: f.highest[0], metres: f.highest[1] }, lowest: f.lowest && { km: f.lowest[0], metres: f.lowest[1] },
     profile: f.profile && { kmAndMetres: f.profile.points, source: f.profile.source }, sunnySide: f.sun, ride: `../../?from=${f.from}&to=${f.to}`, score: f.score, rideScore: f.ride.score, listed: f.indexed, notListedBecause: f.why, sources: SOURCES };
 }

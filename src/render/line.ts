@@ -196,7 +196,10 @@ function clipLeg(route: RouteDef, leg: RailLegDef, a: number, b: number): { leg:
     ...(leg.lines ? { lines: leg.lines.flatMap(l => clip(l.points).map(points => ({ ...l, points }))) } : {}),
     ...(net ? { network: net } : {}),
   };
-  const places = Object.entries(route.places).filter(([, p]) => inside(near(p.lat, p.lon), 400)).map(([id]) => id);
+  // (a place whose nearest point is the leg's very end, a terminus whose node lies past where its track stops, is the
+  // last section's: by the window's half-open end it fell in none, and its station was never drawn)
+  const last = b >= main.length - 0.5, atEnd = (q: { s: number; offset: number } | null) => last && !!q && q.s >= hi - 0.01 && Math.abs(q.offset) < 400;
+  const places = Object.entries(route.places).filter(([, p]) => { const q = near(p.lat, p.lon); return inside(q, 400) || atEnd(q); }).map(([id]) => id);
   return { leg: out, places };
 }
 

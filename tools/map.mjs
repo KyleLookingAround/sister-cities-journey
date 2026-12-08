@@ -5,7 +5,7 @@
 //
 // Nodes (id `kind:name`):
 //   file      every tracked file (the regions' world and terrain tiles left out: thousands of data squares)
-//   area      a row of docs/OWNERS.md: its owner and its paths (the backticked ones)
+//   area      a row of an owner's table (docs/owners/<stream>.md, or docs/OWNERS.md): its owner and its paths (the backticked ones)
 //   stream    a stream of docs/COORDINATOR.md's directory: its branch and session, its notes, the cards it serves
 //   group     a browser check group (tools/checks/*.mjs) and its Covers: line (tools/check-plan.mjs's sets expanded)
 //   test      a test file (test/*.test.ts)
@@ -21,13 +21,14 @@
 //   serves    stream → card             defines   file → symbol          reads     tool → source (its doc section names both)
 //   refers    file → decision (a file naming the record)
 //   names     tool → file (a data path a writing tool names; it may only read it: "may build" where nothing builds it)
-// Plus `gaps`: files with no owner, src files no check group covers, docs naming paths that no longer exist, and
+// Plus `gaps`: files with no owner, src files no check group covers, docs naming paths that no longer exist (not the
+// dated reviews, the stream notes, the roadmap or the ideas, which name tools still to be built), and
 // decisions nothing refers to.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { groups as GROUPS, ALWAYS } from './check-plan.mjs';
+import { groups as GROUPS, ALWAYS, SETS } from './check-plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const MAP = join(root, 'build/map.json');
@@ -48,9 +49,10 @@ export function build() {
   const seenEdge = new Set(), edge = (a, k, b) => { const key = a + '\0' + k + '\0' + b; if (!seenEdge.has(key)) { seenEdge.add(key); edges.push([a, k, b]); } };
   for (const f of files) node('file:' + f, { kind: 'file', path: f });
 
-  // areas, from docs/OWNERS.md's table
+  // areas, from the owners' tables: docs/owners/<stream>.md, one file per stream (and any rows still in docs/OWNERS.md)
   const areas = [];
-  for (const line of read('docs/OWNERS.md').split('\n')) {
+  const ownerFiles = ['docs/OWNERS.md', ...all.filter(f => /^docs\/owners\/[^/]+\.md$/.test(f)).sort()];
+  for (const line of ownerFiles.flatMap(f => read(f).split('\n'))) {
     const m = line.match(/^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|\s*$/); if (!m || /^-+$/.test(m[2]) || m[2] === 'Owner') continue;
     const owner = m[2].match(/^[a-z][a-z0-9-]*/)?.[0] ?? m[2], paths = [...m[3].matchAll(/`([^`]+)`/g)].map(x => x[1]).filter(p => /[/.]/.test(p) && !/\s/.test(p));
     const a = { id: 'area:' + m[1], kind: 'area', name: m[1], owner, ownerNote: m[2], paths, res: paths.map(p => glob(p.endsWith('/') ? p + '**' : p)) };
@@ -82,8 +84,6 @@ export function build() {
   }
 
   // check groups and what they cover
-  const plan = read('tools/check-plan.mjs'), setsSrc = plan.match(/const SETS = (\{[\s\S]*?\n\});/)?.[1] ?? '{}';
-  let SETS = {}; try { SETS = JSON.parse(setsSrc.replace(/'/g, '"').replace(/([{,]\s*)([@\w-]+)\s*:/g, '$1"$2":').replace(/,(\s*[}\]])/g, '$1')); } catch {}
   const groupRes = [];
   for (const g of GROUPS) {
     const text = read(`tools/checks/${g}.mjs`), line = text.split('\n').find(l => /^\/\/ Covers:/.test(l));
@@ -199,7 +199,7 @@ export function build() {
         if (/[*{]|<|\$/.test(p)) { const re = glob(p.replace(/<[^>]*>/g, '*').replace(/\{[^}]*\}/g, '*')); for (const x of files) if (re.test(x)) edge(id, 'describes', 'file:' + x); continue; }
         if (fileSet.has(p)) edge(id, 'describes', 'file:' + p);
         else if (allSet.has(p) || all.some(x => x.startsWith(p.replace(/\/$/, '') + '/'))) { /* a folder or a tile: fine */ }
-        else if (/\.\w{1,5}$/.test(p) && !/^docs\/reviews\//.test(f) && !/^(data\/raw|build|dist)\//.test(p) && !/^src\/data\/(coverage|whats-new)\.json$/.test(p)) missing.push({ doc: f, at: id.split('#')[1] ?? '', path: p });
+        else if (/\.\w{1,5}$/.test(p) && !/^docs\/(reviews|streams)\/|^docs\/(ROADMAP|IDEAS)\.md$/.test(f) && !/^(data\/raw|build|dist)\//.test(p) && !/^src\/data\/(coverage|whats-new)\.json$/.test(p)) missing.push({ doc: f, at: id.split('#')[1] ?? '', path: p });
       }
     }
   }

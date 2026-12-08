@@ -11,7 +11,7 @@ import { mapColor } from './palette.ts';
 import { signStyle, type SignStyle } from './signs.ts';
 import { EDGE } from '../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
-import { Builder, PAVE, brickTex, concreteTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
+import { Path2, Builder, PAVE, brickTex, concreteTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
 import { farByName } from './cull.ts';
 import { clockTex, stationBoardTex } from './boards.ts';
 import { boardKit, departuresAt } from '../sim/boards.ts';
@@ -107,7 +107,21 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
 // ---- platforms ----
 function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: XZ[][], allHoles: XZ[][] = [], sheds: XZ[][] = [], wayEnds: XZ[] = []): void {
   if (!p.outline || p.outline.length < 3) return;
-  const ring = p.outline.map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon)));
+  // (which side of each track beside it the platform stands, from its middle, so every edge point near that track
+  // snaps to the same side: a track drawn a metre off, as a skeleton line's simplified one, wanders across the mapped
+  // edge, and snapped point by point its outline twisted across the rails and drew nothing)
+  // (only where the outline's points near a track fall on both sides of it, the track drawn a metre off and wandering
+  // across the mapped edge, is its side decided for the platform as a whole, from its middle; where they agree each
+  // point keeps its own side as always)
+  const raw = p.outline.map(([lat, lon]) => ctx.xz(lat, lon)), mid = centroid(raw), sides = new Map<number, number>(), seen = new Map<number, Set<number>>();
+  const edgeRaw = (p.edge ?? []).map(([lat, lon]) => ctx.xz(lat, lon));
+  for (const q of [...raw, ...edgeRaw]) {
+    const n = ctx.index.nearest(q.x, q.z, SNAP + 0.6); if (!n) continue;
+    const c = ctx.tracks[n.t]!.path.at(n.s), o = (q.x - c.x) * -c.dz + (q.z - c.z) * c.dx; if (Math.abs(o) < 0.15 || Math.abs(o) > SNAP) continue;
+    let set = seen.get(n.t); if (!set) { set = new Set(); seen.set(n.t, set); } set.add(Math.sign(o));
+  }
+  for (const [t, set] of seen) if (set.size > 1) { const o = signedOffset(ctx.tracks[t]!.path, mid.x, mid.z); if (Math.abs(o) > 0.3) sides.set(t, Math.sign(o)); }
+  const ring = raw.map(q => snapEdge(ctx, q, sides));
   const yOf = (q: XZ) => ctx.railY(q.x, q.z) + 0.915;
   // the top: the outline triangulated, less the openings where stairs come up through it (those wholly on it)
   const holes = allHoles.filter(h => h.every(q => inPoly(q, ring)));
@@ -190,7 +204,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     });
     return { nrm, run };
   };
-  const edge = (p.edge ?? []).map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon)));
+  // (the mapped edge snapped to the same side of each track as the outline: snapped point by point it could land on the
+  // far side of the rails, the platform measured from it nothing deep, and its shelter and benches went)
+  const edge = (p.edge ?? []).map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon), sides));
   const onEdge = (q: XZ) => edge.some(e => Math.hypot(e.x - q.x, e.z - q.z) < 0.3);
   // the other runs of set vertices, round the ring from one that isn't
   const start = ring.findIndex(q => !q.set || onEdge(q));
@@ -295,12 +311,12 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
  *  every platform's coping stands where the train's side and the passenger's step expect it, whatever the map's
  *  drawing error (OpenStreetMap's outlines are good to about half a metre). */
 const SNAP = 3.4;
-function snapEdge(ctx: LineCtx, q: XZ): XZ & { set?: boolean; track?: number } {
+function snapEdge(ctx: LineCtx, q: XZ, sides?: Map<number, number>): XZ & { set?: boolean; track?: number } {
   const n = ctx.index.nearest(q.x, q.z, SNAP + 0.6); if (!n) return q;
   const t = ctx.tracks[n.t]!, c = t.path.at(n.s), rx = -c.dz, rz = c.dx;
-  const o = (q.x - c.x) * rx + (q.z - c.z) * rz, a = (q.x - c.x) * c.dx + (q.z - c.z) * c.dz;
-  if (Math.abs(o) < 0.15 || Math.abs(o) > SNAP) return q;
-  const v = Math.sign(o) * EDGE;
+  const o = (q.x - c.x) * rx + (q.z - c.z) * rz, a = (q.x - c.x) * c.dx + (q.z - c.z) * c.dz, side = sides?.get(n.t);
+  if ((side === undefined && Math.abs(o) < 0.15) || Math.abs(o) > SNAP) return q;
+  const v = (side ?? Math.sign(o)) * EDGE;
   return { x: c.x + c.dx * a + rx * v, z: c.z + c.dz * a + rz * v, set: true, track: n.t };
 }
 
@@ -444,7 +460,10 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatf
     /** A rib's frame at s along the shed: the middle of its span, along and across, and its width. */
     type Frame = { x: number; z: number; dx: number; dz: number; rx: number; rz: number; w: number };
     let s0: number, s1: number, frameAt: (s: number) => Frame;
-    const run = ribs.length >= 2 ? null : trackRun(ctx, pts);
+    // (the straight span only where its ribs reach across most of the outline's length: an irregular outline, a
+    // terminus's whole roof, can be full width in one or two places only, and its vault was a sliver there)
+    const spanned = ribs.length >= 2 && ribs[ribs.length - 1]!.s - ribs[0]!.s >= ax.len * 0.6;
+    const run = spanned ? null : trackRun(ctx, pts);
     if (run) {
       s0 = run[0]!.s; s1 = run[run.length - 1]!.s;
       frameAt = s => {
@@ -639,6 +658,16 @@ function trackRun(ctx: LineCtx, poly: XZ[]): RunPt[] | null {
   return best;
 }
 type RunPt = { s: number; x: number; z: number; dx: number; dz: number; w: number };
+/** A point's offset from a path, m, to its right (+) or left (-), at the path's nearest point. */
+function signedOffset(P: Path2, x: number, z: number): number {
+  let best = Infinity, off = 0;
+  for (let i = 0; i + 1 < P.xs.length; i++) {
+    const ax = P.xs[i]!, az = P.zs[i]!, ex = P.xs[i + 1]! - ax, ez = P.zs[i + 1]! - az, L2 = ex * ex + ez * ez || 1;
+    const u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), px = ax + ex * u, pz = az + ez * u, d = Math.hypot(x - px, z - pz);
+    if (d < best) { best = d; const L = Math.sqrt(L2); off = ((x - px) * -ez + (z - pz) * ex) / L; }
+  }
+  return off;
+}
 /** How far (x, z) is from a path (coarse: its vertices' segments). */
 function nearestPt(P: { xs: number[]; zs: number[] }, x: number, z: number): number {
   let best = Infinity;

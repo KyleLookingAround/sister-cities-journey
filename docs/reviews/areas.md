@@ -642,3 +642,59 @@ reach them, its checks, tests and the command for just those, the docs and decis
 importers, the tool and source that build a data file, what a change may break, and what check-plan picks against what
 it would pick by imports; `--gaps` for files no row owns, src files no group covers, doc paths gone and decisions nothing
 refers to). docs/REVIEW-TOOLS.md, The repository's map.
+
+## Round 21 (7 December 2026)
+
+The coordinator's branch merged at its 12:00 head. What landed that changes the look: the Great Western main line
+(Paddington to Bristol), train sheds by rule at St Pancras, Paris Nord and Temple Meads, murals and billboards on big
+walls in sight of the line, hedges drawn on Low, lineside scrub instanced, Piccadilly's walkway lit from above (fixed,
+slice-polish), the Paris Métro's city back (cities' eeb29eb), tier 0's heights from Mapterhorn and every skeleton
+station's mapped platforms and buildings.
+
+- **Paddington to Bristol** (new): a seat and a high frame at eight points. Reading's buildings, the overhead wires
+  and hedged fields with trees all the way; nothing out of place.
+- **Skeleton stations**: Athens, Thessaloniki and Dublin Heuston show their mapped platforms, canopies and buildings.
+  **Cork Kent**: the train arrives on open track among houses with no platform in sight; the corridor starts at
+  cork-kent with a tunnel over its first 79 m. Owner: skeleton-europe (sent).
+- **Golden views, full run** (11 changed, 33 slight, 20 same): the held Métro 6 and Loch Eil views match their
+  references again (both fixes in). Taken as intended (9): Temple Meads' new train shed, Piccadilly's shed by day and
+  night, the subway's posters, Paris at night, the 11 on Westminster Bridge, trams' two tier-0 views, and Blackpool's
+  Promenade, now pinned to a place on it (`near`) rather than 60% of the journey, since the tram now waits at the
+  street's lights and that moment had moved beside a building. Still held: `rev-picc-platform`, `stk-concourse`
+  (slice-polish's re-render).
+
+## Round 22 (7 December 2026)
+
+The coordinator's branch merged at its 18:00 head. What landed that changes the look: fine terrain made on the device
+for London to Paris, Glasgow to Fort William, Hazel Grove to Sheffield and Paddington to Bristol (with the hosted fine
+tile kept where the source has no survey that fine), the mild south greened after the autumn rains and midwinter's
+warm or cool light halved, Piccadilly's 13 and 14 on their viaduct's deck, a terminus past its track's end and
+platform edges snapped to one side of each track, the formation carved into the coarse ground, and the walk in on its
+platform's level.
+
+- **Golden views, full run** (18 changed, 25 slight, 23 same). Taken as intended (14): the Landwasser gorge from the
+  seat, alongside and high, Béziers from the seat and over the vineyards (greener after the rains), Arrochar on the West
+  Highland, Paris at night, Stockport's approach (its gantries), Levenshulme by day and dusk, Longsight, Piccadilly at
+  night, the subway, Temple Meads' shed.
+  - **Paddington has no train shed** (medium): `gwml-paddington-shed` shows the platforms and tracks open to the sky, in
+    its reference too, where St Pancras, Paris Nord and Temple Meads get theirs by the rule. Owner: cities (sent).
+  - **Preda's shelter gone** (low): `albula-winter-seat` shows the platform without the glass shelter it had; the only
+    stations change since is the platform edge snapped to one side of each track. Owner: slice-polish (sent).
+  - Still held: `rev-picc-platform`, `stk-concourse`, and now `gwml-paddington-shed`, `albula-winter-seat`.
+- **The map** reads check-plan's `SETS` (exported by pipeline), and its missing-paths gap leaves out the stream notes,
+  the roadmap and the ideas, which name tools still to be built: two left, both in docs/DESIGN.md
+  (`tools/osm-to-sections.mjs`, `src/data/network/aliases.json`).
+
+## Round 23 (8 December 2026)
+
+The coordinator's branch merged at its midnight head. What landed that can change the look: the hosted fine terrain
+retired on London to Paris, Glasgow to Fort William and Paddington to Bristol (the device makes it), the Alpine valleys'
+temperatures counted from their floor (the Albula in a late-November look: art-direction took its views), the land rule
+asked at each cover square's own height, and liveries for the next wave of countries (not on the skeleton yet, so
+nothing to see).
+
+- **Golden views, full run** (7 changed, 26 slight, 33 same): the three device-terrain lines' views are slight or the
+  same, so the retired hosted tiles cost nothing visible. Taken (4, small shifts of moment or traffic): Piccadilly's
+  platform under the shed, Dawlish from the seat, the subway, the Kneippallee crossing.
+- Still held, their fixes not landed: `albula-winter-seat` (Preda's shelter: slice-polish has it), `gwml-paddington-shed`
+  (no shed: slice-polish, from cities), `stk-concourse` (slice-polish).

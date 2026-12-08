@@ -1,5 +1,5 @@
-// The sheets over the journey: the settings, the credits and the arrival ("Arrived at Manchester Piccadilly · 09:31",
-// Ride again). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
+// The sheets over the journey: the settings and the credits (the arrival is the card in the board's corner,
+// src/ui/onward.ts). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
 //
 // The settings, in short labelled sections, the most used first: at the top Your look (its own sheet), riding solo or
 // with others, and Start again; then Sound (sound, volume, detail, the voice); View and controls (how fast dragging
@@ -11,6 +11,14 @@ import type { Prefs } from '../app/prefs.ts';
 import { figureSvg } from './look.ts';
 import { sheet, type Sheet } from './sheet.ts';
 import { section, row, toggle, slider, seg, link } from './rows.ts';
+import site from '../data/site.json';
+
+/** "Support the game": the owner's supporter link (src/data/site.json `support`), in a new tab; null, and nothing shown,
+ *  while it's empty. Never during the ride: only in the settings and the credits. */
+function supportRow(): HTMLElement | null {
+  if (!site.support) return null;
+  const a = link('Support the game', site.support, { row: 'support' }); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); return a;
+}
 
 export type { Sheet } from './sheet.ts';
 
@@ -37,6 +45,8 @@ export interface SettingsOn {
   walkIn?(v: boolean): void;
   /** The sheets opened from the settings (Back returns to them). */
   look?: Sheet; whatsNew?: Sheet; credits?: Sheet;
+  /** Report a problem (src/ui/report.ts), opened over the settings. */
+  report?(from: Sheet): void;
 }
 
 export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs): void; slot: HTMLElement } {
@@ -47,6 +57,8 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   lookRow.hidden = !on.look;
   const slot = h('div', { class: 'set-slot' });
   const again = link('Start again', () => { s.close(); on.restart(); }, { row: 'restart', note: 'Choose another train' });
+  const report = link('Report a problem', () => on.report?.(s), { row: 'report', note: 'Tell us what looks or sounds wrong' });
+  report.hidden = !on.report;
   // sound
   const sound = toggle('Sound', v => { on.sound(v); dim(v); });
   const vol = slider('Volume', { min: 0, max: 1, step: 0.05 }, v => on.volume(v));
@@ -83,11 +95,11 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   const credits = link('Credits', () => on.credits?.open(s), { row: 'credits', note: 'Map data and licences' });
   credits.hidden = !on.credits;
   s = sheet({ label: 'Settings', cls: 'for-settings', panel: 'settings' },
-    section(null, lookRow, slot, again),
+    section(null, lookRow, slot, again, report),
     section('Sound', sound.el, vol.el, mixRow, outRow, beds.el, detRow, voiceRow),
     section('View and controls', sens.el, invert.el, gyro.el, walk.el),
     section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),
-    section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits));
+    section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits, supportRow()));
   const sync = (pp: Prefs) => {
     figure.innerHTML = figureSvg(pp.avatar);
     const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings';
@@ -104,13 +116,6 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
 export function creditsSheet(): Sheet {
   return sheet({ label: 'Credits', cls: 'for-credits', panel: 'credits' },
     h('div', { class: 'credits-text' }, ...CREDITS.map(c => h('p', {}, c))),
-    section(null, link('How much is built', COVERAGE, { row: 'coverage' })));
+    section(null, link('How much is built', COVERAGE, { row: 'coverage' }), supportRow()));
 }
 
-/** The arrival card: where and when, and Ride again (it can't be put away). */
-export function arrivedSheet(again: () => void): Sheet & { set(place: string, time: string, line: string): void } {
-  const where = h('div', { class: 'big' }), sub = h('div', { class: 'muted' });
-  const s = sheet({ label: 'Arrived', title: false, closable: false, panel: 'arrived' },
-    h('div', { class: 'label' }, 'Arrived'), where, sub, h('button', { class: 'btn primary', type: 'button', onclick: () => again() }, 'Ride again'));
-  return Object.assign(s, { set(place: string, time: string, line: string) { where.textContent = `${place} · ${time}`; sub.textContent = line; } });
-}

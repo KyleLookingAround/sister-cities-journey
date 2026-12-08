@@ -23,9 +23,8 @@
    "agde-beziers"
   ],
   "operators": [
-   "TER Provence-Alpes-Côte d'Azur",
-   "SNCF Voyageurs",
-   "TER Occitanie"
+   "TER Occitanie",
+   "SNCF Voyageurs"
   ],
   "units": [
    "Régiolis",
@@ -36,7 +35,1040 @@
  "sizes": {
   "fine": 184,
   "world": 71,
-  "bytes": 4330983,
-  "gzip": 1316391
+  "bytes": 4337194,
+  "gzip": 1319285
+ },
+ "relations": [
+  {
+   "id": 1054346,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86985 : Avignon-Centre → Portbou",
+   "ref": "86985",
+   "from": "Avignon-Centre",
+   "to": "Portbou",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 4684541,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86966 : Narbonne → Avignon-Centre",
+   "ref": "86966",
+   "from": "Narbonne",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.315778,
+     3.425364,
+     "Vias"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 4684542,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86966 : Portbou → Avignon-Centre",
+   "ref": "86966",
+   "from": "Portbou",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 4709696,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876206 : Toulouse-Matabiau → Nîmes",
+   "ref": "876206",
+   "from": "Toulouse-Matabiau",
+   "to": "Nîmes",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 4720514,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 30 : Mende - Montpellier via Béziers",
+   "ref": "TER 30",
+   "from": "Mende",
+   "to": "Montpellier",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ],
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 5932019,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6202 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6202",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 5936708,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV 9862 : Perpignan → Bruxelles-Midi",
+   "ref": "9862",
+   "from": "Perpignan",
+   "to": "Bruxelles-Midi",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 5943884,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6873 : Toulouse-Matabiau → Lyon Part-Dieu",
+   "ref": "6873",
+   "from": "Toulouse-Matabiau",
+   "to": "Lyon Part-Dieu",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 5946426,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV 9836 : Bruxelles-Midi → Perpignan",
+   "ref": "9836",
+   "from": "Bruxelles-Midi",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 5946428,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6221 : Paris-Gare de Lyon → Perpignan",
+   "ref": "6221",
+   "from": "Paris-Gare de Lyon",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11741862,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6871 : Toulouse-Matabiau → Lyon Part-Dieu",
+   "ref": "6871",
+   "from": "Toulouse-Matabiau",
+   "to": "Lyon Part-Dieu",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11741863,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6823 : Lyon-Part-Dieu → Toulouse-Matabiau",
+   "ref": "6823",
+   "from": "Lyon-Part-Dieu",
+   "to": "Toulouse-Matabiau",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11748382,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6206 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6206",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11748383,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6260 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6260",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11748384,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6036 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6036",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11748385,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6204 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6204",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11748387,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6256 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6256",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11748388,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6254 : Perpignan → Paris-Gare de Lyon",
+   "ref": "6254",
+   "from": "Perpignan",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11748391,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6223 : Paris-Gare de Lyon → Perpignan",
+   "ref": "6223",
+   "from": "Paris-Gare de Lyon",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11748395,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "TGV InOui 6271 : Paris-Gare de Lyon → Perpignan",
+   "ref": "6271",
+   "from": "Paris-Gare de Lyon",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792134,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86967 : Nîmes → Portbou",
+   "ref": "86967",
+   "from": "Nîmes",
+   "to": "Portbou",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792137,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876433 : Avignon-Centre → Narbonne",
+   "ref": "876433",
+   "from": "Avignon-Centre",
+   "to": "Narbonne",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792139,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876431 : Avignon-Centre → Perpignan",
+   "ref": "876431",
+   "from": "Avignon-Centre",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792140,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876429 : Avignon-Centre → Narbonne",
+   "ref": "876429",
+   "from": "Avignon-Centre",
+   "to": "Narbonne",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792141,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876313 : Avignon-Centre → Marseillan-Plage → Narbonne",
+   "ref": "876313",
+   "from": "Avignon-Centre",
+   "to": "Narbonne",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.315745,
+     3.425361,
+     "Vias"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792142,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876427 : Avignon-Centre → Narbonne",
+   "ref": "876427",
+   "from": "Avignon-Centre",
+   "to": "Narbonne",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792143,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876427 : Avignon-Centre → Perpignan",
+   "ref": "876427",
+   "from": "Avignon-Centre",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792144,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876425 : Avignon-Centre → Narbonne",
+   "ref": "876425",
+   "from": "Avignon-Centre",
+   "to": "Narbonne",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792145,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876423 : Avignon-Centre → Perpignan",
+   "ref": "876423",
+   "from": "Avignon-Centre",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792146,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86989 : Avignon-Centre → Portbou",
+   "ref": "86989",
+   "from": "Avignon-Centre",
+   "to": "Portbou",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792147,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876419 : Avignon-Centre → Perpignan",
+   "ref": "876419",
+   "from": "Avignon-Centre",
+   "to": "Perpignan",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792148,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86987 : Avignon-Centre → Portbou",
+   "ref": "86987",
+   "from": "Avignon-Centre",
+   "to": "Portbou",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11792149,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876432 : Perpignan → Avignon-Centre",
+   "ref": "876432",
+   "from": "Perpignan",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11792150,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876422 : Perpignan → Avignon-Centre",
+   "ref": "876422",
+   "from": "Perpignan",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11792151,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876414 : Perpignan → Avignon-Centre",
+   "ref": "876414",
+   "from": "Perpignan",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11792152,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86998 : Portbou → Nîmes",
+   "ref": "86998",
+   "from": "Portbou",
+   "to": "Nîmes",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11792153,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86996 : Portbou → Nîmes",
+   "ref": "86996",
+   "from": "Portbou",
+   "to": "Nîmes",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11792155,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86994 : Narbonne → Avignon-Centre",
+   "ref": "86994",
+   "from": "Narbonne",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.315778,
+     3.425364,
+     "Vias"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11792156,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 86992 : Narbonne → Avignon-Centre",
+   "ref": "86992",
+   "from": "Narbonne",
+   "to": "Avignon-Centre",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.315778,
+     3.425364,
+     "Vias"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11795724,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876212 : Nîmes → Toulouse-Matabiau",
+   "ref": "876212",
+   "from": "Nîmes",
+   "to": "Toulouse-Matabiau",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11795725,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876212 : Nîmes → Toulouse-Matabiau",
+   "ref": "876212",
+   "from": "Nîmes",
+   "to": "Toulouse-Matabiau",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11795726,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876206 : Toulouse-Matabiau → Nîmes",
+   "ref": "876206",
+   "from": "Toulouse-Matabiau",
+   "to": "Nîmes",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11795727,
+   "kind": "regional",
+   "operator": "TER Occitanie",
+   "name": "TER 876204 : Nîmes → Toulouse-Matabiau",
+   "ref": "876204",
+   "from": "Nîmes",
+   "to": "Toulouse-Matabiau",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.315745,
+     3.425361,
+     "Vias"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11799465,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "Renfe-SNCF 9736 : Barcelona-Sants → Lyon-Part-Dieu",
+   "ref": "9736",
+   "from": "Barcelona-Sants",
+   "to": "Lyon-Part-Dieu",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11799466,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "Renfe-SNCF 9743 : Lyon-Part-Dieu → Barcelone-Sants",
+   "ref": "9743",
+   "from": "Lyon-Part-Dieu",
+   "to": "Barcelone-Sants",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  },
+  {
+   "id": 11799467,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "Renfe-SNCF 9704 : Barcelona-Sants → Paris-Gare de Lyon",
+   "ref": "9704",
+   "from": "Barcelona-Sants",
+   "to": "Paris-Gare de Lyon",
+   "stops": [
+    [
+     43.336181,
+     3.218801,
+     "Béziers"
+    ],
+    [
+     43.317397,
+     3.465508,
+     "Agde"
+    ]
+   ]
+  },
+  {
+   "id": 11799468,
+   "kind": "fast",
+   "operator": "SNCF Voyageurs",
+   "name": "Renfe-SNCF 9713 : Paris-Gare de Lyon → Barcelone-Sants",
+   "ref": "9713",
+   "from": "Paris-Gare de Lyon",
+   "to": "Barcelone-Sants",
+   "stops": [
+    [
+     43.317364,
+     3.465515,
+     "Agde"
+    ],
+    [
+     43.336139,
+     3.218788,
+     "Béziers"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "beziers-agde": [
+   [
+    0,
+    21425.724969316336
+   ]
+  ],
+  "agde-beziers": [
+   [
+    0,
+    21369.221826581055
+   ]
+  ]
  }
 }
