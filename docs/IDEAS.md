@@ -952,13 +952,66 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Heilbronn**: the Käthchen; the Kilianskirche; experimenta's cube; wine terraces on the Wartberg.
 - **On the way**: Crewe's clock, the Thames from the Eurostar, Euralille, Sacré-Cœur glimpsed on the Gare du Nord approach.
 
+## The logbook (the owner, 8 December 2026: "a feature idea around pervasive incentives"; "you should be able to flip through it like a passport or stamp book")
+
+On the roadmap as R20, part of R14. This takes in the travel journal's stamps and map (Features, thought through, 7) and the stamps below. It fills from what was actually ridden, by rule, everywhere, and is kept on the device. Nothing is a target.
+
+- **A book, not a list**: flipped page by page like a passport or stamp book, with a page turn on swipe, pages by country or by trip. It's a book of stamps, not a stats screen.
+- **Station stamps** in each country's style from the culture packs, set slightly askew: faint for passing through, full for stopping. Packs that lack a style get the country's.
+- **Your own map**: every line ridden, inked as you go.
+- **Borders**: "Entered France 09:42", with the clock change (`src/sim/facts.ts`).
+- **Sights**: viaducts, tunnels, coasts and landmarks, ticked only if you looked out of the right side (the side is computed from the track).
+- **Moments** the seeded sim produced: dawn over the Channel, first snow on the Albula, a sleeper's 07:30 arrival.
+- **A gentle pull**: the onward card marks trains on lines not yet ridden with a small blank ink line, and the map shows unridden branches beside known ones. No streaks, levels, percentages, badges or counts, and nothing lost or locked.
+- **Ties in**: "ridden by you" on station and journey pages (from the device only); a page shared by the share link; friends in a party comparing logbooks later.
+- **More stamps from data** (ideas to add later):
+  - the Daily journey's day stamp (the calendar below)
+  - a sleeper's overnight stamp
+  - a ferry's crossing stamp
+  - a stamp at a line's highest point (from the terrain)
+  - each country's own ink colour from its pack.
+
+## Pervasive incentives: gentle pulls everywhere (the owner, 8 December 2026: "come up with feature ideas around pervasive incentives")
+
+A reason to ride again, woven into every part of the game, not a reward screen. Each one comes from what the player actually did, is shown in the world or the book, and works everywhere by rule.
+
+**The rules they keep**
+- No counts, percentages, streaks, levels or badges, and nothing lost, locked or timed out.
+- No money, no score and no push notifications from outside the game.
+- Everything on the device.
+- One switch in Settings, "Suggestions on the way", for anyone who just wants the ride.
+
+**Things you carry** (seen in first person)
+- **Luggage labels** (suggested). Each country you've entered adds a label to your case on the rack, in its pack's style and set askew; you see your travels every time you sit down. *From*: borders (`facts.ts`) and culture packs.
+- **Things from the road**. A small object from a place you stopped at sits on your table: a tram ticket from Lisbon, a pasty bag from Cornwall, a Swiss chocolate wrapper. One at a time, chosen by the journey, from the packs' local items. *From*: packs and the stops you made.
+
+**What you missed, said kindly**
+- **The other side** (suggested). On arrival, one line names the best sight on the side you weren't facing: "Ribblehead Viaduct was on the left." Next time you might sit there. *From*: `sideOf` from position and track, and the seat.
+- **Not yet in this light**. The logbook notes the conditions a line was ridden in, and the onward card says once: "You've ridden the Settle–Carlisle in summer, never in snow." *From*: the sim's weather and season, and the save.
+- **Half-inked lines**. A line ridden only in part is inked only that far on your map; the rest waits faintly, with no number. *From*: legs ridden and the network.
+
+**Whispers that point somewhere**
+- **Overheard tips** (suggested). Now and then a passenger says something true about a place: "On a clear day you can see Ailsa Craig from the Stranraer line." Tapping it in the logbook plans that journey. *From*: the overheard lines on the loading screen, packs and Wikidata, and the planner.
+- **Rare moments hinted**. A rare moment you've seen is pinned in the book, and the book hints that others exist without listing them: "Something happens on the Tyne Bridge at dusk." *From*: the seeded rare moments.
+- **Secrets for stopping**. A small station's local secret appears only after you get off there, and is kept on its page in the book. *From*: Local secrets, walk-ins and R14.
+
+**People who notice you**
+- **The guard who remembers**. After a few rides on a line, the guard says "Morning, back again?"; on a new line, nobody knows you. *From*: Faces you know, and the save.
+- **Your home station**. The station you set as home gathers small signs that you belong there: the café's cup ready, the same bench free. Never a meter. *From*: R14's home station and the station kit.
+
+**A book that answers back**
+- **Firsts, written as prose**: first time abroad, first sleeper, first tunnel under the sea, each a short line in the book with the date. *From*: legs, features and borders.
+- **A line lettered when it's whole**. Ride every part of a line and its name is lettered along it on your map, like an old railway map: the reward is the look, not a number. *From*: the network's corridors.
+- **On this day**. A year later, at the start screen: "A year ago today you crossed into France." *From*: the save's dates.
+- **Friends' ink** (with R17). In a party, the lines your friend has ridden and you haven't show on your map as their dashed ink, which you can choose to follow. *From*: Ride with me and logbooks compared on the device.
+
 ## Journal, not score
 
 - **Your journey as a strip** (new): the journal keeps a slit-scan strip of the ride you made, the whole line in one picture with the weather and light you had; a keepsake for every journey.
 
 - **A travel journal** (**built** 28 November: a page a journey with map, photos, secrets, ticket).
 - **Your journeys on a map** of Europe like a well-worn rail map; a record, not a target.
-- **Stamps**: stations visited, viaducts and borders crossed, tunnels ridden.
+- **Stamps**: stations visited, viaducts and borders crossed, tunnels ridden (now the logbook, above, R20).
 - **Ride log**: distance, tunnels, longest at speed; for curiosity, never a target.
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.

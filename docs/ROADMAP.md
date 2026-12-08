@@ -98,9 +98,29 @@ In order of value: the two brought forward first, then the release with its part
 - **Owner**: skeleton-europe, with slice-polish for the arrival and the station side (confirmed by the coordinator, 7 December).
 - **Status**: in progress. Built 7 December: you stay on the platform when you arrive, with the next trains from there to ride on.
 - **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
-- **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal.
+- **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal; then **the logbook** (R20, part of this card).
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
 - **Links**: `docs/IDEAS.md`, Features, thought through (1. Go to what you saw); More ways to explore; Large ideas.
+
+### R20. The logbook (part of R14, after its slice 2)
+
+- **Why**: the owner, 8 December 2026 (relayed), asked for "a feature idea around pervasive incentives", agreed the coordinator's proposal ("yeah add it to ideas"), and added: "you should be able to flip through it like a passport or stamp book." Every journey writes itself into a travel logbook on the device. It's a pull to keep travelling with no pressure: nothing is a target, and nothing is lost by not playing.
+- **Owner**: slice-polish for the book's interface, with the pages stream (artwork) for the page shell and stamps from the culture packs; skeleton-europe for what the sim records.
+- **Status**: not started; agreed 8 December.
+- **Next**: the book itself, flipped page by page like a passport or stamp book, with a page turn on swipe, pages by country or by trip, phone first. Its first stamps:
+  - each station called at stamped in its country's style from the culture packs, set slightly askew (faint for passing through, full for stopping)
+  - borders, with the clock change ("Entered France 09:42", from `src/sim/facts.ts`).
+- **Then**:
+  - your own map, inking every line ridden
+  - sights (viaducts, tunnels, coasts, landmarks), ticked only if you looked out of the right side
+  - moments the seeded sim produced (dawn over the Channel, first snow on the Albula, a sleeper's 07:30 arrival)
+  - the onward card (R14) marking next trains on lines not yet ridden with a small blank ink line, and the map showing unridden branches beside known ones
+  - "ridden by you" on the station and journey pages, read from the device only
+  - a logbook page shared through the existing share link
+  - friends in a party (R17) comparing logbooks, later.
+- **Kept**: no streaks, levels, percentages, badges or counts; nothing is ever lost or locked; no money, no score. Saves stay on the device, and `SAVE_VERSION` is raised when it's added.
+- **Done when**: after riding Stockport to Paris, the book opens on the phone and flips through a page of British and a page of French station stamps, with the border and its time, all from the device.
+- **Links**: `docs/IDEAS.md`, The logbook; Features, thought through (7. The travel journal); Journal, not score.
 
 ### R10. The first shareable release (sharing the link; no set date)
 
@@ -312,6 +332,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 - *Suggested*: **the sun's side** for R19 and the ticket: from each journey's heading (now worked out) and the hour, which side the sun is on, for "sit on the right for the shade" and golden-hour Daily journeys.
 - *Suggested* (8 December): **a country's report as a list to fix at the source** for R6: the countries' quality reports (stations with no line, missing platforms, gaps crossed straight) published as a list of places for OpenStreetMap mappers, so the next run is better for everyone.
 - *Suggested* (8 December): **the ride's pictures in the picker** for R19 and the start screen: the pages' pictures from alongside the train, reused as the picker's thumbnails and the loading screen's picture of where you're going.
+- *Suggested* (8 December, the owner's ask for pervasive incentives): **luggage labels** and **the other side** for R20 and R14. A label on your case for each country entered, and one line on arrival naming the best sight on the side you weren't facing. Both are small, come from data already there and work everywhere (`docs/IDEAS.md`, Pervasive incentives).
 - *Suggested*: **the view opens** for R8 and the pages: with Mapterhorn's heights, the moments where the land falls away beside the line found by rule, for which side to sit, the pages' pictures and golden views.
 
 ## Done
@@ -387,6 +408,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **The name** (7 December, relayed): "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, paired with what it is in titles.
 - **A quicker way to fill the map** (7 December, relayed): "a quicker way to fill the map". Planned as filling the map by rule, a country a job (R6).
 - **The proof lines' hosted terrain retired** (7 December, relayed): on the owner's word, 71 MB freed (R13).
+- **The logbook** (8 December, relayed): asked for "a feature idea around pervasive incentives"; on the coordinator's proposal, "yeah add it to ideas", and "you should be able to flip through it like a passport or stamp book." (R20, with R14)
 - **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
 - **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.
 - **Start near me** (7 December, relayed): "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city." (R18; location stays on the device)
