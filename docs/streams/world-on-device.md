@@ -17,6 +17,8 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**The detail pack's buildings (8 December).** `tools/line/detail-pack.mjs --set hazel-grove-sheffield`: 43,505 Overture buildings inside the line's 150 world squares (38% with a height, 18% more with floors only), 865 KB gzipped, about 18 KB a kilometre: within the 20 KB/km target. Next, the device drawing a line's squares from OpenFreeMap plus the pack (behind a per-line flag, as the fine terrain is), then the Hope Valley's golden views and bytes against its world squares.
+
 **Overture buildings over the Hope Valley (8 December, measured).** Its 150 world squares lie on 117 of Overture's zoom-14 building tiles (release 2026-11-18.0), 5.5 MB as served (gzipped MVT), 75,112 buildings in those tiles (they reach past the squares): 40% carry a height, a further 15% only a floor count, 12.5% a roof shape; every one has its `sources` (OSM, Microsoft's ML, national cadastres) and `class` on about half. The line's world squares today are about 2.7 MB (5.9 MB less its 3.2 MB fine terrain), buildings with LIDAR heights and fitted roofs plus the canopy's trees. A pack of footprints and heights for the buildings inside the squares, quantized, should come to about 20 KB/km; the trees, walls and roofs the LIDAR gives are the pack's other half (ADR stage E).
 
 
