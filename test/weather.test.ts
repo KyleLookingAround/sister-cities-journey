@@ -100,15 +100,3 @@ test('weather: the rain comes and goes within its bounds, and none falls on a dr
   assert.equal(rainAt(drawWeather(3, DATE, NINE, 'clear'), NINE), 0);
   assert.ok(drawWeather(3, DATE, NINE, 'rain').wet >= 0.9);
 });
-
-test('weather: the Storm choice is a full gale, and a seeded gale comes only on a wet, windy winter day', () => {
-  const dawlish = { lat: 50.58, lon: -3.46, height: 10 };
-  const s = drawWeather(7, '2026-01-15', 9 * 3600, 'storm', dawlish);
-  assert.equal(s.gale, 1); assert.equal(s.kind, 'rain'); assert.ok(Math.abs(s.wind) >= 20, 'a severe gale across the line');
-  assert.equal(drawWeather(7, '2026-01-15', 9 * 3600, 'storm', dawlish).wind, s.wind, 'the same seed, the same storm');
-  let jan = 0, jul = 0;
-  for (let k = 1; k <= 600; k++) { if (drawWeather(k, '2026-01-15', 9 * 3600, 'seeded', dawlish).gale > 0.5) jan++; if (drawWeather(k, '2026-07-15', 9 * 3600, 'seeded', dawlish).gale > 0.5) jul++; }
-  assert.ok(jan > 6 && jan < 90, `Dawlish in January: ${jan} gales in 600 days`);
-  assert.equal(jul, 0, 'none in a Devon July');
-  for (const w of ['seeded', 'clear', 'fog'] as const) assert.equal(drawWeather(3, '2026-07-15', 9 * 3600, w, dawlish).gale, 0);
-});

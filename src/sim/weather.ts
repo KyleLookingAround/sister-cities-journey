@@ -1,6 +1,6 @@
 // The weather, wherever and whenever the passenger is: drawn from the journey's seed and the climate of the place and
 // the month (src/sim/climate.ts: the Languedoc mostly sunny, the Alps snowy in winter, Franconia foggy in autumn,
-// Manchester grey and wet), or fixed by the player on the start screen (Clear, Rain, Fog, Storm).
+// Manchester grey and wet), or fixed by the player on the start screen (Clear, Rain, Fog).
 //
 // The day is a seeded field over the map and the hours: a smooth random value (a Gaussian at every node of a 4-degree
 // grid and every six hours, blended between them and kept to a unit spread, so its share below any level is the same
@@ -10,9 +10,7 @@
 // of a small window round the value). A second field
 // decides where the wet falls as snow (more of it higher up and in winter: climate.ts). The rain comes and goes in
 // showers and lulls (a smooth seeded wave), the ground stays wet for hours after it, snow lies where the month is cold
-// enough, and a clear night or morning brings frost. A wet day with a strong wind is a gale (`gale`, 0 to 1 from about
-// 13 m/s across the line, Beaufort 7, to 20 m/s): the Storm choice is one at full strength, and the view draws the same
-// storm for either (src/render/weather.ts, the sea and the surf). The clock is the journey's base clock (src/sim/zones.ts); the
+// enough, and a clear night or morning brings frost. The clock is the journey's base clock (src/sim/zones.ts); the
 // field runs on UTC. Pure: the same seed, date, choice, place and clock give the same weather. The view draws it;
 // nothing here changes the journey.
 import { rand } from './random.ts';
@@ -20,8 +18,8 @@ import { climateAt, snowCover, KIND_LOOKS, type WeatherKind, type MonthClimate }
 import { utcOffset } from './zones.ts';
 
 export type { WeatherKind } from './climate.ts';
-export type WeatherChoice = 'seeded' | 'clear' | 'rain' | 'fog' | 'storm';
-export const WEATHER_CHOICES: [WeatherChoice, string][] = [['seeded', 'As it comes'], ['clear', 'Clear'], ['rain', 'Rain'], ['fog', 'Fog'], ['storm', 'Storm']];
+export type WeatherChoice = 'seeded' | 'clear' | 'rain' | 'fog';
+export const WEATHER_CHOICES: [WeatherChoice, string][] = [['seeded', 'As it comes'], ['clear', 'Clear'], ['rain', 'Rain'], ['fog', 'Fog']];
 
 export interface Weather {
   kind: WeatherKind;
@@ -30,8 +28,6 @@ export interface Weather {
   frost: boolean;
   /** The air temperature (°C) at the hour, and the wind across the line (m/s, + from the left). */
   temp: number; wind: number;
-  /** How much of a gale is blowing (0 none, 1 a full storm): rain on a wind of 13 to 20 m/s. */
-  gale: number;
   /** How much of what falls is snow (0 rain to 1 snow), and how much snow lies on the ground and the roofs (0 to 1). */
   snow: number; cover: number;
   /** The showers' wave: phases and periods (s), seeded. */
@@ -112,9 +108,7 @@ function lookOf(r: Read, out: Look): Look {
   return out;
 }
 const fixedRead = (k: WeatherKind): Read => ({ kind: k, weights: ORDER.map(x => (x === k ? 1 : 0)) });
-const CHOSEN: Record<Exclude<WeatherChoice, 'seeded'>, WeatherKind> = { clear: 'clear', rain: 'rain', fog: 'fog', storm: 'rain' };
-/** A storm's wind across the line (m/s): a severe gale. */
-const STORM_WIND = 21;
+const CHOSEN: Record<Exclude<WeatherChoice, 'seeded'>, WeatherKind> = { clear: 'clear', rain: 'rain', fog: 'fog' };
 
 /** The weather at a place and a moment: the seed, the ISO date, the base clock (s after midnight in the base country's
  *  time), the player's choice, the place and the base country. */
@@ -144,12 +138,8 @@ export function drawWeather(seed: number, date: string, clock: number, choice: W
   const cover = Math.max(snowCover(c), look.rain > 0 && snow > 0.5 ? 0.35 + 0.5 * snow : 0) * (temp > 6 ? 0.3 : 1);
   // wet: in the rain, after it, damp under grey skies; white instead of wet where snow lies
   const wet = Math.max(look.wet * (look.rain > 0 ? 1 : 0.6 + 0.4 * w[0]!), before.rain * 0.9) * (frost ? 0 : 1) * (1 - 0.6 * cover);
-  // the wind across the line, + from the left; a storm a severe gale from whichever side the day's draw says
-  const storm = choice === 'storm';
-  const wind = storm ? (rWind < 0.35 ? -STORM_WIND : STORM_WIND) : (rWind - 0.35) * 2.6 * c.wind * (0.8 + 0.6 * look.rain);   // (wet days come on the windier fronts)
-  const gale = storm ? 1 : look.rain > 0 ? Math.max(0, Math.min(1, (Math.abs(wind) - 13) / 7)) : 0;
-  return { kind: now.kind, cloud: storm ? 1 : look.cloud, rain: storm ? 1 : look.rain, fog: (storm ? 2500 : look.fog) * (snow > 0.5 && look.rain > 0 ? 0.7 : 1), wet: storm ? 1 : Math.round(wet * 100) / 100, frost,
-    temp: Math.round(temp * 10) / 10, wind, gale: Math.round(gale * 100) / 100, snow: look.rain > 0 ? snow : 0, cover: Math.round(cover * 100) / 100,
+  return { kind: now.kind, cloud: look.cloud, rain: look.rain, fog: look.fog * (snow > 0.5 && look.rain > 0 ? 0.7 : 1), wet: Math.round(wet * 100) / 100, frost,
+    temp: Math.round(temp * 10) / 10, wind: (rWind - 0.35) * 2.6 * c.wind, snow: look.rain > 0 ? snow : 0, cover: Math.round(cover * 100) / 100,
     wave: [w[0]! * 6.283, 300 + w[1]! * 400, w[2]! * 6.283, 70 + w[3]! * 90] };
 }
 
@@ -165,5 +155,5 @@ export function rainAt(w: Weather, clock: number): number {
 export function weatherWords(w: Weather): string {
   const falling = w.rain > 0 && w.snow > 0.5;
   const k = falling ? (w.kind === 'drizzle' ? 'Light snow' : 'Snow') : w.kind === 'fair' ? 'Bright spells' : w.kind === 'clear' ? (w.frost ? 'Clear and frosty' : 'Clear') : w.kind === 'overcast' ? 'Overcast' : w.kind === 'drizzle' ? 'Drizzle' : w.kind === 'rain' ? 'Rain' : 'Fog';
-  return `${w.gale > 0.5 && !falling ? 'Gale and rain' : k}${w.cover > 0.4 && !falling ? ', snow lying' : ''}, ${Math.round(w.temp)}°C`;
+  return `${k}${w.cover > 0.4 && !falling ? ', snow lying' : ''}, ${Math.round(w.temp)}°C`;
 }

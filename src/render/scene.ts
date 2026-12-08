@@ -37,10 +37,8 @@ const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows
 export const NIGHT = { value: 0 };
 /** The weather on the world's surfaces (src/render/materials.ts weathered), and the height moorland starts at where the
  *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
- *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. And the
- *  storm (src/sim/weather.ts `gale`, 0 to 1: the sea dark and white-capped, the surf breaking, the carriage rocking) and
- *  the sea's clock (s, wrapped) its waves move by. */
-export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 }, gale: { value: 0 }, seaT: { value: 0 } };
+ *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. */
+export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 } };
 /** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
  *  rims and wraps (src/render/materials.ts); set with the light each frame. */
 export const FILL = { value: new THREE.Color(1, 1, 1) };
@@ -101,13 +99,11 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     // the key: the sun, warm and weaker the lower it is, mostly lost under cloud; once it's down, a faint cool moon
     // from high in the opposite sky (so nothing is lit from under the ground)
     // (the region's sun: harder in the south, softer in the north; src/render/regionlook.ts, the packs' grade.sun)
-    // (a storm darker still than a grey day: SURFACE.gale)
-    const storm = SURFACE.gale.value;
-    const sunI = 2.8 * look.sun * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud) * (1 - 0.5 * storm), moonI = 0.36 * night * (1 - 0.6 * cloud);
+    const sunI = 2.8 * look.sun * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.36 * night * (1 - 0.6 * cloud);
     if (dir.y > 0.01) { key.copy(dir); sun.color.copy(low).lerp(high, Math.min(1, el * 4.5)); sun.intensity = sunI; }
     else { key.set(-dir.x, 0.75, -dir.z).normalize(); sun.color.copy(moon); sun.intensity = moonI; }
     // the fill: the sky's light, greyer and a touch stronger under cloud, blue and dim (but there) after dark
-    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - 0.3 * storm) * (1 - night) + 0.36 * night;
+    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - night) + 0.36 * night;
     hemi.color.copy(skyDay).lerp(skyCloud, cloud * 0.6).lerp(skyNight, night);
     hemi.groundColor.copy(groundDay).lerp(groundNight, night);
     // the region's grade (src/render/regionlook.ts): a gentle nudge warmer or cooler, by day only
