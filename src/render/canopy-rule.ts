@@ -27,6 +27,11 @@ export interface CanopyInput {
   /** How far a point is from the nearest track, m (Infinity beyond 40 m is fine). */
   clear(x: number, z: number): number;
   style: CanopyStyle;
+  /** Where a line's detail pack gives the square's surveyed trees near the line (src/render/canopy-pack.ts): no trees
+   *  by rule within `band` m of it (`dist`, m to the line's nearest track), the woods beyond as usual. */
+  skipTreesNear?: { dist(x: number, z: number): number; band: number };
+  /** Where the pack gives the square's walls, fences and hedges: no hedges (nor their trees) by rule. */
+  noHedges?: boolean;
 }
 export interface CanopyOut { trees: Float32Array; hedges: Hedge[] }
 
@@ -85,7 +90,8 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
   const { x0: X0, z0: Z0, size: S, style } = inp, X1 = X0 + S, Z1 = Z0 + S;
   const trees: number[] = [], hedges: Hedge[] = [];
   const inSquare = (x: number, z: number) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
-  const tree = (x: number, z: number, h: number, s: number) => { if (inSquare(x, z) && inp.clear(x, z) > CLEAR + s / 2) trees.push(x, z, h, s); };
+  const near = inp.skipTreesNear;
+  const tree = (x: number, z: number, h: number, s: number) => { if (inSquare(x, z) && inp.clear(x, z) > CLEAR + s / 2 && !(near && near.dist(x, z) <= near.band)) trees.push(x, z, h, s); };
   const woods = inp.cover.filter(c => c.cls === 'w' && c.w === 0).map(c => ({ r: c.pts, b: boxOf(c.pts) }));
   const inWood = (x: number, z: number) => woods.some(w => x >= w.b.x0 && x <= w.b.x1 && z >= w.b.z0 && z <= w.b.z1 && inside(w.r, x, z));
   const onBorder = (ax: number, az: number, bx: number, bz: number) => { const e = 0.5;
@@ -130,6 +136,7 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
   };
   // a hedge along a segment (its parts in the square and clear of the line), and a tree along it every so often
   const hedge = (ax: number, az: number, bx: number, bz: number) => {
+    if (inp.noHedges) return;
     const c = clipBox(ax, az, bx, bz, X0, Z0, X1, Z1); if (!c) return;
     const [cx, cz, dx, dz] = c, L = Math.hypot(dx - cx, dz - cz); if (L < 12) return;
     const n = Math.ceil(L / 3); let run = -1;

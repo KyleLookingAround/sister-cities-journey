@@ -189,6 +189,14 @@ Where a line has no built squares (tier 0), the open map tiles give woods, scrub
 
 Nothing grows within 9 m of a track. Every choice is a hash of where it is. The tier-0 scenery calls it (`src/render/tier0/scenery.ts`, the world-on-device stream's).
 
+### Trees and boundaries in a line's detail pack
+
+For a built line drawn on the device from open tiles (docs/decisions/ADR-2026-12-06-world-on-device.md), each square's surveyed trees and boundaries go into the line's detail pack before its hosted square is retired (`tools/line/pack-canopy.mjs` `packTreesAndWalls`, called by `tools/line/detail-pack.mjs`):
+- `w`: walls, fences, hedges and gates as plain numbers (kind, height in dm, points in half metres from the square's corner; a gate's yaw in degrees).
+- `t`: the trees within 300 m of the line (the LIDAR's or the canopy map's crowns), in dm. Beyond the band `canopyRule` lays the woods from the map's areas.
+
+On the Hope Valley that's about 4.9 KB/km gzipped for the trees and 3.2 KB/km for the boundaries (the whole hosted square's trees would be 12.7 KB/km). The device reads it back with `src/render/canopy-pack.ts` and tells `canopyRule` to skip its own trees within the band (`skipTreesNear`) and its hedges (`noHedges`).
+
 ### Fences, walls and hedges
 
 Every field and garden boundary near the line, by data first and rule after (`tools/line/barriers.mjs`, `tools/line/bounds.mjs`, `src/render/world/bounds.ts`):
