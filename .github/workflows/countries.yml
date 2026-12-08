@@ -1,10 +1,10 @@
 # Countries onto the skeleton (docs/DATA.md, The skeleton; docs/streams/skeleton-europe.md, Plan): run by hand with the
-# countries wanted. Each country's extract is fetched from Geofabrik and cut once to the 2 per cent the skeleton reads
-# (tools/country.mjs, rail.pbf; the extract itself never cached or stored), the cut cached a week when it's small; one job
-# then builds the whole skeleton from every country's cut (tools/build-network.mjs) and reports each country asked for
-# (tools/country-report.mjs, in the run's summary). Only when every country asked for passes is the skeleton committed to
-# stream/skeleton-world, merged with the coordinator's branch, and its Check started; Land takes it from there. A country
-# that fails is listed in the summary and waits for its rule to be fixed in a session.
+# countries wanted. Each one's extract is fetched from Geofabrik, one at a time and politely, and cut to the 2 per cent
+# the skeleton reads (tools/country.mjs, rail.pbf; the extract itself never cached or stored), the cut cached a week when
+# it's small; one job adds them to the skeleton as it stands (tools/build-network.mjs --add: the countries already on it
+# are never fetched again) and reports each (tools/country-report.mjs, in the run's summary). The ones that pass are
+# committed to stream/skeleton-world on the coordinator's branch and its Check started; Land takes it from there. A
+# country that fails is listed and left out, and waits for its rule to be fixed in a session.
 name: Countries
 
 on:
@@ -34,27 +34,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # every country the skeleton holds and those asked for: the build reads them all
-      # (a trial with commit off: only the countries asked for, built on their own)
+      # only the countries asked for: those already on the skeleton are never fetched again (tools/build-network.mjs --add)
       - id: list
         env:
           ASKED: ${{ inputs.countries }}
-          ALL: ${{ inputs.commit }}
         run: |
           node -e "
             const idx = require('./src/data/network/skeleton/index.json');
             const asked = process.env.ASKED.split(',').map(s => s.trim().toUpperCase()).filter(s => /^[A-Z]{2}$/.test(s));
-            const all = [...new Set([...(process.env.ALL === 'true' ? Object.keys(idx.countries) : []), ...asked])].sort().map(s => s.toLowerCase());
+            const all = [...new Set(asked)].sort().map(s => s.toLowerCase());
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'all=' + JSON.stringify(all) + '\n');
           "
 
   cut:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 85
+    timeout-minutes: 110
     strategy:
-      fail-fast: false
-      # (two at a time: polite to Geofabrik, the first run fetching every country)
-      max-parallel: 2
+      # (one at a time, politely, and a country Geofabrik keeps refusing stops the rest: tools/country.mjs)
+      fail-fast: true
+      max-parallel: 1
       matrix:
         cc: ${{ fromJson(needs.plan.outputs.all) }}
     steps:
@@ -80,7 +79,7 @@ jobs:
         timeout-minutes: 12
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android
       - if: steps.cached.outputs.cache-hit != 'true'
-        timeout-minutes: 45
+        timeout-minutes: 75
         run: node tools/country.mjs ${{ matrix.cc }} --source geofabrik
       # the cut cached a week when it's small (the repository's cache is shared: a big country's is fetched again)
       - id: size
@@ -100,7 +99,7 @@ jobs:
     needs: [plan, cut]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 200
+    timeout-minutes: 140
     permissions:
       contents: write
       actions: write
@@ -120,18 +119,16 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - uses: actions/download-artifact@v4
         with: { pattern: rail-*, path: build/rail }
-      # each country's cut where the skeleton's build looks for it; the build reads the countries with a cut (a country
-      # already on the skeleton whose cut failed stops it: built without, the skeleton would lose that country)
+      # each country's cut where the skeleton's build looks for it, and the countries added to the skeleton as it is
       - id: cuts
         shell: bash
         run: |
           for d in build/rail/rail-*; do cc=${d##*/rail-}; mkdir -p data/raw/skeleton/$cc; mv $d/rail.pbf data/raw/skeleton/$cc/; done
           have=$(for f in data/raw/skeleton/*/rail.pbf; do basename $(dirname $f); done | tr a-z A-Z | paste -sd,)
           echo "have=$have" >> "$GITHUB_OUTPUT"
-          lost=$(node -e "const h=new Set(process.argv[1].split(','));console.log(Object.keys(require('./src/data/network/skeleton/index.json').countries).filter(c=>!h.has(c)).join(','))" "$have")
-          if [ -n "$lost" ] && [ "${{ inputs.commit }}" = "true" ]; then echo "The cuts of $lost failed: nothing built or committed (the skeleton would lose them). Run again." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
-      - timeout-minutes: 70
-        run: node --max-old-space-size=14000 tools/build-network.mjs --countries ${{ steps.cuts.outputs.have }}
+      - if: steps.cuts.outputs.have != ''
+        timeout-minutes: 40
+        run: node --max-old-space-size=12000 tools/build-network.mjs --countries ${{ steps.cuts.outputs.have }} --add
       # each country asked for passes or fails on its own (the summary has them all); exit 1 when any fails
       - id: report
         timeout-minutes: 20
@@ -153,12 +150,12 @@ jobs:
           echo "pass=$pass" >> "$GITHUB_OUTPUT"; echo "fail=$fail" >> "$GITHUB_OUTPUT"
           echo "Passed: ${pass:-none}. Waiting for their rules: ${fail:-none}." >> "$GITHUB_STEP_SUMMARY"
       - if: steps.passed.outputs.fail != '' && steps.passed.outputs.pass != ''
-        timeout-minutes: 70
+        timeout-minutes: 40
         env:
-          FAIL: ${{ steps.passed.outputs.fail }}
+          PASS: ${{ steps.passed.outputs.pass }}
         run: |
-          for cc in ${FAIL//,/ }; do rm -rf data/raw/skeleton/$cc; done
-          node --max-old-space-size=14000 tools/build-network.mjs --countries $(for f in data/raw/skeleton/*/rail.pbf; do basename $(dirname $f); done | tr a-z A-Z | paste -sd,)
+          git checkout -- src/data/network/skeleton && git clean -fdq src/data/network/skeleton
+          node --max-old-space-size=12000 tools/build-network.mjs --countries "$(echo "$PASS" | tr a-z A-Z)" --add
       # the countries that passed: the skeleton onto stream/skeleton-world with the coordinator's branch merged in, and its
       # Check started (a push by this workflow's token starts none by itself); Land takes it from there
       - if: steps.passed.outputs.pass != '' && inputs.commit
