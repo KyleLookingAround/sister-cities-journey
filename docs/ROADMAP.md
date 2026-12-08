@@ -332,6 +332,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 - *Suggested*: **the sun's side** for R19 and the ticket: from each journey's heading (now worked out) and the hour, which side the sun is on, for "sit on the right for the shade" and golden-hour Daily journeys.
 - *Suggested* (8 December): **a country's report as a list to fix at the source** for R6: the countries' quality reports (stations with no line, missing platforms, gaps crossed straight) published as a list of places for OpenStreetMap mappers, so the next run is better for everyone.
 - *Suggested* (8 December): **the ride's pictures in the picker** for R19 and the start screen: the pages' pictures from alongside the train, reused as the picker's thumbnails and the loading screen's picture of where you're going.
+- *Suggested* (8 December, the owner's ask for pervasive incentives): **luggage labels** and **the other side** for R20 and R14. A label on your case for each country entered, and one line on arrival naming the best sight on the side you weren't facing. Both are small, come from data already there and work everywhere (`docs/IDEAS.md`, Pervasive incentives).
 - *Suggested*: **the view opens** for R8 and the pages: with Mapterhorn's heights, the moments where the land falls away beside the line found by rule, for which side to sit, the pages' pictures and golden views.
 
 ## Done

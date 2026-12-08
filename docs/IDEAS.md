@@ -971,6 +971,40 @@ On the roadmap as R20, part of R14. This takes in the travel journal's stamps an
   - a stamp at a line's highest point (from the terrain)
   - each country's own ink colour from its pack.
 
+## Pervasive incentives: gentle pulls everywhere (the owner, 8 December 2026: "come up with feature ideas around pervasive incentives")
+
+A reason to ride again, woven into every part of the game, not a reward screen. Each one comes from what the player actually did, is shown in the world or the book, and works everywhere by rule.
+
+**The rules they keep**
+- No counts, percentages, streaks, levels or badges, and nothing lost, locked or timed out.
+- No money, no score and no push notifications from outside the game.
+- Everything on the device.
+- One switch in Settings, "Suggestions on the way", for anyone who just wants the ride.
+
+**Things you carry** (seen in first person)
+- **Luggage labels** (suggested). Each country you've entered adds a label to your case on the rack, in its pack's style and set askew; you see your travels every time you sit down. *From*: borders (`facts.ts`) and culture packs.
+- **Things from the road**. A small object from a place you stopped at sits on your table: a tram ticket from Lisbon, a pasty bag from Cornwall, a Swiss chocolate wrapper. One at a time, chosen by the journey, from the packs' local items. *From*: packs and the stops you made.
+
+**What you missed, said kindly**
+- **The other side** (suggested). On arrival, one line names the best sight on the side you weren't facing: "Ribblehead Viaduct was on the left." Next time you might sit there. *From*: `sideOf` from position and track, and the seat.
+- **Not yet in this light**. The logbook notes the conditions a line was ridden in, and the onward card says once: "You've ridden the Settle–Carlisle in summer, never in snow." *From*: the sim's weather and season, and the save.
+- **Half-inked lines**. A line ridden only in part is inked only that far on your map; the rest waits faintly, with no number. *From*: legs ridden and the network.
+
+**Whispers that point somewhere**
+- **Overheard tips** (suggested). Now and then a passenger says something true about a place: "On a clear day you can see Ailsa Craig from the Stranraer line." Tapping it in the logbook plans that journey. *From*: the overheard lines on the loading screen, packs and Wikidata, and the planner.
+- **Rare moments hinted**. A rare moment you've seen is pinned in the book, and the book hints that others exist without listing them: "Something happens on the Tyne Bridge at dusk." *From*: the seeded rare moments.
+- **Secrets for stopping**. A small station's local secret appears only after you get off there, and is kept on its page in the book. *From*: Local secrets, walk-ins and R14.
+
+**People who notice you**
+- **The guard who remembers**. After a few rides on a line, the guard says "Morning, back again?"; on a new line, nobody knows you. *From*: Faces you know, and the save.
+- **Your home station**. The station you set as home gathers small signs that you belong there: the café's cup ready, the same bench free. Never a meter. *From*: R14's home station and the station kit.
+
+**A book that answers back**
+- **Firsts, written as prose**: first time abroad, first sleeper, first tunnel under the sea, each a short line in the book with the date. *From*: legs, features and borders.
+- **A line lettered when it's whole**. Ride every part of a line and its name is lettered along it on your map, like an old railway map: the reward is the look, not a number. *From*: the network's corridors.
+- **On this day**. A year later, at the start screen: "A year ago today you crossed into France." *From*: the save's dates.
+- **Friends' ink** (with R17). In a party, the lines your friend has ridden and you haven't show on your map as their dashed ink, which you can choose to follow. *From*: Ride with me and logbooks compared on the device.
+
 ## Journal, not score
 
 - **Your journey as a strip** (new): the journal keeps a slit-scan strip of the ride you made, the whole line in one picture with the weather and light you had; a keepsake for every journey.
