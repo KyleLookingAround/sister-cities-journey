@@ -1,10 +1,11 @@
 // Accessibility of every panel (axe-core, the owner's approval of 8 December 2026): the start screen, the From and To
-// picker, the seat sheet, the settings, Report a problem, the riding HUD and the card on arriving with its onward trains,
+// picker, the seat sheet, the settings, Report a problem, the riding HUD, the card on arriving with its onward trains, and
+// a journey of several legs (its start screen and the HUD on a walk between trains, src/ui/legs.ts),
 // each checked by axe for WCAG 2.1 A and AA where it's open. A serious or critical issue fails (but those listed in KNOWN,
 // found when the group began and sent to their owners, which warn until fixed); a moderate or minor one
 // is listed as a warning (passing, with what and where), so the panel's owner (docs/owners/) can take it up. The 3D view
 // itself (the canvas) is left out: axe has nothing to say about a WebGL scene.
-// Covers: @page src/ui/** src/ui/styles/** src/main.ts index.html
+// Covers: @page src/ui/** src/ui/styles/** src/main.ts index.html src/render/legs.ts
 import { join } from 'node:path';
 
 const AXE = 'node_modules/axe-core/axe.min.js';
@@ -13,6 +14,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
  *  failures, until fixed (then take them out here), so that only a new serious issue turns a Check red. */
 const KNOWN = {
   'the start screen': { 'label-content-name-mismatch': 'artwork (the page shell): the From and To buttons\' names lack their visible text' },
+  'the start screen of a journey of several legs': { 'label-content-name-mismatch': 'artwork (the page shell): the From and To buttons\' names lack their visible text' },
   'the From and To picker': { 'label-content-name-mismatch': 'artwork (the page shell): the picker sheet\'s name lacks its visible text' },
   'the riding HUD': { 'scrollable-region-focusable': 'artwork (the page shell): the board\'s corner (.mini) scrolls but can\'t be reached by keyboard' },
 };
@@ -36,6 +38,22 @@ export default async function ({ open, ok, side, root }) {
     ok(`a11y: ${name}, the lesser issues (a warning)`, true, soft.length ? say(soft) : 'none');
   }
   await side(
+    // a journey of several legs: its panels on the start screen (the way to go, where there's a choice) and the HUD's
+    // words while walking to the next train (src/ui/legs.ts)
+    async () => {
+      const { ctx, page, errs } = await open({ width: 844, height: 390 }, { seed: 1, touch: true });
+      try {
+        await ctx.addInitScript(() => { window.__from = 'london-euston'; window.__to = 'paris-gare-du-nord'; });
+        await page.reload();
+        await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__from === 'london-euston', null, { timeout: 120000, polling: 250 }).catch(() => {});
+        await page.waitForSelector('.start:not(.gone)', { timeout: 60000 }).catch(() => {}); await settle(page);
+        await check(page, 'the start screen of a journey of several legs', '.start');
+        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
+        await page.waitForSelector('.hud:not(.gone)', { timeout: 60000 }).catch(() => {}); await settle(page);
+        await check(page, 'the HUD on a walk between trains', '.hud');
+        ok('a11y: no errors on the journey of several legs', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
     async () => {
       const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
       try {
