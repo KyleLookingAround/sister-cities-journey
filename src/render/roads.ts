@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import type { WorldSquare } from './world/tiles.ts';
 import { eachCrossing, crossingsVersion, type CrossingKit } from './junctions.ts';
 import { mapColor } from './palette.ts';
-import { junctionStops, nextGreen, type JStop } from './road-junctions.ts';
+import { junctionStops, nextGreen, type JStop, type Sig } from './road-junctions.ts';
 import type { TrackLight } from './tram-hold.ts';
 
 /** m from the camera within which the traffic is drawn. */
@@ -74,7 +74,7 @@ export class RoadTraffic {
   private trAt = { x: 0, z: 0, dx: 0, dz: 0 };
 
   /** `left` where the country drives on the left; `low` the Low setting (a third of the traffic). */
-  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][]; trams?: { x: number; z: number }[][] }) {
+  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][]; trams?: { x: number; z: number }[][]; tramLights?: { x: number; z: number }[] }) {
     this.group.name = 'road-traffic';
     this.side = opts.left ? -1 : 1; this.thin = opts.low ? 0.33 : 1; this.low = opts.low;
     // the railway's tracks, by RAIL_CELL square, for keeping the parked cars off them
@@ -86,7 +86,7 @@ export class RoadTraffic {
     // a tram line's track, a point every 5 m, for the lights at the junctions it runs through
     const tp: number[] = [];
     for (const t of opts.trams ?? []) for (let i = 1; i < t.length; i++) { const a = t[i - 1]!, b = t[i]!, n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 5)); for (let k = 0; k < n; k++) tp.push(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n); }
-    this.tramPts = new Float32Array(tp);
+    this.tramPts = new Float32Array(tp); this.tramLightPts = Float32Array.from((opts.tramLights ?? []).flatMap(p => [p.x, p.z]));
     this.colours = PALETTE.map((t, k) => mapColor(t, FALLBACK[k]!));
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const make = (geo: THREE.BufferGeometry, n: number, name: string) => {
@@ -99,7 +99,7 @@ export class RoadTraffic {
     // or the hour's fill has changed
     this.parkedMesh = make(this.mesh.geometry, opts.low ? PARK_MAX_LOW : PARK_MAX, 'parked-cars');
   }
-  private low: boolean; private tramPts: Float32Array;
+  private low: boolean; private tramPts: Float32Array; private tramLightPts: Float32Array;
   private rails = new Map<string, number[]>();
   /** Whether a railway track passes within r m of (x, z) (r under RAIL_CELL). */
   private nearRail(x: number, z: number, r: number): boolean {
@@ -155,6 +155,33 @@ export class RoadTraffic {
   /** Each square's mapped traffic lights (x, z each), or null where it carries none (the lights then by rule). */
   private signals = new Map<string, Float32Array | null>();
   private joinsDirty = false; private joinsV = 0;
+  /** The passenger's tram's waits at the street's lights (its journey's: where along its track, and from and to when,
+   *  s of the day), held on the lights there (the tram's stage red, the other green) for as long; null when it's not a
+   *  tram. Matched again whenever the junctions are worked out again. */
+  setTramWaits(track: Parameters<RoadTraffic['lightsAlong']>[0] | null, waits: { s: number; from: number; to: number }[] = []): void {
+    this.tramWaits = track && waits.length ? { track, waits } : null; this.tramV = -1;
+    if (!this.tramWaits) this.clearHolds();
+  }
+  private tramWaits: { track: Parameters<RoadTraffic['lightsAlong']>[0]; waits: { s: number; from: number; to: number }[] } | null = null;
+  private tramV = -1; private held: Sig[] = [];
+  private clearHolds(): void { for (const s of this.held) delete s.holds; this.held = []; }
+  private tramHolds(): void {
+    if (!this.tramWaits) return;
+    const got = this.lightsAlong(this.tramWaits.track); if (got.version === this.tramV) return; this.tramV = got.version;
+    this.clearHolds();
+    for (const w of this.tramWaits.waits) {
+      // (the light whose junction the wait is at: its stop line is 12 m short of the junction, the tram's at the light)
+      const li = got.lights.find(l => Math.abs(l.s + 12 - w.s) < 20); if (!li) continue;
+      (li.sig.holds ??= []).push({ from: w.from, to: w.to, stage: li.stage }); if (!this.held.includes(li.sig)) this.held.push(li.sig);
+    }
+  }
+  /** The lights held for the passenger's tram now (for the checks): how many sets, and whether the tram's stage is red
+   *  at each now. */
+  tramHeld(t = this.now): { sets: number; holds: number; redNow: number } {
+    let holds = 0, redNow = 0;
+    for (const s of this.held) for (const h of s.holds ?? []) { holds++; if (t >= h.from && t < h.to) redNow++; }
+    return { sets: this.held.length, holds, redNow };
+  }
   /** The traffic lights a track passes (a tram's: its stop lines, STOP_BACK m short of each junction with lights
    *  whose middle is within 8 m of it, on the stage of the street it runs along there, or crossing one, the other),
    *  and a number that changes when they may have; worked out again only then. */
@@ -187,7 +214,7 @@ export class RoadTraffic {
     const ways: Street[] = []; for (const { st } of this.byId.values()) { st.lanes = null; ways.push(st); }
     let any = false, n = 0; for (const s of this.signals.values()) if (s) { any = true; n += s.length; }
     const all = new Float32Array(n); n = 0; for (const s of this.signals.values()) if (s) { all.set(s, n); n += s.length; }
-    for (const [w, lanes] of junctionStops(ways, any ? all : null, this.tramPts)) (w as Street).lanes = lanes;
+    for (const [w, lanes] of junctionStops(ways, any ? all : null, this.tramPts, this.tramLightPts)) (w as Street).lanes = lanes;
   }
 
   /** A square's parking places, by rule: every mapped car park (cover class c; at a skeleton line, the aisles the map
@@ -359,6 +386,7 @@ export class RoadTraffic {
     const busy = busyAt(t / 3600) * this.thin, count = this.count; count.car = 0; count.van = 0; count.bus = 0; this.total = 0;
     this.camX = camX; this.camZ = camZ; this.parked(camX, camZ, t); this.now = t;
     if (this.joinsDirty) this.joins();
+    this.tramHolds();
     this.atRed = 0; this.givingWay = 0;
     for (const { st } of this.byId.values()) {
       if (camX < st.minX - REACH || camX > st.maxX + REACH || camZ < st.minZ - REACH || camZ > st.maxZ + REACH) continue;

@@ -13,7 +13,7 @@ name: Check
 # when it merges cleanly onto the coordinator's branch (.github/workflows/land.yml, docs/STREAM-BRIEF.md).
 on:
   push:
-    branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
+    branches: ['stream/**', 'dependabot/**', 'ccr-6f60bd2f-tyh2n9']
   workflow_dispatch:
     inputs:
       full:
@@ -23,6 +23,8 @@ on:
 
 permissions:
   contents: read
+  # (the build reads the coordinator branch's last green run's bundle.json, to compare the first load with)
+  actions: read
 
 # a newer push to a stream branch replaces its run still going; the coordinator's branch's runs are never cancelled or
 # replaced (each its own group): landing waits on them
@@ -92,10 +94,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      # the import graph (madge): a change counts for every file that imports it too (tools/check-plan.mjs, importersOf)
+      - run: npm ci --no-audit --no-fund && npx madge --json --extensions ts --ts-config tsconfig.json src > graph.json || echo '{}' > graph.json
+        timeout-minutes: 5
       - id: plan
         run: |
           since=""; max=""
-          if [[ "$GITHUB_REF" == refs/heads/stream/* ]] && [ "${{ inputs.full }}" != true ]; then
+          if [[ "$GITHUB_REF" == refs/heads/stream/* || "$GITHUB_REF" == refs/heads/dependabot/* ]] && [ "${{ inputs.full }}" != true ]; then
             # a stream branch (a push, or a run started by a workflow that pushed with its own token, which starts no
             # Check by itself): what its changes since it last met the coordinator's branch can break, in at most 8 shards
             git fetch -q --filter=blob:none origin "$COORDINATOR"
@@ -106,7 +112,7 @@ jobs:
             git fetch -q --filter=blob:none origin main
             since=$(git merge-base HEAD FETCH_HEAD || true)
           fi
-          node tools/check-plan.mjs ${since:+--changed $since} $max 2> plan.txt >> "$GITHUB_OUTPUT"
+          node tools/check-plan.mjs ${since:+--changed $since} --graph graph.json $max 2> plan.txt >> "$GITHUB_OUTPUT"
           cat plan.txt
           { echo "### Plan"; echo; cat plan.txt; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -124,9 +130,26 @@ jobs:
         run: |
           mkdir -p build/check
           set -o pipefail
-          (node tools/rules.mjs && npm test && node tools/build.mjs) 2>&1 | tee build/check/build.log
+          # (the tests under c8: how much of the sim they reach, a report in the summary, no threshold yet)
+          (node tools/rules.mjs && npx c8 --include 'src/sim/**' --reporter=text-summary --reporter=json-summary --report-dir build/check/coverage npm test && node tools/build.mjs) 2>&1 | tee build/check/build.log
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+      # unused files, exports and dependencies (knip, knip.json): warnings only, in the summary
+      - name: Unused code
+        timeout-minutes: 5
+        continue-on-error: true
+        run: npx knip --reporter compact --no-exit-code > build/check/knip.txt 2>&1 || true
+      # the first load against the coordinator branch's last green Check: a warning past +5%, a failure past its ceiling
+      # (tools/bundle.mjs)
+      - name: First-load bytes
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/check.yml/runs?branch=$COORDINATOR&status=success&per_page=1" --jq '.workflow_runs[0].id' || true)
+          art=$( [ -n "$id" ] && gh api "repos/${{ github.repository }}/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name=="check-build") | .id' || true)
+          if [ -n "$art" ]; then gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > base.zip && unzip -o -q base.zip bundle.json -d base 2>/dev/null || true; fi
+          node tools/bundle.mjs --json build/check/bundle.json --base base/bundle.json
       - uses: actions/upload-artifact@v4
         with:
           name: dist

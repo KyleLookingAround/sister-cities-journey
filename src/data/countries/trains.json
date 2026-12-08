@@ -385,6 +385,36 @@
       "tram": { "shape": "tram", "livery": "tram" },
       "metro": { "shape": "metro", "livery": "metro" }
     },
+    "au": {
+      "stopping": { "shape": "regional", "livery": "nswtl", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "nswtl", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "nswtl" },
+      "high-speed": { "shape": "intercity", "livery": "nswtl", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "nswtl" },
+      "tram-train": { "shape": "tram-train", "livery": "nswtl" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "nz": {
+      "stopping": { "shape": "regional", "livery": "kiwirail", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "kiwirail", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "kiwirail" },
+      "high-speed": { "shape": "intercity", "livery": "kiwirail", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "kiwirail" },
+      "tram-train": { "shape": "tram-train", "livery": "kiwirail" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "in": {
+      "stopping": { "shape": "regional", "livery": "ir", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "ir", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "ir" },
+      "high-speed": { "shape": "intercity", "livery": "ir", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "ir" },
+      "tram-train": { "shape": "tram-train", "livery": "ir" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
     "ca": {
       "stopping": { "shape": "regional", "livery": "via", "diesel": "railcar" },
       "regional": { "shape": "regional", "livery": "via", "diesel": "railcar" },
@@ -459,6 +489,9 @@
     "jr": "JR (Japan): the JR companies differ; a plain stand-in: from memory, not checked against photographs.",
     "korail": "Korail (South Korea): from memory, not checked against photographs.",
     "tra": "Taiwan Railway: from memory, not checked against photographs.",
+    "nswtl": "NSW TrainLink (Australia): silver with a red band, for every state's trains until each has its own; from memory, not checked against photographs.",
+    "kiwirail": "KiwiRail (New Zealand): grey with a dark blue lower body; from memory, not checked against photographs.",
+    "ir": "Indian Railways: LHB coaches' red with a grey lower body and a cream band; from memory, not checked against photographs.",
     "amtrak": "Amtrak (USA): commuter railroads differ; a plain stand-in: from memory, not checked against photographs.",
     "via": "VIA Rail (Canada): GO, exo and others differ; a plain stand-in: from memory, not checked against photographs.",
     "trenitalia": "Trenitalia's regional trains: from memory, not checked against photographs.",

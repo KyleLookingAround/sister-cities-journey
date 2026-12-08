@@ -41,6 +41,25 @@ if (existsSync(join(dir, 'build.log'))) {
   if (b.length) out.push('', '### Rules, tests and build', '', ...b.slice(0, 20).map(l => '- `' + esc(l.trim()) + '`'));
 }
 
+// the sim's test coverage (c8, no threshold yet) and the unused code knip finds (warnings)
+try {
+  const c = JSON.parse(readFileSync(join(dir, 'coverage', 'coverage-summary.json'), 'utf8')).total;
+  out.push('', '### Test coverage of src/sim', '', `Lines ${c.lines.pct}% · branches ${c.branches.pct}% · functions ${c.functions.pct}% (c8, from npm test; no threshold yet).`);
+} catch { /* none */ }
+if (existsSync(join(dir, 'knip.txt'))) {
+  const k = readFileSync(join(dir, 'knip.txt'), 'utf8').split('\n').filter(Boolean);
+  const heads = k.filter(l => /^[A-Z].*\(\d+\)$/.test(l));
+  if (heads.length) out.push('', '### Unused code (knip, warnings)', '', heads.join(' · '), '', '<details><summary>What</summary>', '', '```', ...k.slice(0, 120), '```', '', '</details>');
+}
+
+// the first load (tools/bundle.mjs): its verdict, and its largest files
+if (existsSync(join(dir, 'bundle.json'))) {
+  try {
+    const b = JSON.parse(readFileSync(join(dir, 'bundle.json'), 'utf8'));
+    out.push('', '### First load', '', `${b.state === 'fail' ? '**Over its ceiling**: ' : b.state === 'warn' ? '**Grew**: ' : ''}${esc(b.line)}`, '', '| KB gzipped | file |', '| --- | --- |', ...b.files.slice(0, 8).map(f => `| ${(f.gz / 1024).toFixed(0)} | ${esc(f.file)} |`));
+  } catch { /* unreadable */ }
+}
+
 if (failed.length) {
   out.push('', '### Failures', '');
   for (const c of failed.slice(0, 40)) out.push(`- **${esc(c.name)}**${c.info ? ' — ' + esc(c.info) : ''}`);

@@ -35,12 +35,22 @@ const ROOF_RISE = 0.48;          // m from the cantrail to the roof's crown
 interface BodyShape { tumble: number; shoulder: number; len: number; blunt: number; rake: number; drop: number; screen: number; yellow: number }
 const SHAPE: Record<UnitSpec['nose'], BodyShape> = {
   round: { tumble: 0.09, shoulder: 2.7, len: 2.2, blunt: 3.2, rake: 0.32, drop: 0.12, screen: 0.6, yellow: 0.3 },
+  // a tram's: the round nose, short enough to end at its short cab, so the front row behind it sits under a window
+  tram: { tumble: 0.09, shoulder: 2.7, len: 1.5, blunt: 3.2, rake: 0.32, drop: 0.12, screen: 0.6, yellow: 0.3 },
   civity: { tumble: 0.09, shoulder: 2.9, len: 2.4, blunt: 3.6, rake: 0.38, drop: 0.1, screen: 0.58, yellow: 0.4 },
   pointed: { tumble: 0.15, shoulder: 2.3, len: 5.2, blunt: 1.8, rake: 0.55, drop: 0.3, screen: 0.4, yellow: 0.62 },
   voyager: { tumble: 0.12, shoulder: 2.5, len: 4.2, blunt: 2.1, rake: 0.5, drop: 0.24, screen: 0.44, yellow: 0.55 },
   // the generic high-speed train's long sloping nose (src/sim/units.ts)
   bullet: { tumble: 0.1, shoulder: 2.4, len: 8.0, blunt: 1.6, rake: 0.62, drop: 0.45, screen: 0.36, yellow: 0.72 },
 };
+
+/** The car's windows as drawn, [from, to] along it: each trimmed to the straight body (xa to xb: a cab end loses its
+ *  nose's length), a sliver too narrow to read as a window dropped. */
+export function windowsDrawn(spec: UnitSpec, xa: number, xb: number): [number, number][] {
+  return spec.windows.map(w => [Math.max(xa + 0.3, w.c - w.w / 2), Math.min(xb - 0.3, w.c + w.w / 2)] as [number, number]).filter(([a, b]) => b - a > 0.8);
+}
+/** A cab car's straight body, [xa, xb] along it, the cab at its +end (its nose's length lost there). */
+export function straightBody(spec: UnitSpec): [number, number] { return [-spec.car / 2 + spec.gap / 2, spec.car / 2 - SHAPE[spec.nose].len]; }
 
 /** A unit's body in section: the side's half-width at a height (tucked in at the skirt, widest at the waist, leaning in
  *  to the cantrail), its slope, the heights to break a side's strips at so they follow it, the roof above the cantrail,
@@ -279,7 +289,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const doors = spec.doors.map(d => [d - spec.doorW / 2, d + spec.doorW / 2] as [number, number]);
   // a window running past the straight body's end (an end bay's wide pane on a short car) is trimmed to it, not left
   // out, or the seats in that bay face a blank wall; a sliver too narrow to read as a window is dropped
-  const wins = spec.windows.map(w => [Math.max(xa + 0.3, w.c - w.w / 2), Math.min(xb - 0.3, w.c + w.w / 2)] as [number, number]).filter(([a, b]) => b - a > 0.8);
+  const wins = windowsDrawn(spec, xa, xb);
   const inDoor = (x: number) => doors.some(([a, b]) => x > a && x < b);
   // the stretches of side wall between openings, at a band of height
   const spans = (cuts: [number, number][], from: number, to: number): [number, number][] => {

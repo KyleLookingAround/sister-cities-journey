@@ -8,7 +8,7 @@
 import { Track, sideOf } from './route.ts';
 import { toXZ } from './geo.ts';
 import { sunAt } from './sun.ts';
-import { utcOffset, countryName } from './zones.ts';
+import { utcOffset, countryName, clockKey, hoursWords } from './zones.ts';
 /** A country's name in a sentence ("the United Kingdom", "France"). */
 const countryWord = (cc: string): string => countryName(cc);
 import { hash, matchFor, snippetsFor, type Context, type Packs } from './packs.ts';
@@ -16,13 +16,13 @@ import { waysOf } from './connections.ts';
 import type { FeatureDef, LatLon, RailLegDef, RouteDef } from './types.ts';
 
 /** What the facts need to know about a place: its name, where it is, its language tag, and its note and secrets. */
-export interface FactPlace { name: string; lat: number; lon: number; lang?: string; note?: string; secrets?: { name: string; text: string }[] }
+export interface FactPlace { name: string; lat: number; lon: number; lang?: string; region?: string; note?: string; secrets?: { name: string; text: string }[] }
 export interface Sight { name: string; km: number; side: 'left' | 'right' | null; kind: 'landmark' | 'river'; minute: number; detail?: Record<string, number | string>; note?: string; /** Its Wikidata item, from its OpenStreetMap wikidata tag (in its note): src/data/wikidata.json's facts. */ qid?: string }
 export interface Structure { name: string; kind: 'tunnel' | 'viaduct'; km: number; length: number; minute: number; detail?: Record<string, number | string> }
 export interface SunCell { date: string; hour: number; side: 'left' | 'right' | 'both' | 'ahead' | 'down'; left?: number; right?: number }
 /** A journey's facts as numbers and names (the pages' sentences and the loading screen's lines are made from them). */
 export interface JourneySummary {
-  from: string; to: string; fromName: string; toName: string; country: string; lang: string;
+  from: string; to: string; fromName: string; toName: string; country: string; lang: string; /** The journey's day. */ date: string;
   stops: { id: string; name: string; km: number; minutes: number; platform: string | null }[];
   distanceKm: number; minutes: number; /** The minutes are an estimate from the line speeds: the timetable's are condensed (src/sim/condense.ts). */ minutesEstimated?: boolean; operator: string | null; unit: string | null; kind: string | null; topSpeedMph: number | null;
   sights: Sight[]; structures: Structure[];
@@ -102,15 +102,16 @@ export function summarise(route: RouteDef, places: Record<string, FactPlace>, pr
     highest = pts.reduce((m, q) => (q[1] > m[1] ? q : m)); lowest = pts.reduce((m, q) => (q[1] < m[1] ? q : m));
   }
   const fc = callsOf(first), lc = callsOf(last), a = place(fc[0]!.place), b = place(lc[lc.length - 1]!.place), cc = countryOfLang(a.lang);
-  const sun = sunnySide(legs, route.date, cc, a, b);
+  // (the sun by the start's clock, the route's: its zone in a country on several)
+  const sun = sunnySide(legs, route.date, route.base ?? clockKey(cc, a.region), a, b);
   const startClock = minutesOf(fc[0]?.dep);
   return {
-    from: fc[0]!.place, to: lc[lc.length - 1]!.place, fromName: a.name, toName: b.name, country: cc, lang: a.lang ?? 'en-GB',
+    from: fc[0]!.place, to: lc[lc.length - 1]!.place, fromName: a.name, toName: b.name, country: cc, lang: a.lang ?? 'en-GB', date: route.date,
     stops: condensed ? stops.map(x => ({ ...x, minutes: Math.round(x.minutes * (Math.round(estimate) / Math.max(1, stops[stops.length - 1]!.minutes))) })) : stops,
     distanceKm: kmBase, minutes: condensed ? Math.round(estimate) : stops[stops.length - 1]?.minutes ?? 0, ...(condensed ? { minutesEstimated: true } : {}),
     operator: first.service.operator ?? null, unit: first.service.unit ?? null, kind: (first.service as { kind?: string }).kind ?? null, topSpeedMph: top || null,
     sights, structures, profile, highest, lowest, sun: sun.table,
-    sunAtStart: startClock !== null ? sunSideAt(legs[0]!, route.date, cc, a, startClock / 60) : null,
+    sunAtStart: startClock !== null ? sunSideAt(legs[0]!, route.date, route.base ?? clockKey(cc, a.region), a, startClock / 60) : null,
   };
 }
 
@@ -179,9 +180,12 @@ export function factsOf(sum: JourneySummary, places: Record<string, FactPlace>, 
   // clocks), the longest run without a stop, and which way it heads
   for (let i = 1; i < sum.stops.length; i++) {
     const a = places[sum.stops[i - 1]!.id], b = places[sum.stops[i]!.id]; if (!a || !b) continue;
-    const ca = countryOfLang(a.lang), cb = countryOfLang(b.lang); if (ca === cb) continue;
-    const shift = (utcOffset(cb, '2026-06-21') - utcOffset(ca, '2026-06-21')) / 3600;
-    out.push({ kind: 'border', name: 'A border', text: `Between ${a.name} and ${b.name} you cross from ${countryWord(ca)} into ${countryWord(cb)}${shift ? `, and the clocks go ${shift > 0 ? 'forward' : 'back'} ${Math.abs(shift) === 1 ? 'an hour' : `${Math.abs(shift)} hours`}` : ''}.`, weight: 3.5, source: 'the stations\' countries' });
+    const ca = countryOfLang(a.lang), cb = countryOfLang(b.lang), ka = clockKey(ca, a.region), kb = clockKey(cb, b.region);
+    if (ka === kb && ca === cb) continue;
+    // (the clocks on the day, forward or back: across a border, or between zones inside one country, Chicago to Denver)
+    const shift = (utcOffset(kb, sum.date) - utcOffset(ka, sum.date)) / 3600, clocks = shift ? `the clocks go ${shift > 0 ? 'forward' : 'back'} ${hoursWords(shift).replace(/^one hour$/, 'an hour')}` : '';
+    if (ca === cb) { if (clocks) out.push({ kind: 'border', name: 'Other clocks', text: `Between ${a.name} and ${b.name} ${clocks}, from ${countryWord(ka)} to ${countryWord(kb)}.`, weight: 3, source: 'the stations\' time zones' }); continue; }
+    out.push({ kind: 'border', name: 'A border', text: `Between ${a.name} and ${b.name} you cross from ${countryWord(ca)} into ${countryWord(cb)}${clocks ? `, and ${clocks}` : ''}.`, weight: 3.5, source: 'the stations\' countries' });
   }
   let gap = { km: 0, a: '', b: '' };
   for (let i = 1; i < sum.stops.length; i++) { const d = sum.stops[i]!.km - sum.stops[i - 1]!.km; if (d > gap.km) gap = { km: d, a: sum.stops[i - 1]!.name, b: sum.stops[i]!.name }; }

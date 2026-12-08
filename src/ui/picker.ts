@@ -82,11 +82,12 @@ export function buildPicker(d: PickerData): Picker {
   // ---- the trip panel ----
   const field = (which: 'from' | 'to') => {
     const s = byId.get(d[which]);
-    // (the button's name starts with what it shows, as a screen reader and a voice command both need: "From Stockport …. Change")
-    const shown = [which === 'from' ? 'From' : 'To', nameOf(d[which]), s ? s.regionName : ''].filter(Boolean).join(' ');
-    return h('button', { class: 'pick-field', type: 'button', 'data-pick': which, 'aria-haspopup': 'dialog', 'aria-label': `${shown}. Change`, onclick: () => open(which) },
+    // (no label of its own: what the button shows is its name, as a screen reader and a voice command both need, and a
+    // word only a screen reader hears says what it does)
+    return h('button', { class: 'pick-field', type: 'button', 'data-pick': which, 'aria-haspopup': 'dialog', onclick: () => open(which) },
       h('span', { class: 'label' }, which === 'from' ? 'From' : 'To'),
-      h('span', { class: 'pick-name' }, h('b', {}, nameOf(d[which])), h('small', {}, s ? s.regionName : '')));
+      h('span', { class: 'pick-name' }, h('b', {}, nameOf(d[which])), h('small', {}, s ? s.regionName : '')),
+      h('span', { class: 'sr-only' }, ', change'));
   };
   const fromBtn = field('from'), toBtn = field('to');
   const canSwap = startSet.has(d.to) && reachable(d.to).has(d.from);

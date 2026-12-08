@@ -64,9 +64,10 @@ import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from '
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
 import { TramHold } from './render/tram-hold.ts';
+import { Track } from './sim/route.ts';
 import { tickBoards } from './render/boards.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
-import { shiftTo, shiftHm, utcOffset } from './sim/zones.ts';
+import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
@@ -181,7 +182,9 @@ const origin = route.origin;
 const baseOf = () => route.base ?? 'GB';
 const countryOfPlace = (id: string) => countryOfLang(route.places[id]?.lang ?? 'en-GB');
 const shiftAt = (country: string) => shiftTo(baseOf(), country, route.date);
-const localAt = (clock: number, place: string) => shiftHm(hhmm(clock), shiftAt(countryOfPlace(place)));
+/** A place's clock: its region's zone in a country on several (src/sim/zones.ts). */
+const clockOfPlace = (id: string) => clockKey(countryOfPlace(id), route.places[id]?.region);
+const localAt = (clock: number, place: string) => shiftHm(hhmm(clock), shiftAt(clockOfPlace(place)));
 const sky = new Sky(scene, route.date, origin.lat, origin.lon, utcOffset(baseOf(), route.date));
 // the weather (src/sim/weather.ts), from the seed and the climate where the passenger is, or as chosen; drawn again
 // as the train goes (the loop), so it changes along a long journey
@@ -231,7 +234,9 @@ const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPla
   // (the tracks the parked cars keep clear of: each rail leg's, its services' and the running lines beside it)
   rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))),
   // (and a tram line's: the junctions it runs through have lights)
-  trams: route.legs.flatMap(l => l.kind === 'rail' && l.mode === 'tram' ? [l.track.map(p => toXZ(p[0], p[1], route.origin))] : []) });
+  trams: route.legs.flatMap(l => l.kind === 'rail' && l.mode === 'tram' ? [l.track.map(p => toXZ(p[0], p[1], route.origin))] : []),
+  // (and the street's lights its trams wait at, where its legs carry them: the road's lights put there, so they agree)
+  tramLights: route.legs.flatMap(l => { if (l.kind !== 'rail' || l.mode !== 'tram' || !l.streetSignals?.length) return []; const tr = new Track(l.track, route.origin), p = { x: 0, z: 0, dx: 0, dz: 0 }; return l.streetSignals.map(s => { tr.at(s, p); return { x: p.x, z: p.z }; }); }) });
 scene.add(roads.group); world?.dress(roads);
 /** The world made again for a route (another region's frame at a seam, docs/decisions/ADR-2026-12-06-frame-seams.md):
  *  the old one's squares dropped from the dressers and everything it made freed, the dressers given the new one. */
@@ -505,6 +510,8 @@ function setMovers(): void {
   // (where the leg carries the street's lights the trams' journeys wait at them already: only keeping behind is drawn)
   }), track => (j.leg.streetSignals?.length ? { version: 0, lights: [] } : roads.lightsAlong(track))) : null;
   tramHold = trams;
+  // and the road's lights at the street's lights the passenger's tram waits at: its stage red for as long
+  roads.setTramWaits(j.leg.mode === 'tram' ? j.track : null, j.signalWaits.map(w => ({ s: w.s, from: j.start + w.from, to: j.start + w.to })));
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
     const tmp = { s: 0, v: 0, a: 0 }, st = stand(p), id = 'plan:' + p.state.id;
@@ -654,6 +661,7 @@ const settings = settingsSheet(prefs, {
   detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
   mix: m => { prefs.soundMix = m; keepPrefs(); sound.setMode(m); },
   output: o => { prefs.soundOut = o; keepPrefs(); sound.setOutput(o); },
+  beds: v => { prefs.soundBeds = v; keepPrefs(); sound.setBeds(v); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
@@ -775,7 +783,7 @@ function tick(): void {
   if (!onRail()) { tickLegs(); return; }
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
-  const here = onPlatform ? countryOfPlace(first.id) : snap.phase === 'seated' ? j.countryAt(snap.s) : countryOfPlace(j.stops[j.stops.length - 1]!.id);
+  const here = onPlatform ? clockOfPlace(first.id) : snap.phase === 'seated' ? j.clockAt(snap.s) : clockOfPlace(j.stops[j.stops.length - 1]!.id);
   info.shift = shiftAt(here);
   // a tram's or metro's words (cars, not coaches), and where the passenger's stop isn't the end of the line, theirs
   const vehicle = j.leg.mode === 'tram' ? 'tram' : 'train', cars = j.leg.mode ? 'cars' : 'coaches';
@@ -842,7 +850,7 @@ function tickLegs(): void {
   const st = trip.steps[stepI]!, clockNow = st.start + T;
   const w = st.kind === 'walk' ? walkWords(trip, stepI, T) : busWords(trip, stepI, legs.bus);
   snap.clock = clockNow;
-  info.shift = shiftAt(countryOfPlace(st.leg.from));
+  info.shift = shiftAt(clockOfPlace(st.leg.from));
   info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
   info.skip = stepSkip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
@@ -1140,6 +1148,7 @@ window.__view = {
   oneWay: () => roads.oneWay(),
   roadJunctions: () => roads.junctions(),
   streetsNear: (lat: number, lon: number, r?: number) => { const p = toXZ(lat, lon, route.origin); return roads.streetsNear(p.x, p.z, r); },
+  tramLights: () => ({ ...roads.tramHeld(), waits: j.signalWaits.length, first: j.signalWaits[0] ? { from: j.signalWaits[0].from, to: j.signalWaits[0].to } : null }),
   tramHold: () => tramHold ? { ...tramHold.last, lights: roads.lightsAlong(j.track).lights.length } : null,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
