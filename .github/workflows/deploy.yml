@@ -44,8 +44,8 @@ jobs:
           # the network's data is large now: the build needs more than Node's usual 2 GB heap
           NODE_OPTIONS: --max-old-space-size=12288
       # a picture from the ride on each listed journey page and as its link preview (tools/pages/pictures.mjs, the pages
-      # stream's): kept between publishes by each line's data, so only changed lines render again, at most 60 a publish (about 10 minutes, inside the job's time)
-      # while the cache fills; a render that fails is skipped and never holds the publish back
+      # stream's): kept between publishes by each line's data, so only changed lines render again, rendered ahead by the Pictures workflow (pictures.yml),
+      # so a publish places what's cached and renders at most a handful more; a render that fails is skipped and never holds the publish back
       - id: pw-version
         run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
@@ -55,14 +55,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 10
         continue-on-error: true
+      - id: pictures-key
+        run: echo "key=$(node -p "'pictures-v' + require('fs').readFileSync('tools/pages/pictures.mjs', 'utf8').match(/const VERSION = (\\d+)/)[1]")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: build/pictures
-          key: pictures-${{ hashFiles('src/data/network/corridors/**', 'tools/pages/pictures.mjs') }}
-          restore-keys: pictures-
+          # (a key of its own each run, restoring the newest: a cache found by its exact key isn't saved again, so the pictures
+          # made in a later run would be lost; each picture's file name holds its line's data hash, so stale ones are skipped; the key names the tool's VERSION only, as pictures.yml's does)
+          key: ${{ steps.pictures-key.outputs.key }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ steps.pictures-key.outputs.key }}-
       - name: Pictures from the ride
-        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --max 60
-        timeout-minutes: 15
+        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --max 20 --budget 5m
+        timeout-minutes: 8
         continue-on-error: true
       # which build this is, for the smoke check after the publish (tools/smoke.mjs)
       - run: echo "{\"commit\":\"$GITHUB_SHA\",\"built\":\"$(date -u +%Y-%m-%dT%H:%MZ)\"}" > dist/version.json

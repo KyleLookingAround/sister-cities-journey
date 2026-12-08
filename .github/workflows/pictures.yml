@@ -1,0 +1,126 @@
+name: Pictures
+
+# The journey pages' pictures from the ride (tools/pages/pictures.mjs, the pages stream's), rendered ahead of the publish
+# so the publish stays quick (the coordinator, 7 December 2026): the built game once, then 4 shards each rendering its
+# share of the listed journeys within its budget, skipping any already in the cache; then one job puts the shards' new
+# pictures into the cache and saves it once (four caches saved apart would leave the publish restoring only one of
+# them). The publish (deploy.yml) restores the newest such cache, places what's there and renders only a handful more.
+# By hand, and nightly at 01:41 UTC (before the full Check at 03:23). Runs on main only: a cache saved on main is the one
+# the publish, on main, can restore.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 1 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        timeout-minutes: 10
+      - run: node tools/build.mjs
+        timeout-minutes: 15
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+      - id: key
+        # (by the tool's VERSION only: each picture's file name holds its line's own data hash, so a changed line's picture
+        # is rendered again while the rest are kept; a key holding every line's hash would start the cache afresh at
+        # any change to any line)
+        run: echo "key=$(node -p "'pictures-v' + require('fs').readFileSync('tools/pages/pictures.mjs', 'utf8').match(/const VERSION = (\\d+)/)[1]")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+
+  shard:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        timeout-minutes: 5
+      - id: pw-version
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+        timeout-minutes: 8
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      # what's rendered already, so a shard skips it
+      - uses: actions/cache/restore@v4
+        with:
+          path: build/pictures
+          key: ${{ needs.build.outputs.key }}-none
+          restore-keys: |
+            ${{ needs.build.outputs.key }}-
+      - run: mkdir -p build/pictures && ls build/pictures > build/before.txt
+      - name: Render shard ${{ matrix.shard }} of 4
+        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --shard ${{ matrix.shard }}/4 --budget 35m
+        timeout-minutes: 38
+        continue-on-error: true
+      # only the pictures this shard made
+      - run: |
+          mkdir -p build/new
+          ls build/pictures | grep -vxFf build/before.txt | while read -r f; do cp "build/pictures/$f" build/new/; done
+          echo "shard ${{ matrix.shard }}: $(ls build/new | wc -l) new pictures" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.shard }}
+          path: build/new
+          if-no-files-found: ignore
+          retention-days: 1
+
+  save:
+    needs: [build, shard]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: build/pictures
+          key: ${{ needs.build.outputs.key }}-none
+          restore-keys: |
+            ${{ needs.build.outputs.key }}-
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pictures-*
+          path: build/pictures
+          merge-multiple: true
+      - run: echo "the cache now holds $(ls build/pictures 2>/dev/null | wc -l) pictures" | tee -a "$GITHUB_STEP_SUMMARY"
+      # saved once, under a key of its own (the publish restores the newest with this prefix)
+      - uses: actions/cache/save@v4
+        with:
+          path: build/pictures
+          key: ${{ needs.build.outputs.key }}-${{ github.run_id }}

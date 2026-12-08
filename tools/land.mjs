@@ -186,6 +186,13 @@ function failedGroups(run) {
   return [...out];
 }
 
+/** The stream heads with no Check run of their own (verdict 'none') whose commit is over STRANDED ms old, oldest first:
+ *  the ones whose push started nothing. `when` gives a commit's time in ms. */
+export const STRANDED = 10 * 60000;
+export function strandedHeads(verdicts, when, now = Date.now()) {
+  return verdicts.filter(r => r.v.state === 'none' && now - when(r.sha) > STRANDED).sort((a, b) => when(a.sha) - when(b.sha));
+}
+
 /** For a full Check that ended red on a coordinator commit: which branches it brought in, all landed since main, and
  *  which of them (or of the commits pushed by hand) most likely did it. */
 export function redRound(sha, conclusion = 'failure', run = process.env.RUN_ID) {
@@ -229,7 +236,14 @@ export function sweep() {
   const running = fullRunning(base);
   if (running) { say(`landing held: a full Check is running on ${COORDINATOR}'s head ${short(base)} (${running.html_url}); branches ready then land together in the round after it`); return; }
   const ready = readyBranches(base);
-  const green = ready.map(([name, sha]) => ({ name, sha, v: verdict(sha) })).filter(r => r.v.state === 'green')
+  const verdicts = ready.map(([name, sha]) => ({ name, sha, v: verdict(sha) }));
+  // a stream head with no Check run at all, pushed a while ago: its push event was lost (7 December: art-direction's
+  // eb3886f started none), so its Check is started here, a few a sweep, and it lands in a later round once green
+  for (const r of strandedHeads(verdicts, sha => Number(git('log', '-1', '--format=%ct', sha)) * 1000).slice(0, 3)) {
+    say(`${r.name} ${short(r.sha)}: no Check ever started for it (its push event was lost?); starting one now`);
+    dispatch('check.yml', r.name);
+  }
+  const green = verdicts.filter(r => r.v.state === 'green')
     .sort((a, b) => String(a.v.run.updated_at).localeCompare(String(b.v.run.updated_at)));
   const notYet = ready.filter(([n]) => !green.some(g => g.name === n)).map(([n]) => n);
   if (green.length) landRound(base, green.map(g => [g.name, g.sha]));

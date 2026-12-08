@@ -89,9 +89,9 @@ let structMats: Record<'brick' | 'masonry' | 'lit' | 'dark' | 'stone' | 'girder'
 /** The structures' materials, made once for the page (shared by every chunk). */
 function structureMaterials(): NonNullable<typeof structMats> {
   return structMats ??= {
-    brick: bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))),
+    brick: bounced(matte('brick', '#7a3f2e', brickTex('brick', '#7a3f2e'))),
     masonry: bounced(matte('masonry', '#9a9384', masonryTex())),
-    lit: flood(bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick-bounce-lit'), 0.5),
+    lit: flood(bounced(matte('brick', '#7a3f2e', brickTex('brick', '#7a3f2e')), 'brick-bounce-lit'), 0.5),
     dark: bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))),
     stone: matte('stone-coping', '#a9a090', copingTex()),
     girder: matte('girder', '#3e4a52'),

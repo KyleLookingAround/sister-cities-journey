@@ -87,6 +87,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
 - **Done so far** (7 December): stage B, Mapterhorn heights for tier 0 (twice the resolution for the same bytes, AWS as fallback; the far heights out to 10 km, which fixed Loch Eil's cut-off hills); the heights' source as data; stage C's reader (`src/render/device/fine.ts`, a built line's 2 m terrain made on the device); tier-0 stations from skeleton-europe's platforms import (29,510 stations with mapped outlines, buildings, canopies and sheds). The owner allows Mapterhorn in junctions' and cities' build tools, and the PMTiles tool in `tools/`.
 - **Stages C and D proved** (7 December, evening): a line set's fine terrain made on the device behind `fineSource: 'device'` in its tiles.json, falling back to the hosted tile where the heights' source has no survey that fine. London to Paris, Glasgow to Fort William and Paddington to Bristol now take theirs from the device, each with golden views before and after in `docs/proofs/` (all but the same); Hazel Grove to Sheffield and Exeter to Plymouth stay on hosted tiles as reference lines. Built lines have a storage budget too: 120 KB of tiles a km for a new line set, checked before upload.
+- **Stage D done for the proof lines** (7 December, evening, on the owner's word): their hosted fine terrain removed where the device makes it (`tools/line/retire-fine.mjs`): London to Paris 55.9 MB, Paddington to Bristol 10.3 MB, Glasgow to Fort William 4.8 MB (Arrochar to Corrour kept hosted, where the source has no survey that fine). 71 MB freed of the 1 GB.
 - **Next**: the rest of the built lines onto device terrain, line by line by the same proof, and their hosted `terrain/fine/` retired.
 - **Then**: stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
@@ -172,8 +173,8 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: 29 countries ride, but many look like Britain.
 - **Owner**: skeleton-europe; artwork for style packs.
-- **Status**: in progress. Every country's trains are in its national colours (6 December).
-- **Next**: split the station index by country (495 KB gzipped, growing about 25 KB a thousand stations) before going further.
+- **Status**: in progress. Every country's trains are in its national colours (6 December). Filling the map by rule is planned and in build (the owner, 7 December: "a quicker way to fill the map"): `node tools/country.mjs <cc>` takes a country from its extract to skeleton data with a pass-or-fail quality report, and a countries workflow runs one job a country and lands the passing ones.
+- **Next**: the first wave beyond the 29: Bosnia and Herzegovina, Montenegro, North Macedonia, Albania, Kosovo, Moldova, Ukraine, Turkey; then Japan, South Korea, Taiwan, the USA and Canada, Australia and New Zealand, India (Russia and Belarus left out). About 55 MB of data; the station index split by country first, since the index loaded before a journey would pass 1.2 MB gzipped.
 - **Then**:
   - style packs for countries on the neutral base (Greece's flat roofs, Ireland's pebble-dash, Scandinavia's timber)
   - each unit family drawn as itself (TGV Duplex, TER 2N, DB Dosto, KISS, VIRM), metre-gauge track, the RhB's own trains
@@ -230,7 +231,7 @@ Also here: Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car
 Each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). In order:
 
 1. **One world archive and the world built on the device**: brought forward as R13.
-2. **The planet's skeleton** in one run.
+2. **The planet's skeleton** in one run: begun as filling the map by rule (R6), a country a job.
 3. **One world clock**: every train on UTC, seeded by the day.
 4. **A traveller who stays where they arrive**: brought forward as part of R14.
 5. **The world as it is today** (Open-Meteo).
@@ -304,11 +305,13 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ## Inbox
 
-*Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 December (afternoon and evening):
+*Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 and 8 December:
 
 - *Suggested*: **next train out from the platform** for R14: the arrival's "next trains from here" list becomes a wander, one train after another, the journal drawing the day.
 - *Suggested*: **a report becomes a golden view** for R16 and R2: a fixed report's place and moment saved as a golden view, so the fix stays fixed.
 - *Suggested*: **the sun's side** for R19 and the ticket: from each journey's heading (now worked out) and the hour, which side the sun is on, for "sit on the right for the shade" and golden-hour Daily journeys.
+- *Suggested* (8 December): **a country's report as a list to fix at the source** for R6: the countries' quality reports (stations with no line, missing platforms, gaps crossed straight) published as a list of places for OpenStreetMap mappers, so the next run is better for everyone.
+- *Suggested* (8 December): **the ride's pictures in the picker** for R19 and the start screen: the pages' pictures from alongside the train, reused as the picker's thumbnails and the loading screen's picture of where you're going.
 - *Suggested*: **the view opens** for R8 and the pages: with Mapterhorn's heights, the moments where the land falls away beside the line found by rule, for which side to sit, the pages' pictures and golden views.
 
 ## Done
@@ -382,6 +385,8 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **A better multiplayer mode** (7 December, relayed): "we also want a better multiplayer mode." (R17)
 - **Mapterhorn in the build tools** (7 December, relayed): "you can use Mapterhorn for junctions and cities." (R13)
 - **The name** (7 December, relayed): "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, paired with what it is in titles.
+- **A quicker way to fill the map** (7 December, relayed): "a quicker way to fill the map". Planned as filling the map by rule, a country a job (R6).
+- **The proof lines' hosted terrain retired** (7 December, relayed): on the owner's word, 71 MB freed (R13).
 - **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
 - **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.
 - **Start near me** (7 December, relayed): "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city." (R18; location stays on the device)

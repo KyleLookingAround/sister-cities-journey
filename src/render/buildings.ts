@@ -961,9 +961,12 @@ export class BuildingsLayer {
     // differ one from the next by a rule (a hash of where each is): a green ley, pale grazing, stubble or ploughland,
     // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
     // the land here (src/render/land.ts): the region's grass and what its fields hold this month
-    const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
+    // (at the square's own height: a valley 1,000 m up has its own climate, dormant after the frosts while the lowlands
+    // are still green)
+    const cx0 = (i + 0.5) * SQUARE, cz0 = (j + 0.5) * SQUARE;
+    const land = this.landAt(cx0, cz0, this.h.heightAt(cx0, cz0)), grass = groundColours(land).grass;
     // the local stone (pack `build.stone`): Devon's red cliffs and red sand, where the region has its own
-    const stone = this.styleAt?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE).stone;
+    const stone = this.styleAt?.(cx0, cz0).stone;
     const sandC = stone?.sand ? '#' + mapColor(stone.sand, C.colours.n!).getHexString() : C.colours.n!;
     const rockC = stone?.rock ? '#' + mapColor(stone.rock, C.colours.rock!).getHexString() : C.colours.rock!;
     for (const c of list) {
