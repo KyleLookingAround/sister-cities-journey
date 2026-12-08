@@ -89,7 +89,7 @@ jobs:
       page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # the live site once it's published: this commit served, the page loads, the default journey starts and moves
   smoke:
