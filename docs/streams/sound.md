@@ -17,7 +17,11 @@ The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/sound
 ## Next
 
 1. The owner's verdict on Recorded on the listening page; if it's liked, make it the default and hold Calm with beds to the budget in the check.
-2. A simple mix in the settings (Train, Station, Weather, People, Announcements), if Calm and Recorded still leave something to turn down.
+2. Piper (open text-to-speech, approved 8 December as a trial): a station's announcements in English, German and French pre-rendered at build time beside today's, each voice model's licence checked and recorded, a listening page for the owner before anything is replaced.
+3. Birds by place and season (R8, approved 8 December): GBIF occurrence records (CC0 and CC BY only, credited) decide by rule which birds sing where and when; the recordings still CC0.
+4. A simple mix in the settings (Train, Station, Weather, People, Announcements), if Calm and Recorded still leave something to turn down.
+
+Every recording is levelled to -20 LUFS (two-pass loudnorm in `tools/sound-beds.mjs`) and the sound check holds each file within 1.5 LU; recordings come from Freesound's CC0 sounds only (no account needed), each in `docs/DATA.md`.
 
 ## Parked
 
