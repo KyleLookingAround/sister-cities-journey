@@ -129,21 +129,35 @@ async function render(ctx, url, x, stage) {
 }
 
 // each listed journey's page, in every language written, gets its picture (alt text from the facts) and its preview
-let placed = 0;
+// (the 1200 px JPEG is the Open Graph preview and the fallback; the page itself takes AVIF or WebP at 800 or 1200 px,
+// made here from the cached JPEG by sharp, so a change of sizes never needs a render)
+const { default: sharp } = await import('sharp');
+const SIZES = [800, 1200];
+let placed = 0, jpegBytes = 0, servedBytes = 0;
 for (const x of jobs) {
   if (!existsSync(x.file)) continue;
-  copyFileSync(x.file, join(dist, 'journeys', x.slug, 'view.jpg'));
+  const dir = join(dist, 'journeys', x.slug);
+  copyFileSync(x.file, join(dir, 'view.jpg'));
+  for (const w of SIZES) {
+    const img = sharp(x.file).resize(w);
+    writeFileSync(join(dir, `view-${w}.webp`), await img.clone().webp({ quality: 70 }).toBuffer());
+    writeFileSync(join(dir, `view-${w}.avif`), await img.clone().avif({ quality: 50 }).toBuffer());
+  }
+  // (what a phone fetches now, the 800 px AVIF, against the JPEG it fetched before)
+  jpegBytes += readFileSync(x.file).length; servedBytes += readFileSync(join(dir, 'view-800.avif')).length;
   // the picture in the journey's facts too (area-review's iconic check: a ride picture of the hero sight)
   { const fj = join(dist, 'journeys', x.slug, 'facts.json'), j = JSON.parse(readFileSync(fj, 'utf8'));
     j.picture = { src: 'view.jpg', width: W, height: H, alt: x.target.alt, sight: x.target.sight ?? null, km: Math.round(x.target.km * 10) / 10 }; writeFileSync(fj, JSON.stringify(j, null, 1)); }
   for (const lang of ['', ...readdirSync(dist).filter(d => /^[a-z]{2}$/.test(d))]) {
     const f = join(dist, lang, 'journeys', x.slug, 'index.html'); if (!existsSync(f)) continue;
-    const rel = lang ? `../../../journeys/${x.slug}/view.jpg` : 'view.jpg', abs = site.base ? `${site.base}/journeys/${x.slug}/view.jpg` : rel;
+    const at = lang ? `../../../journeys/${x.slug}/` : '', rel = `${at}view.jpg`, abs = site.base ? `${site.base}/journeys/${x.slug}/view.jpg` : rel;
+    const set = ext => SIZES.map(w => `${at}view-${w}.${ext} ${w}w`).join(', '), sizes = '(max-width: 720px) 100vw, 720px';
     let html = readFileSync(f, 'utf8'); if (html.includes('class="view"')) continue;
     html = html.replace('<meta property="og:locale"', `<meta property="og:image" content="${abs}"><meta property="og:image:width" content="${W}"><meta property="og:image:height" content="${H}"><meta property="og:image:alt" content="${esc(x.target.alt)}"><meta name="twitter:card" content="summary_large_image"><meta property="og:locale"`)
-      .replace('<dl class="stats">', `<img class="view" src="${rel}" width="${W}" height="${H}" alt="${esc(x.target.alt)}" loading="lazy" decoding="async"><dl class="stats">`);
+      .replace('<dl class="stats">', `<picture><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}"><img class="view" src="${rel}" width="${W}" height="${H}" alt="${esc(x.target.alt)}" loading="lazy" decoding="async"></picture><dl class="stats">`);
     writeFileSync(f, html); placed++;
   }
 }
 console.log(`pictures: ${made} rendered, ${failed} skipped, ${placed} pages given theirs`);
+if (jpegBytes) console.log(`pictures: a phone fetches ${Math.round(servedBytes / 1024)} KB of AVIF for what was ${Math.round(jpegBytes / 1024)} KB of JPEG, ${Math.round((1 - servedBytes / jpegBytes) * 100)}% less`);
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
