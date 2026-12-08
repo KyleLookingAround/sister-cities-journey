@@ -17,6 +17,7 @@
 // Pure: the same elements and spec give the same output (test/builder.test.ts).
 import { crossingFeature } from './junctions.mjs';
 import { churchDetail, isChurch } from './church.mjs';
+import { overTracks as shedOver, shedKind } from './sheds.mjs';
 /** Whether (x, z) is inside a ring of {x, z} points. */
 const inRingXZ = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
 
@@ -118,8 +119,8 @@ export const OPERATOR_UNITS = {
   'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
-export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
-  : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
+export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || t.highspeed === 'yes' || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator} ${t.network}`) ? 'fast'
+  : /long_distance|night|international/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
 /** The unit a train is: its operator's, else by its kind and whether the line is wired. */
 export const unitOf = (country, op, kind, wired) => (OPERATOR_UNITS[op] && (kind === 'regional' && OPERATOR_UNITS[op].regional || (({ regional: _, ...u }) => u)(OPERATOR_UNITS[op]))) ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
 /** A station's name as a train's front says it: without "railway station" and the like round it. */
@@ -565,23 +566,13 @@ export function buildDirection(ctx, stations, dir) {
         def.platforms.push(pd);
       }
     }
-    // a train shed is a roof over the tracks themselves: a station's building or roof is one where at least 60 m of running
-    // track lies more than 3 m inside its outline (an island's canopy overhangs its tracks by a metre or two; St Pancras's,
-    // Paddington's, Temple Meads' and the Gare du Nord's are mapped as building=train_station with no height)
-    const overTracks = w => {
-      if (w.nodes[0] !== w.nodes[w.nodes.length - 1]) return false;
-      const ring = ringOf(w); if (ring.length < 4) return false;
-      const deep = q => { if (!inPoly(q, ring)) return false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (dist(q, toSeg(q, ring[j], ring[i])) < 3) return false; return true; };
-      const xs = ring.map(q => q.x), zs = ring.map(q => q.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-      let inside = 0;
-      for (const r of rail) { const rp = r.nodes.map(P); if (!rp.some(q => q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1) && !rp.some((q, i) => i && Math.min(q.x, rp[i - 1].x) < x1 && Math.max(q.x, rp[i - 1].x) > x0 && Math.min(q.z, rp[i - 1].z) < z1 && Math.max(q.z, rp[i - 1].z) > z0)) continue; for (let i = 1; i < rp.length; i++) { const a = rp[i - 1], b = rp[i], L = dist(a, b), n = Math.max(1, Math.ceil(L / 5)); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; if (deep({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u })) inside += L / n; } } if (inside >= 60) return true; }
-      return false;
-    };
+    // a train shed is a roof over the tracks themselves (tools/line/sheds.mjs, the one rule with the skeleton's stations):
+    // at least 60 m of running track more than 3 m inside a station building's or roof's outline
+    const overTracks = w => w.nodes[0] === w.nodes[w.nodes.length - 1] && ringOf(w).length >= 4 && shedOver(ringOf(w), rail.map(r => r.nodes.map(P)));
     for (const w of ways.values()) {
       const t = w.tags; if (!t) continue; const pts = outlineOf(w); if (pts.length < 2 || dist(centroid(pts), st.p) > (st.radius ?? 260)) continue;
       let kind = null;
-      if (t.building === 'roof') kind = t['roof:shape'] === 'round' || +(t.height ?? 0) > 15 || overTracks(w) ? 'shed' : 'canopy';
-      else if (t.building === 'train_station' || (t.building && /station|gare|bahnhof|ticket/i.test(t.name ?? ''))) kind = overTracks(w) ? 'shed' : 'building';
+      if (t.building === 'roof' || t.building === 'train_station' || (t.building && /station|gare|bahnhof|ticket/i.test(t.name ?? ''))) kind = shedKind(t, overTracks(w));
       else if (t.railway === 'signal_box') kind = 'signalbox';
       else if ((t.highway === 'footway' || t.highway === 'steps') && t.bridge === 'yes' && !t.footway) {
         if (!rail.some(r => { const rp = r.nodes.map(P); for (let i = 1; i < rp.length; i++) for (let k = 1; k < pts.length; k++) if (cross(rp[i - 1], rp[i], pts[k - 1], pts[k])) return true; return false; })) continue;
@@ -939,6 +930,9 @@ export const ANNOUNCE = {
   'de-CH': { board: (op, to, calls) => `Willkommen im ${op} nach ${to}. Nächste Halte: ${calls}.`, next: (x, side) => `Nächster Halt: ${x}.${side ? ` Ausstieg in Fahrtrichtung ${side}.` : ''}`, last: (x) => `Nächster Halt: ${x}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag.`, and: ' und ', left: 'links', right: 'rechts' },
   'de-AT': { board: (op, to) => `Herzlich willkommen im ${op} nach ${to}.`, next: (x, side) => `Nächster Halt: ${x}.${side ? ` Ausstieg in Fahrtrichtung ${side}.` : ''}`, last: (x) => `In Kürze erreichen wir ${x}. Dieser Zug endet hier. Bitte alle aussteigen.`, and: ' und ', left: 'links', right: 'rechts' },
 };
+/** A French regional train's operator: the TER of the région holding most of its stops (Île-de-France's trains are
+ *  Transilien: SNCF runs no TER there), else OSM's network tag where it names a TER, else plain TER. */
+export const terName = (region, network) => region ? (region === 'Île-de-France' ? 'Transilien' : `TER ${region}`) : /^TER\b/.test(network ?? '') ? network : 'TER';
 export const listOf = (xs, and) => xs.length > 1 ? xs.slice(0, -1).join(', ') + and + xs[xs.length - 1] : xs[0] ?? '';
 
 /** The trains over this direction: one pattern per route=train relation OSM has over the line (its operator, name or
@@ -966,12 +960,16 @@ function servicesOf(c) {
   const spd = Math.max(...speeds.map(x => x[1]));
   // (a train between places more than 150 km apart is a long-distance one whatever OSM calls it: GWR's semi-fast
   // Penzance and London Paddington trains)
-  const kindOf = t => { const k = kindOfRoute(t); return k === 'regional' && ctx.farApart?.(t.from, t.to) ? 'long' : k; };
+  // (a TER is a regional train however far it runs: Avignon to Portbou is 290 km and still TER Occitanie's)
+  const kindOf = t => { const k = kindOfRoute(t), ter = /^TER\b/.test(t.network ?? '') || /^TER\b/.test(t.name ?? ''); return k === 'regional' && !ter && ctx.farApart?.(t.from, t.to) ? 'long' : k; };
   // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
   // its TER network's
-  const opOf = t => {
+  const opOf = (t, r) => {
     const o = t.operator?.split(';')[0].trim(), k = kindOf(t);
-    if (ctx.countryCode === 'FR' && !/eurostar/i.test(o ?? '')) return k === 'regional' ? (/^TER\b/.test(t.network ?? '') ? t.network : 'TER') : /ouigo/i.test(`${t.brand} ${t.name}`) ? 'OUIGO' : 'SNCF Voyageurs';
+    // (a regional one is the TER of the région holding most of its stops, from ctx.terRegion (tools/build-line.mjs,
+    // tools/line/regions.mjs), Île-de-France's Transilien; without it OSM's network tag: Narbonne to Avignon is tagged
+    // Provence-Alpes-Côte d'Azur's, though most of its stops are in Occitanie)
+    if (ctx.countryCode === 'FR' && !/eurostar/i.test(o ?? '')) return k === 'regional' ? terName(r && ctx.terRegion?.get(r.id), t.network) : /ouigo/i.test(`${t.brand} ${t.name}`) ? 'OUIGO' : 'SNCF Voyageurs';
     // a group's brand where the relation's name starts with it ("Southern: London Victoria → Brighton", operator Govia
     // Thameslink Railway): an operator the tables know, not an abbreviation ("NT:", "LNWR:" stay their operator's)
     const brand = t.brand?.split(';')[0].trim() ?? t.name?.match(/^([^:→]{3,40}):/)?.[1]?.trim();
@@ -980,7 +978,7 @@ function servicesOf(c) {
   };
   const chosen = []; const seen = new Set();
   for (const x of routes.sort((a, b) => b.cover - a.cover || a.r.id - b.r.id)) {
-    const op = opOf(x.t), key = `${op}|${kindOf(x.t)}|${(x.calls ?? []).join(',')}|${x.t.ref ?? ''}|${x.t.to ?? ''}`;
+    const op = opOf(x.t, x.r), key = `${op}|${kindOf(x.t)}|${(x.calls ?? []).join(',')}|${x.t.ref ?? ''}|${x.t.to ?? ''}`;
     if (seen.has(key)) continue;
     // at most twelve stopping or semi-fast services and two fast ones (a trunk's S-Bahn, regional and express lines each their own)
     const k = kindOf(x.t) === 'regional' ? 'r' : 'f'; if (chosen.filter(c => (kindOf(c.t) === 'regional' ? 'r' : 'f') === k).length >= (k === 'r' ? 12 : 2)) continue;
@@ -994,11 +992,11 @@ function servicesOf(c) {
   const HIGH_SPEED = spd >= 155, HST = { unit: 'High-speed train', cars: 8, vmax: 186, accel: 0.45, power: 20 };
   // a train made by rule where no relation fits is run by whoever runs most of the relations over the line (West
   // Midlands Trains between Rugby and Euston, not the country's usual), else the country's usual
-  const ops = {}; for (const x of routes) { const o = opOf(x.t); ops[o] = (ops[o] ?? 0) + (kindOf(x.t) === 'regional' ? 2 : 1); }
+  const ops = {}; for (const x of routes) { const o = opOf(x.t, x.r); ops[o] = (ops[o] ?? 0) + (kindOf(x.t) === 'regional' ? 2 : 1); }
   const usual = Object.entries(ops).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? country.operator;
   const make = (x, idx) => {
     const t = x?.t ?? {}, kind = x ? kindOf(t) : spd >= 110 && lineType === 'main' ? 'long' : 'regional';
-    const op = x ? opOf(t) : usual;
+    const op = x ? opOf(t, x.r) : usual;
     const u = gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'fast' && HIGH_SPEED ? HST : unitOf(country, op, kind, wired);
     // which stations: the relation's own stops where it lists them; a fast train the bigger stations (most platforms) and
     // both ends; otherwise all of them
@@ -1061,7 +1059,7 @@ function servicesOf(c) {
   if (chosen.length) chosen.forEach((x, i) => make(x, i));
   if (!patterns.length) make(null, 0);
   // every relation over the line, with its stops in order, for the trains that run on beyond it (tools/line/through.mjs)
-  const relations = routes.map(({ r, t }) => ({ id: r.id, kind: kindOf(t), operator: opOf(t), ...(t.name ? { name: t.name } : {}), ...(t.ref ? { ref: t.ref } : {}), ...(t.from ? { from: t.from } : {}), ...(t.to ? { to: t.to } : {}),
+  const relations = routes.map(({ r, t }) => ({ id: r.id, kind: kindOf(t), operator: opOf(t, r), ...(t.name ? { name: t.name } : {}), ...(t.ref ? { ref: t.ref } : {}), ...(t.from ? { from: t.from } : {}), ...(t.to ? { to: t.to } : {}),
     stops: r.members.filter(m => /stop/.test(m.role ?? '') && m.type === 'node' && nodes.get(m.ref)).map(m => { const n = nodes.get(m.ref); return [+n.lat.toFixed(6), +n.lon.toFixed(6), n.tags?.name ?? '']; }) })).filter(r => r.stops.length >= 2);
   return { patterns, operators, units, relations,
     timesNote: patterns[0]?.timesNote ?? '',

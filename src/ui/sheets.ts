@@ -1,5 +1,5 @@
-// The sheets over the journey: the settings, the credits and the arrival ("Arrived at Manchester Piccadilly · 09:31",
-// Ride again). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
+// The sheets over the journey: the settings and the credits (the arrival is the card in the board's corner,
+// src/ui/onward.ts). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
 //
 // The settings, in short labelled sections, the most used first: at the top Your look (its own sheet), riding solo or
 // with others, and Start again; then Sound (sound, volume, detail, the voice); View and controls (how fast dragging
@@ -37,13 +37,15 @@ export const CREDITS = [
 const COVERAGE = './coverage.html';
 
 export interface SettingsOn {
-  sound(v: boolean): void; volume(v: number): void; detail?(d: 'full' | 'light'): void; quality(q: 'high' | 'low'): void; restart(): void;
+  sound(v: boolean): void; volume(v: number): void; detail?(d: 'full' | 'light'): void; mix?(m: 'calm' | 'full'): void; output?(o: 'speaker' | 'headphones'): void; quality(q: 'high' | 'low'): void; restart(): void;
   voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean;
   fullscreen?(v: boolean): void; autoHide?(v: boolean): void;
   /** Start a journey with the walk in through the station (absent when riding with others, who start on the platform). */
   walkIn?(v: boolean): void;
   /** The sheets opened from the settings (Back returns to them). */
   look?: Sheet; whatsNew?: Sheet; credits?: Sheet;
+  /** Report a problem (src/ui/report.ts), opened over the settings. */
+  report?(from: Sheet): void;
 }
 
 export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs): void; slot: HTMLElement } {
@@ -54,15 +56,21 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   lookRow.hidden = !on.look;
   const slot = h('div', { class: 'set-slot' });
   const again = link('Start again', () => { s.close(); on.restart(); }, { row: 'restart', note: 'Choose another train' });
+  const report = link('Report a problem', () => on.report?.(s), { row: 'report', note: 'Tell us what looks or sounds wrong' });
+  report.hidden = !on.report;
   // sound
   const sound = toggle('Sound', v => { on.sound(v); dim(v); });
   const vol = slider('Volume', { min: 0, max: 1, step: 0.05 }, v => on.volume(v));
   const det = seg('Sound detail', [['full', 'Full'], ['light', 'Light']] as const, p.soundDetail, v => on.detail?.(v), 'd');
   const detRow = row('Detail', det.el, { row: 'sound-detail', note: 'Light for older phones' });
+  const mix = seg('Sound mix', [['calm', 'Calm'], ['full', 'Full']] as const, p.soundMix, v => on.mix?.(v), 'm');
+  const mixRow = row('Mix', mix.el, { row: 'sound-mix', note: 'Calm: soft and sparse' });
+  const out = seg('Sound output', [['speaker', 'Speaker'], ['headphones', 'Headphones']] as const, p.soundOut, v => on.output?.(v), 'o');
+  const outRow = row('Playing through', out.el, { row: 'sound-out', note: 'Speaker: a phone\'s own, without the lows it can\'t play' });
   const voiceNote = h('span', {});
   const voiceRow = row('Voice', null, { row: 'voice', note: voiceNote });
   // with the sound off, its volume and detail are dimmed (still there to set for when it's on)
-  const dim = (v: boolean) => { vol.el.classList.toggle('off', !v); detRow.classList.toggle('off', !v); };
+  const dim = (v: boolean) => { vol.el.classList.toggle('off', !v); detRow.classList.toggle('off', !v); mixRow.classList.toggle('off', !v); outRow.classList.toggle('off', !v); };
   // view and controls
   const sens = slider('Look sensitivity', { min: 0.4, max: 2.5, step: 0.1 }, v => on.sens?.(v), { row: 'sens' });
   const invert = toggle('Invert vertical look', v => on.invert?.(v), { row: 'invert' });
@@ -85,15 +93,15 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   const credits = link('Credits', () => on.credits?.open(s), { row: 'credits', note: 'Map data and licences' });
   credits.hidden = !on.credits;
   s = sheet({ label: 'Settings', cls: 'for-settings', panel: 'settings' },
-    section(null, lookRow, slot, again),
-    section('Sound', sound.el, vol.el, detRow, voiceRow),
+    section(null, lookRow, slot, again, report),
+    section('Sound', sound.el, vol.el, mixRow, outRow, detRow, voiceRow),
     section('View and controls', sens.el, invert.el, gyro.el, walk.el),
     section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),
     section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits, supportRow()));
   const sync = (pp: Prefs) => {
     figure.innerHTML = figureSvg(pp.avatar);
     const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings';
-    sound.input.checked = pp.sound; dim(pp.sound); vol.input.value = String(pp.volume); det.set(pp.soundDetail);
+    sound.input.checked = pp.sound; dim(pp.sound); vol.input.value = String(pp.volume); det.set(pp.soundDetail); mix.set(pp.soundMix); out.set(pp.soundOut);
     sens.input.value = String(pp.lookSens); invert.input.checked = pp.lookInvert; gyro.input.checked = pp.gyro; walk.input.checked = pp.walkIn;
     qual.set(pp.quality); full.input.checked = pp.fullscreen; auto.input.checked = pp.autoHide;
   };
@@ -109,10 +117,3 @@ export function creditsSheet(): Sheet {
     section(null, link('How much is built', COVERAGE, { row: 'coverage' }), supportRow()));
 }
 
-/** The arrival card: where and when, and Ride again (it can't be put away). */
-export function arrivedSheet(again: () => void): Sheet & { set(place: string, time: string, line: string): void } {
-  const where = h('div', { class: 'big' }), sub = h('div', { class: 'muted' });
-  const s = sheet({ label: 'Arrived', title: false, closable: false, panel: 'arrived' },
-    h('div', { class: 'label' }, 'Arrived'), where, sub, h('button', { class: 'btn primary', type: 'button', onclick: () => again() }, 'Ride again'));
-  return Object.assign(s, { set(place: string, time: string, line: string) { where.textContent = `${place} · ${time}`; sub.textContent = line; } });
-}

@@ -230,3 +230,23 @@ function tileTex(token: string, fallback: string, grout: number): THREE.CanvasTe
 }
 
 function inPoly(p: XZ, poly: XZ[]): boolean { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
+
+/** A floor under the passenger's own walk in where it crosses ground no mapped area covers and well above the ground (`covered` false): a gap
+ *  OSM leaves between a concourse and the platform ends, say, which the walk crosses on the level it's on. A slab
+ *  2.6 m wide along the walk, its top at `floorY` (the walk's own level there), 0.4 m deep, in the concourse's paving;
+ *  nothing where an area is mapped (drawn by its own rule). One mesh, or null where the walk never leaves the areas. */
+export function walkDeck(points: { x: number; z: number; dy: number }[], covered: (x: number, z: number, y: number) => boolean, floorY: (dy: number) => number): THREE.Mesh | null {
+  const b = new Builder();
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i]!, c = points[i + 1]!, L = Math.hypot(c.x - a.x, c.z - a.z); if (L < 0.05) continue;
+    const ux = (c.x - a.x) / L, uz = (c.z - a.z) / L, n = Math.ceil(L);
+    for (let k = 0; k < n; k++) {
+      const s = (k + 0.5) * L / n, x = a.x + ux * s, z = a.z + uz * s, y = floorY(a.dy + (c.dy - a.dy) * s / L);
+      if (covered(x, z, y)) continue;
+      // (a metre's piece, a little long so the pieces meet round a bend)
+      b.box(x, y - 0.2, z, ux, uz, L / n + 0.3, 0.4, 2.6);
+    }
+  }
+  const m = b.mesh(matte('concourse-floor', '#cfccc4'), 'walk-deck'); if (m) m.receiveShadow = true;
+  return m;
+}

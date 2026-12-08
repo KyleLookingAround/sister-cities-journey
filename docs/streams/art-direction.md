@@ -20,17 +20,41 @@ the gardens' `eraOf`, packed into the façade seed until that lands, then called
 Stage 4 (this branch): local stone by pack (`build.stone`): South Devon's red cliffs, cuttings and sand; golden
 `dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water. South Devon's red ploughland
 (`build.stone.soil`); golden `devon-red-fields` added. The land rule's tests, overwritten by the landing tests' file of
-the same name, are back as `test/landcover.test.ts`.
+the same name, are back as `test/landcover.test.ts`. From the Béziers–Agde line strip: an autumn green-up after the
+rains where November stays mild, and each region's warmth halved in midwinter (the Languedoc read mustard all year).
 
 ## Next
 
 In order; the top one is under way.
 
-1. Night ground and the dusk grade from the golden views, once junctions lowers the formation under yards' sidings
-   (the black yard at the Gare du Nord was the ground over the beds, not the ballast's tone).
-2. A colour script check along whole lines (linestrip) in each region of the table in docs/ART.md.
+1. Line strips in Franconia and Hauts-de-France (the colour script by region).
+2. Night ground and the dusk grade, once junctions lowers the formation under yards' sidings.
+
+Parked (the owner, 8 December: on the roadmap, not to be worked on now): Storm on the sea wall and the Northern Lights.
+Stage 1 of the storm was built and is parked unmerged as commit 116a5d1b (reverted on this branch straight after, so it
+never lands): the Storm choice and a seeded gale in src/sim/weather.ts with tests, the storm sea, whitecaps and surf on
+every shore (the cover shader), a slate sky and lower light, rain driven across the line, the carriage rocking
+(src/render/camera.ts, agreed with slice-polish), tokens --map-surf, --map-storm-sea, --map-sky-storm-*, and golden
+views dawlish-storm-along and -seat. To pick it up: `git revert <the revert>`, then stage 2 (spray over the parapet
+where the track runs by the sea, spray on the window, Parson's Tunnel, an area review).
 
 ## Found
+
+- Cadolzburg–Nürnberg strip, 28 November: crowns still bright gold. The gold and rust (birch, maple, hornbeam) fall first;
+  what's held into late autumn is oak's and young beech's bronze. Foliage now has `held` (the share of the leaves left
+  that are the held dry ones, rising over the month after leaf-fall), and the crowns' colours lean to bronze by it.
+
+- Thusis–St. Moritz strip, 28 November: the valley up to 1,400 m spring-green with broadleaves in autumn colour, snow above.
+  `climateAt` is warmer at the valley floor (700 m: 12.3/5.1, no frost) than with no height (8.3/1.1); now fixed here: climate
+  and foliage are art direction's (the climate stream closed). A mountain anchor's temperatures count from its valley
+  floor (`floor` in `src/data/climate.json`, 800 m for Graubünden from MeteoSwiss normals): Thusis in November 8.3/1.1 with
+  frost, Chur 9.2/1.9 (measured 9.6/1.6), Davos 2.5/-4.7; lowlands and coasts unchanged. Leaves fall 3 days a hundred metres
+  earlier and what's held goes within a fortnight above 900 m. The cover asks the land rule at each square's own height.
+
+- Agreed with slice-polish (7 December): painted textures were darkened by an sRGB fault in `src/render/linekit.ts` (the
+  far track bed black-brown, brick near-black at (79,39,27)). Their fix lands with `--map-brick` retuned to `#7a3f2e` and
+  `--map-lm-brick` to `#7c4332` (painted brick about (128,80,64), a shade under the houses' `--map-bld-brick`); masonry
+  unchanged; the track bed one tone at every distance (docs/ART.md, Ground).
 
 - Longsight's long plain brown wall (golden stk-longsight-ahead) isn't a building: it's a lineside boundary (its colour
   is --map-bound-wood), so the façade's blank-wall piers don't reach it; passed to canopy (src/render/world/bounds.ts).

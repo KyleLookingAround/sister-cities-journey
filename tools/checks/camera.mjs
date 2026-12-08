@@ -71,6 +71,22 @@ export default async function ({ open, ok, side }) {
         await page.keyboard.press('KeyC'); await fr(1000);
         const c1 = await get('look'); await page.keyboard.press('KeyC'); await fr(1000); const c2 = await get('look');
         ok('camera: C swings between the window and ahead', Math.abs(c1.yaw - c2.yaw) > 40 && (Math.abs(c1.yaw) < 3 || Math.abs(c2.yaw) < 3), `${c1.yaw.toFixed(0)} ${c2.yaw.toFixed(0)}`);
+        ok('camera: no errors on the page while looking round', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
+    // (the desktop's second page, from the same seat: the HUD and the outside view, side by side with the first)
+    async () => {
+      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1, steady: 200 });
+      const fr = frames(page);
+      try {
+        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -70); });
+        await page.waitForFunction(() => window.__journey.phase === 'seated', null, { timeout: 20000 }).catch(() => {});
+        await fr(1600);   // the ease to the seat's natural look
+        const get = (what) => page.evaluate(w => window.__journey.eyes[w](), what);
+        const move = async (x0, y0, x1, y1, n = 8, hold = 16) => {
+          await page.mouse.move(x0, y0); await page.mouse.down();
+          for (let i = 1; i <= n; i++) { await page.mouse.move(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); await page.waitForTimeout(hold); }
+        };
         // HUD buttons
         const h1 = await press(page, '.looks [data-look="forward"]'); await fr(1000);
         const hf = (await get('look')).yaw;

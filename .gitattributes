@@ -2,3 +2,7 @@
 # registered per clone (.claude/hooks/session-start.sh); without it git merges these by line as usual.
 src/data/packs/**/*.json merge=json-by-id
 src/data/network/network.json merge=json-by-id
+# A golden view's reference picture (tools/golden/, docs/REVIEW-TOOLS.md) re-accepted on two branches can't be merged:
+# the coordinator branch's side is kept (driver golden-ours), Land names the views it kept, and the Golden views run after
+# the round shows them again, for the stream to accept once more if it still means it.
+tools/golden/*.jpg merge=golden-ours

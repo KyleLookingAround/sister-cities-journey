@@ -630,7 +630,7 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 
 *Wandering*
 - **Go to what you saw**: tap a landmark, a castle or a beach from the window and the planner makes a journey to it: off at the nearest station, then the walk or the tram.
-- **Next train out**: at any station, take whatever leaves next, wherever it goes; a wander that chains one train after another, the day building as it goes.
+- **Next train out** (in part 7 December: you stay on the platform when you arrive, with the next trains from there): at any station, take whatever leaves next, wherever it goes; a wander that chains one train after another, the day building as it goes.
 - **A rover day**: a region's day rover (a ticket as texture, no money): hop on and off anything in the region, the journal drawing the day's route.
 - **A map to roam**: a pannable map of the network where any station is a tap away by the trains that really reach it, the lines you've ridden drawn bolder.
 
@@ -744,6 +744,46 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 - **Dialect for everyday things**: barm, bap, cob or roll in the overheard lines by region, from the packs' phrasebook (`word`).
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
+
+## Themed journeys (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas"; then "don't work on it now. I may also want to apply the themes to other lines in the future so everything should be reusable")
+
+On the roadmap as R21, parked. A real route at its most spectacular moment, from real weather, seasons, history or culture. A theme is a data file applied to lines by list or by rule, so any theme can go on another line later.
+
+**First lines, on lines already built:**
+- **Storm on the sea wall**: Dawlish in a storm, with waves over the wall. A Storm weather choice, and waves by rule from wind and fetch on every coastal line.
+- **Northern lights**: an aurora by rule (latitude, a clear dark sky, the season), with Rannoch Moor as the hero.
+- **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs: smoke, the whistle in the cuttings, a heritage livery.
+- **Advent lights**: Nürnberg's Christkindlesmarkt by the real calendar, with stalls, lights and mulled-wine steam.
+
+**For later, once their lines exist**:
+- **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge (after India lands).
+- **Cherry blossom week**: a Japanese line in sakura season, with petals and lanterns, only in the real season (Japan's forecast dates by latitude).
+- **The grand sleeper**: a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own.
+- **Steam days**: a line as it was, such as the Settle–Carlisle in the 1930s, from historic maps (OpenHistoricalMap, old OS sheets, licences to check).
+- **Under the Milky Way**: Adelaide to Darwin across the outback under the real night sky, from a star catalogue such as Hipparcos for the real stars (after Australia lands).
+- **Northern lights in Norway**: the Ofoten line from Narvik, and Bergen to Oslo.
+
+**More of the kind** (new ideas):
+- **Fog on the Forth**: the Forth Bridge rising out of sea fog (the haar), on mornings when the seeded weather makes it.
+- **The vendanges**: the Douro line or the Rhine in harvest week, with pickers among the vines and the river busy.
+- **Snowbound Bernina**: the Bernina line after heavy snow, with the snow plough out ahead and drifts at Alp Grüm.
+- **Midsummer night**: a Scandinavian line at midnight in June, lit by the low sun.
+- **Carnival**: Cologne or Nice in carnival week by the real calendar, with costumes on the platforms.
+
+## Neon nights, a theme (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
+
+Part of R21, Themed journeys (parked): a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
+
+- **Hero spots by hand, the rest by rule**: the famous crossings and sign walls placed by hand; the streets between filled with neon from OpenStreetMap's shops and amenities, so the hand work goes where people look.
+- **Signs in the local script**, with words from the country pack ("ramen", "pachinko", "karaoke"); real brands only as references, never logos.
+- **Real brightness**: NASA's Black Marble night lights set how brightly the city glows and how far its haze reaches on the horizon.
+- **Wet ground**: the route's rain makes the platforms and streets mirror the signs.
+- **Screens that move**: the stations' adverts become lit screens looping the artwork stream's posters.
+- **The train in the dark**: lit interiors seen from outside, faces in the windows from the crowd, a spark from the pantograph at a gap in the wires.
+- **A night page in the logbook** (R20): a night route stamps its page in neon ink.
+- **Photos at night**: the camera's night mode for long, glowing shots from the window.
+- **The list as an event**: a new night route is a what's-new moment and a page of its own (R19), one at a time.
+- **Other iconic dressings by the same route**: once one hand-dressed route works, the same bar suits other one-off journeys, such as a lantern-lit festival line or a snowbound night on the Albula.
 
 ## Better artwork and more colour (the owner, 30 November 2026)
 
@@ -952,26 +992,127 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Heilbronn**: the Käthchen; the Kilianskirche; experimenta's cube; wine terraces on the Wartberg.
 - **On the way**: Crewe's clock, the Thames from the Eurostar, Euralille, Sacré-Cœur glimpsed on the Gare du Nord approach.
 
+## The logbook (the owner, 8 December 2026: "a feature idea around pervasive incentives"; "you should be able to flip through it like a passport or stamp book")
+
+On the roadmap as R20, part of R14. This takes in the travel journal's stamps and map (Features, thought through, 7) and the stamps below. It fills from what was actually ridden, by rule, everywhere, and is kept on the device. Nothing is a target.
+
+- **A book, not a list**: flipped page by page like a passport or stamp book, with a page turn on swipe, pages by country or by trip. It's a book of stamps, not a stats screen.
+- **Station stamps** in each country's style from the culture packs, set slightly askew: faint for passing through, full for stopping. Packs that lack a style get the country's.
+- **Your own map**: every line ridden, inked as you go.
+- **Borders**: "Entered France 09:42", with the clock change (`src/sim/facts.ts`).
+- **Sights**: viaducts, tunnels, coasts and landmarks, ticked only if you looked out of the right side (the side is computed from the track).
+- **Moments** the seeded sim produced: dawn over the Channel, first snow on the Albula, a sleeper's 07:30 arrival.
+- **A gentle pull**: the onward card marks trains on lines not yet ridden with a small blank ink line, and the map shows unridden branches beside known ones. No streaks, levels, percentages, badges or counts, and nothing lost or locked.
+- **Ties in**: "ridden by you" on station and journey pages (from the device only); a page shared by the share link; friends in a party comparing logbooks later.
+- **More stamps from data** (ideas to add later):
+  - the Daily journey's day stamp (the calendar below)
+  - a sleeper's overnight stamp
+  - a ferry's crossing stamp
+  - a stamp at a line's highest point (from the terrain)
+  - each country's own ink colour from its pack.
+
+## Pervasive incentives: gentle pulls everywhere (the owner, 8 December 2026: "come up with feature ideas around pervasive incentives")
+
+A reason to ride again, woven into every part of the game, not a reward screen. Each one comes from what the player actually did, is shown in the world or the book, and works everywhere by rule.
+
+**The rules they keep**
+- No counts, percentages, streaks, levels or badges, and nothing lost, locked or timed out.
+- No money, no score and no push notifications from outside the game.
+- Everything on the device.
+- One switch in Settings, "Suggestions on the way", for anyone who just wants the ride.
+
+**Things you carry** (seen in first person)
+- **Luggage labels** (suggested). Each country you've entered adds a label to your case on the rack, in its pack's style and set askew; you see your travels every time you sit down. *From*: borders (`facts.ts`) and culture packs.
+- **Things from the road**. A small object from a place you stopped at sits on your table: a tram ticket from Lisbon, a pasty bag from Cornwall, a Swiss chocolate wrapper. One at a time, chosen by the journey, from the packs' local items. *From*: packs and the stops you made.
+
+**What you missed, said kindly**
+- **The other side** (suggested). On arrival, one line names the best sight on the side you weren't facing: "Ribblehead Viaduct was on the left." Next time you might sit there. *From*: `sideOf` from position and track, and the seat.
+- **Not yet in this light**. The logbook notes the conditions a line was ridden in, and the onward card says once: "You've ridden the Settle–Carlisle in summer, never in snow." *From*: the sim's weather and season, and the save.
+- **Half-inked lines**. A line ridden only in part is inked only that far on your map; the rest waits faintly, with no number. *From*: legs ridden and the network.
+
+**Whispers that point somewhere**
+- **Overheard tips** (suggested). Now and then a passenger says something true about a place: "On a clear day you can see Ailsa Craig from the Stranraer line." Tapping it in the logbook plans that journey. *From*: the overheard lines on the loading screen, packs and Wikidata, and the planner.
+- **Rare moments hinted**. A rare moment you've seen is pinned in the book, and the book hints that others exist without listing them: "Something happens on the Tyne Bridge at dusk." *From*: the seeded rare moments.
+- **Secrets for stopping**. A small station's local secret appears only after you get off there, and is kept on its page in the book. *From*: Local secrets, walk-ins and R14.
+
+**People who notice you**
+- **The guard who remembers**. After a few rides on a line, the guard says "Morning, back again?"; on a new line, nobody knows you. *From*: Faces you know, and the save.
+- **Your home station**. The station you set as home gathers small signs that you belong there: the café's cup ready, the same bench free. Never a meter. *From*: R14's home station and the station kit.
+
+**A book that answers back**
+- **Firsts, written as prose**: first time abroad, first sleeper, first tunnel under the sea, each a short line in the book with the date. *From*: legs, features and borders.
+- **A line lettered when it's whole**. Ride every part of a line and its name is lettered along it on your map, like an old railway map: the reward is the look, not a number. *From*: the network's corridors.
+- **On this day**. A year later, at the start screen: "A year ago today you crossed into France." *From*: the save's dates.
+- **Friends' ink** (with R17). In a party, the lines your friend has ridden and you haven't show on your map as their dashed ink, which you can choose to follow. *From*: Ride with me and logbooks compared on the device.
+
+## The journey by country (the owner, 8 December 2026: "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel")
+
+On the roadmap as R22. A strip of the journey by country, with each border's control, the clock change and how you travel on each leg, all from data. More from the same data:
+
+- **The border as a moment**: approaching a border, the strip slides up for a few seconds, and the signs, boards and announcement voice switch at the real line (packs already change by country).
+- **The control drawn in place**: juxtaposed controls as a real hall at St Pancras and Gare du Nord on the walk in; on-board checks as an officer walking the carriage (seeded); a station stop as a longer dwell with the platform busy.
+- **Currency and language, as texture only**: the strip names each country's language and currency, which shows on the posters and kiosks as you cross. Nothing to buy.
+- **The planner prefers fewer controls**, as a choice in the planner ("fewest border stops"), using the same data.
+- **The world's borders by rule**: the same fields work anywhere, such as the US–Canada pre-clearance at Vancouver and Montréal, the Japan–Korea ferry, and Hong Kong's West Kowloon co-location, once those lines exist.
+- **Into the logbook**: each border crossed stamps the logbook with its kind of control (R20).
+
 ## Journal, not score
 
 - **Your journey as a strip** (new): the journal keeps a slit-scan strip of the ride you made, the whole line in one picture with the weather and light you had; a keepsake for every journey.
 
 - **A travel journal** (**built** 28 November: a page a journey with map, photos, secrets, ticket).
 - **Your journeys on a map** of Europe like a well-worn rail map; a record, not a target.
-- **Stamps**: stations visited, viaducts and borders crossed, tunnels ridden.
+- **Stamps**: stations visited, viaducts and borders crossed, tunnels ridden (now the logbook, above, R20).
 - **Ride log**: distance, tunnels, longest at speed; for curiosity, never a target.
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
+
+## From what landed on 7 and 8 December
+
+Each tied to what it builds on.
+
+- **Next train out from the platform** (*suggested*, R14). Builds on staying on the platform with the next trains listed. Tap one and ride; the journal draws the day's route as it grows. It needs no planner, only the departures already shown.
+- **The view opens** (*suggested*, R8, R19). Builds on Mapterhorn's 512 px heights for tier 0. A rule finds the stretches where the land falls away beside the line: height above the land across a few hundred metres to each side. Those stretches feed:
+  - the "sit on the left" advice on the pages
+  - the pages' pictures
+  - a golden view for each tier-0 line
+  - a soft cue from the window.
+- **Real platform numbers at tier 0** (R13). Builds on the 29,510 mapped platforms. Their `ref` tags put the right number on the boards, the arrival list and the pages; a station without one keeps the rule's number and a note.
+- **A postcard from the ride** (R19, the journal). Builds on the pages' pictures from the ride. The same frame, made for your own journey, kept in the journal on the device; no sharing unless you choose.
+- **Région colours and voices** (packs). Builds on French trains named by région. The région becomes a tag, so a TER's livery, its station signs and the announcement's voice come from a regional pack. The same works for Länder, Spanish communities and Italian regions.
+- **People at the lights** (R8). Builds on the passenger's tram waiting at street lights. While it stands, people cross in front and cars wait on the cross street, so the stop feels like a city's and not a timer's.
+- **A report becomes a golden view** (*suggested*, R16, R2). Builds on Report a problem, which saves the place and the moment. When a stream marks a report fixed, the tool writes that moment as a golden view, so the same fault can't come back unseen. Players' reports then grow the regression set where people actually look.
+- **The sun's side** (*suggested*, R19, the ticket, R3). Builds on each journey's heading and longest run, now worked out. From the heading along each stretch and the sim's hour comes which side the sun is on. That gives:
+  - "sit on the right for the shade" on the pages and the ticket
+  - golden-hour Daily journeys facing the low sun
+  - glare in the window on the right side.
+- **Ride with me on the Daily journey** (R17, R3). Builds on Ride with me's link. The day's journey gets its own "ride together" link that anyone can send, so the Daily journey becomes a shared one without strangers or accounts.
+- **Seasons by place** (R8). Builds on the mild south greening after the autumn rains. Leaf-out, blossom, leaf fall and the green-up come from a phenology rule by latitude, height and climate (the same Copernicus and climate data), not one calendar for Europe.
+- **Storage freed, more lines** (R7). Builds on fine terrain made on the device for three lines. Each line moved off hosted terrain frees megabytes in the 1 GB, and the coverage page shows what that buys: the next lines in the ranking that now fit.
+- **A country's report as a list to fix at the source** (*suggested*, R6, 8 December). Builds on `tools/country.mjs`'s pass-or-fail report. The places that fail it go into a public list per country, ready for OpenStreetMap mappers (MapRoulette's format fits):
+  - stations no line serves
+  - lines with gaps crossed straight
+  - stations with no mapped platforms
+
+  Each fix improves the next run for every country that shares the rule.
+- **The ride's pictures in the picker** (*suggested*, R19, 8 December). Builds on the pages' pictures from alongside the train, now made nightly. The same pictures serve as the picker's thumbnails, the loading screen's picture of where you're going and the link preview, from one cache.
+- **Liveries and voices from Wikidata for new countries** (R6, packs, 8 December). Builds on the first wave beyond Europe. An operator's official colours (Wikidata's colour properties) draft its livery rule, and the country's language picks the announcement template. A country then joins with its trains in their own colours from the first run, and a pack writer only refines.
+- **The snow line by rule** (R8, 8 December). Builds on mountain climate counted from the valley floor, and trees bared sooner higher up. The day's snow line comes from the month and the region's climate, so a winter ride up the Albula climbs from bare valley to white slopes.
+- **Start near me without the whole index** (R18, R6, 8 December). Builds on splitting the station index by country. Start near me loads only the player's own country's index, which keeps the first view fast as the world fills up.
+- **Ride where it's dawn** (*suggested*, start screen, R3, 8 December). Builds on the skeleton reaching Japan, Korea and Taiwan, so the network spans many time zones. One tap finds a journey where the sun is rising now, by the real clock and the sun's position, and starts it there. It's the same seed for everyone in the same minute.
+- **Two scripts on the signs** (R6, packs, 8 December). Builds on stations named in scripts without letters. Signs and boards show the local script with its Latin form underneath where the map has one (`name:en`, `name:ja-Latn`, `name:ko-Latn`), as the real ones do. Announcements stay in the local language, and the logbook stamps carry both.
+- **High-speed trains by their tag** (R6, 8 December). Builds on trains classed by their network, high-speed and service tags. A high-speed service draws a long-nosed train, a commuter line draws a suburban unit and a night service draws a sleeper, by rule, so Japan's Shinkansen look like bullet trains before any pack is written.
+- **Quiet hours by the clock** (R4). Builds on ears that adapt. The mix follows the time of day: late trains hushed, the morning rush busier. The time comes from the sim's clock, so the same seed sounds the same.
 
 ## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
 
 The aim: sound you'd happily leave on for an hour, like a real carriage (a soft low rumble, the wheels' rhythm, long stretches of near quiet), not a wall of synthesised noise. Ideas, roughly in order of how much they'd help:
 
 **Less, and softer**
-- **Quiet by default**: a lower default volume, and the continuous beds (rumble, air, murmur) far lower against the events; most of the time almost nothing, with sounds that come and go.
-- **Cut what grates**: high-frequency hiss, rattles, the PA's hum, flange squeal and clicks capped hard or left out; nothing sharp or tinny unless something real is happening.
+- **Quiet by default** (**built** 7 December): a lower default volume, and the continuous beds (rumble, air, murmur) far lower against the events; most of the time almost nothing, with sounds that come and go.
+- **Cut what grates** (**built** 7 December): high-frequency hiss, rattles, the PA's hum, flange squeal and clicks capped hard or left out; nothing sharp or tinny unless something real is happening.
 - **Near silence where it's real**: standing at a station with the doors shut, at night, in an empty carriage.
-- **Ears adapt**: a layer that's been on for a few minutes eases down, as real ears tune a sound out; a new one fades in slowly, never starts abruptly.
+- **Ears adapt** (**built** 7 December): a layer that's been on for a few minutes eases down, as real ears tune a sound out; a new one fades in slowly, never starts abruptly.
 - **Fewer small sounds**: rare, spaced out and never the same twice in a row; a cap per minute, lower than now.
 
 **Real sound where it counts**
@@ -979,17 +1120,17 @@ The aim: sound you'd happily leave on for an hour, like a real carriage (a soft 
 - **Tuned against reality**: each scene compared with a real recording of the same kind (level, spectrum, how it changes), not only measured in isolation.
 
 **Made for the speaker it plays on**
-- **Phone speakers**: they can't play the low rumble, so synthesised lows turn into buzz; on a phone's speaker the mix leans on the mids and drops the lows. A setting, Speaker or Headphones, with Speaker the default on phones.
+- **Phone speakers** (**built** 7 December): they can't play the low rumble, so synthesised lows turn into buzz; on a phone's speaker the mix leans on the mids and drops the lows. A setting, Speaker or Headphones, with Speaker the default on phones.
 - **Headphones**: the full mix, with the space and the echoes.
 
 **Your choice**
 - **A simple mix in the settings**: Train, Station, Weather, People and Announcements, each with its own level.
-- **Calm sound**: a mode with only the wheels' soft rhythm, the rain and the announcements, the default until the full mix is pleasant.
+- **Calm sound** (**built** 7 December): a mode with only the wheels' soft rhythm, the rain and the announcements, the default until the full mix is pleasant.
 - **Music instead**: gentle ambient music (CC0 or commissioned) as an alternative to the soundscape (Headphones mode, below).
 
 **Checked like the look**
-- **An annoyance budget** in the audio tools: loudness, sharpness (high-frequency energy), how much it sounds like static, how often small sounds fire and how periodic anything is, each with a target the sound check holds, on a phone speaker's response as well as headphones.
-- **A listening page**: the same scenes, before and after, playable side by side for the owner, as the golden views are for the look.
+- **An annoyance budget** in the audio tools (**built** 7 December): loudness, sharpness (high-frequency energy), how much it sounds like static, how often small sounds fire and how periodic anything is, each with a target the sound check holds, on a phone speaker's response as well as headphones.
+- **A listening page** (**built** 7 December): the same scenes, before and after, playable side by side for the owner, as the golden views are for the look.
 
 ## Sound and language
 

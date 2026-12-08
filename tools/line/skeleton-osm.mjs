@@ -11,6 +11,8 @@
 // and the countries' routes are merged into one file (routes.opl, every way with its nodes' positions), so a line that
 // crosses a border has its track from both extracts. © OpenStreetMap contributors, ODbL.
 //
+//    cutRail(cc, extract, dir)                 one pass over a country's extract keeping all the skeleton reads (about 2 per
+//                                              cent of it: Austria's 975 MB to 22 MB), dir/rail.pbf; the rest cut from it
 //    prepareCountry(cc, pbf, dir, levels)     cut a country's points, boundaries and routes (once; --fetch again)
 //    preparePlatforms(cc, pbf, dir)            cut a country's platforms, station buildings, roofs and shelters (once)
 //    readPlatforms(dir)                        them, as GeoJSON features
@@ -43,6 +45,20 @@ export function optTags(s) {
   return t;
 }
 const unesc = s => (s.includes('%') ? s.replace(/%([0-9a-f]+)%/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))) : s);
+
+/** What the skeleton reads of a country, in one osmium pass: stations, halts and platforms, the route=train relations, the
+ *  boundaries, station buildings, roofs and shelters, the place nodes; with what they reference (a relation's ways and
+ *  nodes). Every later cut (prepareCountry, preparePlatforms, tools/line/regions.mjs) reads it in seconds, and the
+ *  extract can go. The filters must cover what those cuts ask for. */
+export const RAIL_FILTERS = ['nwr/railway=station,halt,platform', 'wr/public_transport=platform', 'r/route=train', 'r/boundary=administrative,ceremonial', 'r/admin_level', 'wr/building=train_station,roof', 'nw/amenity=shelter', 'n/place=city,town,suburb,village,hamlet'];
+export function cutRail(cc, extract, dir, again = false) {
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, 'rail.pbf');
+  if (!again && fresh(out, extract)) return out;
+  console.log(`${cc}: one pass over ${extract}`);
+  osmium('tags-filter', extract, ...RAIL_FILTERS, '-O', '-o', out);
+  return out;
+}
 
 /** Cut a country's points, boundaries and routes from its extract into dir, unless done since the extract changed.
  *  `admin(tags)` says which boundary relations its region rule reads. */

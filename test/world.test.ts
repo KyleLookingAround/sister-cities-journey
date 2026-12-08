@@ -91,6 +91,23 @@ test('the formation is carved out of the ground: under every track and platform 
   }
 });
 
+test('the coarse blocks are carved too: a track beyond the fine tiles has its bed above the ground drawn', () => {
+  const h = new Heights(BASE, route as never), leg = route.legs[0]!, pts = (leg as { track: [number, number][] }).track;
+  let n = 0;
+  for (let k = 0; k < pts.length; k += 7) {
+    const p = at(...pts[k]!), key = `${Math.floor(p.x / h.nearSize)},${Math.floor(p.z / h.nearSize)}`, g = h.near.get(key); if (!g) continue;
+    const c = h.carvedBlock(g);
+    // the block's vertices round the track: never raised, and over the bed (at the rail less the formation's depth, give
+    // or take the cell's slope) wherever the track passes within a third of a cell
+    for (let q = 0; q < g.v.length; q++) assert.ok(c.v[q]! <= g.v[q]! + 1e-4, `a vertex raised in ${key}`);
+    const a = Math.round((p.x - g.x0) / g.cell), b = Math.round((p.z - g.z0) / g.cell), vx = g.x0 + a * g.cell, vz = g.z0 + b * g.cell;
+    if (a < 0 || b < 0 || a >= g.n || b >= g.n || Math.hypot(vx - p.x, vz - p.z) > g.cell / 3) continue;
+    assert.ok(c.v[b * g.n + a]! <= h.rail.level(vx, vz) - 0.5, `the vertex by the track at ${pts[k]} at ${c.v[b * g.n + a]!.toFixed(2)}, the rail ${h.rail.level(vx, vz).toFixed(2)}`);
+    n++;
+  }
+  assert.ok(n > 3, `${n} vertices by the track checked`);
+});
+
 test('the hill stays whole over a bore whose track is one long straight segment', async () => {
   // (a tunnel's track is often a few points far apart: a segment from just outside the mouth once carved the formation
   // through the whole hill, rail level less 0.6 m all the way)
@@ -115,4 +132,37 @@ test('the hill stays whole over a bore whose track is one long straight segment'
   // and outside the tunnel the formation is still cut
   const o = thin.at(m - 560);
   assert.ok(h.heightAt(o.x, o.z) <= h.rail.level(o.x, o.z) - 0.5, 'by the mouth the formation is cut');
+});
+
+test('one-way streets and traffic lights: written by the tools as M and S lines, read back by the page', async () => {
+  // @ts-expect-error (plain Node tooling, no types)
+  const j = await import('../tools/line/junctions.mjs');
+  const F = (x: number, z: number): [number, number] => [x, z];
+  const ways = [
+    { tags: { highway: 'residential', oneway: '-1' }, pts: [F(100, 100), F(300, 100)], keys: ['a', 'b'] },
+    { tags: { highway: 'primary', junction: 'roundabout' }, pts: [F(400, 400), F(420, 420), F(400, 440)], keys: ['c', 'd', 'e'] },
+    { tags: { highway: 'tertiary', junction: 'roundabout', oneway: 'no' }, pts: [F(500, 500), F(600, 500)], keys: ['f', 'g'] },
+    { tags: { highway: 'secondary', 'oneway:bus': 'yes' }, pts: [F(700, 700), F(800, 700)], keys: ['h', 'i'] },
+  ];
+  const nodes = [{ tags: { highway: 'traffic_signals' }, p: F(300, 100), key: 'b' }, { tags: { crossing: 'traffic_signals' }, p: F(420, 420), key: 'd' }, { tags: { highway: 'traffic_signals' }, p: F(50, 50), key: 'z' }];
+  const { streets, signals } = j.squareStreets(ways, nodes, 0, 0);
+  assert.deepEqual(streets.map((r: { ow?: 1 }) => r.ow ?? 0), [1, 1, 0, 0], 'oneway=-1 and a roundabout one-way; oneway=no and oneway:bus not');
+  assert.deepEqual(streets[0].pts[0], [300, 100], 'oneway=-1 reversed: its points run with the traffic');
+  assert.equal(signals.length, 2, 'the lights on streets, not one on no street');
+  const text = [JSON.stringify({ v: 3, square: '0_0' }), ...streets.map((r: unknown) => j.streetLine(r, 0, 0)), j.signalLine(signals, 0, 0)].join('\n') + '\n';
+  const sq = decodeWorld('0_0', text);
+  assert.deepEqual(sq.cover.map(c => [c.cls, c.ow ?? 0]), [['r', 1], ['r', 1], ['r', 0], ['r', 0]]);
+  assert.deepEqual([...sq.cover[0]!.pts.slice(0, 4)], [300, 100, 100, 100]);
+  assert.deepEqual([...(sq.signals ?? [])], [300, 100, 420, 420]);
+});
+
+test('where nothing grows: water, the sea and a beach are bare, an island in the sea and a field are not', async () => {
+  const { bareIndex, bareIn } = await import('../src/render/world/bare.ts');
+  const box = (cls: string, x0: number, z0: number, x1: number, z1: number) => ({ cls, w: 0, pts: Float32Array.from([x0, z0, x1, z0, x1, z1, x0, z1]) });
+  const b = bareIndex({ cover: [box('u', 0, 0, 1000, 400), box('l', 100, 100, 200, 200), box('n', 0, 400, 1000, 450), box('a', 500, 700, 560, 760), box('f', 0, 450, 1000, 1000)] });
+  assert.equal(bareIn(b, 600, 200), true, 'the sea');
+  assert.equal(bareIn(b, 150, 150), false, 'an island in it');
+  assert.equal(bareIn(b, 300, 420), true, 'the beach');
+  assert.equal(bareIn(b, 530, 730), true, 'a pond');
+  assert.equal(bareIn(b, 300, 800), false, 'a field');
 });

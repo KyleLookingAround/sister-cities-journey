@@ -17,6 +17,74 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**paddington-bristol on the device (7 December, junctions' flag d7b17c20; nothing retired).** All of it has Mapterhorn's EA LIDAR at zoom 13: the whole line's 1,541 fine tiles from 94 web tiles, about 5.8 MB, against about 9.5 MB hosted (0.61×; its hosted tiles were already built from Mapterhorn, so the golden views barely move). At 4× CPU throttling, cache cold:
+
+| Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| A quarter in | 335 KB, 5 web tiles | 628 KB | 19.9 / 24.3 s |
+| Six tenths in | 352 KB, 5 | 692 KB | 29.8 / 33.3 s |
+| 60 s before Temple Meads | 402 KB, 5 | 785 KB | 34.6 / 36.0 s |
+
+Offline at six tenths: the web tiles from the cache, none failed, the ground and rail the same. With junctions' bytes freed (about 9.5 MB here, 58.6 MB for london-paris, 5.8 MB of glasgow-fort-william's 11.1 MB), the three lines free about 74 MB of hosted fine terrain and fetch about 25 MB from Mapterhorn over their whole lengths instead.
+
+
+**glasgow-fort-william on the device (7 December, junctions' flag 5caeda07 and hosted fallback 14cf7729; nothing retired).** Mapterhorn has Scotland's LIDAR at both ends (Glasgow to Garelochhead, Tulloch to Fort William: zoom 13 to 15 answered) and only Copernicus GLO-30 from Arrochar to Corrour (404 above zoom 12; Larisa and Mallow the same). A 404 is now "no survey this fine here": the reader gives null and the line's hosted tile is read for that fine tile, so the middle keeps its hosted terrain tile by tile. The whole line: 1,604 fine tiles, 831 (52%) from 53 web tiles, about 4.1 MB, 773 kept hosted. The line's hosted terrain is itself GLO-30 everywhere, so at the ends the device's is LIDAR where the hosted was 30 m. At 4× CPU throttling, cache cold:
+
+| Moment | Device | Hosted only | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| A tenth in (Clyde, LIDAR) | 498 KB Mapterhorn + 265 KB hosted fine (the start's) | 940 KB | 31.6 / 34.8 s |
+| 0.45 (Rannoch side, GLO-30) | 156 KB + 360 KB hosted | 612 KB | 18.6 / 21.3 s |
+| 0.92 (Spean Bridge, LIDAR) | 331 KB + 313 KB hosted | 551 KB | 22.8 / 23.9 s |
+
+Offline at 0.92: ridden once, then with the network off, the 4 web tiles from the cache, none failed, the ground and rail the same. (Before junctions' hosted fallback the 404'd tiles were left empty and the middle never settled: found and fixed the same day.)
+
+
+**london-paris on the device (7 December, junctions' flag d4800fa2; nothing retired).** Measured with junctions' branch merged locally, against the same build with the flag removed, at 4× CPU throttling (a phone's speed), cache cold:
+
+| Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| Kent (a fifth of the way) | 588 KB, 8 web tiles | 878 KB | 28.1 / 32.5 s |
+| France (seven tenths) | 440 KB, 6 | 943 KB | 21.8 / 23.3 s |
+| Into Paris (40 s before the end) | 488 KB, 6 | 731 KB | 39.6 / 45.5 s |
+
+The whole line: 3,521 fine tiles from 197 web tiles at zoom 13, about 15 MB (73 to 81 KB a tile), against 58.6 MB hosted, a quarter (about 30 KB a kilometre over 490 km). A web tile's decode on its own: 5 to 10 ms at full speed, 20 to 40 ms at 4× throttling (createImageBitmap plus reading the pixels); resampling a 2 m fine tile from it about 2 ms (10 ms throttled). Offline: ridden once, then again with the network off, all 8 web tiles from the service worker's cache, none failed, the ground and rail where they were. In France Mapterhorn has IGN's RGE ALTI 1 m and LiDAR HD (bare ground), where the hosted tiles were Copernicus GLO-30 (a surface model with Paris's buildings in it): junctions' Gare du Nord view shifting is the ground being the ground. The reader now counts its decode and resample time (window.__fine0, for the checks).
+
+
+**Offline rides (7 December).** The `fetch` group now rides the Hope Valley once with the network and again with it off: all 13 height tiles from the device's cache (public/sw.js keeps Mapterhorn's since 8037acf), none failed, Edale's rail 242.0 m. The service worker keeps up to 4,000 tiles (LIMIT): a ridden line is a few hundred (london-paris's fine band about 230 web tiles by the Hope Valley's ratio, its world squares 1,361), so a line ridden stays in it until about two more big ones push it out.
+
+
+**Tier-0 stations from the data (7 December).** Skeleton-europe's platforms import landed (mapped outlines, buildings, canopies, sheds for 29,510 skeleton stations), drawn by stations.ts as built stations are; the tier-0 world leaves out the map's copy of a mapped station building (aa4a6ecb). Golden views `tier0-larisa-station` and `tier0-aveiro-station`.
+
+
+**Loch Eil's hills cut off (7 December, fixed; found by junctions and area review).** The far ground reaches about 10 km from the line, but stage A had narrowed the far zoom's heights to 4.5 km: beyond, the ground fell to the flat rule's level, so across a loch the hills ended in vertical edges (and the golden reference accepted with stage B kept it, my miss). Now the far zoom is fetched within 10 km and counts as near for a stretch's readiness: three more tiles at the Hope Valley's moment (2.8 MB, 2.6 times built; Dawlish 3.1 MB, 2.1 times), golden `tier0-loch-eil-*` back to the round-19 look.
+
+
+**Stage C, the reader (7 December).** `src/render/device/fine.ts`: a built line's 2 m fine tiles made on the device from the heights' source, to junctions' contract (a key i_j in, addFine's text out, raw heights, null where there are none). At Mapterhorn's zoom 13 (512 px, about 5.8 m a pixel in Britain) a whole line costs less than its hosted fine tiles: the Hope Valley 30 web tiles, about 2.6 MB, against 3.2 MB hosted (0.81×, the gate's half (b)); zoom 14 would be 65 tiles, 5.7 MB (1.8×). With a temporary hook routing the Hope Valley's fine tiles to it, its golden views were "same" (the seat) and "slight" (the moor, 4.7%: a small cut beside the line too fine for 5.8 m) against their own references. The per-line flag and the hook are junctions' (asked).
+
+
+**Stage B: Mapterhorn for tier 0 (7 December).** The owner's yes through the coordinator. Mapterhorn is the `use` in `src/data/terrain/heights.json`, AWS the `fallback` a tile falls back to after two tries. Same zooms (12 near, 10 beyond) at 512 px: twice the resolution for about the bytes AWS cost. The `fetch` group, cache cold:
+
+| | Built | Tier 0 on AWS (6 Dec) | Tier 0 on Mapterhorn |
+| --- | --- | --- | --- |
+| Edale station's rail | 243.9 m | 242.6 m | 242.0 m |
+| Dawlish station's rail | 6.2 m | 3.0 m | 4.8 m (Dawlish's 3.5 m exception dropped: back to 3 m) |
+| Hope Valley moment | 1.0 MB, 21.5 s | 2.8 MB, 17 s | 2.5 MB, 19 s |
+| Dawlish moment | 1.5 MB, 19.7 s | 3.3 MB, 19 s | 3.0 MB, 20 s |
+
+With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settled in 12 s and Edale's rail was 242.6 m (the fallback, a check now). Heights per kilometre over a whole journey (every tile the journey asks for, at the sizes fetched): the Hope Valley 28 tiles at 80 KB, about 45 KB/km; Exeter to Plymouth 32 at 82 KB, 31 KB/km; Dublin to Cork 110 at 62 KB, 26 KB/km; Athens to Thessaloniki 138 at 90 KB, 25 KB/km; Zagreb to Split 122 at 90 KB, 26 KB/km. The golden views of tier 0 changed as expected: the Albula's gorge and its viaduct on its piers (swissALTI3D), Loch Eil's shore. Viaducts that stood as low walls in fields (job 1) were the coarse heights: fine heights carry them. Coverage: Ireland, Greece and Croatia aren't in Mapterhorn's sources (its attribution list, 151 entries), so they get Copernicus GLO-30 there; Britain, Switzerland, Portugal, France, Spain, Italy and Slovenia have their surveys.
+
+
+**The heights' source is data (7 December).** `src/data/terrain/heights.json` names the source in use and describes it (tile URL with {z}/{x}/{y}, encoding terrarium or mapbox, 256 or 512 px tiles, near and far zoom, credit, licence, datum); `src/render/tier0/heights-source.ts` reads and checks it, and dem.ts takes everything about the source from there. Proved on the current source: the fetch group's levels and bytes unchanged (Edale 242.6 m, Dawlish 3.0 m), and `test/heights-source.test.ts` reads a differently described source from data alone. Whichever source the owner approves is an entry and a `use`.
+
+
+**Five tier-0 lines ridden (7 December).** Dublin–Cork, Athens–Thessaloniki, Zagreb–Split, Lisbon–Porto, Chur–Tirano and Genoa–La Spezia, at a station each, a viaduct and a river.
+- **Stations** are all the same rule kit (src/sim/tier0.ts): the open tiles carry the real platform outlines (OpenMapTiles' path/platform polygons) but no shelters or buildings. The sim reads the platforms, so they belong in the skeleton import's data, not fetched at runtime: proposed to slice-polish and skeleton-europe.
+- **Rivers** were painted a stretch at a time, each with its own bank, so a river read as a row of ponds. Now each is one strip (fixed, golden view `tier0-albula-river`).
+- **Trees at sea** on the Ligurian coast: a rule-made field whose middle is ashore reached out over the water and was planted. Now nothing grows in the map's water (fixed, golden view `tier0-liguria-shore`).
+- **Tunnel portals** read as dark slabs side-on: that's the portal face in the lining's colour (src/render/tunnels.ts), not ground missing.
+- **Viaducts** stand as low walls in fields: the AWS heights smooth the valley under them away. That waits for the LIDAR heights (stage B) rather than a valley invented by rule.
+
+
 **Rails at the flat level, and the far sea (6 December, fixed).** A stretch waited for "every tile round its points", but the heights' queue measured each tile from the track point that first queued it, not from the tile: a 6 km zoom-12 tile right under a stretch could count as 6 km away and never be fetched, so no stretch was ever ready, and each was made at the end of its wait, or at once where a line's section or a fine tile asked for it, at the flat rule's level (40 m). That was the moor's missing sleepers (the track laid under the ground), its missing hills, and Dawlish's islands of land out at sea (the water tiles never fetched). Now a tile is measured by its extent, a stretch waits for the tiles within 600 m of its track (the horizon they're fetched in), and every way a stretch is asked for waits the same (at most 20 s). The `fetch` group now reads the rail at a named point both ways: Edale station 242.6 m against 243.9 built; Dawlish station 3.0 against 6.2 (the sea -0.4 against -1.3), the AWS heights blending the sea wall with the sea, held at 3.5 m till the LIDAR heights come. The group's Dawlish moment had been at Dainton, mid-journey: seed 1's train passes Dawlish without calling, and the check looked only for a call; it takes a pass now. Both lines settle within the built time. The moor's grey band either side of the track was landuse=railway painted as a yard; the built squares leave it unpainted (tools/osm-to-world.mjs), and tier 0 does now too.
 
 
@@ -44,7 +112,31 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Next
 
-- Once the record is accepted: stage A (tier 0's streaming to the gate: one set of map tiles, only what's drawn, the ride's tiles kept, a settled signal, the `fetch` check group), then B (Mapterhorn terrain for tier 0), then C (a built line's fine terrain from it behind a flag, the Hope Valley first).
+The coordinator's go (7 December): stages C and D, each line proved by its golden views and its `fetch` group before anything is retired; no hosted file removed until the coordinator has the owner's word for that line (sent per line: before and after views, bytes freed, the phone's extra load and decode time). Hosted terrain kept on two reference lines, the Hope Valley and Exeter to Plymouth (the coast), and wherever Mapterhorn has only GLO-30. In order:
+1. junctions' stage C hook (`fine: 'device'` in a set's tiles.json), then london-paris proved behind it.
+2. glasgow-fort-william (its hosted terrain is GLO-30; Mapterhorn has Scotland's LIDAR, so the device's is finer).
+3. paddington-bristol.
+4. Phone decode time per web tile and per fine tile, measured with the first line.
+5. Stage E: the detail pack (with data-cache's raw store), then F.
+
+## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
+
+Data-cache's question: can built lines take their terrain from the device and host only what Mapterhorn can't give? **Yes, in the countries with a national survey in Mapterhorn; keep hosting it where there's none.**
+
+- **What's lost against 1 m LIDAR near the track.** The fine 2 m tiles made on the device from Mapterhorn's zoom 13 (about 5.8 m a pixel in Britain, resampled to the 2 m frame; zoom 14 is 2.9 m at 1.8 times the bytes) kept the Hope Valley's golden views "same" (the seat) and "slight" (the moor, 4.7%): what goes is detail under about 6 m, a narrow cut or bank beside the line, field ditches, the crisp edge of a cutting's top. The cuttings, embankments and junction blends themselves are not lost: the formation, the river channels under high bridges and the level crossings are cut on the page from the rail level after the heights come in (Heights.addFine, junctions'), the same as on the hosted tiles.
+- **Load per kilometre on a phone.** The fine band: the Hope Valley's 453 fine tiles from 30 web tiles, about 2.6 MB, 55 KB/km (its hosted fine tiles 3.2 MB, 68 KB/km). The coarser ground the base holds today (far tiles to 6 km, blocks to 1.6 km) from zooms 12 and 10 as tier 0 does: 25 to 45 KB/km over a whole ride (the Hope Valley 45, Exeter to Plymouth 31, Dublin to Cork 26, Athens to Thessaloniki 25, Zagreb to Split 26). So about 80 to 100 KB/km of heights against the median line set's 122 KB/km, which still includes its world squares. Each web tile is a 512 px lossless WebP, decoded once (createImageBitmap) and kept for the next few fine tiles on it; decode and resample time on a phone isn't measured yet (to do with stage C's ride measurement).
+- **Fallback.** A tile Mapterhorn doesn't answer comes from the AWS terrain tiles (the fetch group proves it): coarser (zoom 13 there is about 10 m a pixel) and about 3 m off Ordnance Datum in Britain, so on a built line a failed tile is visibly worse; Mapterhorn promises no availability. Kept hosted terrain for one or two reference lines would let the golden views tell if its data changes.
+- **What the line sets still host** (junctions): the rail level along each corridor (base.json's rail, a few KB a line) and the sea mask, the rail level still a build step (tools/line/terrain.mjs, on Mapterhorn where the EA refuses); the fine tiles go once stage C proves out per line, and base.json's far tiles and blocks can come from Mapterhorn's lower zooms too. Beyond terrain: the world squares (buildings with LIDAR heights and fitted roofs, trees from the canopy model, walls, sea walls, groynes), about 45% of a line set today, until the detail pack (stage E).
+- **Where not.** Ireland, Greece, Croatia, Hungary, Serbia and Bulgaria have no national survey in Mapterhorn (Copernicus GLO-30, 30 m): a built line there keeps its hosted terrain.
+- **Storage.** Terrain is over half of most sets (london-paris 55.9 of 74 MB, paddington-bristol 10.3 of 18.3): retiring it per line (stage D, each line's golden views and fetch group first) frees most of the bucket's growth.
+
+## Process
+
+1. **A newer push cancels a green-bound Check, and only a green head lands.** Today six of this stream's Check runs were cancelled by its own next push (c6c1b58, ef42118, 3a3f1fcd, f1f5fc37, ebf92338, aa4a6ecb), each 25 to 40 minutes, and finished work then sits unpushed while an earlier head waits to land. Change (data-cache's `.github/workflows/check.yml` and `land.yml`): don't cancel a stream branch's run in progress (`cancel-in-progress: false` for `stream/**`), and let land.yml take the newest green commit on the branch, not only its head. Saves roughly an hour of waiting a stream a day and the hold-your-push dance; costs some CI minutes when pushes come close together.
+2. **A moment that isn't found quietly becomes mid-journey.** golden.mjs prints "moment not found" and shoots `duration / 2`; the fetch check did the same with `j.duration / 2`. This stream measured "Dawlish" at Dainton for a day because seed 1's train passes Dawlish without calling (fixed in this stream's check: it takes `pass:` too and fails when the moment isn't there). Change (review-tools' `tools/golden.mjs`): a view whose moment isn't found fails, and `call:` falls back to `pass:` of the same place. Skeleton feature ids (`feature:tunnel-17`) are numbered by position, so a view anchored to one moves when the data does: prefer `near: [lat, lon]`. Saves wrong numbers believed; costs a few views' anchors rewritten.
+3. **Every stream writes its own probe scripts.** To read a rail level, the ground under a point, the world's stats, the events or the bytes by host at a moment, this stream wrote six scratch scripts (rail, points, flat, wet, urls, per km) on `tools/review/common.mjs`'s serveDist. Change: one `tools/review/probe.mjs` (`--from --to --at event|t|near --tier 0 --flags k=v --read rail,ground,stats,events,bytes --points lat,lon;...`), printing JSON. Saves a script and its debugging per question for every stream; costs a small tool to keep (data-cache or review-tools).
+
+For the repository map (area-review): which checks cover a path (from each group's `Covers:` line, as a lookup), which golden views look at a place or a line, and which streams' code reads a given data file.
 
 ## Suggestions
 

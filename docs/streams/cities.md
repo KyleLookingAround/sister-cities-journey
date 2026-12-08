@@ -1,6 +1,34 @@
 # Cities: built UK lines
 
-## Now (6 December 2026): calling trains at their platforms
+## Now (7 December 2026): Paddington to Bristol, and train sheds by rule
+
+- **The Great Western main line, London Paddington to Bristol Temple Meads** (data/lines/paddington-bristol.json, region london): 16 stations, 2 corridors, 12 patterns from OSM's route relations (the IETs to Bristol and on, the Reading and Didcot stoppers, Bristol to Bath and on to Weymouth). Its stations were built with the nearest-point platform rule, and stopping.mjs finds all 23 calls within 4 m of their platforms. Its 2,035 tiles are on window-seat-tiles (18.3 MB, 8.1 MB gzipped). The EA's service has answered 429 to every request from this container since about 03:00 on 7 December, so all 534 terrain chunks came from Mapterhorn (tools/line/mapterhorn.mjs, below), and the world's buildings take their heights from OSM's tags and storeys (--lidar none), not the EA's surface model: rebuild the world squares with the LIDAR once the EA answers. Golden views: gwml-paddington-shed, gwml-maidenhead-bridge (Brunel's arches over the Thames), gwml-temple-meads-shed.
+- **Temple Meads has no shed yet.** OSM maps the station as one irregular train_station outline (way 224700657, 60 nodes, indoor, layer 2), which the rule makes a shed but src/render/stations.ts can't span (its ribs need the outline at 90 per cent of its width), and the two roofs inside it (ways 130409499 and 130409500, building=roof) are rightly canopies: only platforms lie under them (541 m and 274 m of platform more than 3 m in, no running line), while the running lines under the curved shed (421 m, and 134 m of sidings) lie in the station's own outline. So the rule stands, and drawing an irregular, curved shed outline (spanning it where the tracks run, following them) is with slice-polish.
+- **Terrain from Mapterhorn where the EA refuses** (the owner's approval, 7 December 2026: Mapterhorn for the build tools, the pmtiles CLI in tools/ only): tools/line/mapterhorn.mjs cuts the tiles a box needs from Mapterhorn's archives with `pmtiles extract`, reads them itself (PMTiles v3) and fills the same grid in National Grid metres as the EA's WCS; tools/line/terrain.mjs takes a chunk from it only when the EA refuses (and the rest of that run after). Against the EA's own 1 m chunk at Northwood: median -0.02 m, 0.10 m RMS. Junctions merges it as the one reader.
+- **Train sheds by rule** (tools/line/core.mjs, stationsOf): a station's building or roof is a shed where at least 60 m of running track lies more than 3 m inside its outline (or, for a roof, it is round or over 15 m tall); src/render/stations.ts (slice-polish's) draws it as a glass arch, in spans of about 35 m when it's wide. London Paddington (way 947381552), Bristol Temple Meads (the curved roof), London St Pancras International (way 4256246, 30.5 m) and Paris Gare du Nord (its 249-point outline) all come out as sheds; nothing about a particular station. The rule is shared with the skeleton's 30,000 stations through tools/line/sheds.mjs (skeleton-europe's), which core.mjs will import once it lands. The world tiles still draw a train_station building as a block (tools/osm-to-world.mjs kindOf, junctions'), so St Pancras would stand solid under its own glass: the skip for a station's structures is asked of junctions.
+- **A rebuild keeps what it used to lose** (tools/build-line.mjs): rebuilding London to Paris for its sheds renamed its region after St Pancras and dropped the stopping path that keeps Southeastern's call at Stratford on its platform. A region made before now keeps its name, and every build runs stopping.mjs --write over its own corridors, so its calls stand on their platforms whoever builds it next.
+
+## Next
+
+1. Temple Meads' curved shed (above); rebuild Paddington to Bristol's world squares with the EA's surface model once it answers.
+2. Import tools/line/sheds.mjs into core.mjs when it lands; rebuild the London to Paris tiles once junctions skips the shed outlines.
+3. Stone (Stoke to Rugeley), the one corridor on KNOWN: an OSM layout question, not a rule.
+5. Score the next batch by the hosted-build rule below and send it to the coordinator before it spends storage.
+
+## Which lines get a hosted build, once the world is drawn on the device (7 December 2026)
+
+New batches are paused (the coordinator, 7 December: the world built on the device, R13, comes first). When it lands, the device draws from open data the ground (Mapterhorn, LIDAR-grade in Britain, France, Germany, Switzerland, Spain, Portugal, Italy, Slovenia, the Low Countries and Scandinavia), a built line's fine terrain (stage C, 0.81 times the hosted bytes), viaducts and tunnels by the line's features, trees and hedges by rule, coast and water, and stations from the skeleton's platform data (sheds included). What it can't draw, by world-on-device's measure: mapped building heights (the EA's nDSM, LoD2), roof shapes, real trees and walls (LIDAR canopy, OSM barriers), sea walls and groynes, and fine ground where there's no national survey (Ireland, Greece, Croatia, Hungary, Serbia, Bulgaria: GLO-30 only).
+
+So the rule for a hosted build, replacing value per MB alone (ROADMAP R7, now Later): a line earns its megabytes by what it adds over the device, scored per kilometre as the share of its corridor that is
+- towns and cities whose skyline needs real heights and roofs (EA nDSM or LoD2 in England; mapped heights elsewhere): weight 3;
+- coast with sea walls, groynes or harbour works beside the line (Dawlish, the Cumbrian Coast, the Conwy shore): weight 3;
+- open country where real trees, hedges and walls are the view (LIDAR canopy, OSM barriers): weight 2;
+- any line in a country without a national survey (GLO-30 only): weight 2 over its whole length;
+- everything else (ground, bridges, tunnels, stations): 0, since the device already draws it.
+
+Then value per MB within that, inside a budget agreed with data-cache and junctions on 7 December 2026: 120 KB of tiles a km for a new line set, 250 for a line under 20 km, and a rebuild under its old size; tools/build-line.mjs prints a set's KB a km and won't upload one over it without --over-budget (Paddington to Bristol: 99 KB a km). Landmarks stay hand work on the network's data at either tier, and a line built only for its timetable (its patterns and stations) needs no tiles at all: build it with --no-world --no-terrain, its scenery from the device. Nothing in a new batch spends storage before the coordinator has seen its list scored this way.
+
+## Calling trains at their platforms (6 December 2026)
 
 The job: every calling train stands beside its mapped platform (tools/line/stopping.mjs, test/calls.test.ts), the 36 corridors on its KNOWN list put right, and the cause fixed in the corridor-building tools.
 
@@ -15,6 +43,10 @@ The backbone from Manchester; the London lines by Stoke and the Trent Valley; th
 
 ## Found
 
+- **Béziers to Agde's regional trains read "TER Provence-Alpes-Côte d'Azur"** (pages, 7 December 2026): faithful to OSM, whose relations 4684541 and 4684542 (TER 86966, Narbonne and Portbou to Avignon-Centre) and 11792137 (TER 876433, Avignon-Centre to Narbonne) carry network=TER Provence-Alpes-Côte d'Azur; a possible fix upstream, not ours to make. Done by rule (7 December 2026): core.mjs's opOf names a French regional train the TER of the région holding most of its stops (terName; each relation's stop nodes from the map API, placed by skeleton-europe's tools/line/regions.mjs), the skeleton the same; test/ter.test.ts holds those three relations' stops. Béziers to Agde is rebuilt with it (the régions' small copy from the shared raw store): all 73 trains' stops in Occitanie, its regional trains TER Occitanie. The rebuild also found two faults in kindOf: a TER over 150 km became a long-distance train (SNCF Voyageurs), and a Renfe-SNCF train tagged highspeed=yes, network TGV Europe, a regional one; a TER now stays regional however far it runs, and highspeed=yes, a TGV network or service=international count.
+
+- **British regions credited no terrain** (7 December 2026): a region's credits stand in for the page's own (src/main.ts), and London's, the South West's and Scotland's held only the canopy's, so their lines named neither the EA's LIDAR (England) nor Copernicus (Scotland), nor NaPTAN. Put right in network.json, and tools/build-line.mjs now gives a British region its terrain's credit by where its stations are, keeping what was added since.
+
 - The West Highland Line's tiles answer from the bucket under "world" (as its tiles.json names), sampled; its coast (and Fort William to Mallaig's) is passed to the junctions stream for the sea mask.
 
 - The tile host answers 429 to a burst: the page now asks again (src/render/world.ts fetchText through retrying).
@@ -25,3 +57,11 @@ The backbone from Manchester; the London lines by Stoke and the Trent Valley; th
 
 - The open country between towns is bare in the contact sheets (Dawlish, Settle–Carlisle): few trees, no hedges, for the canopy and junctions streams.
 - A line that reverses at a terminus could run as one train (the builder joining two corridors back to back), so Leeds to Halifax and Glasgow to Mallaig needn't change.
+
+## Process
+
+1. **A long build loses all its work to one refused request.** Today the Paddington to Bristol build ran five hours, fetched 534 LIDAR chunks' worth of boxes and its network, then died on two chunks the EA refused (tools/line/ea.mjs gives up after 12 429s), and the run threw away the terrain it had. Change: tools/line/terrain.mjs writes the tiles it has and lists the chunks it lacks, and a rerun asks only for those; build-line.mjs takes `--from terrain|world|upload` so a failed stage restarts alone. Saves hours of rebuild and the requests that get a container rate-limited. Cost: a small manifest of missing chunks; terrain.mjs and ea.mjs are junctions', so theirs to agree.
+2. **A shared rate limit nobody can see.** The EA's gateway limits by address, and every stream's container may share one; when it says 429 for hours, no one knows whether it's them or another stream. Change: ea.mjs (and osm-fetch.mjs) log each 429 to the raw store (a one-line counter per hour per source), and tools/green.mjs or the digest shows it, so streams spread their big fetches. Saves the hours spent waiting blind. Cost: a few writes to the store per hour.
+3. **Session hooks that ask for what the project notes forbid.** The session's stop hook asks to commit and push uncommitted build output mid-build, and to re-author commits as another name and address; both cost a turn each time and are refused by the project notes' authorship rule. Change: the hook skips while a build's process runs, and checks authorship against the project notes' author, not a fixed one. That's the environment's, so it's for the owner.
+
+For the repository map: which tool writes a file (so a generated corridor or place is never edited by hand and lost on the next build), and which stream's rebuild rewrites it.

@@ -43,7 +43,9 @@ export class Engine {
     for (const s of [37, 41, 29]) this.slow.push(this.buffer(wander(CTRL_RATE * s, CTRL_RATE * 2.8), CTRL_RATE));
     for (const s of [13, 17, 11]) this.fast.push(this.buffer(wander(CTRL_RATE * s, CTRL_RATE * 0.16), CTRL_RATE));
     this.out = this.gain(1);
-    this.dry = this.gain(1); this.dry.connect(this.out);
+    // the last stage: a high-pass, open on headphones, taking out on a phone's speaker the lows it can only buzz
+    const sum = this.gain(1); sum.connect(this.filter('highpass', 20, 0.7, 'outHP')).connect(this.out);
+    this.dry = this.gain(1); this.dry.connect(sum);
     this.fx = this.gain(1); this.fx.connect(this.dry);
     // the train's own sounds, through the body's high-cut when inside
     this.trainBus = this.gain(1);
@@ -51,7 +53,7 @@ export class Engine {
     // the echoes: the dry mix sent to two convolvers, one fading in as the other fades out
     if (full) {
       this.send = this.gain(1); this.dry.connect(this.send);
-      this.wet = [this.gain(0), this.gain(0)]; this.wet[0].connect(this.out); this.wet[1].connect(this.out);
+      this.wet = [this.gain(0), this.gain(0)]; this.wet[0].connect(sum); this.wet[1].connect(sum);
     }
 
     // the train: rumble, the rolling roar, the air; all through the train bus
@@ -85,9 +87,9 @@ export class Engine {
     const mg = this.gain(0, 'murmur'), mcut = this.filter('lowpass', 4000, 0.5, 'murmurCut'), swell = this.gain(0.55);
     this.ctrl(this.slow[1]!).connect(this.gain(0.6)).connect(swell.gain);
     mcut.connect(swell).connect(mg).connect(this.dry);
-    const formants: [number, number][] = full ? [[480, 2.2], [1250, 2.8], [2500, 3.2]] : [[900, 0.9]];
+    const formants: [number, number][] = full ? [[480, 5], [1250, 6], [2500, 6]] : [[900, 0.9]];
     formants.forEach(([f, q], i) => {
-      const src = this.loop(this.pinkBuf), bp = this.filter('bandpass', f, q), g = this.gain(full ? 0.07 : 0.5);
+      const src = this.loop(this.pinkBuf), bp = this.filter('bandpass', f, q), g = this.gain(full ? 0.16 : 0.5);
       if (full) this.ctrl(this.fast[i % this.fast.length]!).connect(this.gain(0.6)).connect(g.gain);
       src.connect(bp).connect(g).connect(mcut); this.murmurF.push(bp);
     });
@@ -132,6 +134,7 @@ export class Engine {
     this.murmurF.forEach((f, i) => f.frequency.setTargetAtTime(base[i]! * m.murmurScale, t, 0.8));
     to('pa', m.pa, 1); to('traffic', m.traffic, 1.2);
     this.out.gain.setTargetAtTime(m.level, t, 1);
+    to('outHP', m.outHP, 0.5);
     this.setSpace(m.space);
     // the small sounds, at random (Poisson) times so nothing falls into a beat
     for (const k of KINDS) {

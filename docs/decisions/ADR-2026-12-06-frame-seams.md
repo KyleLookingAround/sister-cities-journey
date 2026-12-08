@@ -28,7 +28,7 @@ A journey has one world at a time. Where it moves into another region's frame, t
 - **No leaks.** `World.dispose()` frees every geometry, material and texture the world made, stops its fetches and timers, and drops its listeners. A check group (`seams`) makes a world, disposes of it and makes it again, and holds the renderer's geometries, textures and draw calls to the baseline within a small margin. The perf budgets apply to each world alone. During the swap's fade the old and new worlds never draw together.
 - **In stages.**
   1. `World.dispose()` and the baseline check.
-  2. A world swap at a connection walk (Stockport to Paris, changing from Euston to St Pancras), with the check run across that journey's seam.
+  2. A world swap at a connection walk (Stockport to Paris, changing from Euston to St Pancras), with the check run across that journey's seam. (In, 7 December 2026, behind `?frames=1`: the world and the line.)
   3. The other views swapped with it.
   4. Seams in long tunnels.
 

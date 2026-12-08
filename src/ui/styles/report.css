@@ -1,0 +1,14 @@
+/* "Report a problem" (src/ui/report.ts): the kinds as a wrap of buttons, the note, the picture shown before it's
+   sent. Loaded with the panel. Colours and sizes from tokens.css. */
+.report-form{display:flex;flex-direction:column;gap:var(--s-3)}
+.report-kinds{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.report-kind{min-height:var(--touch);padding:0 var(--s-3);font-size:var(--text-sm);flex:1 1 auto}
+.report-kind[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.report-notebox{display:flex;flex-direction:column;gap:var(--s-1)}
+.report-note{width:100%;box-sizing:border-box;min-height:var(--field);padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);border:1px solid var(--panel-line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--text-input);resize:vertical}
+.report-note:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.report-count{align-self:flex-end;font-size:var(--text-xs)}
+.report-shot{display:block;max-width:100%;width:var(--card);height:auto;border-radius:var(--r-sm);border:1px solid var(--panel-line);margin:var(--s-2) 0}
+.report-privacy{margin:0;font-size:var(--text-xs);line-height:1.5}
+.report-said{margin:var(--s-3) 0 0;font-size:var(--text-sm);min-height:1.4em}
+.report-said.bad{color:var(--late)}

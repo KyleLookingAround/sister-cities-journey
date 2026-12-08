@@ -7,13 +7,19 @@ name: Check
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
 # On a stream branch only the groups its changes since the coordinator's branch can break run (each group's Covers:
 # line; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few jobs as they need; on the
-# coordinator's branch, and on any branch run by hand, every group. A stream branch gets a warning from `fresh` when it's
+# coordinator's branch the groups its changes since main can break (the coordinator, 7 December 2026), and every group
+# when the harness or the build changed, by hand with `full`, and nightly (Land starts that run with `full`). A stream branch gets a warning from `fresh` when it's
 # more than a few commits that touch src/ behind the coordinator's branch. A green run on a stream branch lands by itself
 # when it merges cleanly onto the coordinator's branch (.github/workflows/land.yml, docs/STREAM-BRIEF.md).
 on:
   push:
     branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
   workflow_dispatch:
+    inputs:
+      full:
+        description: Every group, whatever changed (on the coordinator's branch a run checks only what changed since main)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,9 +46,23 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - name: Behind the coordinator's branch?
+      - name: Behind the coordinator's branch, or in conflict with it?
         run: |
           git fetch -q --filter=blob:none origin "$COORDINATOR"
+          # what the branch takes away from the checks (tests deleted or rewritten, cases dropped, groups or Covers: paths
+          # gone), said loudly unless a commit message owns up to it (tools/guard.mjs)
+          node tools/guard.mjs HEAD "$(git merge-base HEAD FETCH_HEAD)" > guard.txt || true
+          while IFS= read -r l; do
+            case "$l" in "said so: "*) echo "- ${l#said so: } (its commit message says so)" >> "$GITHUB_STEP_SUMMARY";;
+              *) echo "::warning title=Takes away from the checks::$l"; echo "**$l: say why in a commit message, or put it back.**" >> "$GITHUB_STEP_SUMMARY";; esac
+          done < guard.txt
+          # a branch that doesn't merge cleanly won't land, however green: say so at the top, with the files
+          if ! out=$(git merge-tree --write-tree --name-only HEAD FETCH_HEAD 2>/dev/null); then
+            files=$(echo "$out" | sed -n '2,/^$/p' | grep -v '^$' | head -20 | tr '\n' ' ')
+            msg="This branch conflicts with $COORDINATOR in: $files. It won't land until you merge $COORDINATOR in and settle them (git fetch origin $COORDINATOR && git merge origin/$COORDINATOR)."
+            echo "::warning title=Conflicts with $COORDINATOR::$msg"
+            echo "**$msg**" >> "$GITHUB_STEP_SUMMARY"
+          fi
           behind=$(git rev-list --count HEAD..FETCH_HEAD -- src/)
           echo "### Base" >> "$GITHUB_STEP_SUMMARY"
           # a warning, not a block: a green branch lands if it merges cleanly however far behind (tools/land.mjs), and the
@@ -74,12 +94,19 @@ jobs:
           node-version: 22
       - id: plan
         run: |
-          since=""
-          if [ "${{ github.event_name }}" = push ] && [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then
+          since=""; max=""
+          if [[ "$GITHUB_REF" == refs/heads/stream/* ]] && [ "${{ inputs.full }}" != true ]; then
+            # a stream branch (a push, or a run started by a workflow that pushed with its own token, which starts no
+            # Check by itself): what its changes since it last met the coordinator's branch can break, in at most 8 shards
             git fetch -q --filter=blob:none origin "$COORDINATOR"
+            since=$(git merge-base HEAD FETCH_HEAD || true); max="--max 8"
+          elif [ "$GITHUB_REF" = "refs/heads/$COORDINATOR" ] && [ "${{ inputs.full }}" != true ]; then
+            # the coordinator's branch: what the changes since main can break (docs alone: no browser group), so a run
+            # green here covers everything main lacks; every group nightly, on demand, and when the harness changed
+            git fetch -q --filter=blob:none origin main
             since=$(git merge-base HEAD FETCH_HEAD || true)
           fi
-          node tools/check-plan.mjs ${since:+--changed $since} 2> plan.txt >> "$GITHUB_OUTPUT"
+          node tools/check-plan.mjs ${since:+--changed $since} $max 2> plan.txt >> "$GITHUB_OUTPUT"
           cat plan.txt
           { echo "### Plan"; echo; cat plan.txt; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -120,7 +147,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    timeout-minutes: 120
+    # (a shard is about 8 reference minutes, about 40 on the slowest runner seen, x4.6; a hung one holds landing until this)
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -187,8 +215,38 @@ jobs:
           BUILD: ${{ needs.build.result }}
           BROWSER: ${{ needs.browser.result }}
         run: node tools/check-summary.mjs build/check >> "$GITHUB_STEP_SUMMARY"
+      # what was flaky in this run, for the daily digest's count per check (tools/digest.mjs)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flaky
+          path: build/check/flaky.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: All green?
         run: |
           for r in "${{ needs.fresh.result }}" "${{ needs.plan.result }}" "${{ needs.build.result }}" "${{ needs.browser.result }}"; do
             case "$r" in success|skipped) ;; *) echo "::error::a job ended $r: see the summary"; exit 1;; esac
           done
+
+  # On the coordinator's branch, Land is started from here with the verdict: a Check run that Land started (with its
+  # token) starts no workflow when it ends, so its workflow_run would never come (tools/land.mjs). A push's run starts
+  # Land both ways; the second finds nothing left to do.
+  land:
+    needs: [summary]
+    if: always() && github.ref == 'refs/heads/ccr-6f60bd2f-tyh2n9'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # (never turns the run red: until main has a Land that takes these inputs, it falls back to a plain sweep)
+      - name: Start Land
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.summary.result }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/land.yml/dispatches" -f ref=main \
+            -f "inputs[branch]=$COORDINATOR" -f "inputs[sha]=${{ github.sha }}" -f "inputs[conclusion]=$RESULT" -f "inputs[run]=${{ github.run_id }}" -f "inputs[full]=${{ inputs.full || false }}" \
+          || gh api -X POST "repos/${{ github.repository }}/actions/workflows/land.yml/dispatches" -f ref=main
+          echo "Land started for $COORDINATOR ${{ github.sha }} ($RESULT)" >> "$GITHUB_STEP_SUMMARY"

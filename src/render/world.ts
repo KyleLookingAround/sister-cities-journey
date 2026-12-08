@@ -11,13 +11,15 @@ import * as THREE from 'three';
 import { shapedPoints } from './landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
+import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
+import { deviceFine } from './device/fine.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
 import { Tier0Stream } from './tier0/stream.ts';
-import { sceneryFor } from './tier0/scenery.ts';
+import { sceneryFor, stationBuildings } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
 import { TrackAhead } from './ahead.ts';
 import { retrying } from '../app/retry.ts';
@@ -36,6 +38,9 @@ export interface World {
   /** Whether the rail's level in a box (x0, z0, x1, z1) is in, every streamed base chunk under it (asked for if not): a
    *  line's section waits for it, or its viaducts and bridges stand at a level the rail streamed in later moves off. */
   railIn(x0: number, z0: number, x1: number, z1: number): boolean;
+  /** Whether nothing grows at (x, z): water, the sea or a beach in a loaded square's cover (classes a, u and n, an
+   *  island's l cut out of the sea), else the terrain base's sea; for the lineside's bushes and the like. */
+  bareAt(x: number, z: number): boolean;
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
@@ -107,7 +112,13 @@ export async function prefetchTerrain(sets: string[], at: { x: number; z: number
   }
 }
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
-export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
+export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string;
+  /** 'device': its fine terrain made on the device from the open heights (src/render/device/fine.ts,
+   *  docs/decisions/ADR-2026-12-06-world-on-device.md, stage C) instead of fetched from `url`, the hosted folder kept. */
+  fineSource?: 'device';
+  /** Once its hosted fine tiles were removed where the device makes them (tools/line/retire-fine.mjs): the keys still
+   *  hosted, where the device has nothing that fine. */
+  fineHosted?: string[] }
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
@@ -167,7 +178,10 @@ const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => 
 export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle; osm?: boolean;
   /** The legs' tracks along the way ahead (lat, lon points, the camera's first) asked for within `reach` m; whether all
    *  within `hold` m of the camera are in (src/app/network.ts, streamTracks). */
-  tracks?: (pts: [number, number][], reach: number, hold: number) => boolean }
+  tracks?: (pts: [number, number][], reach: number, hold: number) => boolean;
+  /** The rail leg whose first point the world starts round (`ready`, the first look, the tracks streamed first): a
+   *  world made at a seam starts where the journey goes on, not at the route's start; else the route's first rail leg. */
+  start?: string }
 
 /** The rail legs drawn by rule: every one on a skeleton route, else those over skeleton lines (tier 0). */
 export const ruleLegs = (route: RouteDef): RailLegDef[] => route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && (route.tier === 0 || !!route.bare || l.tier === 0));
@@ -183,16 +197,26 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   let osm: OsmSource | null = null, stream: Tier0Stream | null = null, heightsRef: Heights | null = null;
   if (!whole) {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
+    // the fine keys of the sets whose fine terrain is made on the device (their manifest's fineSource)
+    const onDevice = new Set<string>(), noHosted = new Set<string>(), flag = (set: string, keys: Iterable<string>) => {
+      const m = REGION_TILES[`../data/regions/${set}/tiles.json`]; if (m?.fineSource !== 'device') return;
+      const kept = m.fineHosted ? new Set(m.fineHosted) : null;
+      for (const k of keys) { onDevice.add(k); if (kept && !kept.has(k)) noHosted.add(k); }
+    };
+    if (region) flag(region, fu.keys());
     base = region ? BASES.get(region)?.meta : undefined;
     if (region && !base) throw new Error(`no terrain for the region ${region}`);
     if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
     for (const set of sets) {
       const b = BASES.get(set)?.meta; if (!b) continue;
       base = mergeTerrain(base ?? BASE, b);
-      for (const [k, u] of setTiles(set, 'fine')) if (!fu.has(k)) fu.set(k, u);
+      const sf = setTiles(set, 'fine'); flag(set, [...sf.keys()].filter(k => !fu.has(k)));
+      for (const [k, u] of sf) if (!fu.has(k)) fu.set(k, u);
       for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
     }
     fineUrls = fetched(fu); worldUrls = fetched(wu);
+    // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
+    if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
   } else { fineUrls = new Map(); worldUrls = new Map(); }
   if (legs0.length) {
     // skeleton legs: the ground and the world made by rule round their track (src/render/tier0/), the coarse heights
@@ -212,7 +236,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     base = built ? mergeTerrain(built, shape) : shape;
     info = demLoaded() ? 'dem' : 'flat';
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
-    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, styleAt }, src = osm;
+    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, station: stationBuildings(route), styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];
@@ -276,10 +300,15 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     return p;
   };
   const fineStep = new Map<string, number>();
+  /** Fine tiles to carve again, the tracks under them streamed in after them (addTracks). */
+  const recarve = new Set<string>(), reblock = new Set<string>(); let recarveTimer: ReturnType<typeof setTimeout> | null = null;
   const dropFine = (key: string) => { terrain.hideFine(key); fineStep.delete(key); heights.dropFine(key); fineData.delete(key); };
 
   // ---- squares ----
   const dressers: { add(key: string, sq: WorldSquare): void; drop(key: string): void }[] = [];
+  // where nothing grows (bareAt): each loaded square's water, sea, beach and island areas (src/render/world/bare.ts)
+  const bare = new Map<string, BareIndex>();
+  dressers.push({ add(key, sq) { bare.set(key, bareIndex(sq)); }, drop(key) { bare.delete(key); } });
   const squares = new Map<string, Promise<void>>();
   const loadSquare = (key: string): Promise<void> => {
     let p = squares.get(key);
@@ -372,7 +401,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   };
 
   // ---- the start ----
-  const leg = route.legs.find(l => l.kind === 'rail');
+  const leg = route.legs.find(l => l.kind === 'rail' && l.id === opts.start) ?? route.legs.find(l => l.kind === 'rail');
   const first = leg && leg.kind === 'rail' ? leg.track : [];
   const s0 = first[0] ? toXZ(first[0][0], first[0][1], o) : { x: 0, z: 0 }, s1 = first[1] ? toXZ(first[1][0], first[1][1], o) : { x: s0.x, z: s0.z - 1 };
   const L0 = Math.hypot(s1.x - s0.x, s1.z - s0.z) || 1;
@@ -408,6 +437,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     ready,
     setAhead(m) { aheadM = Math.max(4000, m); },
     behind: () => held,
+    bareAt(x, z) { const b = bare.get(`${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`); return b ? bareIn(b, x, z) : heights.seaAt(x, z); },
     railIn(x0, z0, x1, z1) {
       let all = true;
       streamed.forEach((set, rank) => {
@@ -422,11 +452,36 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       // section never takes a stand-in level and sits under the ground made after it
       return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
-    addTracks(pieces) { heights.formation?.addPieces(pieces); },
+    addTracks(pieces) {
+      const f = heights.formation; if (!f || dead) return;
+      f.addPieces(pieces);
+      // the fine tiles already in, carved before these tracks came (a yard's sidings streamed after its ground, the far
+      // end of a long line): their samples again (the browser's cache has them) and carved with them, drawn again
+      const S = heights.fineSize, B = heights.nearSize, again = new Set<string>(), blocks = new Set<string>(), R = 12;
+      for (const p of pieces) {
+        if (p.tunnel || p.bridge) continue;
+        for (let k = 0; k < p.points.length; k++) {
+          const a = toXZ(p.points[k]![0], p.points[k]![1], o), b = k + 1 < p.points.length ? toXZ(p.points[k + 1]![0], p.points[k + 1]![1], o) : a;
+          const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (S / 4)));
+          for (let q = 0; q <= n; q++) { const x = a.x + (b.x - a.x) * q / n, z = a.z + (b.z - a.z) * q / n; for (const dx of [-R, R]) for (const dz of [-R, R]) { again.add(`${Math.floor((x + dx) / S)}_${Math.floor((z + dz) / S)}`); blocks.add(`${Math.floor((x + dx) / B)},${Math.floor((z + dz) / B)}`); } }
+        }
+      }
+      // (gathered a moment: the tracks stream in many small batches)
+      for (const key of again) if (heights.fine.has(key)) recarve.add(key);
+      for (const key of blocks) if (heights.near.has(key)) reblock.add(key);
+      if ((recarve.size || reblock.size) && !recarveTimer) recarveTimer = setTimeout(() => {   // cosmetic: when, not what
+        recarveTimer = null; const keys = [...recarve]; recarve.clear();
+        if (!dead) terrain.redrawBlocks(reblock); reblock.clear();
+        for (const key of keys) {
+          const load = fineUrls.get(key); if (!load) continue;
+          void load().then(t => { if (dead || t === null || !heights.fine.has(key)) return; heights.addFine(key, t); if (fineStep.has(key)) terrain.showFine(key, fineStep.get(key), true); }).catch(() => {});
+        }
+      }, 400);
+    },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
     dispose() {
-      if (dead) return; dead = true;
+      if (dead) return; dead = true; if (recarveTimer) clearTimeout(recarveTimer);
       for (const k of [...squares.keys()]) dropSquare(k);
       buildings.disposeAll();
       group.removeFromParent();

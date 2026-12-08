@@ -125,10 +125,22 @@ export const carChannel = (routeId: string, s: Slot, copy: number, run: string, 
 /** A travelling party on its own clock: its own channel, named by a token the lead makes; strangers don't hear it. */
 export const partyChannel = (token: string): string => `tt:party:${token}`;
 export const TOKEN = /^[a-z0-9]{8,24}$/;
+/** The token of a party made to ride with friends by a link: the longest a token can be, since it alone is the key
+ *  to the party's channel for a friend with no account (docs/decisions/ADR-2026-12-07-guests-by-invite.md). */
+export const INVITE = /^[a-z0-9]{24}$/;
 
 // ---- presence ----
 
 export const NAME = /^[A-Za-z0-9_-]{3,20}$/;
+// words no name may hold (lower case, digits read as the letters they stand in for): the sign-up function's own list,
+// kept here too so a name typed on a friend's device is checked where it's typed and again wherever it would be shown
+const BLOCK = ['fuck', 'shit', 'cunt', 'nigg', 'fag', 'slut', 'whore', 'rape', 'nazi', 'hitler', 'wank', 'twat', 'bitch', 'dick', 'cock', 'pussy', 'retard', 'spastic', 'paki', 'kike', 'chink', 'tranny', 'admin', 'moderator', 'official', 'support'];
+/** Whether a name may be shown: the right shape, and none of the blocked words in it. */
+export function nameOk(name: string): boolean {
+  if (!NAME.test(name)) return false;
+  const plain = name.toLowerCase().replace(/[_-]/g, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't');
+  return !BLOCK.some(w => plain.includes(w));
+}
 /** Version 3 adds the player's packed look (src/sim/avatar.ts) as the last field; version 2 (no look) is still read. */
 export const PRESENCE_V = 3;
 
@@ -178,7 +190,7 @@ export function decodePresence(raw: unknown): Presence | null {
     look = l; a = raw.slice(0, -1);
   }
   const [, name, run, seat, wave, say, lead, kind] = a;
-  if (typeof name !== 'string' || !NAME.test(name) || typeof run !== 'string' || run.length > 64 || !int(seat, -1, 999) || !int(wave, 0, 0xffff) || !int(say, 0, PHRASES.length - 1)) return null;
+  if (typeof name !== 'string' || !nameOk(name) || typeof run !== 'string' || run.length > 64 || !int(seat, -1, 999) || !int(wave, 0, 0xffff) || !int(say, 0, PHRASES.length - 1)) return null;
   if (typeof lead !== 'string' || (lead !== '' && !NAME.test(lead))) return null;
   let spot: Spot;
   if (kind === K.away && a.length === 8) spot = { kind: 'away' };

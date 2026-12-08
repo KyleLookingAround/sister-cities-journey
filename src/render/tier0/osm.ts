@@ -15,7 +15,9 @@ import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
-const Z = OFM_Z, KEEP = 24;   // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts)
+// KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts); AGAIN_MS: just past ofm.ts's
+// AGAIN, so a square's second ask for a tile that failed goes out again
+const Z = OFM_Z, KEEP = 24, AGAIN_MS = 10500;
 const LAYERS = ['building', 'water', 'waterway', 'landcover', 'landuse', 'park', 'transportation'];
 const STREET: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, minor: 8, service: 5, track: 3.5, raceway: 8 };
 // (the subclass first, where it says what a field holds: src/render/land.ts)
@@ -49,7 +51,9 @@ export class OsmSource {
   private tile(x: number, y: number): Promise<MvtLayer[] | null> {
     const key = `${x}/${y}`; let p = this.tiles.get(key);
     if (!p) {
-      p = ofmTile(x, y).then(b => { if (!b) { this.counts.failed++; return null; } this.counts.tiles++; return readTile(b, LAYERS); }).catch(() => { this.counts.failed++; return null; });
+      // (a failed tile isn't kept, so the next ask tries again: src/render/tier0/ofm.ts)
+      const miss = (): null => { this.counts.failed++; if (this.tiles.get(key) === p) this.tiles.delete(key); return null; };
+      p = ofmTile(x, y).then(b => (b ? (this.counts.tiles++, readTile(b, LAYERS)) : miss())).catch(miss);
       this.tiles.set(key, p);
       if (this.tiles.size > KEEP) this.tiles.delete(this.tiles.keys().next().value!);
     }
@@ -64,7 +68,10 @@ export class OsmSource {
     const want: [number, number][] = [];
     for (let x = Math.floor(tileX(lon0)); x <= Math.floor(tileX(lon1)); x++) for (let y = Math.floor(tileY(lat1)); y <= Math.floor(tileY(lat0)); y++) want.push([x, y]);
     // each tile waits its turn (AT_ONCE at a time), then has WAIT ms; a square with any tile missing is rule-made
-    const got = await Promise.all(want.map(([x, y]) => this.tile(x, y)));
+    // (a tile that failed is asked once more after the shared wait, src/render/tier0/ofm.ts's AGAIN, before the square
+    // is made by rule without it)
+    let got = await Promise.all(want.map(([x, y]) => this.tile(x, y)));
+    if (got.some(t => !t)) { await new Promise(r => setTimeout(r, AGAIN_MS)); got = await Promise.all(want.map(([x, y]) => this.tile(x, y))); }   // cosmetic: when to ask again
     if (got.some(t => !t)) return null;
     this.counts.squares++;
     const pieces: Piece[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [], bridges: RealSquare['bridges'] = [];
@@ -126,10 +133,11 @@ export class OsmSource {
                   // lines with bays both sides (src/render/traffic.ts); the r line above is what's painted
                   if (cls === 'service' && t.service === 'parking_aisle') cover.push({ cls: 'P', w, pts: Float32Array.from(piece), a: 0 });
                 }
-                else for (let k = 0; k + 3 < piece.length; k += 2) {
-                  // a river or stream as a strip of water along its line
-                  const ax = piece[k]!, az = piece[k + 1]!, bx = piece[k + 2]!, bz = piece[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
-                  cover.push({ cls: 'a', w: 0, pts: Float32Array.from([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz]), a: L * w });
+                else {
+                  // a river or stream as one strip of water along its line (its bank painted round it once, not round
+                  // each stretch: stretch by stretch read as a row of ponds)
+                  const ring = strip(piece, w); let L = 0; for (let k = 2; k < piece.length; k += 2) L += Math.hypot(piece[k]! - piece[k - 2]!, piece[k + 1]! - piece[k - 1]!);
+                  if (ring) cover.push({ cls: 'a', w: 0, pts: ring, a: L * w });
                 }
               }
             }
@@ -201,6 +209,28 @@ function clip(pts: number[], X0: number, Z0: number, S: number): number[] {
   return pts;
 }
 /** A line of x, z pairs clipped to a square: the pieces inside it. */
+/** A line of x, z pairs as a strip w m wide: its two sides, offset at each point along the mean of the stretches'
+ *  normals (mitred, the mitre kept to twice the half width at a sharp bend), as one ring; null under two points. */
+function strip(pts: number[], w: number): Float32Array | null {
+  const n = pts.length / 2; if (n < 2) return null;
+  const left: number[] = [], right: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let nx = 0, nz = 0;
+    for (const [a, b] of [[i - 1, i], [i, i + 1]] as const) {
+      if (a < 0 || b >= n) continue;
+      const dx = pts[b * 2]! - pts[a * 2]!, dz = pts[b * 2 + 1]! - pts[a * 2 + 1]!, L = Math.hypot(dx, dz) || 1;
+      nx += -dz / L; nz += dx / L;
+    }
+    const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+    // the mitre: the half width over the cosine of half the bend (at most twice it)
+    let m = w / 2;
+    if (i > 0 && i < n - 1) { const dx = pts[(i + 1) * 2]! - pts[i * 2]!, dz = pts[(i + 1) * 2 + 1]! - pts[i * 2 + 1]!, Ls = Math.hypot(dx, dz) || 1; m = Math.min(w, w / 2 / Math.max(0.5, Math.abs(nx * -dz / Ls + nz * dx / Ls))); }
+    const x = pts[i * 2]!, z = pts[i * 2 + 1]!;
+    left.push(x + nx * m, z + nz * m); right.push(x - nx * m, z - nz * m);
+  }
+  const ring = [...left]; for (let i = n - 1; i >= 0; i--) ring.push(right[i * 2]!, right[i * 2 + 1]!);
+  return Float32Array.from(ring);
+}
 function clipLine(pts: number[], X0: number, Z0: number, S: number): number[][] {
   const out: number[][] = []; let cur: number[] = [];
   for (let k = 0; k + 3 < pts.length; k += 2) {
