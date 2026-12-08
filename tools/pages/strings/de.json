@@ -114,7 +114,7 @@
   "CH": "der Schweiz"
  },
  "highestAtStart": "Der höchste Punkt liegt {h} über dem Meer, in {from}; der tiefste bei {l}.",
- "timesEstimated": "Die Fahrzeit ist aus den Streckengeschwindigkeiten geschätzt: der Fahrplan im Spiel verkürzt die langen Abschnitte.",
+ "timesEstimated": "Die Fahrzeit ist aus den Streckengeschwindigkeiten geschätzt: Der Fahrplan im Spiel verkürzt die langen Abschnitte.",
  "built": "erbaut {year}",
  "high": "{m} hoch",
  "long": "{m} lang"
