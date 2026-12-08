@@ -5,7 +5,8 @@
 //     squares carry no signals at all (a skeleton line's map tiles), by rule where two main roads (a secondary road
 //     up to a trunk road, 12 to 16 m; not a motorway) cross. Two stages a cycle, the main road's axis first and longer; 3 s all red between.
 //     Lights the map has away from any junction are a pedestrian crossing's: red for the street a short while a cycle.
-//     And every junction a tram line runs through has lights (the tram's own, by rule), mapped or not.
+//     And every junction a tram line runs through has lights (the tram's own, by rule), mapped or not, as has every
+//     junction by a set of the street's lights a tram line's leg carries (where its trams wait).
 //   - give way: anywhere else, a street gives way to every street at the junction ranked above it (the wider, then the
 //     longer), unless it goes on straight into it (or it's a motorway); it moves off only once the road it gives way to
 //     is clear.
@@ -19,7 +20,10 @@
  *  by its number, so two alike still have one give way). */
 export interface JWay { id: number; pts: Float32Array; cum: Float32Array; L: number; w: number; ow: boolean; minX: number; maxX: number; minZ: number; maxZ: number }
 /** A set of lights: its cycle (s), offset (s), the main stage's share, and whether it's a pedestrian crossing's. */
-export interface Sig { period: number; offset: number; split: number; ped: boolean; x: number; z: number }
+export interface Sig { period: number; offset: number; split: number; ped: boolean; x: number; z: number; holds?: Hold[] }
+/** A stretch of the clock a stage is held at red while the passenger's tram stands at the lights on it (its journey's
+ *  waits, src/sim/journey.ts), the other stage green through it. */
+export interface Hold { from: number; to: number; stage: number }
 /** A stop line in a lane: where (u, m along the lane from its start), the lights it obeys and on which stage (0 the
  *  main road's), or the streets it gives way to (each with where along it the junction is); `entry` where it's the
  *  lane's start (those waiting there aren't drawn). */
@@ -31,6 +35,11 @@ export const ALL_RED = 3;
 
 /** Whether a stage has green at τ (s of the day). */
 export function green(sig: Sig, stage: number, t: number): boolean {
+  if (sig.holds) for (const h of sig.holds) if (t >= h.from && t < h.to) return stage !== h.stage;
+  return cycleGreen(sig, stage, t);
+}
+/** Whether a stage has green at τ by the cycle alone. */
+function cycleGreen(sig: Sig, stage: number, t: number): boolean {
   const p = (((t + sig.offset) % sig.period) + sig.period) % sig.period;
   if (sig.ped) return stage === 0 ? p >= 18 : true;
   const a = sig.period * sig.split;
@@ -38,7 +47,18 @@ export function green(sig: Sig, stage: number, t: number): boolean {
 }
 /** The first moment at or after τ the stage has green. */
 export function nextGreen(sig: Sig, stage: number, t: number): number {
-  if (green(sig, stage, t)) return t;
+  // (through the passenger's tram's holds: held red, on at its end; the other stage green at once)
+  for (let k = 0; k < 6; k++) {
+    const h = sig.holds?.find(o => t >= o.from && t < o.to);
+    if (h) { if (stage !== h.stage) return t; t = h.to; continue; }
+    const g = cycleNext(sig, stage, t), h2 = sig.holds?.find(o => g >= o.from && g < o.to);
+    if (!h2 || stage !== h2.stage) return g;
+    t = h2.to;
+  }
+  return t;
+}
+function cycleNext(sig: Sig, stage: number, t: number): number {
+  if (cycleGreen(sig, stage, t)) return t;
   const p = (((t + sig.offset) % sig.period) + sig.period) % sig.period, start = t - p;
   const a = sig.period * sig.split, s = sig.ped ? 18 : stage === 0 ? 0 : a;
   return start + s + (start + s < t ? sig.period : 0);
@@ -57,7 +77,7 @@ const along = (a: [number, number], b: [number, number]) => Math.abs(a[0] * b[0]
 /** Every stop line by the junctions of `ways` (and the lights in `signals`: x, z each; null where the squares carry
  *  none, so the lights are by rule): for each way, its lanes' stops (way 0 the way its points run, 1 back), nearest the
  *  lane's start first. */
-export function junctionStops(ways: JWay[], signals: Float32Array | null, trams: Float32Array = new Float32Array(0)): Map<JWay, [JStop[], JStop[]]> {
+export function junctionStops(ways: JWay[], signals: Float32Array | null, trams: Float32Array = new Float32Array(0), tramLights: Float32Array = new Float32Array(0)): Map<JWay, [JStop[], JStop[]]> {
   // (a tram line's points, by 20 m square, for the lights at the junctions it runs through)
   const tgrid = new Map<number, number[]>();
   for (let k = 0; k < trams.length; k += 2) { const c = Math.floor(trams[k]! / 20) * 100003 + Math.floor(trams[k + 1]! / 20); (tgrid.get(c) ?? tgrid.set(c, []).get(c)!).push(trams[k]!, trams[k + 1]!); }
@@ -121,7 +141,7 @@ export function junctionStops(ways: JWay[], signals: Float32Array | null, trams:
   }
   const out = new Map<JWay, [JStop[], JStop[]]>();
   const lanes = (w: JWay) => { let l = out.get(w); if (!l) { l = [[], []]; out.set(w, l); } return l; };
-  const sigs = signals ?? new Float32Array(0), used = new Uint8Array(sigs.length / 2);
+  const sigs = signals ?? new Float32Array(0), used = new Uint8Array(sigs.length / 2), tramUsed = new Uint8Array(tramLights.length / 2);
   for (const node of nodes) {
     // each way there, where along it and its direction; a place where every way runs along the same line is the same
     // road going on (or two pieces of it overlapping), not a junction
@@ -137,6 +157,8 @@ export function junctionStops(ways: JWay[], signals: Float32Array | null, trams:
     if (!signals && at.filter(main).some(o => at.some(p => main(p) && !along(o.d, p.d)))) sig = lights(node.x, node.z, false);
     // and wherever a tram line runs through it (a tram in the street has its own lights at every junction it crosses)
     if (!sig && tgrid.size && onTram(node.x, node.z)) sig = lights(node.x, node.z, false);
+    // and where a tram line's leg has its lights (the street's lights its trams wait at, within 15 m)
+    for (let k = 0; k < tramLights.length; k += 2) if (Math.hypot(tramLights[k]! - node.x, tramLights[k + 1]! - node.z) < 15) { tramUsed[k / 2] = 1; sig ??= lights(node.x, node.z, false); }
     // how far back from the place the stop lines are: clear of the widest road across
     for (const o of at) {
       const across = Math.max(6, ...at.filter(p => !along(p.d, o.d)).map(p => p.w.w)) / 2 + 1.5;
@@ -154,13 +176,16 @@ export function junctionStops(ways: JWay[], signals: Float32Array | null, trams:
       }
     }
   }
-  // the map's lights away from any junction: a pedestrian crossing on the street they stand by
-  for (let k = 0; k < used.length; k++) {
-    if (used[k]) continue;
-    const x = sigs[k * 2]!, z = sigs[k * 2 + 1]!; let best: JWay | null = null, bd = Infinity, bs = 0;
+  // the map's lights away from any junction: a pedestrian crossing on the street they stand by; and a tram line's
+  // lights away from any the streets make (a crossing over a street the traffic doesn't use, a pedestrian street): the
+  // street the tram runs along stopped by them, on its stage
+  for (let k = 0; k < used.length + tramUsed.length; k++) {
+    const tram = k >= used.length, q = tram ? k - used.length : k;
+    if (tram ? tramUsed[q] : used[q]) continue;
+    const x = tram ? tramLights[q * 2]! : sigs[q * 2]!, z = tram ? tramLights[q * 2 + 1]! : sigs[q * 2 + 1]!; let best: JWay | null = null, bd = Infinity, bs = 0;
     for (const w of ways) { if (x < w.minX - 15 || x > w.maxX + 15 || z < w.minZ - 15 || z > w.maxZ + 15) continue; const [d, s] = nearest(w, x, z); if (d < Math.max(8, w.w) && d < bd) { bd = d; best = w; bs = s; } }
     if (!best) continue;
-    const sig = lights(x, z, true), l = lanes(best);
+    const sig = lights(x, z, !tram), l = lanes(best);
     for (const way of best.ow ? [0] : [0, 1]) { const u = (way ? best.L - bs : bs) - 3; if (u > 5) l[way]!.push({ u, sig, stage: 0, yields: [], entry: false, x, z }); }
   }
   for (const l of out.values()) for (const lane of l) lane.sort((p, q) => p.u - q.u);

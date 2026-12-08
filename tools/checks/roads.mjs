@@ -53,9 +53,10 @@ export default async function ({ open, ok, side, out }) {
       // (at tier 0 the streets come from OpenFreeMap's tiles over the network: settled only once some are in and made
       // into squares, a longer bounded wait)
       await page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: tier === 0 ? 120000 : 60000, polling: 500 }).catch(() => {});
-      // (and the streets at the crossing itself in, a bounded wait: at tier 0 its own tile may come after the others)
-      await page.waitForFunction(() => window.__view.streetsNear(49.450988, 10.943649, 30) > 0, null, { timeout: tier === 0 ? 90000 : 30000, polling: 500 }).catch(() => {});
-      const osm = await page.evaluate(() => ({ ...(window.__view.stats().world?.osm ?? {}), streetsNear: window.__view.streetsNear(49.450988, 10.943649, 30) }));
+      // (and the street over the crossing itself in, within 8 m of it, a bounded wait: at tier 0 its own tile may come
+      // after the others)
+      await page.waitForFunction(() => window.__view.streetsNear(49.450988, 10.943649, 8) > 0, null, { timeout: tier === 0 ? 90000 : 30000, polling: 500 }).catch(() => {});
+      const osm = await page.evaluate(() => ({ ...(window.__view.stats().world?.osm ?? {}), streetsNear: window.__view.streetsNear(49.450988, 10.943649, 30), atCrossing: window.__view.streetsNear(49.450988, 10.943649, 8) }));
       if (tier === 0 && !(osm.tiles > 0)) { ok(`roads${what}: the map tiles came (none did: ${JSON.stringify(osm)}; the rest of this part needs them)`, false, JSON.stringify(osm)); return; }
       await page.evaluate(() => {
         const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);
@@ -171,6 +172,24 @@ export default async function ({ open, ok, side, out }) {
       // tram standing in another on the track (held behind the one ahead, the one ahead of the passenger's kept ahead)
       ok('roads: the other trams stop at the lights and never run into each other', seen.trams > 0 && seen.lights >= 1 && seen.overlap <= 0.5, JSON.stringify(seen));
       await page.screenshot({ path: join(out, 'roads-tram.png') });
+      // the passenger's own tram waits at the street's lights (its journey's waits), and the road's lights there are
+      // held red for it, the cross traffic going: jumped to 10 s before its first wait and every frame looked at, by
+      // the journey's clock, until 10 s after it
+      await page.evaluate(() => {
+        const j = window.__journey, w = window, tl = w.__view.tramLights(); w.__redLook = { waits: tl.waits, held: 0, frames: 0, standing: 0, redWhileStanding: 0, done: !tl.first };
+        if (!tl.first) return;
+        j.pause(true); j.setRate(2); j.jumpTo(tl.first.from - 10);
+        const look = () => {
+          const r = w.__redLook, s = j.snapshot(), q = w.__view.tramLights(); if (r.done) return;
+          r.frames++; r.held = Math.max(r.held, q.sets);
+          if (s.t > tl.first.from + 1 && s.t < tl.first.to - 1) { r.standing++; if (q.redNow) r.redWhileStanding++; }
+          if (s.t >= tl.first.to + 10) r.done = true; else requestAnimationFrame(look);
+        };
+        j.pause(false); requestAnimationFrame(look);
+      });
+      await page.waitForFunction(() => window.__redLook.done, null, { timeout: 180000, polling: 250 }).catch(() => {});
+      const red = await page.evaluate(() => window.__redLook);
+      ok("roads: the road's lights are red while the passenger's tram waits at them", red.done && red.waits >= 1 && red.held >= 1 && red.standing >= 3 && red.redWhileStanding === red.standing, JSON.stringify(red));
       ok('roads: no errors on the tram', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
   });
