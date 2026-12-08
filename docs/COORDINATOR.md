@@ -14,6 +14,8 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 
 ## Each time it wakes
 
+A scheduled task wakes the coordinator session every two hours for this sweep (the owner, 8 December 2026: "automate any and all processes that you can"); it acts only on what needs a decision and otherwise ends with a one-line status. Messages from streams and the owner wake it between sweeps.
+
 1. Read what the streams sent. Act only on what needs a decision; a report of green work that has landed needs no reply.
 2. `node tools/land.mjs sweep --dry-run`: what would land, what is held and why.
 3. `node tools/green.mjs $(git rev-parse origin/<coordinator branch>)`: the full Check on the head. `node tools/green.mjs origin/main` adds how main's last publish went: a failed or cancelled one (`PUBLISH CANCELLED`) means the live site didn't move; every Land summary and the top of the digest say so too until one goes green.
