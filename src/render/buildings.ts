@@ -810,6 +810,9 @@ export class BuildingsLayer {
     if (sp === SP.spruce) return g.spruce;
     if (sp === SP.pine) return g.pine;
     if (sp === SP.holm) return g.holm;
+    // late in the autumn the early droppers (birch, ash, poplar, larch) are bare while oak and beech hold their bronze
+    // (src/sim/foliage.ts `held`)
+    if (sp === SP.birch || sp === SP.ash || sp === SP.poplar || sp === SP.larch) { const f = this.foliage(z, y); if (f.held > 0.6 && hash(x * 0.29, z * 0.61) < f.held) return sp === SP.larch ? this.larchBare : this.leafBare; }
     const c = this.autumn(x, z, y);
     // a bare larch a warm grey-brown, between the bare twigs and the bark
     return sp === SP.larch && c === this.leafBare ? this.larchBare : c;
