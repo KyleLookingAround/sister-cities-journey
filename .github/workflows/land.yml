@@ -53,6 +53,8 @@ on:
 permissions:
   contents: write
   actions: write
+  # the "Coordinator branch is red" and "Branches too far behind to land" issues (tools/land.mjs)
+  issues: write
 
 concurrency:
   group: land
