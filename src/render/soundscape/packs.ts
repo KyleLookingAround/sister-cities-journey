@@ -5,8 +5,13 @@ import PACKS from '../../data/soundscape.json';
 import type { Habitat } from './mix.ts';
 
 export interface SoundItem { kind: 'chime' | 'siren' | 'bird'; tags: string[]; notes?: number[]; style?: string; bird?: string }
-interface PackFile { packs: Record<string, { items: SoundItem[] }> }
+/** A recorded bed: a CC0 recording looped (tools/sound-beds.mjs), its file under public/ and its credit. */
+/** A recorded bed; `moment` ones (the sea's) are fetched only when the mix first wants them. */
+export interface Bed { file: string; seconds: number; title: string; author: string; source: string; licence: string; moment?: boolean }
+interface PackFile { packs: Record<string, { items: SoundItem[] }>; beds?: Record<string, Bed> }
 const FILE = PACKS as PackFile;
+/** The recorded beds there are (carriage, rain, station; the sea's surf and gale), by name. */
+export const BEDS: Record<string, Bed> = FILE.beds ?? {};
 
 export type Bird = 'pigeon' | 'crow' | 'gull';
 

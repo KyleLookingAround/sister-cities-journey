@@ -654,6 +654,7 @@ const settings = settingsSheet(prefs, {
   detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
   mix: m => { prefs.soundMix = m; keepPrefs(); sound.setMode(m); },
   output: o => { prefs.soundOut = o; keepPrefs(); sound.setOutput(o); },
+  beds: v => { prefs.soundBeds = v; keepPrefs(); sound.setBeds(v); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
