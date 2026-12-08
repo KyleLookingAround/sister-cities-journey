@@ -22,7 +22,7 @@
 //    node tools/rawstore.mjs pull <dir>       fetch the store's copies of a data/raw/ folder (dtm, canopy-manchester...)
 //    node tools/rawstore.mjs trim <id> [--dry] a source down to its share (only under raw/<id>/)
 //    node tools/rawstore.mjs bucket            the whole bucket's size (read only), reported past 600 MB
-//    node tools/rawstore.mjs forecast          its size, the last 7 days' growth and the days to 750 MB (raw/ full, lines at that rate)
+//    node tools/rawstore.mjs forecast [--write] its size, the last 7 days' growth and the days to 750 MB (raw/ full, lines at that rate)
 //    node tools/rawstore.mjs shrink            what could go first if it nears the line, largest first (a proposal)
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -272,6 +272,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (bytes >= REPORT_MB * 1048576) console.log(`raw store: the whole bucket is past ${REPORT_MB} MB: report it to the coordinator${bytes >= HOLD_MB * 1048576 ? `; past ${HOLD_MB} MB raw/ is held until they answer` : ''}`);
   } else if (cmd === 'forecast') {
     const f = await forecast();
+    // --write: data/storage.json, the reading the Digest workflow shows where it can't weigh the bucket itself (it has
+    // no key: the coordinator's sweep, which has one, pushes it)
+    if (process.argv.includes('--write') && f.files) { writeFileSync(join(root, 'data/storage.json'), JSON.stringify({ at: new Date().toISOString(), files: f.files, mb: Math.round(f.mb * 10) / 10, rawMB: Math.round(f.rawMB * 10) / 10, linesWeekMB: Math.round(f.linesWeekMB * 10) / 10, daysToHold: Number.isFinite(f.daysToHold) ? Math.round(f.daysToHold) : null }, null, 1) + '\n'); console.log('wrote data/storage.json'); }
     console.log(`window-seat-tiles: ${mb(f.mb * 1048576)} in ${f.files} files (raw/ ${mb(f.rawMB * 1048576)} of its ${BUDGET_MB} MB); in the last 7 days the line sets grew ${mb(f.linesWeekMB * 1048576)} and raw/ ${mb(f.rawWeekMB * 1048576)}; with raw/ full, ${Number.isFinite(f.daysToHold) ? `about ${Math.round(f.daysToHold)} days` : 'no date'} to ${HOLD_MB} MB at the line sets' rate`);
   } else if (cmd === 'shrink') {
     // a proposal only, read only: what could go first if the bucket nears its line (the owner decides; nothing is deleted)

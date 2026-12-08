@@ -745,11 +745,11 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
-## Iconic routes at their finest (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas")
+## Themed journeys (the owner, 8 December 2026: "you can improve some of the existing iconic routes with these ideas and add the rest to ideas"; then "don't work on it now. I may also want to apply the themes to other lines in the future so everything should be reusable")
 
-On the roadmap as R21. A real route at its most spectacular moment, from real weather, seasons, history or culture, built to the night routes' bar.
+On the roadmap as R21, parked. A real route at its most spectacular moment, from real weather, seasons, history or culture. A theme is a data file applied to lines by list or by rule, so any theme can go on another line later.
 
-**On built lines** (in progress):
+**First lines, on lines already built:**
 - **Storm on the sea wall**: Dawlish in a storm, with waves over the wall. A Storm weather choice, and waves by rule from wind and fetch on every coastal line.
 - **Northern lights**: an aurora by rule (latitude, a clear dark sky, the season), with Rannoch Moor as the hero.
 - **Steam special**: Fort William to Mallaig and the Settle–Carlisle, where heritage steam really runs: smoke, the whistle in the cuttings, a heritage livery.
@@ -770,9 +770,9 @@ On the roadmap as R21. A real route at its most spectacular moment, from real we
 - **Midsummer night**: a Scandinavian line at midnight in June, lit by the low sun.
 - **Carnival**: Cologne or Nice in carnival week by the real calendar, with costumes on the platforms.
 
-## Neon nights (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
+## Neon nights, a theme (the owner, 8 December 2026: "cyberpunk experiences of some cities around the world"; then "I don't want neon nights to be applied everywhere, but some could be added as iconic routes. I want them to really shine if we do add any")
 
-On the roadmap as R21: a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
+Part of R21, Themed journeys (parked): a few iconic night routes, each dressed by hand on the real map and built to a high bar, not a look for everywhere. Ideas for making each one shine:
 
 - **Hero spots by hand, the rest by rule**: the famous crossings and sign walls placed by hand; the streets between filled with neon from OpenStreetMap's shops and amenities, so the hand work goes where people look.
 - **Signs in the local script**, with words from the country pack ("ramen", "pachinko", "karaoke"); real brands only as references, never logos.
@@ -1045,6 +1045,17 @@ A reason to ride again, woven into every part of the game, not a reward screen. 
 - **On this day**. A year later, at the start screen: "A year ago today you crossed into France." *From*: the save's dates.
 - **Friends' ink** (with R17). In a party, the lines your friend has ridden and you haven't show on your map as their dashed ink, which you can choose to follow. *From*: Ride with me and logbooks compared on the device.
 
+## The journey by country (the owner, 8 December 2026: "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel")
+
+On the roadmap as R22. A strip of the journey by country, with each border's control, the clock change and how you travel on each leg, all from data. More from the same data:
+
+- **The border as a moment**: approaching a border, the strip slides up for a few seconds, and the signs, boards and announcement voice switch at the real line (packs already change by country).
+- **The control drawn in place**: juxtaposed controls as a real hall at St Pancras and Gare du Nord on the walk in; on-board checks as an officer walking the carriage (seeded); a station stop as a longer dwell with the platform busy.
+- **Currency and language, as texture only**: the strip names each country's language and currency, which shows on the posters and kiosks as you cross. Nothing to buy.
+- **The planner prefers fewer controls**, as a choice in the planner ("fewest border stops"), using the same data.
+- **The world's borders by rule**: the same fields work anywhere, such as the US–Canada pre-clearance at Vancouver and Montréal, the Japan–Korea ferry, and Hong Kong's West Kowloon co-location, once those lines exist.
+- **Into the logbook**: each border crossed stamps the logbook with its kind of control (R20).
+
 ## Journal, not score
 
 - **Your journey as a strip** (new): the journal keeps a slit-scan strip of the ride you made, the whole line in one picture with the weather and light you had; a keepsake for every journey.
@@ -1088,6 +1099,9 @@ Each tied to what it builds on.
 - **Liveries and voices from Wikidata for new countries** (R6, packs, 8 December). Builds on the first wave beyond Europe. An operator's official colours (Wikidata's colour properties) draft its livery rule, and the country's language picks the announcement template. A country then joins with its trains in their own colours from the first run, and a pack writer only refines.
 - **The snow line by rule** (R8, 8 December). Builds on mountain climate counted from the valley floor, and trees bared sooner higher up. The day's snow line comes from the month and the region's climate, so a winter ride up the Albula climbs from bare valley to white slopes.
 - **Start near me without the whole index** (R18, R6, 8 December). Builds on splitting the station index by country. Start near me loads only the player's own country's index, which keeps the first view fast as the world fills up.
+- **Ride where it's dawn** (*suggested*, start screen, R3, 8 December). Builds on the skeleton reaching Japan, Korea and Taiwan, so the network spans many time zones. One tap finds a journey where the sun is rising now, by the real clock and the sun's position, and starts it there. It's the same seed for everyone in the same minute.
+- **Two scripts on the signs** (R6, packs, 8 December). Builds on stations named in scripts without letters. Signs and boards show the local script with its Latin form underneath where the map has one (`name:en`, `name:ja-Latn`, `name:ko-Latn`), as the real ones do. Announcements stay in the local language, and the logbook stamps carry both.
+- **High-speed trains by their tag** (R6, 8 December). Builds on trains classed by their network, high-speed and service tags. A high-speed service draws a long-nosed train, a commuter line draws a suburban unit and a night service draws a sleeper, by rule, so Japan's Shinkansen look like bullet trains before any pack is written.
 - **Quiet hours by the clock** (R4). Builds on ears that adapt. The mix follows the time of day: late trains hushed, the morning rush busier. The time comes from the sim's clock, so the same seed sounds the same.
 
 ## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
