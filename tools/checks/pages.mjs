@@ -3,7 +3,8 @@
 // page is under the size budget (100 KB before a picture) with no script but its JSON-LD; each has a title, a
 // description and a canonical link, and its facts.json beside it; the sitemap lists only pages above the bar (no
 // noindex among them); every language version is linked from the others with an x-default; robots.txt and llms.txt
-// are there; a journey page fits 320 px and loads with no errors; and Lighthouse on a sample (mobile) scores SEO 90 and
+// are there; every page is valid HTML (html-validate) and no link on the site is broken (linkinator, every page); a journey page
+// fits 320 px and loads with no errors; and Lighthouse on a sample (mobile) scores SEO 90 and
 // performance 80 or more, accessibility and best practice reported.
 // Covers: tools/pages/** tools/pages/strings/*.json src/data/site.json src/data/network/network.json src/data/network/corridors/** tools/build.mjs src/ui/styles/tokens.css
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -60,6 +61,21 @@ export default async function ({ ok, root, url, browser, scale }) {
       const w = await p.evaluate(() => document.documentElement.scrollWidth);
       ok('pages: a journey page fits 320 px with no errors', w <= 320 && errs.length === 0, `width ${w}, ${errs.join('; ')}`);
     } finally { await ctx.close(); }
+  }
+  // html-validate on every page (its recommended rules; the title's length is the owner's shape, so not its rule)
+  {
+    const { HtmlValidate } = await import('html-validate'), hv = new HtmlValidate({ extends: ['html-validate:recommended'], rules: { 'long-title': 'off' } });
+    const bad = {}; let errors = 0;
+    for (const f of pages) { const r = await hv.validateFile(f); if (!r.errorCount) continue; errors += r.errorCount; for (const m of r.results.flatMap(x => x.messages)) (bad[m.ruleId] ??= []).push(f.slice(dist.length + 1)); }
+    ok('pages: every page is valid HTML (html-validate)', errors === 0, `${pages.length} pages, ${errors} errors ${Object.entries(bad).map(([k, v]) => `${k} ×${v.length} (${v[0]})`).slice(0, 4).join('; ')}`);
+  }
+  // linkinator over every served page in every language, each link on the site followed (outside hosts left)
+  {
+    const { LinkChecker } = await import('linkinator'), broken = [];
+    // (it recurses only under the starting address's path, so every page is a starting point of its own)
+    const res = await new LinkChecker().check({ path: pages.map(f => url + f.slice(dist.length + 1).replace(/index\.html$/, '')), recurse: false, concurrency: 50, linksToSkip: [String.raw`^(?!${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`] });
+    for (const l of res.links) if (l.state === 'BROKEN') broken.push(`${l.url.slice(url.length)} (from ${(l.parent ?? '').slice(url.length)})`);
+    ok('pages: no broken link on the site (linkinator, every page)', broken.length === 0, `${res.links.length} links checked, ${broken.length} broken ${broken.slice(0, 3).join('; ')}`);
   }
   // Lighthouse (the owner, 8 December) on a sample of the listed pages, the mobile preset: three journeys in English and
   // one in each other language, and a station; SEO must reach 90 and performance 80, accessibility and best practice

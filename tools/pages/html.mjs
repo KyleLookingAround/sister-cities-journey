@@ -56,13 +56,13 @@ export function page(L, { path, title, description, crumbs, body, ld, index, jso
   const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], ...(c[1] !== null ? { item: (site.base || '') + '/' + (c[1] === '' ? '' : L.pre + c[1]) } : {}) })) };
   const ldAll = [crumbLd, ...(ld ?? [])];
   const alt = langs.length > 1 ? langs.map(c => `<link rel="alternate" hreflang="${c === 'en' ? 'en-GB' : c}" href="${esc(abs((c === 'en' ? '' : c + '/') + path))}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(abs(path))}">` : '';
-  return `<!doctype html><html lang="${esc(L.code === 'en' ? 'en-GB' : L.code)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!DOCTYPE html><html lang="${esc(L.code === 'en' ? 'en-GB' : L.code)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(site.base ? abs(full) : './')}">${alt}${index ? '' : '<meta name="robots" content="noindex,follow">'}${json ? `<link rel="alternate" type="application/json" href="${esc(json)}">` : ''}
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site.name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:locale" content="${esc(L.tag.replace('-', '_'))}">
 <style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(ldAll.length === 1 ? ldAll[0] : ldAll).replace(/</g, '\\u003c')}</script></head>
-<body><header><nav class="crumbs">${crumbs.map(c => (c[1] !== null ? `<a href="${c[1] === '' ? up : go(c[1])}">${esc(c[0])}</a>` : esc(c[0]))).join(' › ')}</nav>${langs.length > 1 ? `<nav class="crumbs">${langs.map(c => (c === L.code ? esc(c.toUpperCase()) : `<a href="${up}${c === 'en' ? '' : c + '/'}${path}" hreflang="${c}">${esc(c.toUpperCase())}</a>`)).join(' · ')}</nav>` : ''}</header>
+<body><header><nav class="crumbs" aria-label="${esc(L.t('explore'))}">${crumbs.map(c => (c[1] !== null ? `<a href="${c[1] === '' ? up : go(c[1])}">${esc(c[0])}</a>` : esc(c[0]))).join(' › ')}</nav>${langs.length > 1 ? `<nav class="crumbs" aria-label="Language">${langs.map(c => (c === L.code ? esc(c.toUpperCase()) : `<a href="${up}${c === 'en' ? '' : c + '/'}${path}" hreflang="${c}">${esc(c.toUpperCase())}</a>`)).join(' · ')}</nav>` : ''}</header>
 <main>${body}</main>
 <footer><p><a href="${up}">${esc(site.name)}</a>: ${esc(L.t('what'))}. <a href="${go('explore/')}">${esc(L.t('all'))}</a>.${site.support ? ` <a href="${esc(site.support)}" target="_blank" rel="noopener">${esc(L.t('support'))}</a>.` : ''}</p>
 <p>${esc(L.t('credits'))}</p></footer>
@@ -126,7 +126,7 @@ function profileSvg(f, L) {
 function sunTable(f, L) {
   const hours = [...new Set(f.sun.map(s => s.hour))], day = new Intl.DateTimeFormat(L.tag, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const cell = s => (s.side === 'down' ? L.t('sunDark') : s.side === 'both' ? L.t('sunBothCell') : s.side === 'ahead' ? L.t('sunAheadCell') : L.cell(s.side));
-  return `<table class="sun"><thead><tr><th></th>${hours.map(h => `<th>${h}:00</th>`).join('')}</tr></thead><tbody>${['2026-06-21', '2026-12-21'].map(d => `<tr><th>${esc(day.format(new Date(d + 'T12:00:00Z')))}</th>${hours.map(h => `<td>${esc(cell(f.sun.find(s => s.date === d && s.hour === h)))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(L.t('sunNote'))}</p>`;
+  return `<table class="sun"><thead><tr><td></td>${hours.map(h => `<th scope="col">${h}:00</th>`).join('')}</tr></thead><tbody>${['2026-06-21', '2026-12-21'].map(d => `<tr><th scope="row">${esc(day.format(new Date(d + 'T12:00:00Z')))}</th>${hours.map(h => `<td>${esc(cell(f.sun.find(s => s.date === d && s.hour === h)))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(L.t('sunNote'))}</p>`;
 }
 
 /** A journey's page in a language. */
