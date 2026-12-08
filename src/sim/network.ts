@@ -16,7 +16,7 @@ import type {
 } from './types.ts';
 import { clipSkeleton, reframe } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
-import { shiftTo } from './zones.ts';
+import { clockKey, shiftTo } from './zones.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -26,7 +26,7 @@ const clockOf = (t: number): string => {
   const r = Math.round(t), h = Math.floor(r / 3600), m = Math.floor(r / 60) % 60, s = r % 60;
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (s ? ':' + String(s).padStart(2, '0') : '');
 };
-const stamp = (t: number): string => clockOf(t).slice(0, 5).replace(':', '');
+const stamp = (t: number): string => { const r = Math.round(t); return String(Math.floor(r / 3600)).padStart(2, '0') + String(Math.floor(r / 60) % 60).padStart(2, '0'); };
 /** FNV-1a: a stable 32-bit hash of a string. */
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
@@ -43,26 +43,29 @@ export interface Departure {
 
 /** When a pattern leaves its first call through the day (s after midnight, in order): at its minutes past each hour in
  *  its hours, or with only `every` that often from a minute drawn from the seed. */
-function timesOf(p: PatternDef, seed: number, shift = 0): number[] {
+function timesOf(p: PatternDef, seed: number, shift = 0, days = 2): number[] {
   const times: number[] = [], [h0, h1] = p.hours;
   if (p.minutes?.length) { for (let h = h0; h <= h1; h++) for (const m of p.minutes) times.push(h * 3600 + m * 60 - shift); }
   else if (p.every) { const every = p.every * 60, off = (hash(`${seed}:${p.id}`) % p.every) * 60; for (let t = h0 * 3600 + off; t < (h1 + 1) * 3600; t += every) times.push(t - shift); }
-  // and the next day's the same, for a journey that runs on overnight (Penzance to Thurso: the night at a change)
-  const n = times.length; for (let i = 0; i < n; i++) times.push(times[i]! + DAY);
+  // and the next day's the same, for a journey that runs on overnight (Penzance to Thurso: the night at a change), and
+  // the days after for one longer still (Los Angeles to Toronto)
+  const n = times.length; for (let d = 1; d < days; d++) for (let i = 0; i < n; i++) times.push(times[i]! + d * DAY);
   return times.sort((x, y) => x - y);
 }
 const DAY = 86400;
 
-/** The clocks a journey's times are in (src/sim/zones.ts): its base country (the start's) and its date. A pattern's
- *  hours and minutes are local where it starts, so in another country's clocks they're moved into the base: the
+/** The clocks a journey's times are in (src/sim/zones.ts): its base clock (the start's) and its date. A pattern's
+ *  hours and minutes are local where it starts, so on another clock they're moved into the base: the
  *  10:42 from Paris is 09:42 on a journey from London, whose clock stays in London's time throughout. */
 export interface Zone { base: string; date: string }
 /** The country a place is in, from its language. */
 export const countryOfPlace = (net: NetworkDef, id: string): string => countryOfLang(net.places[id]?.lang ?? 'en-GB');
-/** The base a journey from a place keeps: its country, on its region's date unless given. */
-export const zoneFrom = (net: NetworkDef, from: string, date?: string): Zone => ({ base: countryOfPlace(net, from), date: date ?? net.regions[net.places[from]?.region ?? '']?.date ?? '2026-11-28' });
+/** The clock a place keeps (src/sim/zones.ts): its region's zone in a country on several, else its country's. */
+export const clockOfPlace = (net: NetworkDef, id: string): string => clockKey(countryOfPlace(net, id), net.places[id]?.region);
+/** The base a journey from a place keeps: its clock, on its region's date unless given. */
+export const zoneFrom = (net: NetworkDef, from: string, date?: string): Zone => ({ base: clockOfPlace(net, from), date: date ?? net.regions[net.places[from]?.region ?? '']?.date ?? '2026-11-28' });
 /** What a pattern's local times lose to be in the base's clock (s). */
-const shiftOf = (net: NetworkDef, p: PatternDef, z?: Zone): number => (z ? shiftTo(z.base, countryOfPlace(net, p.calls[0]?.place ?? ''), z.date) : 0);
+const shiftOf = (net: NetworkDef, p: PatternDef, z?: Zone): number => (z ? shiftTo(z.base, clockOfPlace(net, p.calls[0]?.place ?? ''), z.date) : 0);
 const departureOf = (p: PatternDef, t0: number): Departure => ({ id: `${p.run ?? p.id}-${stamp(t0)}`, pattern: p, dep: t0, calls: p.calls.map(c => ({
   place: c.place, platform: c.platform ?? null, arr: t0 + (c.arr ?? c.dep ?? 0) * 60, dep: c.dep !== undefined ? t0 + c.dep * 60 : NaN,
 })) });
@@ -75,7 +78,7 @@ export function timetable(net: NetworkDef, from: number, to: number, seed: numbe
   const out: Departure[] = [];
   for (const p of net.patterns) {
     if (only && !only.has(p.corridor)) continue;
-    for (const t0 of timesOf(p, seed, shiftOf(net, p, zone))) if (t0 >= from && t0 < to) out.push(departureOf(p, t0));
+    for (const t0 of timesOf(p, seed, shiftOf(net, p, zone), Math.max(2, Math.ceil(to / DAY) + 1))) if (t0 >= from && t0 < to) out.push(departureOf(p, t0));
   }
   return out.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
 }
@@ -263,6 +266,9 @@ const joinTracks = (ts: (TrackNetDef | undefined)[]): TrackNetDef | undefined =>
 const MCT = 5;            // minutes to change trains where a station gives no time of its own
 const MODE_CHANGE = 5;    // minutes to change between a train and a tram or metro, or between two city lines (at most)
 const SPAN = 36 * 3600;   // s of departures the planner looks through, after the passenger gets there: on into the next day, so a journey too long for one (Penzance to Thurso) waits overnight at a change
+/** The spans it widens to when none of a day and a half finds a way (s): Los Angeles to Chicago is two nights on the
+ *  train, and on to New York or Toronto another and a wait; a way found in the first is never looked for further. */
+const SPANS = [SPAN, 72 * 3600, 144 * 3600];
 /** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
 const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewest changes'], [0, 'by tram']];
 /** On the way by tram (the third way, offered where it rides a tram or metro): a minute on a train costs this many. */
@@ -328,7 +334,11 @@ export function departuresFrom(net: NetworkDef, place: string, clock: number, n:
  *  the earliest place it was boarded only once. Quick for thousands of places and patterns. */
 export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone = zoneFrom(net, from), opts: PlanOptions = {}): Way[] {
   if (from === to || !net.places[from] || !net.places[to]) return [];
-  const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN), tkey = `${seed}:${zone.base}:${zone.date}`, near = nearOf(net, ix);
+  for (const span of SPANS) { const found = planWithin(net, from, to, clock, seed, zone, opts, span); if (found.length) return found; }
+  return [];
+}
+function planWithin(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone, opts: PlanOptions, span: number): Way[] {
+  const ix = indexOf(net), [, end0] = spanOf(net, clock, span), tkey = `${seed}:${zone.base}:${zone.date}`, near = nearOf(net, ix);
   let times = ix.times.get(tkey); if (!times) { times = net.patterns.map(p => timesOf(p, seed, shiftOf(net, p, zone))); ix.times.set(tkey, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
   const found: Way[] = [];
   for (const [penalty, best] of PENALTIES) {
@@ -355,9 +365,10 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
         // station's time to change trains
         const ready = L.arr + (L.rides ? (cityIn || net.corridors[p.corridor]?.mode ? Math.min(mct, MODE_CHANGE * 60) : mct) : 0);
         // the pattern's next train from here: the first leaving its first call at or after ready less its time to here
-        const ts = times[k]!, off = c.dep * 60; let lo = 0, hi = ts.length;
-        while (lo < hi) { const mid = (lo + hi) >> 1; if (ts[mid]! + off < ready) lo = mid + 1; else hi = mid; }
-        const t0 = ts[lo]; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
+        // (its times are two days', the same each day: a later day's found in them a whole number of days on)
+        const ts = times[k]!, off = c.dep * 60, day = ts.length ? Math.max(0, Math.floor((ready - off - ts[0]!) / DAY)) * DAY : 0; let lo = 0, hi = ts.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (ts[mid]! + off + day < ready) lo = mid + 1; else hi = mid; }
+        const t0 = ts[lo] === undefined ? undefined : ts[lo]! + day; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
         // (from the start, only the train chosen, where one is: the next train out)
         if (opts.first && !L.prev && `${p.run ?? p.id}-${stamp(t0)}` !== opts.first) continue;
         const key = `${k}@${t0}`, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
@@ -584,10 +595,11 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     if (riddenLines.has(id)) parts.corridors[id] = reframe(c, o, region.origin); else delete parts.corridors[id];
     delete parts.tracks[id];
   }
-  const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
+  // (the departures through the last arrival's day: a way the planner found days on has its trains)
+  const [t0, t1] = spanOf(net, opts.clock, Math.max(SPAN, ...ways.map(w => w.arr - opts.clock)) + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
-  const ridden = new Set(ways.flatMap(w => w.rides.map(r => r.trip.replace(/-\d{4}$/, ''))));
+  const ridden = new Set(ways.flatMap(w => w.rides.map(r => r.trip.replace(/-\d{4,}$/, ''))));
   // (only the patterns ridden: the whole network's day is hundreds of thousands of departures)
   for (const d of timetable({ ...net, patterns: net.patterns.filter(p => ridden.has(p.id)) }, t0, t1, seed, undefined, zone)) if (!deps.some(x => x.id === d.id)) deps.push(d);
   deps.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
@@ -701,7 +713,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   const places: Record<string, PlaceDef> = {}, secrets: SecretDef[] = [];
   for (const id of Object.keys(net.places)) {
     const f = parts.places[id]; if (!f || !wanted.has(id)) continue;
-    const { id: _, secrets: s, ...place } = f; places[id] = place;
+    // (its region from the network's place where its file has none: a skeleton station's, for its clock and signs)
+    const { id: _, secrets: s, ...place } = f, region = place.region ?? net.places[id]?.region; places[id] = region ? { ...place, region } : place;
   }
   for (const l of legs) if (l.kind === 'rail') {
     for (const st of l.stations ?? []) for (const s of parts.places[st.place]?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push(s);

@@ -15,7 +15,7 @@ export function journeyLines(route: RouteDef, seed: number, weather?: string): {
 /** The places as the facts read them: name, where, language, and the secrets of those loaded. */
 function placesNow(): Record<string, FactPlace> {
   const files = placesLoaded(), places: Record<string, FactPlace> = {};
-  for (const [id, p] of Object.entries(NET.places)) places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(files[id]?.secrets ? { secrets: files[id]!.secrets! } : {}) };
+  for (const [id, p] of Object.entries(NET.places)) places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(p.region ? { region: p.region } : {}), ...(files[id]?.secrets ? { secrets: files[id]!.secrets! } : {}) };
   return places;
 }
 

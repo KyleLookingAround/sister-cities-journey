@@ -17,6 +17,7 @@
 //    preparePlatforms(cc, pbf, dir)            cut a country's platforms, station buildings, roofs and shelters (once)
 //    readPlatforms(dir)                        them, as GeoJSON features
 //    mergeRoutes(dirs, out)                    the countries' routes as one OPL file with positions on the ways
+//    closeBoundaries(cc, dir, store)           the country's own boundaries the extract can't close, fetched whole (once)
 //    readPoints(dir) / readAdmin(dir)          the cut points and boundaries, as GeoJSON features
 //    readRoutes(file)                          the merged routes: relations, ways (with positions) and tagged nodes
 //
@@ -115,7 +116,44 @@ function readSeq(f) {
   return readFileSync(f, 'utf8').split('\n').filter(l => l.length > 2).map(l => JSON.parse(l.replace(/^\x1e/, '')));
 }
 export const readPoints = dir => readSeq(join(dir, 'points.geojsonseq'));
-export const readAdmin = dir => readSeq(join(dir, 'admin.geojsonseq'));
+export const readAdmin = dir => [...readSeq(join(dir, 'admin.geojsonseq')), ...readSeq(join(dir, 'admin-whole.geojsonseq'))];
+
+/** The country's own boundaries (its national one, and its regions', by their ISO 3166 codes) that the extract can't
+ *  close: an extract cut by a shape drops the ways of a boundary that runs outside it (Ontario's down the Great Lakes,
+ *  Tokyo's out to its islands), and osmium can't make a polygon of the rest. Each is fetched whole, by its id, from
+ *  OpenStreetMap France's polygons service (the same data, © OpenStreetMap contributors, ODbL), once, politely (one
+ *  at a time, a pause between), into data/raw/boundaries/<id>.geojson, and written to dir/admin-whole.geojsonseq for
+ *  readAdmin. A boundary the service can't give stays missing, said so. */
+export function closeBoundaries(cc, dir, store) {
+  const ids = join(dir, 'admin.ids'), adm = join(dir, 'admin.geojsonseq'), pbf = join(dir, 'admin.pbf'), out = join(dir, 'admin-whole.geojsonseq');
+  if (!existsSync(ids) || !existsSync(pbf)) return;
+  if (existsSync(out) && fresh(out, adm)) return;
+  const got = new Set(readSeq(adm).map(f => `${f.properties['@type'][0]}${f.properties['@id']}`));
+  const opl = execFileSync('osmium', ['cat', pbf, '-t', 'relation', '-f', 'opl'], { maxBuffer: 1 << 30 }).toString().split('\n');
+  const unesc = s => s.replace(/%([0-9a-f]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+  const tags = new Map(opl.filter(Boolean).map(l => [l.split(' ')[0], Object.fromEntries((l.match(/ T(\S*)/)?.[1] ?? '').split(',').filter(Boolean).map(kv => kv.split('=').map(unesc)))]));
+  const own = t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || String(t['ISO3166-2'] ?? '').startsWith(`${cc}-`);
+  const want = readFileSync(ids, 'utf8').split('\n').filter(id => id && !got.has(id) && own(tags.get(id) ?? {}));
+  const lines = [];
+  mkdirSync(store, { recursive: true });
+  for (const id of want) {
+    const n = id.slice(1), f = join(store, `${n}.geojson`), t = tags.get(id);
+    if (!existsSync(f)) {
+      const get = url => { try { return execFileSync('curl', ['-sS', '-f', '-m', '300', url], { maxBuffer: 1 << 30 }).toString(); } catch { return ''; } };
+      const pause = s => execFileSync('sleep', [String(s)]);
+      let body = get(`https://polygons.openstreetmap.fr/get_geojson.py?id=${n}&params=0`);
+      // (a boundary nobody has asked for yet: the service makes it on its page's first visit, then gives it)
+      if (!body.startsWith('{')) { get(`https://polygons.openstreetmap.fr/index.py?id=${n}`); pause(20); body = get(`https://polygons.openstreetmap.fr/get_geojson.py?id=${n}&params=0`); }
+      if (!body.startsWith('{')) { console.log(`${cc}: ${t.name} (${id}) can't be closed: the polygons service has no shape for it`); pause(2); continue; }
+      writeFileSync(f, body); pause(2);
+    }
+    const g = JSON.parse(readFileSync(f, 'utf8')), geometry = g.type === 'GeometryCollection' ? g.geometries.find(x => /Polygon/.test(x.type)) : g;
+    if (!geometry) continue;
+    lines.push(JSON.stringify({ type: 'Feature', properties: { '@type': 'relation', '@id': Number(n), ...t }, geometry }));
+    console.log(`${cc}: ${t.name} (${id}) closed from the polygons service`);
+  }
+  writeFileSync(out, lines.join('\n') + (lines.length ? '\n' : ''));
+}
 export const readPlatforms = dir => readSeq(join(dir, 'platforms.geojsonseq'));
 
 /** The merged routes: relations (tags, members), ways (tags, node ids, positions) and tagged nodes, by id. A way's
