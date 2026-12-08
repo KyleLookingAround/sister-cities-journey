@@ -810,6 +810,9 @@ export class BuildingsLayer {
     if (sp === SP.spruce) return g.spruce;
     if (sp === SP.pine) return g.pine;
     if (sp === SP.holm) return g.holm;
+    // late in the autumn the early droppers (birch, ash, poplar, larch) are bare while oak and beech hold their bronze
+    // (src/sim/foliage.ts `held`)
+    if (sp === SP.birch || sp === SP.ash || sp === SP.poplar || sp === SP.larch) { const f = this.foliage(z, y); if (f.held > 0.6 && hash(x * 0.29, z * 0.61) < f.held) return sp === SP.larch ? this.larchBare : this.leafBare; }
     const c = this.autumn(x, z, y);
     // a bare larch a warm grey-brown, between the bare twigs and the bark
     return sp === SP.larch && c === this.leafBare ? this.larchBare : c;
@@ -842,7 +845,8 @@ export class BuildingsLayer {
   private autumn(x: number, z: number, y: number): THREE.Color {
     const f = this.foliage(z, y), w = hash(x * 0.37, z * 0.53);
     if (w >= f.leaf) return this.leafBare;
-    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 ? this.leafBronze : t < 0.75 ? this.leafRust : this.leafGold; }
+    // (the gold and rust go first: what's left late in the autumn is the held bronze, src/sim/foliage.ts `held`)
+    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 + 0.55 * f.held ? this.leafBronze : t < 0.75 + 0.25 * f.held ? this.leafRust : this.leafGold; }
     // summer's deep green, duller once the autumn has begun, fresher just after leaf-out (from the grass where it stands)
     const g = this.crownGreens(x, z);
     return this.leafMix.copy(f.turn > 0.05 ? g.dull : g.summer).lerp(g.fresh, f.fresh * 0.8);
