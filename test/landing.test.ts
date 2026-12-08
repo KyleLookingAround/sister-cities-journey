@@ -221,3 +221,32 @@ test('a red round: a clear culprit is reverted after an hour, an unclear one has
     assert.equal(redAction({ sus: [], redSince: 0, now }).kind, 'rerun', 'no suspect at all: likely flaky');
   } finally { delete process.env.LAND_NO_DISPATCH; }
 });
+
+test('a dependency update lands as one commit of the project\'s own, and a breaking three update is held', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'land-')), origin = join(tmp, 'origin.git'), work = join(tmp, 'work');
+  const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const here = process.cwd();
+  try {
+    git(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
+    git(tmp, 'clone', '-q', origin, work);
+    git(work, 'config', 'user.name', 'dependabot[bot]'); git(work, 'config', 'user.email', 'bot@example.com'); git(work, 'config', 'commit.gpgsign', 'false');
+    const put = (f: string, t: string) => { writeFileSync(join(work, f), t); git(work, 'add', f); git(work, 'commit', '-qm', f); return git(work, 'rev-parse', 'HEAD'); };
+    const base = put('package.json', '{"v":1}');
+    git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main', `HEAD:refs/heads/${C}`);
+    git(work, 'checkout', '-qb', 'd'); const d = put('package.json', '{"v":2}'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/dependabot/npm_and_yarn/vite-6.1.0');
+    process.chdir(work); process.env.LAND_NO_DISPATCH = '1';
+    const land = await import(join(root, 'tools/land.mjs'));
+    assert.deepEqual(land.readyBranches(base).map((r: string[]) => r[0]), ['dependabot/npm_and_yarn/vite-6.1.0'], 'a dependency branch is ready like a stream\'s');
+    assert.deepEqual(land.landRound(base, [['dependabot/npm_and_yarn/vite-6.1.0', d]]), ['dependabot/npm_and_yarn/vite-6.1.0']);
+    git(work, 'fetch', '-q', 'origin'); const top = git(work, 'rev-parse', `origin/${C}`);
+    assert.deepEqual(git(work, 'log', '-1', '--format=%P', top).split(' '), [base], 'one parent: the bot\'s commits stay out of the history');
+    assert.equal(git(work, 'log', '-1', '--format=%an <%ae>', top), 'KyleLookingAround <KyleMck10@hotmail.com>', 'authored as the project notes require');
+    assert.equal(git(work, 'show', `${top}:package.json`), '{"v":2}', 'with the update in');
+    assert.deepEqual(land.readyBranches(top), [], 'and once in, the branch isn\'t ready again');
+    // three across a version that can break the game is held; within one, it may land
+    assert.equal(land.threeSafe('0.169.0', '0.169.4'), true);
+    assert.equal(land.threeSafe('0.169.0', '0.170.0'), false, 'a minor while three is 0.x: held');
+    assert.equal(land.threeSafe('1.2.0', '1.3.0'), true);
+    assert.equal(land.threeSafe('1.9.0', '2.0.0'), false, 'a major: held');
+  } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
+});
