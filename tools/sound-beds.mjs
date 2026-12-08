@@ -16,6 +16,8 @@ import { analyse } from './audio-analyse.mjs';
 
 const root = new URL('..', import.meta.url).pathname, raw = join(root, 'data/raw/sound'), pub = join(root, 'public/sound');
 const SR = 22050, LOOP = 24, FADE = 3;
+/** The level every recording is brought to (EBU R128 integrated, LUFS); the sound check holds each file to it (LOUD_TARGET). */
+const LUFS = -20;
 /** The beds and what to look for. */
 export const BEDS = {
   carriage: ['train interior', 'inside train moving', 'train ride interior', 'train carriage ambience'],
@@ -107,9 +109,9 @@ function make(picks) {
     const graph = `[0:a]aformat=channel_layouts=mono,atrim=${end - FADE}:${end},asetpts=PTS-STARTPTS[tail];` +
       `[1:a]aformat=channel_layouts=mono,atrim=${a - FADE}:${end - FADE},asetpts=PTS-STARTPTS[rest];` +
       `[tail][rest]acrossfade=d=${FADE}:c1=tri:c2=tri,highpass=f=60,lowpass=f=7000`;
-    const err = execFileSync('sh', ['-c', `ffmpeg -hide_banner -i "$0" -i "$0" -filter_complex "$1" -map '[out]' -f null - 2>&1`, c.file, graph + ',loudnorm=I=-20:TP=-3:LRA=7:print_format=json[out]'], { encoding: 'utf8' });
+    const err = execFileSync('sh', ['-c', `ffmpeg -hide_banner -i "$0" -i "$0" -filter_complex "$1" -map '[out]' -f null - 2>&1`, c.file, graph + `,loudnorm=I=${LUFS}:TP=-3:LRA=7:print_format=json[out]`], { encoding: 'utf8' });
     const m = JSON.parse(err.slice(err.lastIndexOf('{'), err.lastIndexOf('}') + 1));
-    const ln = `loudnorm=I=-20:TP=-3:LRA=7:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
+    const ln = `loudnorm=I=${LUFS}:TP=-3:LRA=7:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', c.file, '-i', c.file, '-filter_complex', `${graph},${ln}[out]`, '-map', '[out]', '-ar', String(SR), '-ac', '1', '-b:a', '48k', out]);
     data.beds[bed] = { file: `sound/${bed}.mp3`, seconds: LOOP, title: c.title.replace(/\.(wav|mp3|flac|aiff?)$/i, ""), author: c.author, source: c.page, licence: 'CC0 1.0', ...(MOMENT.has(bed) ? { moment: true } : {}), note: `the steadiest ${LOOP} s of Freesound sound ${c.id} (from ${a - FADE} s), looped with a ${FADE} s crossfade, levelled and filtered by tools/sound-beds.mjs` };
     console.log(`${bed}: ${c.id} "${c.title}" by ${c.author} → public/sound/${bed}.mp3 (${Math.round(statSync(out).size / 1024)} kB)`);
