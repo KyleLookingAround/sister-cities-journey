@@ -16,9 +16,11 @@ Transit and road traffic: trams, metros, buses, ferries, the suspension railway,
 ## Next
 
 1. Done: the passenger's tram waits at the street's lights (agreed with skeleton-europe: `streetSignals` on the path and leg, the run times carrying 14 s a set).
-2. Next: the road's lights turned to match the passenger's tram's waits (its stage red while it stands), and its keeping behind the tram ahead in the sim (`planDay`, as trains held outside the terminus are).
-3. The M and S lines on built lines once junctions has uploaded them: a one-way check there, and lights from the map.
-4. Turning at junctions.
+2. Done: the road's lights turned to match the passenger's tram's waits (its stage red while it stands; 43 of 43 frames in the check). Next: its keeping behind the tram ahead in the sim (`planDay`, as trains held outside the terminus are).
+3. From area review: the window seat on the Schwebebahn (Vohwinkel to Oberbarmen) and the Blackpool tram faces a solid beige panel the whole ride; the seat must face a window (both iconic journeys stay unlisted until then).
+4. From area review via cities: Paris Métro 6 has no world squares round its underground stretch (Étoile, Kléber, Boissière: bare ground from Outside), so the rating's world check fails it; its squares are probably made only along the open-air part.
+5. The M and S lines on built lines once junctions has uploaded them: a one-way check there, and lights from the map.
+6. Turning at junctions.
 
 ## Found
 
