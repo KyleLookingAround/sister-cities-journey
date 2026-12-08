@@ -469,6 +469,12 @@ The owner's words, dated. Those relayed by the coordinator say so.
   3. **Lighthouse** scoring the journey and station pages for speed and search in the Checks, as an npm dev dependency. The pages stream, with pipeline for the workflow.
   4. **Wikidata** (CC0) for station and landmark facts and names in every language. The pages stream, feeding the pages, facts and the iconic whys.
   5. **Panoramax** street-level photos as reference only for models and stations, never shown in the game. Cities.
+- **Ten tools for other parts** (8 December, relayed): asked "tools for other parts of window seat?", then "approve all". Each is build-time or a check, with no runtime dependency:
+  - sound: ffmpeg loudness levelling, CC0 recordings from Freesound, and a trial of Piper text-to-speech
+  - the pages stream: LanguageTool over the strings, and sharp for the ride pictures
+  - art-direction: the Yale Bright Star Catalogue
+  - skeleton-europe: fast-check property tests
+  - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
 - **Iconic journeys are rated first** (8 December, relayed): "iconic journeys have to pass a rating before being made available". Area-review rates each journey on five points: the why is true from the window, the ride, the world, phone budgets, and the journey plans. Every point must hold, with 4/5 or better overall. A journey without a pass is hidden from Iconic, search and the Daily journey, and it's re-rated when its region changes. Then: "the review for the route can also work the page review for showing up on Google". So ratings are kept per line (`src/data/ratings.json`): an iconic journey shows when all its lines pass plus its own "why" check, and a journey page is listed in the sitemap only when all its lines pass too (R19). Then: "and iconic routes just have an even higher threshold and additional checks". There are two tiers:
