@@ -22,8 +22,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
 import { toBNG } from './ea.mjs';
+import { extract, openArchive, tileId } from './pmtiles.mjs';
+export { openArchive, tileId };
 import { rawKeep, rawPull } from '../rawstore.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -40,45 +41,6 @@ const lonOf = (x, z) => x / 2 ** z * 360 - 180;
 const latOf = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) / rad;
 /** The archive that holds a tile: the zoom-6 square's for zoom 13 and up, else the planet's. */
 const archiveOf = (z, x, y) => z >= 13 ? `6-${Math.floor(x / 2 ** (z - 6))}-${Math.floor(y / 2 ** (z - 6))}.pmtiles` : 'planet.pmtiles';
-
-// ---- PMTiles v3 (https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md) ----
-/** A tile's id: the tiles of every zoom before it, then its place along the Hilbert curve at its own. */
-export function tileId(z, x, y) {
-  let acc = 0; for (let a = 0; a < z; a++) acc += 4 ** a;
-  let d = 0; for (let s = 2 ** (z - 1); s >= 1; s /= 2) {
-    const rx = (x & s) > 0 ? 1 : 0, ry = (y & s) > 0 ? 1 : 0; d += s * s * ((3 * rx) ^ ry);
-    if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } [x, y] = [y, x]; }
-  }
-  return acc + d;
-}
-function varints(b) { let p = 0; return () => { let v = 0, m = 1, c; do { c = b[p++]; v += (c & 0x7f) * m; m *= 128; } while (c & 0x80); return v; }; }
-function directory(b) {
-  const next = varints(b), n = next(), ids = new Array(n), run = new Array(n), len = new Array(n), off = new Array(n);
-  let last = 0; for (let i = 0; i < n; i++) { last += next(); ids[i] = last; }
-  for (let i = 0; i < n; i++) run[i] = next();
-  for (let i = 0; i < n; i++) len[i] = next();
-  for (let i = 0; i < n; i++) { const v = next(); off[i] = v === 0 && i > 0 ? off[i - 1] + len[i - 1] : v - 1; }
-  return { ids, run, len, off };
-}
-/** A cut archive on disk: tile(z, x, y) gives its bytes, or null. */
-export function openArchive(file) {
-  const f = readFileSync(file), u64 = o => Number(f.readBigUInt64LE(o));
-  if (f.toString('latin1', 0, 7) !== 'PMTiles' || f[7] !== 3) throw new Error(`${file}: not a PMTiles v3 archive`);
-  const rootOff = u64(8), rootLen = u64(16), leafOff = u64(40), dataOff = u64(56), gz = f[97] === 2;
-  const dir = (o, l) => directory(gz ? gunzipSync(f.subarray(o, o + l)) : f.subarray(o, o + l));
-  const find = id => {
-    let d = dir(rootOff, rootLen);
-    for (let depth = 0; depth < 4; depth++) {
-      let lo = 0, hi = d.ids.length - 1, at = -1;
-      while (lo <= hi) { const m = (lo + hi) >> 1; if (d.ids[m] <= id) { at = m; lo = m + 1; } else hi = m - 1; }
-      if (at < 0) return null;
-      if (d.run[at] > 0) return id < d.ids[at] + d.run[at] ? f.subarray(dataOff + d.off[at], dataOff + d.off[at] + d.len[at]) : null;
-      d = dir(leafOff + d.off[at], d.len[at]);
-    }
-    return null;
-  };
-  return { tile: (z, x, y) => find(tileId(z, x, y)) };
-}
 
 // ---- tiles ----
 const tilePath = (z, x, y) => join(DIR, String(z), String(x), `${y}.webp`);
@@ -110,25 +72,11 @@ export async function mhTiles(west, south, east, north, z) {
     // the box of just these tiles, pulled in a little so the extract doesn't take the next row too
     const e = 1e-7, bbox = [lonOf(Math.min(...xs), z) + e, latOf(Math.max(...ys) + 1, z) + e, lonOf(Math.max(...xs) + 1, z) - e, latOf(Math.min(...ys), z) - e];
     const out = join(tmpdir(), `mapterhorn-${process.pid}-${z}-${xs[0]}-${ys[0]}.pmtiles`);
-    // (a few tries: a range request now and then fails on the way)
-    for (let tries = 0; ; tries++) {
-      try { execFileSync(await pmtiles(), ['extract', `${HOST}/${name}`, out, `--bbox=${bbox.map(v => v.toFixed(7)).join(',')}`, `--minzoom=${z}`, `--maxzoom=${z}`], { stdio: ['ignore', 'ignore', 'inherit'] }); break; }
-      catch (err) { if (tries >= 3) throw err; await new Promise(r => setTimeout(r, 5000 * (tries + 1))); }
-    }
+    await extract(`${HOST}/${name}`, out, bbox, z, z);
     const arc = openArchive(out);
     for (const [x, y] of tiles) { const b = arc.tile(z, x, y), p = tilePath(z, x, y); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, b ?? Buffer.alloc(0)); if (b?.length) await rawKeep(`mapterhorn-terrarium/${z}/${x}/${y}.webp`); }
     rmSync(out, { force: true });
   }
-}
-
-/** The pmtiles CLI: on the path, else data/raw/bin/pmtiles, fetched once from its release (go-pmtiles, Linux x86-64). */
-const PMTILES = 'https://github.com/protomaps/go-pmtiles/releases/download/v1.28.0/go-pmtiles_1.28.0_Linux_x86_64.tar.gz';
-async function pmtiles() {
-  try { execFileSync('pmtiles', ['version'], { stdio: 'ignore' }); return 'pmtiles'; } catch { /* not on the path */ }
-  const bin = join(root, 'data/raw/bin/pmtiles'); if (existsSync(bin)) return bin;
-  const r = await fetch(PMTILES); if (!r.ok) throw new Error(`the pmtiles CLI: ${r.status} from ${PMTILES}`);
-  mkdirSync(dirname(bin), { recursive: true }); const tgz = `${bin}.tar.gz`; writeFileSync(tgz, Buffer.from(await r.arrayBuffer()));
-  execFileSync('tar', ['-xzf', tgz, '-C', dirname(bin), 'pmtiles']); rmSync(tgz, { force: true }); return bin;
 }
 
 // ---- a box in National Grid metres, as eaGrid answers it ----
