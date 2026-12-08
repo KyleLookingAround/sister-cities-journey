@@ -209,3 +209,17 @@ test('recorded beds: under the synthesis when loaded, none without them; the syn
   assert.ok(plat.bedStation > 0 && plat.bedCarriage === 0 && plat.murmur < mixFor({ ...base, place: 'platform' }).murmur, 'a station\'s hall on the platform, the murmur down');
   assert.equal(mixFor({ ...base, beds: true }).bedCarriage, 0, 'standing still, no carriage roll');
 });
+
+test('the sea: surf by the share of sea round and the wind, a gale from about 10 m/s, both muffled inside', () => {
+  const plat = { place: 'platform' as const, beds: true };
+  assert.equal(at({ ...plat, sea: 0, wind: 4 }).bedSurf, 0, 'no sea, no surf');
+  assert.ok(at({ ...plat, sea: 0.5, wind: 4 }).bedSurf > 0, 'surf where the sea is');
+  assert.ok(at({ ...plat, sea: 0.5, wind: 20 }).bedSurf > at({ ...plat, sea: 0.5, wind: 4 }).bedSurf, 'a storm\'s surf is bigger');
+  assert.equal(at({ ...plat, sea: 0.5, wind: 6 }).bedGale, 0, 'no gale in a breeze');
+  const storm = at({ ...plat, sea: 0.5, wind: 20 });
+  assert.ok(storm.bedGale > 0 && storm.wind < at({ ...plat, sea: 0.5, wind: 20, beds: false }).wind, 'the gale takes over the synthesised wind');
+  const inside = at({ sea: 0.5, wind: 20, beds: true, speed: 20 });
+  assert.ok(inside.bedSurf < storm.bedSurf && inside.bedOutCut < storm.bedOutCut, 'through the walls, softer and duller');
+  assert.equal(at({ ...plat, sea: 0.5, wind: 20, beds: false }).bedSurf, 0, 'nothing without the beds');
+  assert.ok(at({ ...plat, sea: 0.5, wind: 20, mode: 'calm' }).bedSurf < storm.bedSurf, 'Calm softer');
+});

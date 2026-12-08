@@ -19,6 +19,12 @@ The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/sound
 1. The owner's verdict on Recorded on the listening page; if it's liked, make it the default and hold Calm with beds to the budget in the check.
 2. A simple mix in the settings (Train, Station, Weather, People, Announcements), if Calm and Recorded still leave something to turn down.
 
+## Parked
+
+**Themed beds** (8 December 2026; the owner: "update the roadmap with these ideas don't work on it now"), each by rule so any line can use it: gale and surf by the sea (Dawlish's storm), a steam chuff locked to the driving wheels with a whistle and carriage creak as recorded one-shots (needs a `steam` unit kind from slice-polish), a frozen night's hush (snow cover, a clear night, open country), an Advent market's bustle and brass band (the date's `christmas` tag; carols in the public domain, a CC0 recording, credited). Up to 1.2 MB of audio in all, each fetched only when Recorded sound is on and its moment needs it.
+
+Already in, switched off: the sea's rules (`beds()` in `mix.ts`: `bedSurf` by the share of sea round the listener and the wind, `bedGale` from about 10 m/s taking over the synthesised wind, both through a high-cut that closes inside; Calm softer, Speaker leading with the surf; tested), the engine's outdoor path, and the page fetching a `moment` bed only when the mix first wants it. They do nothing yet: nothing passes `sea` (it wants `seaAt(x, z)` on World in `src/render/world.ts`, passed on from Heights: junctions adds it, or sound with their nod), and there are no surf or gale recordings (`surf` and `gale` queries are in `tools/sound-beds.mjs`).
+
 ## Found
 
 - Freesound's search wants short queries ("rain roof", not "rain on roof") and its previews (128 kbit/s MP3) are enough for 48 kbit/s mono beds. In ffmpeg, one input split into two trims came out empty; reading the file twice works.

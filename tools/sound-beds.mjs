@@ -4,7 +4,7 @@
 //                                        downloads their previews to data/raw/sound/ (git-ignored) and ranks them:
 //                                        the steadiest 24 s of each (fewest sudden sounds, least level swing), then low
 //                                        sharpness and least like static; writes data/raw/sound/candidates.json
-//   node tools/sound-beds.mjs make [bed=id ...]   cuts the chosen (the best ranked unless named) into a seamless loop
+//   node tools/sound-beds.mjs make [bed=id ...]   cuts the named beds (every bed, the best ranked, when none is) into a seamless loop
 //                                        (its 24 s, the end crossfaded into the start), levels it, high-cuts it, and
 //                                        encodes it (mono, 22.05 kHz, 48 kbit/s MP3) to public/sound/<bed>.mp3, with its
 //                                        credit in src/data/soundscape.json's beds
@@ -21,7 +21,11 @@ export const BEDS = {
   carriage: ['train interior', 'inside train moving', 'train ride interior', 'train carriage ambience'],
   rain: ['rain roof', 'rain car roof', 'rain window', 'rain tin roof'],
   station: ['train station ambience', 'railway station hall', 'station concourse', 'train station crowd'],
+  surf: ['waves beach', 'surf waves', 'sea waves rocks', 'stormy sea'],
+  gale: ['strong wind', 'wind storm', 'gale wind', 'howling wind'],
 };
+/** The beds kept for a moment (fetched by the page only when the mix wants them). */
+const MOMENT = new Set(['surf', 'gale']);
 const UA = { 'user-agent': 'window-seat-sound-tool' };
 // politely: two seconds between requests, and a busy site (429) waited out
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -92,7 +96,7 @@ function make(picks) {
   mkdirSync(pub, { recursive: true });
   const dataFile = join(root, 'src/data/soundscape.json'), data = JSON.parse(readFileSync(dataFile, 'utf8'));
   data.beds = data.beds ?? {};
-  for (const bed of Object.keys(BEDS)) {
+  for (const bed of Object.keys(BEDS).filter(b => !Object.keys(picks).length || b in picks)) {
     const c = picks[bed] ? cands[bed].find(x => x.id === picks[bed]) : cands[bed][0];
     if (!c) { console.log(`${bed}: no candidate`); continue; }
     const out = join(pub, `${bed}.mp3`), a = Math.max(c.at, FADE), end = a + LOOP;
@@ -107,7 +111,7 @@ function make(picks) {
     const m = JSON.parse(err.slice(err.lastIndexOf('{'), err.lastIndexOf('}') + 1));
     const ln = `loudnorm=I=-20:TP=-3:LRA=7:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', c.file, '-i', c.file, '-filter_complex', `${graph},${ln}[out]`, '-map', '[out]', '-ar', String(SR), '-ac', '1', '-b:a', '48k', out]);
-    data.beds[bed] = { file: `sound/${bed}.mp3`, seconds: LOOP, title: c.title.replace(/\.(wav|mp3|flac|aiff?)$/i, ""), author: c.author, source: c.page, licence: 'CC0 1.0', note: `the steadiest ${LOOP} s of Freesound sound ${c.id} (from ${a - FADE} s), looped with a ${FADE} s crossfade, levelled and filtered by tools/sound-beds.mjs` };
+    data.beds[bed] = { file: `sound/${bed}.mp3`, seconds: LOOP, title: c.title.replace(/\.(wav|mp3|flac|aiff?)$/i, ""), author: c.author, source: c.page, licence: 'CC0 1.0', ...(MOMENT.has(bed) ? { moment: true } : {}), note: `the steadiest ${LOOP} s of Freesound sound ${c.id} (from ${a - FADE} s), looped with a ${FADE} s crossfade, levelled and filtered by tools/sound-beds.mjs` };
     console.log(`${bed}: ${c.id} "${c.title}" by ${c.author} → public/sound/${bed}.mp3 (${Math.round(statSync(out).size / 1024)} kB)`);
   }
   writeFileSync(dataFile, JSON.stringify(data, null, 2) + '\n');

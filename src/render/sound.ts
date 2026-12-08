@@ -38,6 +38,8 @@ export interface Hearing {
   track?: Track; net?: TrackNetDef; s?: number; hx?: number; hz?: number; feature?: FeatureKind | null;
   /** The doors, 0 shut to 1 open; the night 0 to 1; the wind (m/s); the rain 0 to 1. */
   doors?: number; night?: number; wind?: number; rain?: number;
+  /** How much of the ground round the listener is sea, 0 to 1. */
+  sea?: number;
 }
 
 const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Stephanie|Fiona|Hazel|Susan|Maisie|Bella|Female/i;
@@ -45,6 +47,8 @@ const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Steph
 const GB_NAME = /\bUK\b|British|United Kingdom|Serena|Kate|Daniel|Arthur|Oliver|Libby|Sonia|Ryan|Hazel|Susan|George|Martha|Stephanie|Fiona|Maisie|Thomas/i;
 /** How often the mix is worked out and its targets set, s (the frames in between only count time). */
 const MIX_EVERY = 0.05;
+/** The beds kept for a moment, loaded only when the mix first wants them, with the mix's gain for each. */
+const MOMENT_BEDS = [['surf', 'bedSurf'], ['gale', 'bedGale']] as const;
 /** How far below the rest the scene sits under an announcement (linear). */
 const DUCK = 0.45;
 
@@ -102,7 +106,7 @@ export class Sound {
     this.engine?.dispose();
     this.engine = new Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
     this.engine.setBirds(birdsOf(this.where, this.habitat, true));
-    for (const [n, b] of this.bedBufs) this.engine.bed(n as 'carriage', b);
+    for (const [n, b] of this.bedBufs) this.engine.bed(n, b);
     if (this.bedsOn) void this.loadBeds();
     this.heard.nodes = this.engine.built; this.heard.detail = this.detail; this.heard.mode = this.mode; this.heard.output = this.output; this.heard.made = this.engine.made;
   }
@@ -118,19 +122,23 @@ export class Sound {
   /** The recorded beds on or off; on, they're fetched and decoded once, after the sound has started (never before:
    *  the first page stays light), then looped under the synthesis. */
   setBeds(on: boolean): void { this.bedsOn = on; this.heard.beds = on; if (on) void this.loadBeds(); }
+  /** The everyday beds (those not kept for a moment), all at once. */
   private async loadBeds(): Promise<void> {
     if (!this.ctx || this.bedLoading) return;
     this.bedLoading = true;
+    try { for (const [name, b] of Object.entries(BEDS)) if (!b.moment) await this.loadBed(name); } finally { this.bedLoading = false; }
+  }
+  /** One bed, fetched and decoded once; a moment's (the sea's) only when the mix first wants it. */
+  private bedAsked = new Set<string>();
+  private async loadBed(name: string): Promise<void> {
+    const b = BEDS[name];
+    if (!this.ctx || !b || this.bedAsked.has(name)) return;
+    this.bedAsked.add(name);
     try {
-      for (const [name, b] of Object.entries(BEDS)) {
-        if (this.bedBufs.has(name)) continue;
-        try {
-          const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/', res = await fetch(base + b.file); if (!res.ok) continue;
-          const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
-          this.bedBufs.set(name, buf); this.engine?.bed(name as 'carriage', buf); this.heard.bedsLoaded = this.bedBufs.size;
-        } catch { /* that bed stays out: the synthesis carries on */ }
-      }
-    } finally { this.bedLoading = false; }
+      const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/', res = await fetch(base + b.file); if (!res.ok) return;
+      const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
+      this.bedBufs.set(name, buf); this.engine?.bed(name, buf); this.heard.bedsLoaded = this.bedBufs.size;
+    } catch { /* that bed stays out: the synthesis carries on */ }
   }
   private level(): void { if (this.ctx && this.master) this.master.gain.setTargetAtTime(this.on ? this.volume * this.volume * 0.9 : 0, this.ctx.currentTime, 0.05); }
 
@@ -173,11 +181,12 @@ export class Sound {
     this.mixAcc = 0;
     const l = this.listen;
     l.place = this.placeOf(h); l.unit = h.unit === 'bus' ? 'bus' : unitKind(h.unit ?? ''); l.line = lineKind(h.feature ?? (h.viaduct ? 'viaduct' : null));
-    l.habitat = this.habitat; l.detail = this.detail; l.mode = this.mode; l.output = this.output; l.beds = this.bedsOn && this.bedBufs.size > 0;
+    l.habitat = this.habitat; l.detail = this.detail; l.mode = this.mode; l.output = this.output; l.beds = this.bedsOn;
     l.speed = h.speed; l.accel = h.accel; l.near = near; l.doors = h.doors ?? (h.station && h.inside ? 0.3 : 0);
     l.curve = this.line && h.s !== undefined ? curveAt(this.line, h.s) : 0;
-    l.rain = h.rain ?? this.rain; l.wind = h.wind ?? 3; l.night = h.night ?? 0;
+    l.rain = h.rain ?? this.rain; l.wind = h.wind ?? 3; l.night = h.night ?? 0; l.sea = h.sea ?? 0;
     mixFor(l, this.mix); this.ears.apply(this.mix, this.dtAcc);
+    if (this.bedsOn) for (const [name, key] of MOMENT_BEDS) if (this.mix[key] > 0.001 && !this.bedAsked.has(name)) void this.loadBed(name);
     eng.set(this.mix, this.dtAcc); this.dtAcc = 0;
     if (h.fx !== undefined && h.fz !== undefined) eng.face(h.fx, h.fz);
     this.heard.place = l.place; this.heard.space = this.mix.space; this.heard.playing = eng.playing; this.heard.updates++;

@@ -39,6 +39,8 @@ export interface Listen {
   output?: Output;
   /** Recorded beds under the synthesis (a carriage's roll, rain on the roof, a station's hall), when loaded. */
   beds?: boolean;
+  /** How much of the ground round the listener is sea, 0 to 1 (sampled in a ring a few hundred metres out). */
+  sea?: number;
 }
 
 /** The continuous layers' targets: gains (linear) and frequencies (Hz), and the small sounds' rates (a minute). */
@@ -66,6 +68,8 @@ export interface Mix {
   outHP: number;
   /** The recorded beds' gains (0 without them). */
   bedCarriage: number; bedRain: number; bedStation: number;
+  /** The sea's beds: surf on the shore and a gale's roar, and the high-cut they're heard through (low inside). */
+  bedSurf: number; bedGale: number; bedOutCut: number;
   rates: { steps: number; pigeons: number; birds: number; rattles: number; pages: number; clicks: number; distant: number; drops: number };
 }
 
@@ -157,7 +161,7 @@ export function mixFor(h: Listen, out: Mix = blankMix()): Mix {
   r.clicks = ev * (pl === 'concourse' ? 0.4 : pl === 'shed' ? 0.25 : pl === 'canopy' ? 0.15 : 0);
   r.distant = ev * (station ? 1 : pl === 'outside' ? 0.6 : 0);
   r.drops = ev * h.rain * (inside ? 40 : roofed ? 25 : 0);
-  o.bedCarriage = 0; o.bedRain = 0; o.bedStation = 0;
+  o.bedCarriage = 0; o.bedRain = 0; o.bedStation = 0; o.bedSurf = 0; o.bedGale = 0; o.bedOutCut = inside ? 1800 : 7000;
   if (h.beds) beds(o, h, inside, station || roofed, moving * near, dayK);
   if (h.mode === 'calm') calm(o);
   o.outHP = 20;
@@ -170,7 +174,7 @@ export function mixFor(h: Listen, out: Mix = blankMix()): Mix {
  *  sounds (no rattles, page turns or clicks; footsteps, birds, distant trains and drops much rarer). Standing still
  *  with the doors shut is near silence: the air conditioning's soft rush and a little talk. */
 export function calm(o: Mix): Mix {
-  o.bedCarriage *= 0.75; o.bedRain *= 0.7; o.bedStation *= 0.4;
+  o.bedCarriage *= 0.75; o.bedRain *= 0.7; o.bedStation *= 0.4; o.bedSurf *= 0.7; o.bedGale *= 0.5;
   o.rumble *= 0.75; o.roar *= 0.5; o.roarF *= 0.8; o.air = 0; o.trainCut = Math.min(o.trainCut, 1300);
   o.motor *= 0.35; o.diesel *= 0.6; o.tilt = 0; o.squeal = 0; o.hollow *= 0.6; o.hvac *= 0.5;
   o.rainRoof *= 0.7; o.rainHiss = 0; o.rainCut = Math.min(o.rainCut, 1200);
@@ -191,6 +195,13 @@ export function beds(o: Mix, h: Listen, inside: boolean, station: boolean, movin
   o.bedRain = h.rain * (inside ? 0.3 : station ? 0.3 : 0.15); o.rainRoof *= 0.35;
   o.bedStation = station && !inside ? 0.15 * dayK : 0;
   if (station && !inside) o.murmur *= 0.45;
+  // the sea: surf where the ground round is sea, rising with the wind into a storm's; a gale's roar from about
+  // 10 m/s, fullest on the coast, taking over the synthesised wind; both far softer through the carriage's walls
+  const sea = Math.min(1, Math.max(0, h.sea ?? 0)), gust = clamp((Math.abs(h.wind) - 9) / 9);
+  const walls = inside ? 0.35 : 1;
+  o.bedSurf = 0.22 * Math.sqrt(sea) * (0.35 + 0.65 * clamp(Math.abs(h.wind) / 18)) * walls;
+  o.bedGale = 0.16 * gust * (0.5 + 0.5 * Math.sqrt(sea)) * walls * (h.place === 'concourse' ? 0.2 : 1);
+  if (o.bedGale > 0) o.wind *= 1 - 0.7 * gust;
   return o;
 }
 
@@ -198,6 +209,7 @@ export function beds(o: Mix, h: Listen, inside: boolean, station: boolean, movin
  *  the rumble would only buzz), the rest left to carry it, so the roll of the wheels is heard in the mids. */
 export function speaker(o: Mix): Mix {
   o.rumble *= 0.25; o.hollow *= 0.35; o.diesel *= 0.5; o.hvac *= 0.6; o.traffic *= 0.6; o.wind *= 0.7;
+  o.bedSurf *= 1.25;   // the surf's wash is all mids and highs: a phone carries it, so it leads there
   o.outHP = 160;
   return o;
 }
@@ -232,7 +244,7 @@ export function blankMix(): Mix {
   return {
     rumble: 0, rumbleF: 100, roar: 0, roarF: 300, air: 0, airF: 1000, trainCut: 9000, motor: 0, motorF: 60, diesel: 0, dieselF: 30, throb: 5,
     tilt: 0, squeal: 0, squealF: 2000, hollow: 0, hvac: 0, rainRoof: 0, rainHiss: 0, rainCut: 5000, wind: 0, murmur: 0, murmurScale: 1, murmurCut: 4000,
-    pa: 0, traffic: 0, space: 'open', level: 1, outHP: 20, bedCarriage: 0, bedRain: 0, bedStation: 0,
+    pa: 0, traffic: 0, space: 'open', level: 1, outHP: 20, bedCarriage: 0, bedRain: 0, bedStation: 0, bedSurf: 0, bedGale: 0, bedOutCut: 7000,
     rates: { steps: 0, pigeons: 0, birds: 0, rattles: 0, pages: 0, clicks: 0, distant: 0, drops: 0 },
   };
 }
