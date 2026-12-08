@@ -150,12 +150,12 @@ jobs:
           art=$( [ -n "$id" ] && gh api "repos/${{ github.repository }}/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name=="check-build") | .id' || true)
           if [ -n "$art" ]; then gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > base.zip && unzip -o -q base.zip bundle.json -d base 2>/dev/null || true; fi
           node tools/bundle.mjs --json build/check/bundle.json --base base/bundle.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: check-build
@@ -211,7 +211,7 @@ jobs:
           mkdir -p build/check
           set -o pipefail
           node tools/check.mjs --shard ${{ matrix.shard }}/${{ needs.plan.outputs.shards }} $GROUPS 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: check-${{ matrix.shard }}
@@ -239,7 +239,7 @@ jobs:
           BROWSER: ${{ needs.browser.result }}
         run: node tools/check-summary.mjs build/check >> "$GITHUB_STEP_SUMMARY"
       # what was flaky in this run, for the daily digest's count per check (tools/digest.mjs)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flaky
           path: build/check/flaky.json
