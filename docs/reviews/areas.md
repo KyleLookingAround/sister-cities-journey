@@ -684,3 +684,17 @@ platform's level.
 - **The map** reads check-plan's `SETS` (exported by pipeline), and its missing-paths gap leaves out the stream notes,
   the roadmap and the ideas, which name tools still to be built: two left, both in docs/DESIGN.md
   (`tools/osm-to-sections.mjs`, `src/data/network/aliases.json`).
+
+## Round 23 (8 December 2026)
+
+The coordinator's branch merged at its midnight head. What landed that can change the look: the hosted fine terrain
+retired on London to Paris, Glasgow to Fort William and Paddington to Bristol (the device makes it), the Alpine valleys'
+temperatures counted from their floor (the Albula in a late-November look: art-direction took its views), the land rule
+asked at each cover square's own height, and liveries for the next wave of countries (not on the skeleton yet, so
+nothing to see).
+
+- **Golden views, full run** (7 changed, 26 slight, 33 same): the three device-terrain lines' views are slight or the
+  same, so the retired hosted tiles cost nothing visible. Taken (4, small shifts of moment or traffic): Piccadilly's
+  platform under the shed, Dawlish from the seat, the subway, the Kneippallee crossing.
+- Still held, their fixes not landed: `albula-winter-seat` (Preda's shelter: slice-polish has it), `gwml-paddington-shed`
+  (no shed: slice-polish, from cities), `stk-concourse` (slice-polish).
