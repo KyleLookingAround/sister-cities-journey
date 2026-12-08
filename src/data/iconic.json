@@ -15,7 +15,12 @@
     { "from": "hazel-grove", "to": "sheffield", "name": "The Hope Valley line", "why": "Through the Peak District past Edale and under the moors in the Totley Tunnel", "country": "GB", "tags": ["mountains", "tunnel", "countryside"] },
     { "from": "london-victoria", "to": "brighton", "name": "London to Brighton", "why": "Out of London and over the Ouse Valley Viaduct to the sea", "country": "GB", "tags": ["viaduct", "coast", "city"] },
     { "from": "london-paddington", "to": "bristol-temple-meads", "name": "Brunel’s line to Bristol", "why": "Brunel’s Great Western: through the Box Tunnel to Temple Meads", "country": "GB", "tags": ["history", "tunnel"] },
-    { "from": "blackpool-north", "to": "pleasure-beach", "name": "The Blackpool tram", "why": "Along the Promenade past the Tower and the piers", "country": "GB", "tags": ["tram", "coast", "icon"] }
+    { "from": "blackpool-north", "to": "pleasure-beach", "name": "The Blackpool tram", "why": "Along the Promenade past the Tower and the piers", "country": "GB", "tags": ["tram", "coast", "icon"] },
+    { "from": "st-moritz", "to": "tirano-rhb", "name": "The Bernina line", "why": "Over the Bernina Pass past the glaciers and round the Brusio spiral viaduct, down into Italy at Tirano", "country": "CH", "tags": ["mountains", "viaduct", "international", "metre gauge"] },
+    { "from": "lisboa-santa-apolonia", "to": "porto-campanha", "name": "Lisbon to Porto", "why": "Up the Atlantic side of Portugal from the Tagus to the Douro", "country": "PT", "tags": ["intercity", "river"] },
+    { "from": "zagreb-glavni-kolodvor", "to": "split", "name": "Zagreb to Split", "why": "Over the Lika uplands and down through the Dalmatian hills to the Adriatic at Split", "country": "HR", "tags": ["mountains", "coast"] },
+    { "from": "athina", "to": "thessaloniki", "name": "Athens to Thessaloniki", "why": "North from Athens across the plains of Thessaly and under the slopes of Mount Olympus", "country": "GR", "tags": ["intercity", "mountains"] },
+    { "from": "shin-yokohama", "to": "nagoya", "name": "The Tōkaidō past Mount Fuji", "why": "Along the Tōkaidō with Mount Fuji rising over the town of Fuji, on the right going west", "country": "JP", "tags": ["mountains", "high speed"] }
   ],
   "curation": "A growing but curated list (the owner, 8 December 2026): each journey is famous beyond its region, passes a sight worth crossing a country for, or rides an icon. A new journey joins when it beats the weakest in its country or brings something the list lacks; a weaker one is taken out rather than the list growing without end. Taken-out journeys stay in All stations. Journeys waiting for their line may stay listed."
 }
