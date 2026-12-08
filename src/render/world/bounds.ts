@@ -6,6 +6,7 @@
 // choice a hash of where it is, so a square looks the same every journey. Plain data: nothing here draws
 // (src/render/buildings.ts does, one merged mesh a chunk).
 import type { Bound, Hedge, Piece, WorldSquare } from './tiles.ts';
+import { lineInRing } from '../canopy-rule.ts';
 
 /** A boundary's kind (the B lines' letters, tools/line/bounds.mjs, and the packs'): h a hedge, e a hedge on a bank
  *  (bocage), d a dry-stone wall, s a mortared stone wall, b a brick wall, n a rendered wall, r a retaining wall, w a wall
@@ -84,6 +85,8 @@ export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt
   rail(x: number, z: number): number }
 /** m from the nearest track: the railway's land (the formation, its ditches and lineside), which no garden crosses. */
 export const RAIL_EDGE = 10;
+/** A vineyard's rows: m apart, and the longest length drawn as one piece. */
+const VINE_ROW = 2.5, VINE_LEN = 30;
 /** A field's gate: its width (m), and how near a street its edge must be to have one. */
 const GATE = 3.6, GATE_ROAD = 15;
 /** m from the nearest track: a fence of no stated kind this near is the railway's own (RAIL_FENCE), not a garden's. */
@@ -94,8 +97,8 @@ const OPEN = new Set(['p', 'w', 's', 'a', 'h', 'g']);
 const line = (...p: number[]) => Float32Array.from(p);
 
 /** The square's boundaries by rule, and the sheds in its gardens. */
-export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; sheds: Piece[]; trees: number[] } {
-  const out: Bound[] = [], sheds: Piece[] = [], trees: number[] = [];
+export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; sheds: Piece[]; trees: number[]; vines: number[] } {
+  const out: Bound[] = [], sheds: Piece[] = [], trees: number[] = [], vines: number[] = [];
   // what's there already: hedges, mapped barriers, streets
   const have = new SegGrid(20), streets = new SegGrid(25);
   const addLine = (g: SegGrid, pts: Float32Array, w = 0) => { for (let k = 2; k < pts.length; k += 2) g.add(pts[k - 2]!, pts[k - 1]!, pts[k]!, pts[k + 1]!, w); };
@@ -217,7 +220,29 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
       }
     }
   });
-  return { bounds: out, sheds, trees };
+  // ---- vineyards: their rows, VINE_ROW m apart along the area's longest side, each in lengths of VINE_LEN m at most,
+  // only near the line (ctx.near) and clear of its railway land ----
+  for (const c of sq.cover) {
+    if (c.cls !== 'V' || c.w !== 0) continue;
+    const r = c.pts; let best = 0, ux = 1, uz = 0;
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const ex = r[i]! - r[j]!, ez = r[i + 1]! - r[j + 1]!, L = Math.hypot(ex, ez); if (L > best) { best = L; ux = ex / L; uz = ez / L; } }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0, r[k]!); x1 = Math.max(x1, r[k]!); z0 = Math.min(z0, r[k + 1]!); z1 = Math.max(z1, r[k + 1]!); }
+    if (!ctx.near((x0 + x1) / 2, (z0 + z1) / 2) && !ctx.near(x0, z0) && !ctx.near(x1, z1)) continue;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R = Math.hypot(x1 - x0, z1 - z0) / 2;
+    for (let o = -R + VINE_ROW / 2; o < R; o += VINE_ROW) {
+      const px = cx - uz * o, pz = cz + ux * o;
+      for (const [sx, sz, ex, ez] of lineInRing(r, px, pz, ux, uz)) {
+        const L = Math.hypot(ex - sx, ez - sz), n = Math.ceil(L / VINE_LEN);
+        for (let k = 0; k < n; k++) {
+          const a = k / n, b = (k + 1) / n, ax = sx + (ex - sx) * a, az = sz + (ez - sz) * a, bx = sx + (ex - sx) * b, bz = sz + (ez - sz) * b, mx = (ax + bx) / 2, mz = (az + bz) / 2;
+          // the rows' ends a metre short of the area's edge (the headland where the tractor turns)
+          if (L - Math.max(a, 1 - b) * L < 1 || !ctx.near(mx, mz) || ctx.rail(mx, mz) < RAIL_EDGE) continue;
+          vines.push(ax, az, bx, bz);
+        }
+      }
+    }
+  }
+  return { bounds: out, sheds, trees, vines };
 }
 
 /** A gate or stile on a boundary (a G line: tiles.ts Gate): g a gate, w a swing gate, k a kissing gate, s a stile, x a

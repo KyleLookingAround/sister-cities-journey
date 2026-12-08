@@ -3,6 +3,7 @@
 // hedges, so these come by rule from the areas and the region's style pack (docs/DATA.md, Trees and hedges by rule).
 // - Woods: a jittered 9 m grid, each stand of a height of its own (a smooth noise over 150 m), each tree a little off it.
 // - Scrub: bushes on a jittered 11 m grid, about two in three places filled, 2 to 5 m.
+// - Orchards: their trees in rows along the longest side.
 // - Parks and gardens: a tree every 26 m or so, about three in four places.
 // - Fields: each edge hedged in the pack's share (`fields.hedges`), never along a wood's edge (the wood's own trees are
 //   there); a field bigger than a few of the pack's fields (`fields.size`) split by hedges on a lattice square to its
@@ -39,6 +40,8 @@ export interface CanopyOut { trees: Float32Array; hedges: Hedge[] }
 export const CLEAR = 9;
 /** A wood's edge, in 9 m cells: deeper in than this its trees are thinned (wood, below). */
 const WOOD_EDGE_CELLS = 3;
+/** An orchard's rows, m apart, and its trees along them. */
+const ORCHARD_ROW = 6, ORCHARD_TREE = 4.5;
 const FIELD = new Set(['f', 'e', 'M', 'H']);
 
 /** A hash in [0, 1) of up to three integers. */
@@ -73,7 +76,7 @@ function clipBox(ax: number, az: number, bx: number, bz: number, x0: number, z0:
   return t1 - t0 > 1e-6 ? [ax + dx * t0, az + dz * t0, ax + dx * t1, az + dz * t1] : null;
 }
 /** The parts of the infinite line through (px, pz) along (ux, uz) inside a ring, as segments. */
-function lineInRing(r: ArrayLike<number>, px: number, pz: number, ux: number, uz: number): [number, number, number, number][] {
+export function lineInRing(r: ArrayLike<number>, px: number, pz: number, ux: number, uz: number): [number, number, number, number][] {
   const ts: number[] = [];
   for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
     const ax = r[j]!, az = r[j + 1]!, ex = r[i]! - ax, ez = r[i + 1]! - az, den = ux * ez - uz * ex; if (Math.abs(den) < 1e-9) continue;
@@ -163,6 +166,16 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
       wood(r);
     } else if (c.cls === 's') {
       grid(r, 11, 56, (x, z) => { if (hx(x, z, 58) < 0.65) tree(x, z, 2 + hx(x, z, 59) * 3, 2 + hx(x, z, 60) * 1.5); });
+    } else if (c.cls === 'O') {
+      // an orchard: its trees in rows ORCHARD_ROW m apart along its longest side, one every ORCHARD_TREE m, small and
+      // round (buildings.ts draws a tree in an orchard as a fruit tree)
+      let best = 0, ux = 1, uz = 0;
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const ex = r[i]! - r[j]!, ez = r[i + 1]! - r[j + 1]!, L = Math.hypot(ex, ez); if (L > best) { best = L; ux = ex / L; uz = ez / L; } }
+      const b = boxOf(r), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, R = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2;
+      for (let o = -R + ORCHARD_ROW / 2; o < R; o += ORCHARD_ROW) for (const [sx, sz, ex, ez] of lineInRing(r, cx - uz * o, cz + ux * o, ux, uz)) {
+        const L = Math.hypot(ex - sx, ez - sz);
+        for (let d = ORCHARD_TREE / 2; d < L; d += ORCHARD_TREE) { const x = sx + (ex - sx) * d / L, z = sz + (ez - sz) * d / L; tree(x, z, 3.5 + hx(x, z, 66) * 1.5, 2 + hx(x, z, 67) * 0.6); }
+      }
     } else if (c.cls === 'p') {
       grid(r, 26, 61, (x, z) => { if (hx(x, z, 63) < 0.75) tree(x, z, 8 + hx(x, z, 64) * 9, 3 + hx(x, z, 65) * 2.5); });
     } else if (FIELD.has(c.cls)) {
