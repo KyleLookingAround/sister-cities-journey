@@ -15,6 +15,14 @@
 // says; riding it three quarters of the way keeps the streak (on the device, by local date) and stamps the journal
 // page with the day; the card shows the streak and that it was ridden today; and Solo shows no count of others.
 // Covers: src/sim/daily.ts src/ui/journal.ts src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
+import { readFileSync } from 'node:fs';
+// the iconic journeys by their rating (only a passed one shows: src/app/network.ts), and those of them whose lines are built
+// in every page here (the rest plan once the skeleton is in)
+const ICONIC = JSON.parse(readFileSync(new URL('../../src/data/iconic.json', import.meta.url), 'utf8')).journeys;
+const id = j => `${j.from}>${j.to}`;
+const RATED = { pass: ICONIC.filter(j => j.rating?.pass).map(id), fail: ICONIC.filter(j => !j.rating?.pass).map(id), viaduct: ICONIC.filter(j => j.rating?.pass && /viaduct/i.test([j.name, j.why, ...j.tags].join(' '))).map(id) };
+const PLANS = ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord', 'levanto>la-spezia-centrale'];
+
 export default async function ({ open, ok, side }) {
   const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)') && document.documentElement.dataset.network === 'in', null, { timeout: 120000, polling: 100 }).catch(() => {});
   const state = page => page.evaluate(() => ({
@@ -72,9 +80,10 @@ export default async function ({ open, ok, side }) {
         // Iconic: the curated journeys the network can plan, as cards
         await click(page, '[data-picker] [data-tab="saved"]'); await page.keyboard.press('ArrowRight'); s = await state(page);
         ok('picker: the arrows move through the tabs', s.tab === 'iconic' && s.focus === 'iconic', JSON.stringify({ tab: s.tab, focus: s.focus }));
-        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord', 'levanto>la-spezia-centrale'].every(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
+        // the curated journeys that plan here and have passed their rating (src/data/iconic.json), and none that failed
+        ok('picker: Iconic shows the journeys that plan and passed their rating, as cards, and no failed one', RATED.pass.filter(j => PLANS.includes(j)).every(j => s.iconic.includes(j)) && !RATED.fail.some(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
         await fill(page, 'viaduct'); s = await state(page);
-        ok('picker: Iconic searches its names and tags', s.iconic.length >= 2 && s.iconic.includes('thusis>st-moritz') && s.iconic.includes('stockport>piccadilly'), JSON.stringify(s.iconic));
+        ok('picker: Iconic searches its names and tags', s.iconic.length >= 1 && s.iconic.every(j => RATED.viaduct.includes(j)) && RATED.viaduct.filter(j => PLANS.includes(j)).every(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="stations"]');
         await page.keyboard.press('Escape'); await page.waitForTimeout(250); s = await state(page);
         ok('picker: Escape closes it, nothing changed, focus back on From', !s.open && s.focus === 'from' && s.from === 'Stockport' && matches(s), JSON.stringify(s));

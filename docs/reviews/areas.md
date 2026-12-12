@@ -749,3 +749,16 @@ Built for it: `tools/ratings.mjs` (`stale` and `auto`), the tiers in docs/DESIGN
 The ratings land now for the pages (the listed tier); the Iconic gate (`plannable` reading `journeys[id].iconic`) is
 held, at the coordinator's word, until the build with the pages' ride pictures, and lands by 18:00 UTC whatever the count. Five of the six candidates the coordinator
 accepted are in iconic.json (the Mersey Ferry waits for ferries and its places).
+
+## The Iconic gate (12 December 2026)
+
+Landed after the stop of 8 to 12 December (the account's weekly limit): an iconic journey shows in the Iconic tab, the
+search and as the Daily journey only once its rating in src/data/ratings.json says `iconic`. **0 of 20 clear the bar
+today.** The three nearest (Over Stockport Viaduct, the Albula, London to Paris) pass every check but (g): their pages'
+ride pictures haven't published yet (artwork's hero pictures, held up by the stuck landing); their scores go to 4.5 and
+`iconic` with them. The rest, by the main reason each fails: Béziers–Agde, Fürth–Nuremberg, Settle–Carlisle, the West
+Highland, Hope Valley, the Bernina, Lisbon–Porto, Athens–Thessaloniki (no hero view, not yet ridden, no page picture);
+the Dawlish sea wall (the beach scrub, since fixed: to re-rate); the Schwebebahn and the Blackpool tram (the seat facing
+a panel, the tram's since fixed: to re-rate); Métro 6 (no city over its tunnel); London to Brighton and Paddington to
+Bristol (the termini dark, since fixed: to re-rate); Zagreb–Split (over the triangle budget, since fixed: to re-rate);
+the Cinque Terre (the wrong-way plan, since fixed: to re-rate); the Tōkaidō (night at midday, since fixed: to re-rate).
