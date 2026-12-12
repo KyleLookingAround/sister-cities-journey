@@ -54,7 +54,8 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
   let open = false;
   const moreBtn = opts.cap ? h('button', { class: 'more-deps', type: 'button', hidden: true, 'aria-expanded': 'false', onclick: () => { open = !open; el.classList.toggle('open', open); moreBtn!.setAttribute('aria-expanded', String(open)); last?.(); } }) : null;
   let last: (() => void) | null = null;
-  const el = h('div', { class: 'board' + (compact ? ' mini' : '') }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', { class: 'cap-end' }, ...(allBtn ? [allBtn] : []), h('span', {}, place))), list, ...(moreBtn ? [moreBtn] : []));
+  // (the small board in the corner scrolls: reachable by the keyboard, and named, for its readers)
+  const el = h('div', { class: 'board' + (compact ? ' mini' : ''), ...(compact ? { tabindex: 0, role: 'region', 'aria-label': `Departures from ${place}` } : {}) }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', { class: 'cap-end' }, ...(allBtn ? [allBtn] : []), h('span', {}, place))), list, ...(moreBtn ? [moreBtn] : []));
   function update(clock: number, chosen: string): void {
     last = () => update(clock, chosen);
     for (const r of otherRows) {

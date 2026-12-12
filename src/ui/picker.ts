@@ -82,9 +82,12 @@ export function buildPicker(d: PickerData): Picker {
   // ---- the trip panel ----
   const field = (which: 'from' | 'to') => {
     const s = byId.get(d[which]);
-    return h('button', { class: 'pick-field', type: 'button', 'data-pick': which, 'aria-haspopup': 'dialog', 'aria-label': `${which === 'from' ? 'From' : 'To'}: ${nameOf(d[which])}. Change`, onclick: () => open(which) },
+    // (no label of its own: what the button shows is its name, as a screen reader and a voice command both need, and a
+    // word only a screen reader hears says what it does)
+    return h('button', { class: 'pick-field', type: 'button', 'data-pick': which, 'aria-haspopup': 'dialog', onclick: () => open(which) },
       h('span', { class: 'label' }, which === 'from' ? 'From' : 'To'),
-      h('span', { class: 'pick-name' }, h('b', {}, nameOf(d[which])), h('small', {}, s ? s.regionName : '')));
+      h('span', { class: 'pick-name' }, h('b', {}, nameOf(d[which])), h('small', {}, s ? s.regionName : '')),
+      h('span', { class: 'sr-only' }, ', change'));
   };
   const fromBtn = field('from'), toBtn = field('to');
   const canSwap = startSet.has(d.to) && reachable(d.to).has(d.from);
@@ -111,7 +114,8 @@ export function buildPicker(d: PickerData): Picker {
     const meta = h('span', { class: 'daily-meta' }, ...(st.today ? [h('span', {}, '✓ Ridden today')] : []), ...(words ? [h('span', { 'data-streak': '' }, words)] : []), count);
     const kids = [h('span', { class: 'label' }, onIt ? 'Today\'s journey · you\'re on it' : 'Today\'s journey'), h('b', {}, `${flag(dj.country)} ${dj.name}`.trim()), h('span', { class: 'daily-why' }, dj.why), meta];
     return onIt ? h('div', { class: `daily ${where} here`, 'data-daily': '' }, ...kids)
-      : h('button', { class: `daily ${where}`, type: 'button', 'data-daily': '', 'aria-label': `Today's journey: ${dj.name}, ${nameOf(dj.from)} to ${nameOf(dj.to)}. ${words}`, onclick: () => d.change(dj.from, dj.to) }, ...kids);
+      // (no label of its own: what the card shows is its name)
+      : h('button', { class: `daily ${where}`, type: 'button', 'data-daily': '', onclick: () => d.change(dj.from, dj.to) }, ...kids);
   };
   const dailyStart = dailyCard('on-start'), dailySheet = dailyCard('in-sheet');
   const setDailyCount = (n: number) => { for (const c of counts) { c.hidden = n < 0; c.textContent = n < 0 ? '' : n === 0 ? 'No one else on it just now' : `${n} other${n === 1 ? '' : 's'} on it now`; } };

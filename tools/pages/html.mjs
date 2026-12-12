@@ -6,6 +6,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, countryShort } from './facts.mjs';
+// the structured data, typed against schema.org (tools/pages/ld.ts, schema-dts; tsx is registered by facts.mjs)
+const { breadcrumbs, trainTrip, trainStation } = await import('./ld.ts');
 
 export const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
 // the page tokens (the block before the world's) and the pages' own, inlined: one request a page
@@ -53,16 +55,16 @@ export function kit(code, tag = code === 'en' ? 'en-GB' : code) {
  *  `path` is the page's address within a language (journeys/x/); `langs` the languages it's written in. */
 export function page(L, { path, title, description, crumbs, body, ld, index, json, langs = ['en'] }) {
   const full = L.pre + path, up = '../'.repeat(full.split('/').filter(Boolean).length), go = to => up + (avail(L.code, to) ? L.pre : '') + to, abs = p => (site.base ? `${site.base}/${p}` : `${up}${p}`);
-  const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], ...(c[1] !== null ? { item: (site.base || '') + '/' + (c[1] === '' ? '' : L.pre + c[1]) } : {}) })) };
+  const crumbLd = breadcrumbs(crumbs.map(c => [c[0], c[1] !== null ? (site.base || '') + '/' + (c[1] === '' ? '' : L.pre + c[1]) : null]));
   const ldAll = [crumbLd, ...(ld ?? [])];
   const alt = langs.length > 1 ? langs.map(c => `<link rel="alternate" hreflang="${c === 'en' ? 'en-GB' : c}" href="${esc(abs((c === 'en' ? '' : c + '/') + path))}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(abs(path))}">` : '';
-  return `<!doctype html><html lang="${esc(L.code === 'en' ? 'en-GB' : L.code)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!DOCTYPE html><html lang="${esc(L.code === 'en' ? 'en-GB' : L.code)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(site.base ? abs(full) : './')}">${alt}${index ? '' : '<meta name="robots" content="noindex,follow">'}${json ? `<link rel="alternate" type="application/json" href="${esc(json)}">` : ''}
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site.name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:locale" content="${esc(L.tag.replace('-', '_'))}">
 <style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(ldAll.length === 1 ? ldAll[0] : ldAll).replace(/</g, '\\u003c')}</script></head>
-<body><header><nav class="crumbs">${crumbs.map(c => (c[1] !== null ? `<a href="${c[1] === '' ? up : go(c[1])}">${esc(c[0])}</a>` : esc(c[0]))).join(' › ')}</nav>${langs.length > 1 ? `<nav class="crumbs">${langs.map(c => (c === L.code ? esc(c.toUpperCase()) : `<a href="${up}${c === 'en' ? '' : c + '/'}${path}" hreflang="${c}">${esc(c.toUpperCase())}</a>`)).join(' · ')}</nav>` : ''}</header>
+<body><header><nav class="crumbs" aria-label="${esc(L.t('explore'))}">${crumbs.map(c => (c[1] !== null ? `<a href="${c[1] === '' ? up : go(c[1])}">${esc(c[0])}</a>` : esc(c[0]))).join(' › ')}</nav>${langs.length > 1 ? `<nav class="crumbs" aria-label="Language">${langs.map(c => (c === L.code ? esc(c.toUpperCase()) : `<a href="${up}${c === 'en' ? '' : c + '/'}${path}" hreflang="${c}">${esc(c.toUpperCase())}</a>`)).join(' · ')}</nav>` : ''}</header>
 <main>${body}</main>
 <footer><p><a href="${up}">${esc(site.name)}</a>: ${esc(L.t('what'))}. <a href="${go('explore/')}">${esc(L.t('all'))}</a>.${site.support ? ` <a href="${esc(site.support)}" target="_blank" rel="noopener">${esc(L.t('support'))}</a>.` : ''}</p>
 <p>${esc(L.t('credits'))}</p></footer>
@@ -70,6 +72,18 @@ export function page(L, { path, title, description, crumbs, body, ld, index, jso
 `;
 }
 
+/** A sight's name on a page: Wikidata's in the page's language where it has one (src/data/wikidata.json), else the map's. */
+// (not a heritage register's entry for a name: "Baudenkmal D-5-73-134-19 in Zirndorf", a listing's number)
+const REGISTER = /^(baudenkmal|bodendenkmal|monument historique|grade i|listed building)|\d{3}|\d-\d/i;
+const sightName = (L, s) => { const n = L.code !== 'en' ? s.names?.[L.code] : null; return n && !REGISTER.test(n) ? n : s.name; };
+/** What's known of a sight, briefly: when it was built, how high, how long (the map's details, else Wikidata's). */
+function sightDetail(L, s) {
+  const d = s.detail ?? {}, bits = [];
+  if (d.built && /^\d{3,4}/.test(String(d.built))) bits.push(L.t('built', { year: String(d.built).slice(0, 4) }));
+  if (typeof d.height === 'number' && d.height >= 8) bits.push(L.t('high', { m: L.m(d.height) }));
+  if (typeof d.length === 'number' && d.length >= 30) bits.push(L.t('long', { m: L.m(d.length) }));
+  return bits.length ? ` <span class="km">(${esc(bits.join(', '))})</span>` : '';
+}
 /** The journey's sentences: what gets quoted, from the facts and the language's phrases alone. */
 export function journeySentences(f, L = kit('en')) {
   const out = [], between = f.stops.length - 2;
@@ -77,8 +91,8 @@ export function journeySentences(f, L = kit('en')) {
   out.push(L.t('lede', { from: f.fromName, to: f.toName, km: L.km(f.distanceKm), time: L.time(f.minutes), train, calling: between > 0 ? L.t('calling', { n: between, stations: L.pl('stations', between) }) : L.t('noCalls') }));
   const marks = f.sights.filter(s => s.kind === 'landmark' && s.km > 0.4 && s.km < f.distanceKm - 0.4);
   const L1 = marks.filter(s => s.side === 'left'), R1 = marks.filter(s => s.side === 'right'), best = L1.length >= R1.length ? 'left' : 'right', bestL = best === 'left' ? L1 : R1, other = best === 'left' ? R1 : L1, otherSide = best === 'left' ? 'right' : 'left';
-  if (bestL.length) out.push(L.t('sit', { side: L.t(best), from: f.fromName, list: L.list(bestL.slice(0, 2).map(s => L.t('sitItem', { name: s.name, km: L.km(s.km) }))), more: bestL.length > 2 ? L.t('sitMore', { n: bestL.length - 2, sights: L.pl('sights', bestL.length - 2) }) : '' }));
-  if (other.length) out.push(L.t('other', { side: L.t(L.S[otherSide + 'Other'] ? otherSide + 'Other' : otherSide), list: L.list(other.slice(0, 2).map(s => L.t('otherItem', { name: s.name, km: L.km(s.km) }))) }));
+  if (bestL.length) out.push(L.t('sit', { side: L.t(best), from: f.fromName, list: L.list(bestL.slice(0, 2).map(s => L.t('sitItem', { name: sightName(L, s), km: L.km(s.km) }))), more: bestL.length > 2 ? L.t('sitMore', { n: bestL.length - 2, sights: L.pl('sights', bestL.length - 2) }) : '' }));
+  if (other.length) out.push(L.t('other', { side: L.t(L.S[otherSide + 'Other'] ? otherSide + 'Other' : otherSide), list: L.list(other.slice(0, 2).map(s => L.t('otherItem', { name: sightName(L, s), km: L.km(s.km) }))) }));
   const generic = st => isGeneric(st, L);
   const single = st => (generic(st) ? L.t(st.kind === 'tunnel' ? 'genericTunnel' : 'genericViaduct', { m: L.m(st.length) }) : L.t('namedThing', { name: st.name, m: L.m(st.length) }));
   const longest = st => (generic(st) ? L.t('oneOf', { m: L.m(st.length) }) : L.t('namedThing', { name: st.name, m: L.m(st.length) }));
@@ -114,7 +128,7 @@ function profileSvg(f, L) {
 function sunTable(f, L) {
   const hours = [...new Set(f.sun.map(s => s.hour))], day = new Intl.DateTimeFormat(L.tag, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const cell = s => (s.side === 'down' ? L.t('sunDark') : s.side === 'both' ? L.t('sunBothCell') : s.side === 'ahead' ? L.t('sunAheadCell') : L.cell(s.side));
-  return `<table class="sun"><thead><tr><th></th>${hours.map(h => `<th>${h}:00</th>`).join('')}</tr></thead><tbody>${['2026-06-21', '2026-12-21'].map(d => `<tr><th>${esc(day.format(new Date(d + 'T12:00:00Z')))}</th>${hours.map(h => `<td>${esc(cell(f.sun.find(s => s.date === d && s.hour === h)))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(L.t('sunNote'))}</p>`;
+  return `<table class="sun"><thead><tr><td></td>${hours.map(h => `<th scope="col">${h}:00</th>`).join('')}</tr></thead><tbody>${['2026-06-21', '2026-12-21'].map(d => `<tr><th scope="row">${esc(day.format(new Date(d + 'T12:00:00Z')))}</th>${hours.map(h => `<td>${esc(cell(f.sun.find(s => s.date === d && s.hour === h)))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(L.t('sunNote'))}</p>`;
 }
 
 /** A journey's page in a language. */
@@ -127,7 +141,7 @@ export function journeyPage(f, rel, L, langs) {
 <p class="lede">${esc(says[0])}</p>${says.slice(1).map(s => `<p class="facts">${esc(s)}</p>`).join('')}
 <a class="ride" href="${esc(ride)}">${esc(L.t('ride', { site: site.name }))}</a>${L.S.gameLang ? `<p class="note">${esc(L.S.gameLang)}</p>` : ''}
 <dl class="stats"><div><dt>${esc(L.t('statDistance'))}</dt><dd>${L.km(f.distanceKm)}</dd></div><div><dt>${esc(L.t('statTime'))}</dt><dd>${esc(L.time(f.minutes))}</dd></div><div><dt>${esc(L.t('statStops'))}</dt><dd>${f.stops.length}</dd></div>${f.highest ? `<div><dt>${esc(L.t('statHighest'))}</dt><dd>${L.m(f.highest[1])}</dd></div>` : ''}${f.operator ? `<div><dt>${esc(L.t('statTrain'))}</dt><dd>${esc(f.operator)}</dd></div>` : ''}</dl>
-${f.sights.length ? `<h2>${esc(L.t('hSights'))}</h2><ol class="sights">${f.sights.map(s => `<li><span class="side">${esc(L.cell(s.side))}</span> ${esc(s.name)} <span class="km">${L.km(s.km)}</span></li>`).join('')}</ol><p class="note">${esc(L.t('sidesNote'))}</p>` : ''}
+${f.sights.length ? `<h2>${esc(L.t('hSights'))}</h2><ol class="sights">${f.sights.map(s => `<li><span class="side">${esc(L.cell(s.side))}</span> ${esc(sightName(L, s))}${sightDetail(L, s)} <span class="km">${L.km(s.km)}</span></li>`).join('')}</ol><p class="note">${esc(L.t('sidesNote'))}</p>` : ''}
 ${f.structures.length ? `<h2>${esc(L.t('hStructures'))}</h2><ul class="plain">${f.structures.map(s => `<li>${esc(structName(s, L))}${isGeneric(s, L) ? '' : `: ${esc(L.t(s.kind))}`}, ${L.m(s.length)}, <span class="km">${L.km(s.km)}</span></li>`).join('')}</ul>` : ''}
 ${f.profile ? `<h2>${esc(L.t('hProfile'))}</h2>${profileSvg(f, L)}<p class="note">${esc(L.t('profileNote', { source: f.profile.source || 'Copernicus DEM' }))}</p>` : ''}
 <h2>${esc(L.t('hSun'))}</h2>${sunTable(f, L)}
@@ -135,8 +149,7 @@ ${f.profile ? `<h2>${esc(L.t('hProfile'))}</h2>${profileSvg(f, L)}<p class="note
 <p class="note">${esc(L.t(f.minutesEstimated ? 'timesEstimated' : 'timesNote'))}${f.notes.unit ? ' ' + esc(L.t('unitNote')) : ''}</p>
 ${rel.length ? `<h2>${esc(L.t('hMore'))}</h2><ul class="plain">${rel.map(r => `<li><a href="${go(`journeys/${esc(r.slug)}/`)}">${esc(L.t('journeyLink', { from: r.fromName, to: r.toName }))}</a></li>`).join('')}</ul>` : ''}
 <p><a href="${go(`lines/${esc(f.corridor)}/`)}">${esc(L.t('lineLink', { line: lineName(L, f.line) }))}</a> · <a href="${go(`countries/${esc(f.country.toLowerCase())}/`)}">${esc(L.t('countryLink', { country: L.countryIn(f.country) }))}</a></p>`;
-  const station = id => ({ '@type': 'TrainStation', name: id === f.from ? f.fromName : f.toName });
-  const ld = [{ '@context': 'https://schema.org', '@type': 'TrainTrip', name: `${f.fromName} – ${f.toName}`, departureStation: station(f.from), arrivalStation: station(f.to), ...(f.operator ? { provider: { '@type': 'Organization', name: f.operator } } : {}) }];
+  const ld = [trainTrip({ from: f.fromName, to: f.toName, operator: f.operator })];
   return page(L, { path, title, description: says.slice(0, 2).join(' ').slice(0, 300), body, ld, index: f.indexed, json: 'facts.json', langs,
     crumbs: [[site.name, ''], [L.t('explore'), 'explore/'], [L.country(f.country), `countries/${f.country.toLowerCase()}/`], [lineName(L, f.line), `lines/${f.corridor}/`], [L.t('journeyLink', { from: f.fromName, to: f.toName }), null]] });
 }
@@ -152,7 +165,7 @@ ${st.journeys.length ? `<h2>${esc(L.t('hFrom'))}</h2><ul class="plain">${st.jour
 ${st.arrivals.length ? `<h2>${esc(L.t('hTo'))}</h2><ul class="plain">${st.arrivals.map(j => `<li><a href="${go(`journeys/${esc(j.slug)}/`)}">${esc(L.t('journeyLink', { from: j.fromName, to: st.name }))}</a></li>`).join('')}</ul>` : ''}
 <h2>${esc(L.t('hLines'))}</h2><ul class="plain">${st.lines.map(l => `<li><a href="${go(`lines/${esc(l.id)}/`)}">${esc(lineName(L, l.name))}</a></li>`).join('')}</ul>
 <p class="note">${esc(L.t('at', { lat: st.lat.toFixed(5), lon: st.lon.toFixed(5) }))}</p>`;
-  const ld = [{ '@context': 'https://schema.org', '@type': 'TrainStation', name: st.name, geo: { '@type': 'GeoCoordinates', latitude: st.lat, longitude: st.lon } }];
+  const ld = [trainStation({ name: st.name, lat: st.lat, lon: st.lon })];
   return page(L, { path, title: L.t('stationTitle', { name: st.name, site: site.name }), description: says.join(' ').slice(0, 300), body, ld, index: st.indexed, json: 'facts.json', langs,
     crumbs: [[site.name, ''], [L.t('explore'), 'explore/'], [L.country(st.country), `countries/${st.country.toLowerCase()}/`], [st.name, null]] });
 }

@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { loadNetwork, rideScore, journeyScore, JOURNEY_BAR, countryOf, countryWords, root } from './facts.mjs';
+import { loadNetwork, loadRatings, ratingsPass, rideScore, journeyScore, JOURNEY_BAR, countryOf, countryWords, root } from './facts.mjs';
 import { journeyPage, stationPage, hubPage, site, journeySentences, kit, LANGS, missing, statusOf, setAvailability, lineName } from './html.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
@@ -26,7 +26,8 @@ const SOURCES = [
   { what: 'times', source: 'the usual pattern, made by rule', licence: null },
 ];
 
-const N = await loadNetwork(), { net } = N;
+const N = await loadNetwork(), { net } = N, RATINGS = loadRatings();
+if (!RATINGS) console.log('pages: no line ratings yet (src/data/ratings.json): the ride\'s part of the gate is tools/pages/ride.json alone');
 const slugOf = (a, b) => `${a}-to-${b}`;
 
 // the journeys: the pairs of places the patterns join (end to end, and from or to each stop), each owned by the first
@@ -47,8 +48,11 @@ const journeys = new Map();
 for (const f of done.flat().sort((a, b) => a.slug.localeCompare(b.slug))) journeys.set(f.slug, f);
 // the gate: enough real content, and a ride good enough to send a searcher to (tools/pages/ride.json)
 for (const f of journeys.values()) {
-  f.score = journeyScore(f); f.ride = rideScore(N, f); f.indexed = f.score >= JOURNEY_BAR && f.ride.pass;
-  f.why = [...(f.score < JOURNEY_BAR ? [`thin (content ${f.score} of ${JOURNEY_BAR})`] : []), ...(f.ride.pass ? [] : f.ride.why)];
+  f.score = journeyScore(f); f.ride = rideScore(N, f);
+  // area-review's line ratings, once there are any: every line ridden must pass (else the ride score as before)
+  f.rated = RATINGS ? ratingsPass(N, RATINGS, f.corridors ?? [f.corridor]) : { pass: true, failing: [] };
+  f.indexed = f.score >= JOURNEY_BAR && f.ride.pass && f.rated.pass;
+  f.why = [...(f.score < JOURNEY_BAR ? [`thin (content ${f.score} of ${JOURNEY_BAR})`] : []), ...(f.ride.pass ? [] : f.ride.why), ...f.rated.failing.map(c => `line not passing its rating: ${c}`)];
 }
 
 // the stations: every place a journey starts or ends at, with its lines and journeys
@@ -128,8 +132,8 @@ for (const [cid, fs] of byCorridor) {
       lede: L.t('lineLede', { line: lineName(L, body.name), country: L.countryIn(cc), n: order.length, j: on.length }),
       sections: [{ h: L.t('hJourneys'), items: [...on].sort((a, b) => b.distanceKm - a.distanceKm).map(f => ({ href: `journeys/${f.slug}/`, text: L.t('journeyLink', { from: f.fromName, to: f.toName }), after: L.km(f.distanceKm) })) },
         { h: L.t('hStationsInOrder'), items: order.filter(id => stations.has(id)).map(id => ({ href: `stations/${id}/`, text: stations.get(id).name })) }],
-      crumbs: [[site.name, ''], [L.t('explore'), 'explore/'], [L.country(cc), `countries/${cc.toLowerCase()}/`], [lineName(L, body.name), null]], index: on.length > 0 }));
-    list(code, path, on.length > 0);
+      crumbs: [[site.name, ''], [L.t('explore'), 'explore/'], [L.country(cc), `countries/${cc.toLowerCase()}/`], [lineName(L, body.name), null]], index: on.length > 0 && (!RATINGS || ratingsPass(N, RATINGS, [cid]).pass) }));
+    list(code, path, on.length > 0 && (!RATINGS || ratingsPass(N, RATINGS, [cid]).pass));
   }
 }
 for (const [cc, c] of countries) {
@@ -160,7 +164,7 @@ for (const [from, to] of Object.entries(REDIRECTS)) write(`${from}/index.html`, 
 // the sitemap (the pages above the bar, every language), robots.txt and llms.txt
 const loc = p => (site.base ? `${site.base}/${p}` : p);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${listed.map(p => `<url><loc>${loc(p)}</loc></url>`).join('\n')}\n</urlset>\n`);
-write('robots.txt', `# ${site.name}: every crawler, search and AI alike, is welcome to read and cite these pages.\nUser-agent: *\nAllow: /\n${site.base ? `Sitemap: ${site.base}/sitemap.xml\n` : 'Sitemap: sitemap.xml\n'}`);
+write('robots.txt', `# ${site.name}: every crawler, search and AI alike, is welcome to read and cite these pages.\nUser-agent: *\nAllow: /\n${site.base ? `Sitemap: ${site.base}/sitemap.xml\n` : ''}`);
 write('llms.txt', `# ${site.name}\n\n> ${site.name} is ${site.what}. It runs in the browser; these pages describe the journeys and stations it covers, from open data.\n\n## Addresses\n\n- A journey: journeys/<from place id>-to-<to place id>/ (its facts as JSON: facts.json beside it)\n- A station: stations/<place id>/ (and facts.json)\n- A line: lines/<line id>/; a country: countries/<two-letter code>/; everything: explore/\n- The same pages in a place's own language under its language code: ${ready.filter(c => c !== 'en').map(c => `${c}/journeys/…`).join(', ')}\n- Ride a journey in the game: ./?from=<place id>&to=<place id> (optionally &when=early|morning|midday|dusk|night or &at=HH:MM, &run=<departure id>, &seed=<number>, &date=YYYY-MM-DD)\n\nAddresses never change once published; a renamed id redirects.\n\n## The facts\n\nDistances and the order of sights are measured along the mapped track. Which side a sight is on is worked out from where it stands and the track, as you face the way the train goes. Heights are the rail's level from a terrain model. Times are the usual pattern, made by rule, not a live timetable. Where a fact is a stand-in, the JSON carries a note. The game itself is in English, with announcements on board in the local language.\n\n## Credits and licence\n\nTrack, stations and sights: © OpenStreetMap contributors, Open Database Licence (ODbL); facts derived from them are shared under the same licence, with attribution. Heights: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA) and Environment Agency LIDAR (Open Government Licence).\n\n## Pages\n\n- [Explore](explore/)\n${[...countries.keys()].sort().map(cc => `- [Train journeys in ${countryWords(cc)}](countries/${cc.toLowerCase()}/)`).join('\n')}\n`);
 
 const nJ = journeys.size, iJ = [...journeys.values()].filter(f => f.indexed).length, nS = stations.size, iS = [...stations.values()].filter(s => s.indexed).length;
