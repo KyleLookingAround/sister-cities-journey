@@ -762,3 +762,11 @@ the Dawlish sea wall (the beach scrub, since fixed: to re-rate); the Schwebebahn
 a panel, the tram's since fixed: to re-rate); Métro 6 (no city over its tunnel); London to Brighton and Paddington to
 Bristol (the termini dark, since fixed: to re-rate); Zagreb–Split (over the triangle budget, since fixed: to re-rate);
 the Cinque Terre (the wrong-way plan, since fixed: to re-rate); the Tōkaidō (night at midday, since fixed: to re-rate).
+
+Re-rated the same day, on the build of 8 December with their fixes in (the runs made then, judged now): **19 of 20 lines
+listed.** Now listed: the Blackpool tram and the Schwebebahn (their window seats look out), Paddington to Bristol and
+Victoria to Brighton (the termini lit), the Dawlish line (no scrub on the beach), Zagreb to Split (0.75M triangles at
+most), the Tōkaidō (in daylight) and the Cinque Terre (direct through the five villages). Still not listed: Métro 6 (no
+city over its tunnel, cities). Not yet rated: Fort William to Mallaig. Still no journey iconic: the three nearest wait
+for their pages' pictures; the Cinque Terre's sea doesn't show from above along the cliffs, and Fuji wasn't seen from
+the Tōkaidō's seat in the frames looked at (to check at the sight itself).
