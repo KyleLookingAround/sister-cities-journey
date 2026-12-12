@@ -152,6 +152,11 @@ function drivers() {
   tryGit('config', 'merge.json-by-id.driver', 'node tools/json-merge.mjs %O %A %B %P');
   tryGit('config', 'merge.golden-ours.driver', 'true');
 }
+/** The workflow files a branch changes against `base` (since where they meet). */
+export function touchesWorkflows(base, sha) {
+  const mb = tryGit('merge-base', base, sha);
+  return mb ? git('diff', '--name-only', mb, sha, '--', '.github/workflows/').split('\n').filter(Boolean) : [];
+}
 export function landRound(base, list) {
   drivers();
   let cur = base; const landed = [];
@@ -159,6 +164,10 @@ export function landRound(base, list) {
   list = [...list].sort((a, b) => Number(b[0].startsWith('dependabot/')) - Number(a[0].startsWith('dependabot/')));
   for (const [name, sha] of list) {
     if (name.startsWith('dependabot/') && !depMayLand(name)) continue;
+    // (Land's token may not push a change to a workflow file: one such branch refused the whole round's push, and from
+    // 8 to 12 December every stream waited behind Dependabot's action updates. It's held for the coordinator instead.)
+    const wf = touchesWorkflows(cur, sha);
+    if (wf.length) { say(`${name} ${short(sha)}: not landed, it changes ${wf.join(', ')}, which Land's token may not push: the coordinator lands it by hand`); continue; }
     let tree;
     if (isAncestor(cur, sha)) tree = git('rev-parse', `${sha}^{tree}`);   // it holds everything so far: its own tree
     else {
@@ -181,7 +190,7 @@ export function landRound(base, list) {
   if (!landed.length) return [];
   if (DRY) { for (const [n, sha] of landed) say(`(dry run) would land ${n} ${short(sha)} into ${COORDINATOR}`); return landed.map(l => l[0]); }
   try { git('push', '-q', 'origin', `${cur}:refs/heads/${COORDINATOR}`); }
-  catch (e) { say(`not landed (${landed.map(l => l[0]).join(', ')}): ${COORDINATOR} moved while merging; the next Land run retries (${String(e.stderr || e.message).split('\n')[0]})`); return []; }
+  catch (e) { say(`not landed (${landed.map(l => l[0]).join(', ')}): ${COORDINATOR} moved while merging; the next Land run retries (${String(e.stderr || e.message).split('\n').filter(l => l && !/^To /.test(l)).slice(0, 2).join(' / ')})`); return []; }
   for (const [n, sha, m] of landed) say(`LANDED ${n} ${short(sha)} into ${COORDINATOR} as ${short(m)} at ${now()}`);
   say(`${landed.length === 1 ? 'Its' : `One for all ${landed.length}: their`} full Check starts now on ${short(cur)} (the groups the changes since main can break); main follows when that's green`);
   dispatch('check.yml', COORDINATOR);
