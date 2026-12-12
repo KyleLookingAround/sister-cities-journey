@@ -770,3 +770,8 @@ most), the Tōkaidō (in daylight) and the Cinque Terre (direct through the five
 city over its tunnel, cities). Not yet rated: Fort William to Mallaig. Still no journey iconic: the three nearest wait
 for their pages' pictures; the Cinque Terre's sea doesn't show from above along the cliffs, and Fuji wasn't seen from
 the Tōkaidō's seat in the frames looked at (to check at the sight itself).
+
+## Round 26 (12 December, 18:00)
+
+- **Merged:** only ideas and roadmap docs. Nothing that changes how a region looks, so every region is skipped this round (all were reviewed in round 25).
+- **CI fix:** the picker check still expected iconic cards and a Daily card. With no journey past the iconic bar there are none, so the group stopped on a missing card. The check now reads `src/data/ratings.json`. While no iconic journey has passed, it expects no Daily card, a search with no results and no card count. It passes locally, 46 of 46.
