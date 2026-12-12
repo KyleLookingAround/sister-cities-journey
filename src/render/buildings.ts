@@ -35,6 +35,7 @@ import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
 import { crownOf, lobedCrown, pickSpecies, pineCrown, SHAPES, SP, tieredCone, TREES_GB, type TreeStyle } from './trees.ts';
+import { inside } from './canopy-rule.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
@@ -74,7 +75,7 @@ const WALL_STEP = 8;      // metres between the ground's heights read along a wa
 /** A chunk of a square: its pieces, chimneys (x, ground, z, height, half width each), trees (TREE numbers each) and
  * hedges (HEDGE numbers each), its far meshes, and its meshes in full while the train's near. */
 interface Chunk {
-  x: number; z: number; list: Placed[]; chimneys: number[]; cells: TreeCell[]; hedges: number[]; bounds: number[]; far: THREE.BufferGeometry | null; full: THREE.Object3D[] | null;
+  x: number; z: number; list: Placed[]; chimneys: number[]; cells: TreeCell[]; hedges: number[]; bounds: number[]; vines: number[]; far: THREE.BufferGeometry | null; full: THREE.Object3D[] | null;
   /** Its cells' trees in full (those in reach), and what they were made for. */
   nearTrees: THREE.Object3D[]; nearKey: string;
 }
@@ -98,6 +99,8 @@ const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 /** On Low the hedges as longer boxes, only so far from the line, and in the chunk's boundary mesh (no draw of their own):
  *  a phone's fields hedged as a desktop's are, for a few triangles. */
 const HEDGE_STEP_LOW = 25, HEDGE_REACH_LOW = 250;
+/** A vineyard's rows (VINE numbers each: x, z at each end, ground y at each end), on Low only within so many m of the line. */
+const VINE = 6, VINE_REACH_LOW = 120;
 
 /** The real buildings, trees, hedges and cover, as the page draws them. */
 export class BuildingsLayer {
@@ -128,6 +131,7 @@ export class BuildingsLayer {
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
+  private vineLeaf = mapColor('vine-leaf', '#5e7a38'); private vineStake = mapColor('vine-stake', '#6b5d4c');
   private leafGold = mapColor('leaf-gold', '#9c8640'); private leafSpring = mapColor('leaf-spring', '#7a9446'); private leafSummer = mapColor('leaf-summer', '#4f6a36'); private leafMix = new THREE.Color();
   private col = palette();
   private squares = new Map<string, Square>();
@@ -205,7 +209,7 @@ export class BuildingsLayer {
       let c = by.get(k);
       if (!c) {
         const cells: TreeCell[] = []; for (let q = 0; q < 4; q++) cells.push({ x: a * CHUNK + (q % 2) * CELL, z: b * CHUNK + (q >> 1) * CELL, trees: [], full: false, fine: false });
-        c = { x: (a + 0.5) * CHUNK, z: (b + 0.5) * CHUNK, list: [], chimneys: [], cells, hedges: [], bounds: [], far: null, full: null, nearTrees: [], nearKey: '' }; by.set(k, c);
+        c = { x: (a + 0.5) * CHUNK, z: (b + 0.5) * CHUNK, list: [], chimneys: [], cells, hedges: [], bounds: [], vines: [], far: null, full: null, nearTrees: [], nearKey: '' }; by.set(k, c);
       }
       return c;
     };
@@ -248,6 +252,12 @@ export class BuildingsLayer {
     for (let k = 0; k < trees.length; k += TREE) {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
+    }
+    // a vineyard's rows (ruleBounds), on their ground, on Low only the nearer
+    for (let k = 0; k < rule.vines.length; k += 4) {
+      const ax = rule.vines[k]!, az = rule.vines[k + 1]!, bx = rule.vines[k + 2]!, bz = rule.vines[k + 3]!;
+      if (this.low && this.h.rail.distance((ax + bx) / 2, (az + bz) / 2) > VINE_REACH_LOW) continue;
+      chunk((ax + bx) / 2, (az + bz) / 2).vines.push(ax, az, bx, bz, this.h.heightAt(ax, az), this.h.heightAt(bx, bz));
     }
     { const bs = this.placeBounds(walls, reach); for (let k = 0; k < bs.length; k += BOUND) chunk((bs[k]! + bs[k + 2]!) / 2, (bs[k + 1]! + bs[k + 3]!) / 2).bounds.push(...bs.slice(k, k + BOUND)); }
     { const hedges = this.placeHedges(hedgeList, this.low ? HEDGE_STEP_LOW : HEDGE_STEP, this.low ? HEDGE_REACH_LOW : Infinity); for (let k = 0; k < hedges.length; k += HEDGE) chunk((hedges[k]! + hedges[k + 2]!) / 2, (hedges[k + 1]! + hedges[k + 3]!) / 2).hedges.push(...hedges.slice(k, k + HEDGE)); }
@@ -361,7 +371,7 @@ export class BuildingsLayer {
         c.full = [];
         if (c.list.length || c.chimneys.length) c.full.push(this.mesh(c.list, 'full', 'buildings', c.chimneys));
         if (!this.low) { const hg = this.hedgeMesh(c.hedges); if (hg) c.full.push(hg); }
-        const bd = this.boundsMesh(c.bounds, this.low ? c.hedges : []); if (bd) c.full.push(bd);
+        const bd = this.boundsMesh(c.bounds, this.low ? c.hedges : [], c.vines); if (bd) c.full.push(bd);
         for (const m of c.full) this.group.add(m);
       } else if (d > reach + 250 && c.full) { for (const m of c.full) this.dispose(m); c.full = null; }
       // the trees in full: each cell in or out by its distance, on High its crowns roundest within TREE_FINE (a little
@@ -576,7 +586,12 @@ export class BuildingsLayer {
       const ax = c.pts[q - 2]!, az = c.pts[q - 1]!, bx = c.pts[q]!, bz = c.pts[q + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az) / WC);
       for (let t = 0; t <= n; t++) road.add(`${Math.floor((ax + (bx - ax) * t / n) / WC)},${Math.floor((az + (bz - az) * t / n) / WC)}`);
     }
+    // the mapped orchards: a tree in one is a fruit tree, the oak's low round crown at an orchard's size (src/render/
+    // canopy-rule.ts plants their rows where the map has no trees)
+    const orchards = cover.filter(c => c.cls === 'O' && c.w === 0).map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); } return { r: c.pts, x0, x1, z0, z1 }; });
+    const inOrchard = (x: number, z: number) => orchards.some(o => x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && inside(o.r, x, z));
     const species = (x: number, y: number, z: number): number => {
+      if (orchards.length && inOrchard(x, z)) return SP.oak;
       const st = this.treeAt(x, z);
       if (hash(x * 1.3, z) < coniferShare(y, st.conifer)) return pickSpecies(st.conifers, hash(z * 1.7, x * 0.9), 'spruce');
       if (hash(z * 0.61, x * 0.29) < st.evergreen) return SP.holm;
@@ -640,10 +655,11 @@ export class BuildingsLayer {
   }
   /** A chunk's fences and walls in one mesh: walls as low slabs with a lighter coping, close-board, laths, mesh and
    *  railings as thin panels, post-and-rail and post-and-wire as posts with their rails or strands. */
-  private boundsMesh(list: number[], hedges: number[] = []): THREE.Mesh | null {
-    if (!list.length && !hedges.length) return null;
+  private boundsMesh(list: number[], hedges: number[] = [], vines: number[] = []): THREE.Mesh | null {
+    if (!list.length && !hedges.length && !vines.length) return null;
     const b = new Builder(), C = this.boundCol;
     this.hedgePrisms(b, hedges);
+    this.vineRows(b, vines);
     // a slab raked along the ground: from a0 to a1 at its start and b0 to b1 at its end (a fence on a slope follows it)
     const slab = (ax: number, az: number, bx: number, bz: number, w: number, a0: number, a1: number, b0: number, b1: number, c: THREE.Color, top: THREE.Color | null) => {
       const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz * w / 2, nz = dx * w / 2;
@@ -855,6 +871,21 @@ export class BuildingsLayer {
     if (!list.length) return null;
     const b = new Builder(); this.hedgePrisms(b, list);
     const m = new THREE.Mesh(b.geometry(), this.hedgeMat); m.name = 'hedges'; m.matrixAutoUpdate = false; return m;
+  }
+  /** A vineyard's rows into a builder: each a low hedge of leaves on its wires (its two sides and top, no ends: they're
+   *  seen along their length or not at all), green in leaf, gold and rust as it turns, and out of leaf only the stakes'
+   *  low, thin, grey-brown line. */
+  private vineRows(b: Builder, list: number[]): void {
+    for (let k = 0; k < list.length; k += VINE) {
+      const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, ya = list[k + 4]!, yb = list[k + 5]!;
+      const f = this.foliage(az, ya), u = hash(ax * 0.07, az * 0.05), leafy = u < f.leaf, turned = leafy && hash(az * 0.11, ax * 0.03) < f.turn;
+      const w = (leafy ? 0.55 : 0.16) / 2, ht = leafy ? 1.35 : 1.0;
+      const c = WALL.copy(!leafy ? this.vineStake : turned ? (u < 0.5 ? this.leafGold : this.leafRust) : this.vineLeaf).multiplyScalar(0.88 + hash(az, ax) * 0.18);
+      const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
+      const p = [b.v(ax + nx, ya - 0.1, az + nz, c), b.v(bx + nx, yb - 0.1, bz + nz, c), b.v(bx + nx, yb + ht, bz + nz, c), b.v(ax + nx, ya + ht, az + nz, c),
+        b.v(ax - nx, ya - 0.1, az - nz, c), b.v(bx - nx, yb - 0.1, bz - nz, c), b.v(bx - nx, yb + ht, bz - nz, c), b.v(ax - nx, ya + ht, az - nz, c)];
+      b.quad(p[0]!, p[1]!, p[2]!, p[3]!, nx, 0, nz); b.quad(p[5]!, p[4]!, p[7]!, p[6]!, -nx, 0, -nz); b.quad(p[3]!, p[2]!, p[6]!, p[7]!, 0, 1, 0);
+    }
   }
   /** The hedges' boxes into a builder, each its season's colour. */
   private hedgePrisms(b: Builder, list: number[]): void {

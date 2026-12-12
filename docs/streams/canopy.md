@@ -12,15 +12,20 @@
 - **Trees and hedges by rule for lines with no built scenery** (6 December 2026): `canopyRule` (`src/render/canopy-rule.ts`; docs/DATA.md, Trees and hedges by rule) from the open map tiles' areas: woods in stands of their own height, scrub, parks, mapped fields hedged in the pack's share and big ones split into fields, hedgerow trees, garden trees. The world-on-device stream wires it into the tier-0 scenery. Measured wired in, phone-low: Davenport (tier0-osm) 626,090 triangles against 626,376 before, the Hope Valley near Hope 496,610 against 503,872, with the same calls; desktop-high there +2 calls for the hedges.
 - **Gates and stiles from the map** (6 December 2026): OSM's gates, stiles and kissing gates on the mapped hedges and walls, and where a footpath crosses one with none mapped, a stile, kissing gate, gate or gap by the pack (`tools/line/barriers.mjs` squareAccess, G lines; docs/DATA.md, Fences, walls and hedges). 577 in the bundled squares (449 gates, 7 kissing gates, 2 swing gates, 119 paths' crossings); the hosted lines with the junctions stream's next upload.
 - **Woods thinned in their middles; a pack of trees and walls for the device** (8 December 2026): a wood deeper in than 27 m keeps every other cell each way with wider crowns (Zagreb–Split's phone peak 1.42M to 0.98M); `packTreesAndWalls` and `unpackTreesAndWalls` carry a built square's surveyed trees near the line and its boundaries into the world-on-device stream's detail pack (docs/DATA.md).
+- **Vineyards and orchards in rows** (8 December 2026): a vineyard's rows by rule near the line in the boundary mesh (no draw call of their own), an orchard's trees in rows where the map has none, trees in orchards drawn as fruit trees. Lausanne–Vevey through Lavaux on phone-low: about +15 to 22k triangles where the vineyards are, calls unchanged.
+- **Species mixes from forest inventories** (8 December 2026): Great Britain's from the National Forest Inventory (OGL), Germany's and Baden-Württemberg's from the Bundeswaldinventur 2022 (CC BY 4.0), credited on the page and in docs/DATA.md; France's tables, Switzerland's and Austria's aren't open, so theirs stay from memory.
 
 ## Next
 
 - The Dawlish golden view retaken once the junctions stream's section wait (a line section waits for its squares) lands: the scrub and troughs are already off the beach in play.
 - The hosted lines' gates and stiles: the junctions stream is uploading them (`bounds.mjs --gates --upload`), 43 lines.
+- France's species mixes from BD Forêt V2 (open, by forest type: needs GIS work to aggregate by region); Franken's from the Bundeswaldinventur's growth regions.
 - A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's (the junctions stream's tiles).
 - Far crowns as impostors: at Levenshulme the far trees are about 32k triangles, so they'd give back 20k at most; not worth it yet.
 
 ## Found
+
+- The built lines' squares carry no vineyard (V) or orchard (O) cover: they were built before those classes, so their vineyards are plain fields and get no rows until the junctions stream remakes their cover (told them, 8 December).
 
 - The roadmap's "lone slab after Edale" was a mapped dry-stone wall, already drawn as one (area review, docs/reviews/areas.md). The "open country between towns bare" is Low's: the data has hedges (Exeter–Plymouth's squares 72 a square, Settle–Carlisle's 6 with 24 walls, the Pennines being walled), but Low drew none.
 

@@ -28,7 +28,7 @@
      laths, posts, wire, mesh and railings */
   --map-bound-drystone:#8b877c; --map-bound-stone:#a99c84; --map-bound-coping:#c4bdae; --map-bound-wood:#75583c;
   --map-bound-lath:#a2865f; --map-bound-post:#6a5640; --map-bound-wire:#5c5f63; --map-bound-mesh:#6c766f; --map-bound-railing:#26292c;
-  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-moor-grass:#93895d; --map-moor-heather:#6a5650; --map-moor-bracken:#86603d; --map-winter-rock:#6f6a5f;
+  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-vine-leaf:#5e7a38; --map-vine-stake:#6b5d4c; --map-moor-grass:#93895d; --map-moor-heather:#6a5650; --map-moor-bracken:#86603d; --map-winter-rock:#6f6a5f;
   /* the named landmarks drawn by shape (src/render/landmark-shapes.ts) */
   --map-lm-stone:#ddd6c6; --map-lm-sandstone:#9b5a46; --map-lm-brick:#7c4332; --map-lm-mill:#8a4a35; --map-lm-slate:#50565c; --map-lm-copper:#7fa595; --map-lm-terracotta:#c07a55; --map-lm-glass:#7f97a8; --map-lm-clock-face:#efeadb; --map-lm-clock-glow:#ffe9b0; --map-lm-floodlight:#ffd9a0; --map-concourse-roof:#5d6268;
   --map-trunk:#56473b; --map-branch:#4e443d;

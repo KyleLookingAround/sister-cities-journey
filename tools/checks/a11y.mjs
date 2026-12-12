@@ -12,12 +12,7 @@ const AXE = 'node_modules/axe-core/axe.min.js';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 /** Serious issues found when the group began (8 December 2026), each sent to its panel's owner: listed as warnings, not
  *  failures, until fixed (then take them out here), so that only a new serious issue turns a Check red. */
-const KNOWN = {
-  'the start screen': { 'label-content-name-mismatch': 'artwork (the page shell): the From and To buttons\' names lack their visible text' },
-  'the start screen of a journey of several legs': { 'label-content-name-mismatch': 'artwork (the page shell): the From and To buttons\' names lack their visible text' },
-  'the From and To picker': { 'label-content-name-mismatch': 'artwork (the page shell): the picker sheet\'s name lacks its visible text' },
-  'the riding HUD': { 'scrollable-region-focusable': 'artwork (the page shell): the board\'s corner (.mini) scrolls but can\'t be reached by keyboard' },
-};
+const KNOWN = {};
 
 export default async function ({ open, ok, side, root }) {
   const tap = (page, sel) => page.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error('no ' + q); e.focus(); e.click(); }, sel);
