@@ -106,12 +106,13 @@ export default async function ({ open, ok, side, browser }) {
         const spoke = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound output"] [data-o="speaker"]'); b?.click(); return !!b; });
         await page.waitForFunction(() => window.__view.heard().output === 'speaker', null, { timeout: 10000, polling: 100 }).catch(() => {});
         ok('sound: the settings\' Sound output switches it to Speaker', spoke && (await page.evaluate(() => window.__view.heard())).output === 'speaker');
-        // Recorded sound: the beds are fetched only when it's turned on, and all three decode
-        const bedsBefore = (await page.evaluate(() => window.__view.heard())).bedsLoaded;
-        const bedOn = await page.evaluate(() => { const i = document.querySelector('[data-row="sound-beds"] input'); i?.click(); return !!i; });
+        // Recorded sound: on by default, so the beds are fetched once the sound has started, and all three decode
         await page.waitForFunction(() => window.__view.heard().bedsLoaded >= 3, null, { timeout: 20000, polling: 200 }).catch(() => {});
-        const bedsAfter = await page.evaluate(() => window.__view.heard());
-        ok('sound: Recorded sound loads the beds only when turned on', bedOn && bedsBefore === 0 && bedsAfter.beds && bedsAfter.bedsLoaded === 3, `${bedOn} before ${bedsBefore}, after ${bedsAfter.bedsLoaded}`);
+        const bedsOn = await page.evaluate(() => window.__view.heard());
+        ok('sound: Recorded sound is on by default and loads all three beds', bedsOn.beds && bedsOn.bedsLoaded === 3, `${bedsOn.beds} ${bedsOn.bedsLoaded}`);
+        const bedOff = await page.evaluate(() => { const i = document.querySelector('[data-row="sound-beds"] input'); i?.click(); return !!i; });
+        await page.waitForFunction(() => !window.__view.heard().beds, null, { timeout: 5000, polling: 100 }).catch(() => {});
+        ok('sound: the settings\' Recorded sound turns them off', bedOff && !(await page.evaluate(() => window.__view.heard())).beds);
         // the recordings' loudness, measured as EBU R128 does: K-weighted (a high shelf and a high-pass), mean square
         // in 400 ms blocks overlapping by 75%, gated at -70 LUFS and again 10 LU under the first mean
         const files = Object.values(JSON.parse(readFileSync(new URL('../../src/data/soundscape.json', import.meta.url), 'utf8')).beds ?? {}).map(b => b.file);
