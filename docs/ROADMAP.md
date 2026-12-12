@@ -11,7 +11,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions** (8 December): the logbook (R20, with R14); themed journeys, neon nights among them, parked and reusable as data (R21); a growing, curated list of iconic journeys, each passing area-review's rating before it shows. 7 December: reports (R16), a better multiplayer mode (R17), start near me (R18), a page for every journey and station (R19), the name kept, a supporter slot, Mapterhorn in the build tools.
 - **Decided by the coordinator on the owner's say-so** ("the decisions waiting on me, you can make"): guests by link (option B, R17), the signing secret kept, old reports cleared after 30 days (R16), the passenger's own tram waiting at street lights, story mode (R9) left in Later, and "not now" on questions 20 to 23 and 32 to 36: all held exactly as before.
-- **Waiting on the owner**: the supporter address, the domain, and the owner's verdict by ear on Calm and Recorded sound (questions 38 to 40); a licence (question 28) before contributions open.
+- **Waiting on the owner**: the supporter address, the domain, (questions 38 and 39); a licence (question 28) before contributions open.
 
 ## How this roadmap works
 
@@ -52,7 +52,8 @@ In order of value; each card names the area that owns it.
 - **Owner**: sound (`stream/sound`, since 7 December; `src/render/soundscape/`).
 - **Status**: in progress, 7 December. Built: Calm as the default (10 to 16 dB quieter, what grated cut back), Speaker or Headphones (Speaker drops the lows on phones), the annoyance budget in the sound check, ears that adapt (a steady layer eases about 3 dB over three minutes), Full's station murmur no longer like static, and the listening page (`node tools/listen.mjs`). Waiting on the owner's ear (question 40).
 - **Built 8 December**: recorded beds behind Settings, Sound, Recorded sound (off while tried): a carriage, rain on a roof and a station's hall from CC0 recordings, 434 KB, fetched only when on, each levelled to -20 LUFS and held there by the check.
-- **Next**: the owner's verdict on Recorded on the listening page (question 40); then the Piper trial for announcements and birds by place and season from GBIF.
+- **Recorded by default** (12 December): the owner heard the recorded beds and liked them, so they play by default (a player who turned them off keeps it off).
+- **Next**: the Piper trial for announcements, then birds by place and season from GBIF.
 - **Then**: a simple mix in the settings (Train, Station, Weather, People, Announcements) once Calm and Full sound right.
 - **Tools**: ffmpeg loudness levelling, CC0 recordings from Freesound, Piper (trial), GBIF.
 - **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
@@ -575,6 +576,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Recorded sound** (12 December, relayed in the commit that made it the default): the owner heard the recorded beds and liked them. Question 40 answered.
 - **Iconic journeys are rated first** (8 December, relayed): "iconic journeys have to pass a rating before being made available". Area-review rates each journey on five points: the why is true from the window, the ride, the world, phone budgets, and the journey plans. Every point must hold, with 4/5 or better overall. A journey without a pass is hidden from Iconic, search and the Daily journey, and it's re-rated when its region changes. Then: "the review for the route can also work the page review for showing up on Google". So ratings are kept per line (`src/data/ratings.json`): an iconic journey shows when all its lines pass plus its own "why" check, and a journey page is listed in the sitemap only when all its lines pass too (R19). Then: "and iconic routes just have an even higher threshold and additional checks". There are two tiers:
   - **Listed on Google**: every line 3/5 or better.
   - **Iconic**: every line 4/5 or better, plus the journey's own rating of 4.5/5 or better, with extra checks: the why is true from the window; golden views at the hero sights; both end stations properly built; ridden end to end on a phone; right in all lights and weather; the right announcements and sound; and a ride picture of the hero sight on its page. Journeys the ideas stream suggests go to area-review for rating before they show; themed journeys (R21) need the same pass.
@@ -638,6 +640,7 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 35. **Accounts in a paid product?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 36. **Checkout and hosted services for a paid product.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 37. **The PMTiles tool.** *The owner:* "you can use pmtiles": approved as a data tool like osmium, in `tools/` only.
+40. **The sound, by ear.** *The owner* heard the recorded beds and liked them (12 December): Recorded plays by default.
 
 ## Open questions for the owner
 
@@ -645,4 +648,3 @@ Only the owner can answer these; nothing happens on them until then.
 
 38. **The supporter address.** A Ko-fi or PayPal address for the empty slot. Default: the slot stays empty.
 39. **The domain.** *The owner:* "I'll do the domain later." Default: the GitHub Pages address.
-40. **The sound, by ear.** On the listening page (`node tools/listen.mjs`): does Calm sound right, and is Recorded (real recordings under the synthesis) better? Default: Calm stays, Recorded off, until you say.
