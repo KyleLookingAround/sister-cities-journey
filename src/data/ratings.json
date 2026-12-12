@@ -154,85 +154,82 @@
       }
     },
     "exeter-st-davids-plymouth": {
-      "score": 3,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 3.5,
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "the red cliffs and sand along the sea wall, Plymouth's platform",
-        "world: the lineside scrub on the beach at Dawlish fills the window (an open finding, canopy)",
+        "the sea wall's beach clear of scrub now (canopy: nothing on sand or water), the red cliffs and sand",
+        "trees and cutting sides close to the window inland",
         "at most 139 calls and 0.60M triangles; on time"
       ],
       "checks": {
         "ride": true,
-        "world": false,
+        "world": true,
         "phone": true,
         "journey": true
       }
     },
     "london-victoria-brighton": {
-      "score": 3,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 3.5,
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "the run to Brighton is fine",
-        "ride: at Victoria the platforms read as black above, the station's tracks tagged tunnel so the station is dark and the sky hidden (sent to slice-polish)",
-        "at most 156 calls and 0.97M triangles; on time"
+        "Victoria lit now, the platforms and the throat; the Downs and Brighton's shed",
+        "at most 157 calls and 0.97M triangles; on time"
       ],
       "checks": {
-        "ride": false,
+        "ride": true,
         "world": true,
         "phone": true,
         "journey": true
       }
     },
     "london-paddington-bristol-temple-meads": {
-      "score": 3,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 3.5,
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "Reading, Swindon and Chippenham, Temple Meads' shed",
-        "ride: at Paddington the shed's sky is black, its platform tracks tagged tunnel (sent to slice-polish)",
-        "at most 144 calls and 0.68M triangles; on time"
+        "Paddington lit under its shed now (slice-polish: a terminus isn't a bore), Reading, Swindon, Chippenham, Temple Meads' shed",
+        "at most 135 calls and 0.68M triangles; on time"
       ],
       "checks": {
-        "ride": false,
+        "ride": true,
         "world": true,
         "phone": true,
         "journey": true
       }
     },
     "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60": {
-      "score": 2,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 3.5,
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "the town and the Wupper from outside are right",
-        "ride: the window seat faces a solid panel the whole way (sent to trams)",
+        "the window seat looks out now: Wuppertal's streets and buildings from above, both ends' stations",
+        "the Wupper itself hardly seen from the seat",
         "4 min late at the end"
       ],
       "checks": {
-        "ride": false,
+        "ride": true,
         "world": true,
         "phone": true,
         "journey": true
       }
     },
     "blackpool-north-pleasure-beach-t1": {
-      "score": 2,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 3.5,
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "the Promenade from outside is right",
-        "ride: the window seat faces a solid panel the whole way (an open finding, trams)",
-        "2 min late at the end"
+        "the window seat looks out now (trams' short nose): the Promenade, the sea beyond the tramway, the piers' stops",
+        "at most 96 calls; 2 min late at the end"
       ],
       "checks": {
-        "ride": false,
+        "ride": true,
         "world": true,
         "phone": true,
         "journey": true
@@ -291,37 +288,53 @@
     },
     "zagreb-glavni-kolodvor-split": {
       "score": 3,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "a skeleton line: Lika's forests and uplands, the hills to Split",
-        "phone: 1.22M triangles at the heaviest point, over the 1.2M budget (sent to world-on-device)",
+        "Lika's forests and uplands, Split's platform",
+        "phone: 0.75M triangles at most now (canopy: a wood's middle thinned)",
         "on time"
       ],
       "checks": {
         "ride": true,
         "world": true,
-        "phone": false,
+        "phone": true,
         "journey": true
       }
     },
     "shin-yokohama-hakata": {
-      "score": 2,
-      "pass": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 3,
+      "pass": true,
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "a skeleton line on its first day",
-        "world: drawn at night at midday, Japan having no clock yet (fixed by skeleton-europe, to land), so Mount Fuji isn't seen",
-        "at most 111 calls and 0.89M triangles"
+        "in daylight now (Japan's clock): fields, towns and the Shinkansen's viaducts and tunnels, Nagoya's platform",
+        "at most 110 calls and 0.58M triangles; on time"
       ],
       "checks": {
         "ride": true,
-        "world": false,
+        "world": true,
         "phone": true,
         "journey": true
       }
+    },
+    "levanto-la-spezia-centrale": {
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      },
+      "score": 3,
+      "round": 25,
+      "date": "2026-12-12",
+      "why": [
+        "a skeleton line, direct now (skeleton-europe): through Monterosso, Vernazza, Corniglia, Manarola and Riomaggiore, mostly in tunnels, La Spezia's platform",
+        "the sea not seen along the cliffs from Outside high",
+        "at most 114 calls and 0.55M triangles; on time"
+      ],
+      "pass": true
     }
   },
   "regions": {},
@@ -501,12 +514,12 @@
     "vohwinkel-schwebebahn>wuppertal-oberbarmen": {
       "score": 2,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "why: the Wupper can't be seen from the seat, which faces a panel",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60"
@@ -547,18 +560,20 @@
       }
     },
     "levanto>la-spezia-centrale": {
-      "score": 1,
+      "score": 3,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "journey: it plans west from Levanto to Chiavari and changes there, away from La Spezia and the five villages (sent to skeleton-europe); no skeleton line through Levanto to La Spezia"
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
-      "lines": [],
+      "lines": [
+        "levanto-la-spezia-centrale"
+      ],
       "checks": {
         "why": false,
         "hero": false,
-        "ends": false,
+        "ends": true,
         "ridden": false,
         "lights": false,
         "sound": false,
@@ -568,13 +583,13 @@
     "exeter-st-davids>plymouth": {
       "score": 3,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
         "the sea wall and red cliffs from the seat and their hero views",
-        "world: the scrub on the beach fills the window",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "exeter-st-davids-plymouth"
@@ -616,13 +631,13 @@
     "london-victoria>brighton": {
       "score": 3,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "ends: Victoria black above the platforms",
         "hero: no golden view yet",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "london-victoria-brighton"
@@ -640,12 +655,12 @@
     "london-paddington>bristol-temple-meads": {
       "score": 3,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "ends: Paddington's shed black overhead",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "london-paddington-bristol-temple-meads"
@@ -663,12 +678,12 @@
     "blackpool-north>pleasure-beach": {
       "score": 2,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "why: the Promenade can't be seen from the seat, which faces a panel",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "blackpool-north-pleasure-beach-t1"
@@ -733,14 +748,14 @@
     "zagreb-glavni-kolodvor>split": {
       "score": 3,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
         "the arrival at Split in the dark of a December evening",
         "hero: no golden view yet",
-        "phone: over the triangle budget",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "zagreb-glavni-kolodvor-split"
@@ -780,14 +795,14 @@
       }
     },
     "shin-yokohama>nagoya": {
-      "score": 2,
+      "score": 3,
       "iconic": false,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 25,
+      "date": "2026-12-12",
       "why": [
-        "drawn at night at midday (Japan's clock, fixed, to land): Fuji not seen",
         "ridden: not yet ridden end to end in real time on the phone profile",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)"
+        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "its line's fault fixed and re-rated 12 December; still short of the iconic bar on its own checks"
       ],
       "lines": [
         "shin-yokohama-hakata"
