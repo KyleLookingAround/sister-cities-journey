@@ -357,9 +357,10 @@
       "date": "2026-12-08",
       "why": [
         "the Landwasser Viaduct's hero views from the seat, alongside and high, and the spirals; snow in January",
-        "ridden: not yet ridden end to end in real time on the phone profile",
         "page: no ride picture on its page yet (the pages stream's, from its next build)",
-        "sound: the announcements in Swiss German, the names as RhB writes them (Bergün/Bravuogn, Celerina/Schlarigna); the train called IR38 where RhB runs a RegioExpress"
+        "sound: the announcements in Swiss German, the names as RhB writes them (Bergün/Bravuogn, Celerina/Schlarigna); the train called IR38 where RhB runs a RegioExpress",
+        "ridden: end to end on the phone profile, 4,110 samples, behind only in the first second at Thusis, at most 20 tiles pending (stutter not judged: software rendering, not a real device)",
+        "lights: day, January snow, dusk, night and rain at the Landwasser (albula-landwasser-seat, -dusk, -night, -rain, albula-winter-*); the gorge's rock face near black after sunset"
       ],
       "lines": [
         "thusis-st-moritz"
@@ -368,7 +369,7 @@
         "why": true,
         "hero": true,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": true,
         "sound": true,
         "page": false
