@@ -53,6 +53,11 @@ The ground is the lower half of most frames, so it carries the most weight.
   `--map-ballast`, concrete sleepers `--map-sleeper`, thin dark rails): a shade under the near ballast, never darker
   than street asphalt (`--map-street-asphalt`) nor lighter than the ballast, no brown cast. The drawn sleepers and rails
   fade into it where they shrink to a pixel; at night it's lit like the ground, with nothing of its own.
+- **Rock and scree by slope**: above about 45 degrees the ground is bare rock in the region's stone, between about 35
+  and 45 the grass thins into scree (`--map-scree`) and earth. The rock is projected from all three sides and blended by
+  the face's direction (triplanar), so it never stretches; broad blocks, faint nearly straight strata, soft darker
+  streaks down the face and a bump that breaks the 30 m model's flat facets close up. Never a coordinate taken from the
+  normal times the world position (it swings through many cells as the normal bends and draws the rings of a cut log).
 - **Local stone** (pack `build.stone`, token names): the crags', cuttings' and cliffs' rock and the beaches' sand are
   grey-brown `--map-cover-rock` and pale gold `--map-cover-sand` unless a region's pack names its own: South Devon's red
   sandstone `--map-rock-red-sandstone`, red sand `--map-sand-red` and red ploughland `--map-soil-red` (`gb/south-devon`,
@@ -72,6 +77,10 @@ The ground is the lower half of most frames, so it carries the most weight.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in
   Scotland) and `grade.shadow` (how deep shadows go: 1.15 to 1.2 in the Alps' clear air, 0.92 to 0.95 in the hazy south
   and the damp north), eased with the warmth and haze as the train moves.
+- **Blue distance**: on a clear day the far hills lean towards the haze's blue (`--map-haze-blue`, at the fog's own
+  brightness) through the middle distance, meeting the horizon's colour at the far end; none under cloud or at night.
+- **Valleys**: the ground darker where little sky reaches, baked into the terrain's vertices from the heights (the
+  highest horizon along eight directions out to 200 m): a gorge's floor about a third darker, a flat field untouched.
 - **Haze**: fog from 700 m, its distances divided by the region's `grade.haze` (1 a British day, 0.6 to 0.8 the Alps' clear
   air, 1.15 the hazy south), a third more in a hot dry summer and a little less in a cold spell (`src/render/regionlook.ts`).
 
@@ -101,9 +110,20 @@ more has piers every 4.5 m, a plinth, a coping and, close up, brick courses. A c
 keeps a stanchion every seventh rib, a brick dado and an eaves band once its ribs are too fine to draw. All in the façade shader: no geometry, no
 texture, each detail gone before it's under a pixel.
 
+## Trees
+
+A stand isn't one size: trees placed by rule (tier 0, OSM's woods, the canopy rule) are sized in clumps, about a fifth
+taller or shorter in patches some 60 m across (`clump` in `src/render/buildings.ts`); measured trees (the LIDAR's, an
+nDOM's or a canopy height map's) keep their height, their spread a little more or less. Each crown leans a little and
+is a little taller or squatter than the next, alike near and far, a hedgerow standard's still clear of its hedge. Far
+trees never pop in: each dissolves in (a screen-door dither, no blending) over the last fifth of its distance band, its
+band by its crown's radius (`fadeCrowns`), so a tree arrives already faded out.
+
 ## Coherence
 
-One grade for everything (`setSun`), nudged per region by data; no post pass. Buildings sit in the ground: the cover
+One grade for everything (`setSun`), nudged per region by data; no post pass. Edges are soft: where the cover is read from wanders by a metre or
+so (two noise lookups), so a verge into a road, a field into the next and sand into the sea are ragged as the real ones
+are, never a ruled polygon line; eased out far off, where a texel is a pixel. Buildings sit in the ground: the cover
 paints a soft dark band a metre or two round every footprint (contact shade, free: it's in the cover texture) and the
 façades darken towards their feet.
 

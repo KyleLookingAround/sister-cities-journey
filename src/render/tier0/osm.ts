@@ -196,7 +196,7 @@ export function building(pts: number[], h: number, lift: number, style: BuildSty
 }
 
 /** A ring of x, z pairs clipped to a square (Sutherland-Hodgman). */
-function clip(pts: number[], X0: number, Z0: number, S: number): number[] {
+export function clip(pts: number[], X0: number, Z0: number, S: number): number[] {
   for (const [axis, val, keep] of [[0, X0, 1], [0, X0 + S, -1], [1, Z0, 1], [1, Z0 + S, -1]] as const) {
     const out: number[] = [];
     for (let k = 0; k < pts.length; k += 2) {
@@ -231,7 +231,7 @@ function strip(pts: number[], w: number): Float32Array | null {
   const ring = [...left]; for (let i = n - 1; i >= 0; i--) ring.push(right[i * 2]!, right[i * 2 + 1]!);
   return Float32Array.from(ring);
 }
-function clipLine(pts: number[], X0: number, Z0: number, S: number): number[][] {
+export function clipLine(pts: number[], X0: number, Z0: number, S: number): number[][] {
   const out: number[][] = []; let cur: number[] = [];
   for (let k = 0; k + 3 < pts.length; k += 2) {
     const ax = pts[k]!, az = pts[k + 1]!, dx = pts[k + 2]! - ax, dz = pts[k + 3]! - az; let t0 = 0, t1 = 1, ok = true;

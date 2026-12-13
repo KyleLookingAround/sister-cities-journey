@@ -9,6 +9,10 @@
 // bumps painted blue. Laid once the square's fine ground is in (the buildings layer places a square then), a few
 // hundred triangles a square that has any, up to two meshes (the roads with their pavements and paint, the water),
 // none where there's nothing.
+// And every street near the line, wherever it goes (within NEAR m: what the window and the Outside views look at), the
+// same way, so a road reads as a road close to and not as the cover's blur: its line smoothed (the map's corners cut,
+// Chaikin's way), the centre dashes by the country's rule (BuildStyle.roads; Britain's where no pack says), none on a
+// one-way street, kerbed pavements only in a town (where its square's streets are dense), a bare edge in the country.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import { waterSurface, weathered } from '../materials.ts';
@@ -20,6 +24,12 @@ const REACH = 70, DROP = 4.5;
 const CROSS = 10;
 /** m between the samples along a street. */
 const STEP = 3;
+/** m from the line every street is drawn as itself; m between its samples there (coarser: there are many more). */
+const NEAR = 110, NEAR_STEP = 5;
+/** m at most between a near street's samples where it runs straight and level. */
+const THIN_MAX = 20;
+/** km of street in a square's km² above which it's a town (pavements and kerbs). */
+const TOWN_KM = 6;
 
 interface Ground { heightAt(x: number, z: number): number; rail: { distance(x: number, z: number): number; level(x: number, z: number): number } }
 
@@ -38,11 +48,14 @@ function materials(): NonNullable<typeof mats> {
 }
 
 /** The square's streets and water under the line, as meshes (none if it has none there). */
-export function underLine(cover: Cover[], h: Ground): THREE.Mesh[] {
+export function underLine(cover: Cover[], h: Ground, roads?: { centre: [number, number]; edge: boolean }): THREE.Mesh[] {
   const under = (x: number, z: number) => h.rail.distance(x, z) < REACH && h.rail.level(x, z) - h.heightAt(x, z) > DROP;
+  const near = (x: number, z: number) => h.rail.distance(x, z) < NEAR;
   const m = materials(), S = new Geo(m.tint.road), V = S.as(m.tint.pave), P = S.as(m.tint.paint, 0.02), W = new Geo(m.tint.road);
+  let km = 0; for (const c of cover) if (c.cls === 'r') for (let q = 2; q < c.pts.length; q += 2) km += Math.hypot(c.pts[q]! - c.pts[q - 2]!, c.pts[q + 1]! - c.pts[q - 1]!) / 1000;
+  const style = { town: km > TOWN_KM, centre: roads?.centre ?? [3, 6] as [number, number] };
   for (const c of cover) {
-    if (c.cls === 'r') street(c, under, h, S, V, P);
+    if (c.cls === 'r') street(c, (x, z) => under(x, z) || near(x, z), h, S, V, P, style, under);
     else if (c.cls === 'a') water(c, under, h, W);
   }
   const out: THREE.Mesh[] = [];
@@ -52,15 +65,18 @@ export function underLine(cover: Cover[], h: Ground): THREE.Mesh[] {
 }
 
 /** A street's runs under the line: the carriageway (uv: across in m, along in m), its pavements, and its paint. */
-function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S: Geo, V: Geo, P: Geo): void {
-  const pts = resample(c.pts, STEP), n = pts.length / 2; if (n < 2) return;
-  // only a street that passes under the line (it comes within CROSS m of it with the rail well over it)
-  let crosses = false;
-  for (let i = 0; i < n && !crosses; i++) { const x = pts[i * 2]!, z = pts[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && under(x, z); }
-  if (!crosses) return;
+function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S: Geo, V: Geo, P: Geo, style: { town: boolean; centre: [number, number] }, below: (x: number, z: number) => boolean): void {
+  // (a street whose whole box is out of reach is passed over unsmoothed: one distance read, not one each 5 m)
+  { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let q = 0; q < c.pts.length; q += 2) { const x = c.pts[q]!, z = c.pts[q + 1]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    if (h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2) > Math.max(NEAR, REACH) + Math.hypot(x1 - x0, z1 - z0) / 2) return; }
+  // (passing under the line: the fine steps; else NEAR_STEP)
+  const sm = smooth(c.pts), coarse = resample(sm, NEAR_STEP); let crosses = false;
+  for (let i = 0; i < coarse.length / 2 && !crosses; i++) { const x = coarse[i * 2]!, z = coarse[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && below(x, z); }
+  const pts = crosses ? resample(sm, STEP) : thin(coarse, h), n = pts.length / 2; if (n < 2) return;
   const keep = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (under(pts[i * 2]!, pts[i * 2 + 1]!)) for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) keep[k] = 1;
-  const w = Math.max(4, c.w), half = w / 2, wide = w >= 13, kerb = 0.12, pave = wide ? 0 : 2;
+  const w = Math.max(4, c.w), half = w / 2, wide = w >= 13, kerb = 0.12, pave = wide || !style.town ? 0 : 2, [dm, dg] = style.centre;
   let i = 0;
   while (i < n) {
     if (!keep[i]) { i++; continue; }
@@ -84,13 +100,13 @@ function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S
           V.quad(at(k, s * half), at(k, s * half, kerb), at(k + 1, s * half, kerb), at(k + 1, s * half), [s * half, run], [s * half, run], [s * half, run + seg], [s * half, run + seg], s > 0);
           V.quad(at(k, s * half, kerb), at(k, s * (half + pave), kerb), at(k + 1, s * (half + pave), kerb), at(k + 1, s * half, kerb), [9, run], [9, run], [9, run + seg], [9, run + seg], s > 0);
         }
-        // the paint: edge lines solid, lane lines dashed (3 m in 9 m), a centre line on a two-way road
-        const lines: [number, boolean][] = [[-half + 0.35, false], [half - 0.35, false]];
+        // the paint: edge lines solid (not in a town, where the kerb is the edge), lane lines dashed (3 m in 9 m), a centre line on a two-way road
+        const lines: [number, boolean][] = pave ? [] : [[-half + 0.35, false], [half - 0.35, false]];
         if (wide) { const lanes = Math.max(2, Math.round((w - 1) / 3.6)); for (let q = 1; q < lanes; q++) lines.push([-half + (w * q) / lanes, true]); }
-        else lines.push([0, true]);
+        else if (!c.ow && w >= 6) lines.push([0, true]);
         for (const [o, dash] of lines) {
-          const t0 = run, t1 = run + seg;
-          if (dash) { for (let d = Math.ceil(t0 / 9) * 9; d < t1; d += 9) { const a = (d - t0) / seg, b = Math.min(1, (d + 3 - t0) / seg); paint(P, at(k, o), at(k + 1, o), a, b, 0.12); } }
+          const t0 = run, t1 = run + seg, P2 = dm + dg;
+          if (dash) { for (let d = Math.ceil(t0 / P2) * P2; d < t1; d += P2) { const a = (d - t0) / seg, b = Math.min(1, (d + dm - t0) / seg); paint(P, at(k, o), at(k + 1, o), a, b, 0.12); } }
           else paint(P, at(k, o), at(k + 1, o), 0, 1, 0.12);
         }
         run += seg;
@@ -98,6 +114,16 @@ function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S
     }
     i = j + 1;
   }
+}
+/** A line cut at its corners twice (Chaikin), its ends kept: a bend from the map's few points as a curve. */
+function smooth(pts: Float32Array): Float32Array {
+  let p = pts;
+  for (let t = 0; t < 2 && p.length >= 6; t++) {
+    const n = p.length / 2, out = new Float32Array((n - 2) * 4 + 4); out[0] = p[0]!; out[1] = p[1]!; let o = 2;
+    for (let q = 0; q < n - 1; q++) { const ax = p[q * 2]!, az = p[q * 2 + 1]!, bx = p[q * 2 + 2]!, bz = p[q * 2 + 3]!; if (q > 0) { out[o++] = ax * 0.75 + bx * 0.25; out[o++] = az * 0.75 + bz * 0.25; } if (q < n - 2) { out[o++] = ax * 0.25 + bx * 0.75; out[o++] = az * 0.25 + bz * 0.75; } }
+    out[o++] = p[(n - 1) * 2]!; out[o++] = p[(n - 1) * 2 + 1]!; p = out.subarray(0, o);
+  }
+  return p;
 }
 /** A stripe of paint along a segment from fraction a to b, `w` m wide. */
 function paint(P: Geo, p: [number, number, number], q: [number, number, number], a: number, b: number, w: number): void {
@@ -113,11 +139,16 @@ function water(c: Cover, under: (x: number, z: number) => boolean, h: Ground, W:
   const pts = c.pts, n = pts.length / 2; if (n < 3) return;
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let q = 0; q < n; q++) { x0 = Math.min(x0, pts[q * 2]!); x1 = Math.max(x1, pts[q * 2]!); z0 = Math.min(z0, pts[q * 2 + 1]!); z1 = Math.max(z1, pts[q * 2 + 1]!); }
-  const C = 3, cells: [number, number][] = [];
-  for (let z = Math.floor(z0 / C) * C; z < z1; z += C) for (let x = Math.floor(x0 / C) * C; x < x1; x += C) {
-    const cx = x + C / 2, cz = z + C / 2;
-    if (h.rail.distance(cx, cz) > REACH + 30 || !inside(pts, cx, cz)) continue;
-    cells.push([x, z]);
+  const C = 3, B = 30, cells: [number, number][] = [];
+  // (a lake's or the sea's box is mostly out of reach: its 30 m blocks out of it are passed over in one distance read)
+  if (h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2) > REACH + 30 + Math.hypot(x1 - x0, z1 - z0) / 2) return;
+  for (let bz = Math.floor(z0 / B) * B; bz < z1; bz += B) for (let bx = Math.floor(x0 / B) * B; bx < x1; bx += B) {
+    if (h.rail.distance(bx + B / 2, bz + B / 2) > REACH + 30 + B * 0.75) continue;
+    for (let z = Math.max(bz, Math.floor(z0 / C) * C); z < Math.min(bz + B, z1); z += C) for (let x = Math.max(bx, Math.floor(x0 / C) * C); x < Math.min(bx + B, x1); x += C) {
+      const cx = x + C / 2, cz = z + C / 2;
+      if (h.rail.distance(cx, cz) > REACH + 30 || !inside(pts, cx, cz)) continue;
+      cells.push([x, z]);
+    }
   }
   if (!cells.length || !cells.some(([x, z]) => h.rail.distance(x + C / 2, z + C / 2) < CROSS && under(x + C / 2, z + C / 2))) return;
   // the bank level: the ground on the outline's points near each cell
@@ -139,6 +170,25 @@ function inside(pts: Float32Array, x: number, z: number): boolean {
   return c;
 }
 /** A line's points every `step` m. */
+/** A near street's samples where it runs straight and level: a point kept only where the line between the kept ones
+ *  would stray from those between (0.3 m across, 0.25 m in the ground's height), or THIN_MAX m on; a third of the
+ *  triangles on a straight road, the same on a bend. */
+function thin(p: Float32Array, h: Ground): Float32Array {
+  const n = p.length / 2; if (n < 3) return p;
+  const y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = h.heightAt(p[i * 2]!, p[i * 2 + 1]!);
+  const out: number[] = [p[0]!, p[1]!]; let a = 0;
+  for (let j = 2; j < n; j++) {
+    const ax = p[a * 2]!, az = p[a * 2 + 1]!, bx = p[j * 2]!, bz = p[j * 2 + 1]!, L = Math.hypot(bx - ax, bz - az) || 1;
+    let ok = L <= THIN_MAX;
+    for (let k = a + 1; k < j && ok; k++) {
+      const t = ((p[k * 2]! - ax) * (bx - ax) + (p[k * 2 + 1]! - az) * (bz - az)) / (L * L);
+      ok = Math.abs(((p[k * 2]! - ax) * (bz - az) - (p[k * 2 + 1]! - az) * (bx - ax)) / L) < 0.3 && Math.abs(y[a]! + (y[j]! - y[a]!) * t - y[k]!) < 0.25;
+    }
+    if (!ok) { a = j - 1; out.push(p[a * 2]!, p[a * 2 + 1]!); }
+  }
+  out.push(p[(n - 1) * 2]!, p[(n - 1) * 2 + 1]!);
+  return new Float32Array(out);
+}
 function resample(p: Float32Array, step: number): Float32Array {
   const out: number[] = [p[0]!, p[1]!];
   for (let q = 2; q < p.length; q += 2) {

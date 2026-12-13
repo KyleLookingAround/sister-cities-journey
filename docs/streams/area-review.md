@@ -23,7 +23,13 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish).
 4. The map: answer what other streams write here that they want it to answer.
 
+## Audit (13 December, docs/reviews/audit-2026-12-13.md)
+
+- [x] 1. Delete tools/preview: done 13 December. Removed tools/preview/, withWalkable (src/sim/walkable.ts), withTracks and TracksDef (src/sim/tracks.ts), and the `?route=heilbronn-approach` alias. Kept `strands`, `EndKind` and the heilbronn-approach data. Fixed DATA.md and the owners row, and marked the Heilbronn spike historical. world-on-device agreed first.
+
 ## Found
+
+- (13 December) Paddington: the back of the new advert panel on the far platform is plain black (golden gwml-paddington-platform). It should be dark grey or the frame's colour. For decals.
 
 Fixed since found: Paddington's shed, Preda's shelter and the pier buildings (round 24); Paris Métro 4 and 6 with no city (cities), Loch Eil's far shore flattened (junctions) and Piccadilly's walkway black from above (slice-polish), round 21; trains on grass beside the rails on skeleton lines (world-on-device and junctions, round 19); Central Pier's buildings as brick blocks (junctions, round 18); the Outside camera hidden behind pitched roofs (this stream, round 17); the Kneippallee crossing's dark sheet (a mapped car park, its cars in it now) and no traffic waiting there (trams, round 16); towns in countries with no style pack built in English brick (this stream, round 15); the raised house at Bloomfield Road (junctions, round 15); Brighton's sea stopping offshore (junctions, round 14); a long tunnel's windows showing daylight, dry-stone walls as boxes, and the bus's bridges with no parapets (this stream, round 13); the orange slab over Blackpool's Promenade, which was a review camera standing inside a building (this stream, round 12); the sea at Dawlish and the Landwasser gorge (round 11); the tier-0 shores along Loch Eil and the Albula's steep formation faces (round 9); the Outside camera inside tree crowns and behind buildings (this stream, round 10: it now owns the Outside camera).
 

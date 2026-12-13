@@ -1,5 +1,7 @@
 # Heilbronn spike: does Germany's open data give a world as good as England's?
 
+_Historical (kept as the record of the spike): its preview pages (tools/preview) and the `?route=heilbronn-approach` address were removed on 13 December 2026; the journey is `?from=neckarsulm&to=heilbronn-hbf`._
+
 **Verdict: yes, and in two ways better; England's LIDAR trees are the one thing it matches only roughly.** The last 6 km of the Frankenbahn into Heilbronn Hauptbahnhof (Neckarsulm to the Hbf, RE 8, made-up times) runs through the same pipeline as Stockport to Piccadilly, with only the fetching and converting swapped. Nothing in the renderer, sim or route format changed beyond one route field (`region`).
 
 Shots (desktop and phone, the same moment on each line) are in `build/region-shots/` (git-ignored; `node tools/preview/heilbronn-shots.mjs`): `1-along-right`, `2-valley`, `3-approach-ahead`, `4-arriving`, each for `stockport` and `heilbronn`.

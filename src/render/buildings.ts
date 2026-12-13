@@ -63,6 +63,7 @@ const BOUND = 8;          // numbers a placed boundary segment: x, z at each end
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
 const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
+const LOW_FULL = 420;       // m: on Low the chunks drawn in full (src/render/world.ts REACH.low.near), whose small trees are drawn
 const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
 const FAR_TREES_ALL = 350; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const CONIFER = 0.14;     // the share of trees that are conifers in the lowlands where no style pack says (neither the LIDAR nor the canopy map tells them apart)
@@ -109,13 +110,15 @@ export class BuildingsLayer {
   readonly group = new THREE.Group();
   readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
-  private leaves = weathered(soften(clumps(crownMaterial()), 0.5, 0.25));
+  /** How far the small far trees are drawn (FAR_TREES_ALL; on Low, as far as the chunks are drawn in full): fadeCrowns. */
+  private fadeAll = { value: FAR_TREES_ALL };
+  private leaves = fadeCrowns(weathered(soften(clumps(crownMaterial()), 0.5, 0.25)), this.fadeAll);
   private hedgeMat = weathered(soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2));
   /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
    * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
   // the twigs' haze stays out of the weather: snow lies on the branches (their material is weathered), and a bare crown
   // in snow stays a warm grey-brown haze rather than going white over its whole face
-  private twigs = twigMaterial();
+  private twigs = fadeCrowns(twigMaterial(), this.fadeAll);
   private branch = weathered(new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') }));
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 0), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
@@ -183,6 +186,7 @@ export class BuildingsLayer {
     this.landAt = landLookup(origin, date, styleAt);
     this.group.name = 'buildings';
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
+    this.fadeAll.value = low ? LOW_FULL : FAR_TREES_ALL;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
     if (!low) this.crownFine = lobedCrown(3, 1, 7);
     // on Low a bare tree's limbs are three-sided: a winter of bare trees costs little more than one in leaf
@@ -248,7 +252,10 @@ export class BuildingsLayer {
       if (this.h.rail.distance(x, z) < RAIL_CLEAR + 4) continue;
       chunk(x, z).chimneys.push(x, this.h.heightAt(x, z), z, sq.chimneys[k + 2]!, sq.chimneys[k + 3]!);
     }
-    const trees = this.placeTrees(rule.trees.length ? Float32Array.from([...sq.trees, ...rule.trees]) : sq.trees, sq.cover, hedgeList);
+    // (a square's own trees measured where its header says so: the LIDAR's, a German state's nDOM or a canopy height
+    // map's crowns; the rest, and the rule's, by rule: sized in clumps, placeTrees)
+    const measured = /LIDAR|nDOM|canopy height/.test(String(sq.head.src ?? ''));
+    const trees = this.placeTrees(rule.trees.length ? Float32Array.from([...sq.trees, ...rule.trees]) : sq.trees, sq.cover, hedgeList, measured ? sq.trees.length / 4 : 0);
     for (let k = 0; k < trees.length; k += TREE) {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
@@ -269,7 +276,7 @@ export class BuildingsLayer {
     }
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
-    const under = underLine(sq.cover, this.h); for (const m of under) this.group.add(m);
+    const under = underLine(sq.cover, this.h, this.styleAt?.((Number(key.split('_')[0]) + 0.5) * SQUARE, (Number(key.split('_')[1]) + 0.5) * SQUARE)?.roads); for (const m of under) this.group.add(m);
     const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
@@ -449,7 +456,7 @@ export class BuildingsLayer {
       const every = allIn(c), big = bigOf(c);
       c.cells.forEach((t, q) => {
         if ((c.nearKey[q] ?? '-') !== '-') return;
-        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
+        for (let k = 0; k < t.trees.length; k += TREE) if (every || crownSize(t.trees, k).rr >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
       });
     }
     sq.farList = list; this.farDirty.add(farGroupOf(sq.key));
@@ -564,7 +571,7 @@ export class BuildingsLayer {
     return [x - gx / g * d, z - gz / g * d];
   }
   /** A square's trees, off the line, on their ground (TREE numbers each). */
-  private placeTrees(trees: Float32Array, cover: Cover[] = [], hedges: Hedge[] = []): number[] {
+  private placeTrees(trees: Float32Array, cover: Cover[] = [], hedges: Hedge[] = [], ruleFrom = 0): number[] {
     const h = this.h, all: number[] = [];
     // where the hedges run, in 4 m cells: a lone broadleaf standing on one is a hedgerow standard (oak or ash most often,
     // its crown starting clear above the hedge)
@@ -601,7 +608,11 @@ export class BuildingsLayer {
       return pickSpecies(st.broad, hash(x * 2.3, z * 0.7), 'oak');
     };
     for (let k = 0; k < trees.length; k += 4) {
-      const x = trees[k]!, z = trees[k + 1]!, ht = trees[k + 2]!, r = trees[k + 3]!;
+      const x = trees[k]!, z = trees[k + 1]!;
+      // a tree by rule sized in clumps (a stand's older and younger patches, about a fifth either way over some 60 m);
+      // a measured one keeps its height, its spread a little more or less
+      const f = k / 4 >= ruleFrom ? 0.8 + 0.4 * clump(x, z) : 1;
+      const ht = trees[k + 2]! * f, r = trees[k + 3]! * (k / 4 >= ruleFrom ? f : 0.92 + 0.16 * hash(z * 0.43, x * 0.77));
       // the spread is the crown's radius (tools/osm-to-world.mjs), drawn up to 1.15 times as wide: trim a lineside crown
       // so it stops short of the train rather than hanging through the window, and leave out one too near to keep
       const d = h.rail.distance(x, z), fit = Math.min(r, (d - CROWN_CLEAR) / 1.15);
@@ -786,15 +797,15 @@ export class BuildingsLayer {
       if (!pick.length) return;
       const im = new THREE.InstancedMesh(geo, mat, pick.length); im.name = far ? 'trees-far' : 'trees';
       pick.forEach((k, j) => {
-        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]! & 15, standard = list[b + 6]! >= STANDARD;
+        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]! & 15;
         // each species its own crown: its depth and width for the tree's height and spread, a little more or less each
         // and its age: a young tree (under about 12 m) narrower for its height than a grown one
         // varied more tree by tree than species by species (about a quarter either way); a broadleaf standing alone shows
         // its trunk, its crown starting 1.5 to 3 m up, while a wood's clumps come fuller down
-        const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = standard ? 3.5 + hash(z * 1.7, x) * 1.5 : sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
-        const ch = Math.min(c0.ch * (0.9 + u * 0.12), Math.max(1, ht - clear)), rr = c0.rr * u * (0.78 + 0.22 * Math.min(1, ht / 12));
-        V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.12, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.12); Q2.setFromEuler(E);
-        S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
+        // (a crown leaning a little and squashed or drawn out a little, tree by tree, the far ones alike)
+        const { ch, rr } = crownSize(list, b);
+        V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.16, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.16); Q2.setFromEuler(E);
+        S.set(rr, ch / 2, rr * (0.82 + hash(x, z * 0.3) * 0.36));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
         if (colour) im.setColorAt(j, WALL.copy(this.treeColour(sp, x, z, list[b + 1]!)).multiplyScalar(list[b + 5]!));
       });
@@ -1102,9 +1113,15 @@ export class BuildingsLayer {
       g.strokeStyle = style;
       for (const hd of hedges) { trace(hd.pts); g.lineWidth = 2.4 + Math.min(1.5, hd.h * 0.3) + extra; g.stroke(); }
     }
-    // the streets, in layers so junctions join: a dark edge, the pavements, the carriageways, then the markings
-    const streets = list.filter(c => c.cls === 'r');
-    for (const [style, extra] of [['rgba(0,0,0,0.16)', 4.3], [C.colours.v!, 3.5], [C.colours.r!, 0]] as const) {
+    // the streets, in layers so junctions join: a dark edge, the pavements (in a town; out of it a worn grass verge),
+    // the carriageways, then the markings. Each street's line smoothed first (the map's corners cut twice, Chaikin's
+    // way), so a bend reads as a curve, not a polygon's kinks
+    const streets = list.filter(c => c.cls === 'r').map(c => ({ ...c, pts: smoothLine(c.pts) }));
+    // a town where its streets are dense: more than TOWN_STREETS km of them in the square's km²
+    let len = 0; for (const c of streets) for (let q = 2; q < c.pts.length; q += 2) len += Math.hypot(c.pts[q]! - c.pts[q - 2]!, c.pts[q + 1]! - c.pts[q - 1]!);
+    const town = len / 1000 > TOWN_STREETS, rs = this.styleAt?.(X + SQUARE / 2, Z + SQUARE / 2)?.roads ?? ROADS_GB;
+    const layers: [string, number][] = [['rgba(0,0,0,0.16)', 4.3], [town ? C.colours.v! : 'rgba(120,112,90,0.55)', town ? 3.5 : 1.6], [C.colours.r!, 0]];
+    for (const [style, extra] of layers) {
       g.strokeStyle = style;
       for (const c of streets) { trace(c.pts); g.lineWidth = c.w + extra; g.stroke(); }
     }
@@ -1117,8 +1134,11 @@ export class BuildingsLayer {
         g.setLineDash([3, 6]); g.globalAlpha = 0.7;
         for (const o of [-c.w / 4 - 0.4, c.w / 4 + 0.4]) { trace(offset(c.pts, o)); g.stroke(); }
         g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = C.colours.k!; const lw = g.lineWidth; g.lineWidth = 1.6; trace(c.pts); g.stroke(); g.lineWidth = lw; g.strokeStyle = C.colours.m!;
-      } else if (c.w >= 10) {
-        g.setLineDash([3, 6]); g.globalAlpha = 0.7; trace(c.pts); g.stroke();
+      } else if (c.w >= 10 || (!town && c.w >= 8 && !c.ow)) {
+        // a two-way road's centre line by the country's dashes (a one-way street has none); out of town a main road's
+        // edges lined too
+        if (!c.ow) { g.setLineDash(rs.centre); g.globalAlpha = 0.75; trace(c.pts); g.stroke(); }
+        if (rs.edge && !town && c.w >= 10) { g.setLineDash([]); g.globalAlpha = 0.6; for (const o of [-(c.w / 2 - 0.5), c.w / 2 - 0.5]) { trace(offset(c.pts, o)); g.stroke(); } }
       }
     }
     g.setLineDash([]); g.globalAlpha = 1;
@@ -1130,6 +1150,27 @@ export class BuildingsLayer {
   placed(): Placed[] { return [...this.squares.values()].flatMap(s => s.chunks.flatMap(c => c.list)); }
 }
 
+/** A line cut at its corners twice (Chaikin): each segment's quarter points in place of its corners, the ends kept, so
+ *  the map's few points on a bend draw as a curve. */
+function smoothLine(pts: Float32Array, times = 2): Float32Array {
+  let p = pts;
+  for (let t = 0; t < times && p.length >= 6; t++) {
+    const n = p.length / 2, out = new Float32Array((n - 2) * 4 + 4);
+    out[0] = p[0]!; out[1] = p[1]!; let o = 2;
+    for (let q = 0; q < n - 1; q++) {
+      const ax = p[q * 2]!, az = p[q * 2 + 1]!, bx = p[q * 2 + 2]!, bz = p[q * 2 + 3]!;
+      if (q > 0) { out[o++] = ax * 0.75 + bx * 0.25; out[o++] = az * 0.75 + bz * 0.25; }
+      if (q < n - 2) { out[o++] = ax * 0.25 + bx * 0.75; out[o++] = az * 0.25 + bz * 0.75; }
+    }
+    out[o++] = p[(n - 1) * 2]!; out[o++] = p[(n - 1) * 2 + 1]!;
+    p = out.subarray(0, o);
+  }
+  return p;
+}
+/** km of streets in a square's km² above which it's a town (pavements; below, grass verges): a suburb has 15 to 20. */
+const TOWN_STREETS = 6;
+/** Britain's road markings, where no pack says (BuildStyle.roads). */
+const ROADS_GB = { centre: [4, 8] as [number, number], edge: true };
 /** A line of x, z pairs moved o m to its right (each point along the average of its segments' normals). */
 function offset(pts: Float32Array, o: number): Float32Array {
   const n = pts.length / 2, out = new Float32Array(pts.length);
@@ -1178,7 +1219,10 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   };
   const nearTex = layers(COVER_PX, COVER_NEAR), farTex = layers(FAR_PX, Math.min(n, COVER_FAR));
+  // (both mipmapped and filtered across a glancing angle: a near square's metre texels are far under a pixel at the
+  // edge of its reach, and without them the fields' rows shimmer into false stripes as the train moves)
   farTex.generateMipmaps = true; farTex.minFilter = THREE.LinearMipmapLinearFilter; farTex.anisotropy = 4;
+  nearTex.generateMipmaps = true; nearTex.minFilter = THREE.LinearMipmapLinearFilter; nearTex.anisotropy = 8;
   const ij = keys.map(k => k.split('_').map(Number) as [number, number]);
   const i0 = Math.min(...ij.map(p => p[0])), j0 = Math.min(...ij.map(p => p[1])), w = Math.max(...ij.map(p => p[0])) - i0 + 1, h = Math.max(...ij.map(p => p[1])) - j0 + 1;
   const idx = new Uint8Array(w * h * 4), far = new Map<string, number>(), cell = new Map<string, number>();
@@ -1215,6 +1259,12 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     vec4 at = texture2D(uCoverIdx, (sq + 0.5) / uCoverGrid.zw);
     if (at.b > 0.5) {
       vec2 uv = fract(vCoverXZ / ${SQUARE.toFixed(1)});
+      // soft edges (docs/ART.md, Coherence): where the cover is read from wanders by a metre or so, so every edge it
+      // paints (a verge into a road, a field's into the next, sand into the sea) is ragged as the real one is, not a
+      // ruled line; eased out far off, where a texel is a pixel or less, and kept inside the square
+      { float cfw = length(fwidth(vCoverXZ));
+        vec2 wob = (vec2(cNoise(vCoverXZ / 3.3), cNoise(vCoverXZ / 3.1 + 7.7)) - 0.5) * 2.2 + (vec2(cNoise(vCoverXZ / 0.9 + 3.1), cNoise(vCoverXZ / 0.8 + 9.3)) - 0.5) * 0.7 * (1.0 - smoothstep(0.15, 0.4, cfw));
+        uv = clamp(uv + wob * (1.0 - smoothstep(0.6, 1.6, cfw)) / ${SQUARE.toFixed(1)}, ${(0.5 / COVER_PX).toFixed(5)}, ${(1 - 0.5 / COVER_PX).toFixed(5)}); }
       vec4 cov = at.a > 0.5 ? texture(uCover, vec3(uv, floor(at.r * 255.0 + 0.5))) : texture(uCoverFar, vec3(uv, floor(at.g * 255.0 + 0.5)));
       // close up a texel is many pixels: sharpen the cover's edge against the grass there (a kerb, a field's edge)
       // instead of a metre-wide blur, eased back to the texture's own softness once a texel is under a pixel
@@ -1297,6 +1347,48 @@ if (gWater > 0.01) {
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
+/** A placed tree's crown (at `b` in a list of TREE numbers): its depth and radius. Each species its own for the tree's
+ *  height and spread, varied more tree by tree than species by species (about a quarter either way), a young tree (under
+ *  about 12 m) narrower for its height than a grown one, and a little taller or squatter tree by tree; a broadleaf
+ *  standing alone shows its trunk, its crown starting 1.5 to 3 m up (a hedgerow standard's 3.5 to 5, clear of its hedge),
+ *  while a wood's clumps come fuller down. The far trees' distance bands go by this radius too (farTrees, fadeCrowns). */
+function crownSize(list: ArrayLike<number>, b: number): { ch: number; rr: number } {
+  const x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]! & 15, standard = list[b + 6]! >= STANDARD;
+  const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = standard ? 3.5 + hash(z * 1.7, x) * 1.5 : sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
+  const tall = 0.88 + hash(z * 0.53, x * 0.21) * 0.24;
+  return { ch: Math.min(c0.ch * (0.9 + u * 0.12) * tall, Math.max(1, ht - clear)), rr: c0.rr * u * (0.78 + 0.22 * Math.min(1, ht / 12)) };
+}
+/** Crowns that dissolve in over the last fifth of their distance band rather than appear at once: a far tree's band by
+ *  its crown's radius (small ones to `all`, those BIG_TREE wide to FAR_TREES_MID, three times that to FAR_TREES_END, as
+ *  farTrees chooses them), so a chunk's trees come into a band already faded out. A screen-door dither (discard, no
+ *  blending): no sorting, no overdraw; near trees are well inside every band. */
+function fadeCrowns<T extends THREE.Material>(mat: T, all: { value: number }): T {
+  const before = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, r) => {
+    before(shader, r);
+    shader.uniforms.uFadeAll = all;
+    shader.vertexShader = 'uniform float uFadeAll;\nvarying float vTreeFade;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vTreeFade = 1.0;
+#ifdef USE_INSTANCING
+{
+  vec3 tp = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float tr = length(instanceMatrix[0].xyz), band = tr < ${BIG_TREE.toFixed(1)} ? uFadeAll : tr < ${(BIG_TREE * 3).toFixed(1)} ? ${FAR_TREES_MID.toFixed(1)} : ${FAR_TREES_END.toFixed(1)};
+  vTreeFade = 1.0 - smoothstep(0.8 * band, band, distance(tp.xz, cameraPosition.xz));
+}
+#endif`);
+    shader.fragmentShader = 'varying float vTreeFade;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (vTreeFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vTreeFade) discard;`);
+  };
+  mat.customProgramCacheKey = () => key() + '|fade';
+  return mat;
+}
+/** A smooth noise of a point, 0 to 1, varying over some 60 m: the clumps trees by rule are sized in. */
+function clump(x: number, z: number): number {
+  const gx = x / 60, gz = z / 60, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+  const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+  return a + (b - a) * sx + (c - a + (d - c - b + a) * sx) * sz;
+}
 /** Leafy crowns: smooth, lit from above, darker underneath and in towards the trunk. */
 function crownMaterial(): THREE.MeshLambertMaterial {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });

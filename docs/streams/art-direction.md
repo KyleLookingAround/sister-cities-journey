@@ -25,12 +25,21 @@ rains where November stays mild, and each region's warmth halved in midwinter (t
 
 ## Next
 
-In order; the top one is under way.
+The owner's card (13 December): make the world beautiful, not jagged; by rule, in order.
 
-1. Night ground and the dusk grade, once junctions lowers the formation under yards' sidings.
-2. A real night sky (approved 8 December): the Yale Bright Star Catalogue (public domain) to magnitude 5.5, about 3,000
-   stars placed by place, date and hour, one instanced points object, fading with moon, cloud, towns' light and dawn,
-   loaded with night journeys only; credited in docs/DATA.md.
+1. Rock on cliffs and grass on gentle slopes: landed (triplanar rock, scree by slope, a near bump).
+2. Soft edges between surfaces: landed (the cover's edges ragged by a metre, by rule).
+3. Light and air: landed (valleys darker where little sky reaches, baked; the near ground mipmapped and filtered;
+   far hills blue on a clear day).
+4. Varied trees: done in this push, agreed with canopy (sizes in clumps by rule only, crowns varied, far trees dissolving
+   in). Still a swap at the trees' near reach (the far crown for the lobed one); a cross-fade there would draw both.
+5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
+
+Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
+src/render/lit.ts). The journey's region of map spots went to the pipeline stream (data plan step 1); my version is
+b0410392, reverted, for them to take or leave.
+
+Later: night ground (once junctions lowers the formation under sidings), the star sky (Bright Star Catalogue).
 
 Parked (the owner, 8 December: on the roadmap, not to be worked on now): Storm on the sea wall and the Northern Lights.
 Stage 1 of the storm was built and is parked unmerged as commit 116a5d1b (reverted on this branch straight after, so it
@@ -111,3 +120,7 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 What I'd want the repository map to answer: who owns a path and which session to message; which golden views show a
 region, a token (`--map-*`) or a pack (so a colour change knows which references to look at); which check groups and
 tests cover a file.
+
+## Ideas
+
+- Wet rock after rain: crags and scree darker and shining for a few hours after a shower (the weather's `wet`, the crag shader), for the beautiful-world card.

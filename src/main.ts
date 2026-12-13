@@ -81,6 +81,7 @@ import { dressHalls, dressStops } from './sim/stops.ts';
 import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
+import { OVERTURE_CREDIT } from './render/device/overture.ts';
 import { RoadTraffic } from './render/roads.ts';
 import { DecalAtlas, WorldDecals, paperSheet, shelterAdverts, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
@@ -111,7 +112,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
 const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return dressHalls(dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r), (lat, lon) => metroStyleAt(PACKS, { lat, lon })); };
-const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
+const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT, OVERTURE_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
 // a shared journey's time of day (?when=, src/app/share.ts), then the checks'

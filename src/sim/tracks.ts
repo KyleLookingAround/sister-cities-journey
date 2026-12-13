@@ -2,17 +2,8 @@
 // (data/routes/<route>.tracks.json, written by tools/osm-to-tracks.mjs; in the network, tracks/<corridor>.json, set on each rail leg by src/sim/network.ts) and merged into each rail leg as its
 // network here, so the route and its tracks can be rebuilt apart; and the network's pieces joined into continuous
 // strands through the switches, smoothed, for the renderer (src/render/line.ts) and the tests. Pure data in, data out.
-import type { LatLon, RouteDef, TrackNetDef } from './types.ts';
+import type { LatLon, TrackNetDef } from './types.ts';
 import { toXZ, type XZ } from './geo.ts';
-
-/** What a tracks file holds. */
-export interface TracksDef { route: string; legs: Record<string, TrackNetDef>; note?: string }
-
-/** The route with each rail leg's network set from the file (the route itself if it's for another route, or none). */
-export function withTracks(route: RouteDef, more: TracksDef | null | undefined): RouteDef {
-  if (!more || more.route !== route.id) return route;
-  return { ...route, legs: route.legs.map(l => l.kind === 'rail' && more.legs[l.id] ? { ...l, network: more.legs[l.id] } : l) };
-}
 
 // ---- strands: the pieces joined into continuous tracks through the switches ----
 

@@ -16,7 +16,6 @@
 
 import type { MetroStyle } from './types.ts';
 
-import type { LandStyle } from './land.ts';
 
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
@@ -88,6 +87,17 @@ export interface PackDef {
  *  storeys, how many roofs are hipped, and the countryside's hedges, woods and hedgerow trees. */
 /** What a bridge is built of. */
 export type BridgeMat = 'brick' | 'stone' | 'concrete' | 'steel';
+/** The grass's palette (the --map-grass-<palette>-* tokens): Atlantic (Britain, Ireland, the Low Countries, Brittany),
+ *  continental (northern France to Bavaria), Mediterranean (the Languedoc, Italy's coasts), Alpine (the mountains). */
+export type GrassPalette = 'atlantic' | 'continental' | 'mediterranean' | 'alpine';
+export interface LandStyle {
+  /** Shares of the open farmland: arable (the calendar's crops), vines, orchards and hay meadow; pasture takes the rest. */
+  arable?: number; vines?: number; orchards?: number; meadow?: number;
+  grass?: GrassPalette;
+  /** The soil's token (--map-<name>) where it isn't the brown everywhere else has: South Devon's red (pack
+   *  `build.stone.soil`). */
+  soil?: string;
+}
 export interface BuildStyle {
   homes?: { terrace: number; semi: number; detached: number };
   /** Walls by kind (home, shop, flats, church, shed, farm): letter to weight. */
@@ -124,6 +134,9 @@ export interface BuildStyle {
    *  back fences, dividers and fronts, sheds (and those again by the houses' era: old, between), what a path crossing a boundary with nothing mapped gets (a stile, a kissing gate, a gate or a gap), and what a mapped
    *  fence or wall of no stated kind is. Letters are BoundKind's. */
   bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: GardenStyle & { eras?: { old?: GardenStyle; between?: GardenStyle } }; crossing?: Record<string, number>; fence?: string; wall?: string };
+  /** The roads' markings (src/render/buildings.ts, the cover painter): a two-way road's centre line as dashes (m of paint,
+   *  m of gap), and whether its edges are lined on a main road out of town. Britain's when no pack says. */
+  roads?: { centre: [number, number]; edge: boolean };
   /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
    *  aqueduct are built of. */
   bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };

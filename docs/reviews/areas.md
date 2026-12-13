@@ -787,3 +787,19 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Check (g), the page:** artwork's ride pictures are published (1a78e20c). Each of the three nearest journeys' facts.json carries a `picture` whose `sight` is its hero. I looked at the three pictures: the train on Stockport Viaduct, on the Landwasserviadukt in snow, and at the Channel Tunnel's mouth. All pass.
 - **Iconic: 3 of 20.** Over Stockport Viaduct, the Albula line and London to Paris are now 4.5 with every check true. The Iconic tab and the Daily card come back with them.
 - **Heroes set from artwork's list,** for the next pictures run: Settle to Carlisle (Ribblehead Viaduct), London to Brighton (Ouse Valley Viaduct), Brunel's line to Bristol (Box Tunnel), the Hope Valley line (Totley Tunnel).
+
+## Round 29 (13 December, 12:00)
+
+- **Merged:** the repository audit, the new architecture stream and roadmap docs. Nothing changes how a region looks, so every region is skipped.
+- **Iconic:** 3 of 20 (landed 72b1d4d2).
+- **Audit item 1 done:** tools/preview, withWalkable, withTracks and TracksDef deleted, along with the old `?route=heilbronn-approach` address (docs/streams/area-review.md, Audit).
+
+## Round 30 (13 December, 18:00)
+
+- **Merged:** art-direction's blue far hills, shaded valleys, soft cover edges and mipmapped near ground. Also tier0-scenery's gaps, Overture (held off by default), the data manifest and vite 8.
+- **The golden views, all 74:** 36 changed, 29 slight, 9 same, none failed. The biggest changes are intended:
+  - Track seen from high is now an even grey ballast band, not shimmering sleepers (channel-portal, west-highland-arrochar, stk-picc-throat, hope-valley-moor).
+  - The cover's edges are softer, the haze bluer, and the Albula gorge's rock is lit more evenly.
+  - victoria-platform changed only in who stands there: the parked train has gone and a passenger stands there instead.
+- **Found, minor (decals):** gwml-paddington-platform has a new advert panel on the far platform. Seen from behind it is plain black, a hole in the scene under the bright roof. The back of a panel should be dark grey, or the panel's frame colour. Logged for the owner, not fixed here.
+- **Regions:** no new regions or skeleton lines. The changed views cover every region with a golden view.

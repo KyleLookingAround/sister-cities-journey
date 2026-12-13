@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { NIGHT, SURFACE, type SceneParts } from './scene.ts';
 import type { Sky } from './sky.ts';
+import { litMeshes } from './lit.ts';
 import type { Ground } from './train.ts';
 import { rainAt, type Weather } from '../sim/weather.ts';
 import { toXZ } from '../sim/geo.ts';
@@ -22,8 +23,6 @@ import type { RouteDef } from '../sim/types.ts';
 const SNOW_ALPHA = 1.5, SNOW_SHARE = 0.45;
 
 const BOX = 34;                        // m: the box of rain round the camera
-const SCAN = 2;                        // s between looks for new lamps and platforms in the scene
-const LIT = new Set(['platform-top', 'coping', 'tactile', 'yellow-line', 'white-line', 'canopy-soffit', 'gratings', 'canopy']);
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** The rain on the glass: beads landing and fading, drops running along lanes leaving a wet trail; p in metres on
@@ -70,7 +69,7 @@ export class WeatherView {
   private glass: { mat: THREE.MeshStandardMaterial; color: THREE.Color; opacity: number; env: number } | null = null;
   private paint: { mat: THREE.MeshStandardMaterial; env: number }[] = [];
   private lit = new Map<string, { mat: THREE.MeshLambertMaterial; color: THREE.Color; emissive: number; kind: string }>();
-  private scanAcc = SCAN; private applied = { night: -1, wet: -1, frost: false };
+  private taken = 0; private applied = { night: -1, wet: -1, frost: false };
   private carInv = new THREE.Matrix4(); private tmpV = new THREE.Vector3();
   private fogNear: number; private fogFar: number;
 
@@ -209,27 +208,27 @@ export class WeatherView {
     // (a big change, as at the start or after a jump, at once)
     const ease = (v: { value: number }, to: number) => { v.value = Math.abs(to - v.value) > 0.3 ? to : v.value + (to - v.value) * Math.min(1, o.real * 0.5); };
     ease(SURFACE.snow, w.cover); ease(SURFACE.wet, wet); ease(SURFACE.frost, w.frost ? 1 : 0);
+    // the far hills' blue haze: a clear day's, gone under cloud and after dark
+    SURFACE.haze.value = (1 - cloud) * Math.min(1, dl * 1.4) * (1 - night);
     this.puddles.visible = wet > 0.3 && w.cover < 0.5; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);
     // the light near you after dark
     this.lamp.intensity = night * (o.inside ? 1.8 : o.onPlatform ? 2.8 : 0);
     this.tmpV.copy(o.cam); this.tmpV.y += o.inside ? 0.7 : 3.5; this.lamp.position.copy(this.tmpV);
-    // lamps and the platforms they light, found in the scene now and then
-    this.scanAcc += o.real;
-    if (this.scanAcc > SCAN) { this.scanAcc = 0; this.scan(); }
+    // lamps and the platforms they light, as the stations hand them over (src/render/lit.ts)
+    if (this.taken < litMeshes.length) this.take();
     if (Math.abs(night - this.applied.night) > 0.01 || Math.abs(wet - this.applied.wet) > 0.01 || this.applied.frost !== w.frost) this.applyLit(night, wet, w.frost);
   }
 
-  private scan(): void {
+  private take(): void {
     let found = false;
-    this.scene.traverse(ob => {
-      const mesh = ob as THREE.Mesh;
-      if (!mesh.isMesh || !(LIT.has(mesh.name) || mesh.name === 'lamps')) return;
-      const mat = mesh.material as THREE.MeshLambertMaterial;
-      if (!mat || Array.isArray(mat) || !(mat as THREE.MeshLambertMaterial).isMeshLambertMaterial || this.lit.has(mat.uuid)) return;
-      const kind = mesh.name === 'lamps' ? 'lamp' : mesh.name;
+    for (; this.taken < litMeshes.length; this.taken++) {
+      const { mat: m, kind: name } = litMeshes[this.taken]!;
+      const mat = m as THREE.MeshLambertMaterial;
+      if (!mat.isMeshLambertMaterial || this.lit.has(mat.uuid)) continue;
+      const kind = name === 'lamps' ? 'lamp' : name;
       if (kind !== 'lamp' && mat.map && !mat.emissiveMap) { mat.emissiveMap = mat.map; mat.needsUpdate = true; }
       this.lit.set(mat.uuid, { mat, color: mat.color.clone(), emissive: mat.emissiveIntensity, kind }); found = true;
-    });
+    }
     if (found) this.applied.night = -1;
   }
 

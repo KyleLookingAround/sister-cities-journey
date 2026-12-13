@@ -11,17 +11,9 @@ import { fields as seasonFields } from './season.ts';
 /** What a field holds in a month. */
 export type FieldKind = 'pasture' | 'ley' | 'meadow' | 'cereal' | 'ripe' | 'stubble' | 'plough' | 'rape' | 'maize' | 'vines' | 'orchard';
 export const FIELD_KINDS: FieldKind[] = ['pasture', 'ley', 'meadow', 'cereal', 'ripe', 'stubble', 'plough', 'rape', 'maize', 'vines', 'orchard'];
-/** The grass's palette (the --map-grass-<palette>-* tokens): Atlantic (Britain, Ireland, the Low Countries, Brittany),
- *  continental (northern France to Bavaria), Mediterranean (the Languedoc, Italy's coasts), Alpine (the mountains). */
-export type GrassPalette = 'atlantic' | 'continental' | 'mediterranean' | 'alpine';
-export interface LandStyle {
-  /** Shares of the open farmland: arable (the calendar's crops), vines, orchards and hay meadow; pasture takes the rest. */
-  arable?: number; vines?: number; orchards?: number; meadow?: number;
-  grass?: GrassPalette;
-  /** The soil's token (--map-<name>) where it isn't the brown everywhere else has: South Devon's red (pack
-   *  `build.stone.soil`). */
-  soil?: string;
-}
+// (the grass's palette and a region's land style live with the packs that carry them, src/sim/packs.ts)
+import type { GrassPalette, LandStyle } from './packs.ts';
+export type { GrassPalette, LandStyle };
 export interface Land {
   /** The grass's palette. */
   grass: GrassPalette;
