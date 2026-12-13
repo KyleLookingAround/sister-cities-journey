@@ -115,8 +115,11 @@ for (const k of squares) {
   for (const p of sq.pieces) { const g = `${Math.floor(p.x / MATCH)}_${Math.floor(p.z / MATCH)}`; if (!grid.has(g)) grid.set(g, []); grid.get(g).push(p); }
   for (const b of bySquare.get(k) ?? []) {
     const x = i * SQ + b[0] / 10, z = j * SQ + b[1] / 10, gi = Math.floor(x / MATCH), gj = Math.floor(z / MATCH);
-    let best = null, bd = MATCH;
-    for (let a = gi - 1; a <= gi + 1; a++) for (let c2 = gj - 1; c2 <= gj + 1; c2++) for (const p of grid.get(`${a}_${c2}`) ?? []) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
+    // the hosted piece whose rectangle holds the building's middle, else the nearest within MATCH m
+    let best = null, bd = MATCH, inside = null;
+    for (const p of sq.pieces) { const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), dx = x - p.x, dz = z - p.z; if (Math.abs(dx * ux + dz * uz) <= p.w / 2 && Math.abs(-dx * uz + dz * ux) <= p.d / 2) { inside = p; break; } }
+    if (inside) best = inside;
+    else for (let a = gi - 1; a <= gi + 1; a++) for (let c2 = gj - 1; c2 <= gj + 1; c2++) for (const p of grid.get(`${a}_${c2}`) ?? []) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
     if (!best) continue;
     matched++; b[2] = Math.round(best.h * 10); b.push([best.roof, best.wall, best.top, best.kind]);
   }
