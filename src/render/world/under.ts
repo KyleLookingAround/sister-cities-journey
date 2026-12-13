@@ -64,6 +64,10 @@ export function underLine(cover: Cover[], h: Ground, roads?: { centre: [number, 
 
 /** A street's runs under the line: the carriageway (uv: across in m, along in m), its pavements, and its paint. */
 function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S: Geo, V: Geo, P: Geo, style: { town: boolean; centre: [number, number] }, below: (x: number, z: number) => boolean): void {
+  // (a street whose whole box is out of reach is passed over unsmoothed: one distance read, not one each 5 m)
+  { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let q = 0; q < c.pts.length; q += 2) { const x = c.pts[q]!, z = c.pts[q + 1]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    if (h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2) > Math.max(NEAR, REACH) + Math.hypot(x1 - x0, z1 - z0) / 2) return; }
   // (passing under the line: the fine steps; else NEAR_STEP)
   const sm = smooth(c.pts), coarse = resample(sm, NEAR_STEP); let crosses = false;
   for (let i = 0; i < coarse.length / 2 && !crosses; i++) { const x = coarse[i * 2]!, z = coarse[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && below(x, z); }
