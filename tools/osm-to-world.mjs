@@ -58,6 +58,9 @@
 //    the building, the surface model shows none: its height is from its levels or by what it is). Kind v is a roof on posts
 //    (building=roof or canopy), top g a green roof (a roof garden over 15 per cent of it).
 import { rulesVersion } from './world-rules.mjs';
+import { register } from 'tsx/esm/api';
+register();
+const RULES_T = await import('../src/world/build/rules.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -934,24 +937,8 @@ function lidarTrees(key, R, extra) {
 // w woods, s scrub, a water, y paved yards (industry, retail, commerce), c car parks, b brownfield and building sites,
 // e greenfield, g cemeteries and allotments, and where the map says what a field holds (src/render/land.ts): V vineyards,
 // O orchards, M hay meadows, H heath and moor; r streets.
-const AREA = [
-  [t => t.amenity === 'parking' || t.parking === 'surface', 'c'],
-  [t => t.natural === 'water' || t.waterway === 'riverbank' || ['reservoir', 'basin'].includes(t.landuse) || t.leisure === 'swimming_pool', 'a'],
-  [t => ['pitch', 'track', 'sports_centre'].includes(t.leisure), 'h'],
-  [t => ['brownfield', 'construction', 'landfill'].includes(t.landuse), 'b'],
-  [t => t.landuse === 'greenfield', 'e'],
-  [t => ['forest'].includes(t.landuse) || t.natural === 'wood', 'w'],
-  [t => t.landuse === 'vineyard', 'V'],
-  [t => t.landuse === 'orchard', 'O'],
-  [t => t.landuse === 'meadow', 'M'],
-  [t => t.natural === 'heath' || t.natural === 'moor' || t.natural === 'fell', 'H'],
-  [t => t.natural === 'scrub', 's'],
-  [t => ['cemetery', 'allotments'].includes(t.landuse) || t.amenity === 'grave_yard', 'g'],
-  [t => ['farmland', 'meadow', 'farmyard', 'orchard'].includes(t.landuse) || t.natural === 'grassland', 'f'],
-  [t => ['park', 'garden', 'recreation_ground', 'golf_course', 'common', 'nature_reserve', 'playground'].includes(t.leisure) || ['grass', 'village_green', 'recreation_ground'].includes(t.landuse), 'p'],
-  [t => ['industrial', 'commercial', 'retail', 'depot'].includes(t.landuse), 'y'],
-];
-const STREET = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, unclassified: 8, residential: 8, living_street: 6, pedestrian: 6, motorway_link: 8, trunk_link: 8, primary_link: 8, secondary_link: 7, tertiary_link: 7 };
+const AREA = RULES_T.OSM_AREA;   // (src/world/build/rules.ts, shared with the page)
+const STREET = RULES_T.STREET_OSM;
 /** A ring clipped to a box (Sutherland-Hodgman). */
 function clip(ring, x0, z0, x1, z1) {
   let pts = ring;

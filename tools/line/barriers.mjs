@@ -5,35 +5,11 @@
 // LIDAR, the hedges along field edges the global canopy height map shows (tools/line/chm.mjs): a run of 1 to 6 m canopy
 // following the edge. The page lays the rest by rule (src/render/world/bounds.ts).
 
-/** A barrier's kind from its tags, or null for none drawn (hedges come back as 'h' and 'e'; guard rails, kerbs, gates
- *  and the like are left out). */
-export function barrierKind(t) {
-  const b = t.barrier, mat = t.material ?? '', ft = t.fence_type ?? '', wall = t.wall ?? '';
-  if (b === 'hedge') return 'h';
-  if (b === 'hedge_bank') return 'e';
-  if (b === 'retaining_wall') return 'r';
-  if (b === 'city_wall') return 's';
-  if (b === 'wall') {
-    if (wall === 'dry_stone' || /dry_?stone/.test(mat)) return 'd';
-    if (wall === 'brick' || mat === 'brick') return 'b';
-    if (['stone', 'flint', 'pebblestone', 'gabion', 'castle_wall'].includes(wall) || ['stone', 'sandstone', 'limestone', 'granite', 'flint'].includes(mat)) return 's';
-    if (['concrete', 'plaster', 'render'].includes(mat) || wall === 'concrete' || wall === 'jersey_barrier') return 'n';
-    return 'w';
-  }
-  if (b === 'fence') {
-    if (/wire|barbed|electric|pole|string/.test(ft)) return 'f';
-    if (/chain|mesh|metal$|security|netting|grid|welded/.test(ft) || mat === 'metal' && !/bar|rail/.test(ft)) return 'c';
-    if (/railing|bars|metal_bars/.test(ft)) return 'i';
-    if (/split_rail|rail|paling|post_and_rail/.test(ft)) return 'l';
-    if (/board|panel|wood|privacy|close|palisade|hurdle|slat/.test(ft) || mat === 'wood') return 'p';
-    if (/picket|lattice/.test(ft)) return 'j';
-    return 'g';
-  }
-  return null;
-}
-/** Each kind's height where OSM gives none, m (the page's own table, src/render/world/bounds.ts BOUND_H). */
-const KIND_H = { h: 2, e: 2.6, d: 1.2, s: 1.6, b: 1.6, n: 1.8, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.4, g: 1.4 };
-export const barrierHeight = (t, kind) => { const v = parseFloat(t.height); return v >= 0.3 && v <= 6 ? v : KIND_H[kind] ?? 1.4; };
+// The kinds and heights are the shared rules' (src/world/build/rules.ts), the page's too.
+import { register } from 'tsx/esm/api';
+register();
+const RULES_T = await import('../../src/world/build/rules.ts');
+export const barrierKind = RULES_T.barrierKind, barrierHeight = RULES_T.barrierHeight;
 
 /** The parts of a line (x, z pairs) inside the box [x0, x1) by [z0, z1), as lines. */
 export function clipLine(pts, x0, z0, x1, z1) {

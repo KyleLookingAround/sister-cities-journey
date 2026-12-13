@@ -15,7 +15,7 @@ export const RULE_FILES = [
   'tools/osm-to-world.mjs', 'tools/line/canopy.mjs', 'tools/line/chm.mjs', 'tools/line/bounds.mjs', 'tools/line/barriers.mjs',
   'tools/line/junctions.mjs', 'tools/line/coast.mjs',
   'src/render/tier0/osm.ts', 'src/render/tier0/scenery.ts', 'src/render/canopy-rule.ts', 'src/render/world/bounds.ts', 'src/render/device/overture.ts',
-  'src/data/packs',
+  'src/world/build', 'src/data/packs',
 ];
 const files = () => RULE_FILES.flatMap(f => {
   const p = join(root, f);
