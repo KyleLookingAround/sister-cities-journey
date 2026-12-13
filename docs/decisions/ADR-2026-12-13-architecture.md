@@ -30,6 +30,8 @@ beyond the approved list (ajv, madge).
   | `src/page/walk-in.ts` | The walk in's ground and the floor laid under it | architecture |
   | `src/page/carriage.ts` | The packs' newspapers on the seats and the lines overheard | architecture |
   | `src/page/onward.ts` | The onward card on arrival: the next trains out, and leaving for one | artwork (a panel) |
+  | `src/page/visit.ts` | This visit's settings over the saved ones (a shared link's time, the checks' sky, riding with others, a reopened moment) | architecture |
+  | `src/page/loop.ts` | The ride's loop: every frame of the train, the eyes, the sky, the world, the sound and the HUD's timers | architecture |
   | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
 
 - `src/page/` is the view's side of the layers (it may import `src/render/`, `src/ui/` and `src/app/`); nothing in

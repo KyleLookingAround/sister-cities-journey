@@ -7,7 +7,7 @@ import type { Journey, Snapshot } from '../sim/journey.ts';
 import type { Plan } from '../sim/day.ts';
 import type { Trip } from '../sim/legs.ts';
 import type { Lane, TrafficTrain } from '../sim/traffic.ts';
-import type { Weather } from '../sim/weather.ts';
+import type { Weather, WeatherPlace } from '../sim/weather.ts';
 import type { Clock, Rate } from '../app/clock.ts';
 import type { Prefs } from '../app/prefs.ts';
 import type { SceneParts } from '../render/scene.ts';
@@ -26,13 +26,22 @@ import type { RoadTraffic } from '../render/roads.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { HudInfo } from '../ui/hud.ts';
 import type { buildAboard } from '../ui/aboard.ts';
+import type { buildHud } from '../ui/hud.ts';
+import type { buildOverheard } from '../ui/overheard.ts';
+import type { Sheet } from '../ui/sheet.ts';
+import type { Clearance } from '../render/clearance.ts';
+import type { Culler } from '../render/cull.ts';
+import type { WorldDecals } from '../render/decals.ts';
+import type { RegionLook } from '../render/regionlook.ts';
+import type { Sky } from '../render/sky.ts';
 import type { Together } from '../together.ts';
 
 /** The page's live parts: the journey and its clock, the scene, the world and the views in it. */
 export interface Page {
   // the journey
   readonly started: boolean;
-  readonly T: number;
+  /** The time in the step now, s from its start. */
+  T: number;
   readonly snap: Snapshot;
   readonly seed: number;
   readonly plan: Plan;
@@ -51,7 +60,8 @@ export interface Page {
   /** Whether the line is drawn by rule (tier 0). */
   readonly tier0: boolean;
   readonly prefs: Prefs;
-  readonly weather: Weather;
+  /** The weather where the passenger is now (drawn again as the train goes). */
+  weather: Weather;
   readonly lanes: Map<string, Lane>;
   readonly trains: TrafficTrain[];
   readonly clock: Clock;
@@ -88,6 +98,25 @@ export interface Page {
   readonly overShown: boolean;
   /** Where the passenger's train is (x, z, and its heading), as the loop last placed it. */
   readonly trainAt: { x: number; z: number; dx: number; dz: number };
+  // what the loop reads (src/page/loop.ts)
+  readonly origin: { lat: number; lon: number };
+  readonly hud: ReturnType<typeof buildHud>;
+  readonly clearance: Clearance;
+  readonly sky: Sky;
+  readonly regionLook: RegionLook;
+  readonly worldDecals: WorldDecals;
+  readonly culler: Culler;
+  readonly overheard: ReturnType<typeof buildOverheard>;
+  readonly news: Sheet;
+  /** Whether the what's new card is due once the first frame is drawn. */
+  readonly showWhatsNew: boolean;
+  /** Whether this is the Daily journey, and whether today's ride of it has been counted. */
+  readonly onDaily: boolean;
+  dailyNoted: boolean;
+  /** The station's announcements of the day, and the next of them and of the train's to be said. */
+  readonly sayDay: { clock: number; lang: string; text: string; id: string }[];
+  nextSay: number;
+  nextDay: number;
   /** A fixed camera for screenshots: x, y, z, then the point looked at; null in normal play. */
   pose: number[] | null;
   // what the page does
@@ -102,4 +131,20 @@ export interface Page {
   makeTrip(): void;
   enterStep(i: number): void;
   remakeWorld(r: RouteDef): Promise<void>;
+  advance(t: number): number;
+  skipSays(): void;
+  lastStep(): boolean;
+  keepPrefs(): void;
+  lineTick(x: number, z: number, dt: number): void;
+  /** Whether to draw this frame (behind the loading screen, only the first and the one asked for). */
+  draw(): boolean;
+  mark(k: string): void;
+  firstFrame(): void;
+  weatherAt(clock: number, at?: WeatherPlace): Weather;
+  cloudOf(): number;
+  persist(): void;
+  localDay(): string;
+  walkDeckFor(jj: Journey): void;
+  walkInGround(jj: Journey): Ground;
+  showOverShell(on: boolean): void;
 }

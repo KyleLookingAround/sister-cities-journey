@@ -13,11 +13,11 @@ import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
 import type { SeatPref } from './sim/units.ts';
-import { Clock, type Rate } from './app/clock.ts';
-import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
+import { Clock } from './app/clock.ts';
+import { loadPrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
 import { TRAVELLER_KEY } from './app/traveller.ts';
-import { createScene, SURFACE } from './render/scene.ts';
+import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
 import { CrowdView } from './render/crowd.ts';
@@ -27,10 +27,8 @@ import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, loadTerrain, type World } from './render/world.ts';
-import { TunnelDark, hallsOf } from './render/tunnels.ts';
-import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
-import { SHELL_LAYER, insideUnderpass } from './render/underpass.ts';
+import { SHELL_LAYER } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -46,14 +44,14 @@ import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
 import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
 import { notice } from './ui/notice.ts';
-import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
+import { dayOf, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip, framesOf } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
 import { cultureLines } from './app/facts.ts';
-import { shareUrl, whenAsked, seedAsked } from './app/share.ts';
+import { shareUrl, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
@@ -62,16 +60,14 @@ import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, boardOthe
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
 import { TramHold } from './render/tram-hold.ts';
 import { Track } from './sim/route.ts';
-import { tickBoards } from './render/boards.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
-import { Together, buildTogetherUi, loadMode } from './together.ts';
+import { Together, buildTogetherUi } from './together.ts';
 import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, spotsFor, withMatch } from './app/packs.ts';
 import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
-import { updateCrossings } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
 import { bestWords } from './sim/units.ts';
@@ -84,14 +80,15 @@ import { RegionLook, crowdBright } from './render/regionlook.ts';
 import { landLookup } from './render/land.ts';
 import { buildOverheard } from './ui/overheard.ts';
 import type { Sheet } from './ui/sheet.ts';
-import { beat, watchErrors } from './app/vitals.ts';
-import { readMoment } from './app/moment.ts';
+import { watchErrors } from './app/vitals.ts';
 import type { Page } from './page/page.ts';
 import { installHooks } from './page/hooks.ts';
 import { openReport as openReportOf } from './page/report.ts';
 import { walkInFloor } from './page/walk-in.ts';
 import { carriageThings } from './page/carriage.ts';
 import { onwardOf } from './page/onward.ts';
+import { rideLoop } from './page/loop.ts';
+import { visit } from './page/visit.ts';
 import { afterFrames, compiled, oneSetOfStations, prefetchOthers, startMarks } from './page/startup.ts';
 
 declare global {
@@ -101,16 +98,23 @@ declare global {
 watchErrors();
 /** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
 const page: Page = {
-  get started() { return started; }, get T() { return T; }, get snap() { return snap; }, get seed() { return seed; }, get plan() { return plan; }, get plans() { return plans; },
+  get started() { return started; }, get T() { return T; }, set T(v) { T = v; }, get snap() { return snap; }, get seed() { return seed; }, get plan() { return plan; }, get plans() { return plans; },
   get j() { return j; }, get trip() { return trip; }, get stepI() { return stepI; },
   get wayId() { return wayId; }, set wayId(v) { wayId = v; },
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return world; }, get train() { return train; }, get people() { return people; }, get avatar() { return avatar; },
-  get tunnels() { return tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
-  get lineReady() { return lineReady; }, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return heldRate; },
+  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
+  get lineReady() { return lineReady; }, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return loop.heldRate; },
   get overShown() { return overShown; }, get trainAt() { return trainAt; },
-  get pose() { return pose; }, set pose(v) { pose = v; },
+  get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
   get journey() { return journey; }, get walkIn() { return walkIn; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
+  get hud() { return hud; }, get clearance() { return clearance; }, get onDaily() { return onDaily; },
+  get dailyNoted() { return dailyNoted; }, set dailyNoted(v) { dailyNoted = v; }, set weather(v) { weather = v; },
+  get overheard() { return overheard; }, get sky() { return sky; }, get regionLook() { return regionLook; }, get worldDecals() { return worldDecals; }, get culler() { return culler; },
+  get showWhatsNew() { return showWhatsNew; }, get news() { return news; }, get nextSay() { return nextSay; }, set nextSay(v) { nextSay = v; },
+  get sayDay() { return sayDay; }, get nextDay() { return nextDay; }, set nextDay(v) { nextDay = v; }, get origin() { return origin; },
+  advance, skipSays, lastStep, keepPrefs: () => keepPrefs(), lineTick, draw, mark: k => mark(k), firstFrame: () => firstFrame(), weatherAt: (c, at) => weatherAt(c, at), cloudOf: () => cloudOf(),
+  persist, localDay: () => localDay(), walkDeckFor: jj => walkDeckFor(jj), walkInGround: jj => walkInGround(jj), showOverShell,
   begin, choose, refreshStart, skip, jumpTo, onRail, tick, setOutside: on => setOutside(on), makeTrip, enterStep, remakeWorld,
 };
 const { walkInGround, walkDeckFor } = walkInFloor(page);
@@ -131,26 +135,8 @@ const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice()
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
-// a shared journey's time of day (?when=, src/app/share.ts), then the checks'
-const whenLink = whenAsked(location.search); if (whenLink) prefs.when = whenLink;
-if (window.__when) prefs.when = window.__when;
-if (window.__weather) prefs.weather = window.__weather;
-// riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
-// With others everyone shares one morning (the route's own time, the seeded weather; the solo choices stay saved)
-// and rides the first train alone (SHARED_WAY): the walks and onward legs are solo only for now.
-const soloSky = { when: prefs.when, weather: prefs.weather, season: prefs.season }, sharedMode = loadMode() === 'shared';
-if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; prefs.season = 'best'; }
-// a moment reopened from a report's link (src/app/moment.ts): its sky and quality for this visit only, and neither the
-// settings nor the journey saved on the device are touched (never riding with others: the shared clock is its own)
-const moment = sharedMode ? null : readMoment(new URLSearchParams(location.search)), ownQuality = prefs.quality;
-if (moment) {
-  const w = WHENS.find(x => x.id === moment.when)?.id, c = WEATHER_CHOICES.find(x => x[0] === moment.weather)?.[0], sn = SEASON_CHOICES.find(x => x[0] === moment.season)?.[0];
-  if (w) prefs.when = w;
-  if (c) prefs.weather = c;
-  if (sn) prefs.season = sn;
-  if (moment.quality) prefs.quality = moment.quality;
-}
-const keepPrefs = () => savePrefs(sharedMode || moment ? { ...prefs, ...soloSky, ...(moment?.quality ? { quality: ownQuality } : {}) } : prefs);
+// this visit's sky: a shared link's, the checks', riding with others', a reopened moment's (src/page/visit.ts)
+const { sharedMode, moment, keepPrefs } = visit(prefs);
 const SHARED_WAY = 'shared-train';
 let route = routeAt(hoursOf(prefs.when));
 if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
@@ -337,7 +323,7 @@ const framed = new Promise<void>(r => { firstFrame = r; });
 let covered = true, wantFrame: (() => void) | null = null;
 /** Whether to draw this frame: always once the loading screen has gone; behind it, the first frame and the one asked for. */
 function draw(): boolean {
-  if (!covered || !drawn) return true;
+  if (!covered || !loop.drawn) return true;
   if (wantFrame) { const w = wantFrame; wantFrame = null; queueMicrotask(w); return true; }
   return false;
 }
@@ -709,7 +695,7 @@ function tick(): void {
   if (stepI > 0) { const w = connectionWords(trip, snap, onPlatform); if (w.line1) { info.line1 = w.line1; info.line2 = w.line2 ?? ''; info.status = w.status ?? null; } if (w.notice) info.notice = w.notice; }
   info.skip = aboard.skipStop(T, stepSkip(T))?.name ?? null;
   info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
-  if (heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + heldRate + '× soon';
+  if (loop.heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + loop.heldRate + '× soon';
   info.rate = clock.rate; info.board = onPlatform || !!onward.at; info.boardOpen = showBoard || !!onward.at;
   if (onward.at) onward.refresh(clockNow);
   hud.update(info);
@@ -730,7 +716,7 @@ function tickLegs(): void {
   info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
   info.skip = stepSkip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
-  if (heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + heldRate + '× soon';
+  if (loop.heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + loop.heldRate + '× soon';
   info.rate = clock.rate; info.board = w.board || !!onward.at; info.boardOpen = showBoard || !!onward.at;
   if (onward.at) onward.refresh(clockNow);
   hud.update(info);
@@ -743,225 +729,8 @@ function tickLegs(): void {
 }
 
 // ---- the loop ----
-/** How dark the tunnels along the passenger's train's track are, made again for each train (src/render/tunnels.ts;
- *  the bores themselves are drawn with the line). */
-let tunnels: TunnelDark | null = null, tunnelsOf: Journey | null = null;
-const TUNNEL_DARK = mapColor('tunnel-dark', '#0d0d0c').clone();
-/** Behind everything inside a subway's shell: its tiles' colour, so a chink where two ways meet at an angle reads as wall. */
-const SHELL_BG = mapColor('subway-wall', '#ebe7dc').clone().multiplyScalar(0.85);
-function tunnelsFor(jj: Journey): TunnelDark {
-  if (tunnels && tunnelsOf === jj) return tunnels;
-  tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
-  return tunnels;
-}
-let moorKey = '';
-/** Now and then: the sun and the weather for where the passenger is and the clock (src/sim/sun.ts, src/sim/weather.ts). */
-function follow(clock: number): void {
-  const at = toLatLon(camera.position.x, camera.position.z, origin);
-  sky.setPlace(at.lat, at.lon); sky.setClock(clock);
-  weather = weatherAt(clock, { lat: at.lat, lon: at.lon, height: camera.position.y }); weatherView.setWeather(weather); sky.setCloud(cloudOf());
-  // the moorland's height where the camera is (the style packs' `moor`), by 5 km square
-  const mk = `${Math.round(at.lat * 20)}_${Math.round(at.lon * 20)}`;
-  if (mk !== moorKey) { moorKey = mk; SURFACE.moor.value = buildStyleAt(PACKS, at).moor?.above ?? 1e5; }
-}
-const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
-/** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
-let pose: number[] | null = null;
-let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
-
-/** Streaming ahead of the train (docs/DESIGN.md, Loading): the world fetches what lies a minute and a half ahead at
- *  the current speed and rate; when the train outruns it (what the ground round the camera needs isn't in yet) the
- *  fast-forward drops to real time, with a word on the HUD, until it is, and goes back to the rate chosen. Never a
- *  loading screen once the journey has started. */
-let heldRate: Rate | null = null, holdAcc = 0;
-function holdForWorld(): void {
-  if (!world || ++holdAcc % 15) return;   // a few times a second is enough
-  world.setAhead(Math.max(4000, (snap.v || 30) * clock.rate * 90));
-  const behind = started && world.behind();
-  if (behind && clock.rate > 1 && !heldRate) { heldRate = clock.rate; clock.rate = 1; tick(); }
-  else if (!behind && heldRate) { if (clock.rate === 1) clock.rate = heldRate; heldRate = null; tick(); }
-}
-function frame(now: number): void {
-  requestAnimationFrame(frame);
-  beat(now);
-  const real = clock.real(window.__frameT ?? now);
-  const dt = started && !swapping ? clock.sim(real) : 0;
-  if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
-  holdForWorld();
-  T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
-  if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
-  if (!onRail()) { roads.setTrain(null); roads.update(camera.position.x, camera.position.z, snap.clock); legsFrame(real, dt); return; }
-  // (a walk's or a coach's fade and its card, cleared once the train's step begins: the hidden walk to a platform hands
-  // over faded out, and nothing else would lift it)
-  if (legs.fade || legs.caption) { legs.fade = 0; legs.caption = ''; hud.fade(0, ''); }
-  j.at(T, snap);
-  const tv = train!;
-  // the train, its doors and who's aboard
-  tv.group.visible = snap.visible;
-  tv.place(j.track, snap.s, ground, camera.position);
-  // the road traffic, after the train is placed: it waits behind it where they share a street
-  roads.setTrain(j.track, snap.s, j.length); roads.update(camera.position.x, camera.position.z, snap.clock);
-  tv.setDoors(snap.doors, snap.doorSide);
-  // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
-  // views keep the daylight and the hillside the train has gone into
-  const tn = tunnelsFor(j);
-  // (on a platform underground, a metro's station hall: its own light, and the world above hidden)
-  const sHere = snap.pax.where === 'train' ? snap.s + (tv.cars[j.car]?.mid ?? 0) : j.frames[snap.pax.frame]?.at ?? snap.s, inHall = tn.inHall(sHere);
-  const dark = snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - outside.blend);
-  // the eyes: a natural look for each place, kept where the player leaves it
-  const p = snap.pax, seat = j.seats[j.seat]!;
-  const placeName = p.where === 'world' || (stepI === 0 && T < j.tReady - 0.8) || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
-  const side = j.frames[p.frame]?.side === 'right' ? 1 : -1;
-  const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;
-  // (in the best seat, the front row of the leading car, UnitSpec.best: straight ahead, through the windscreen)
-  let frontU = -Infinity; if (j.frontKept >= 0) for (const q of j.seats) frontU = Math.max(frontU, q.u);
-  const best = seated && j.frontKept === j.car && seat.facing > 0 && seat.u > frontU - 0.5;
-  const restYaw = placeName === 'platform' ? side * 70 * DEG : best ? 0 : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
-  const restPitch = placeName === 'platform' ? -2 * DEG : best ? -3 * DEG : seated ? -6 * DEG : -4 * DEG;
-  // window and ahead, for double-tap and the HUD: the window is the track from the platform, the glass when seated
-  rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
-  if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
-  const car = tv.cars[j.car]!;
-  if (p.where === 'world') walkDeckFor(j);
-  rig.update(p, j.frames, car.group, car.mid, j.unit.floor, p.where === 'world' ? walkInGround(j) : ground, snap.v, real);
-  // the player's own figure, where the eyes are, for the outside view (never in first person)
-  const showMe = outside.on || outside.active;
-  if (showMe) {
-    if (p.where === 'train') avatar.onTrain(j, snap, real);
-    else avatar.onFoot(camera.position.x, camera.position.y - p.h, camera.position.z, rig.bodyYaw + Math.PI / 2, p.walking);
-  } else avatar.hide();
-  if (people) people.me = showMe ? avatar.entry : null;
-  // the outside view: round the train (or the passenger) instead of the eyes
-  const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
-  if (outside.on || outside.active) {
-    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real, clearance); }
-    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real, clearance); }
-  }
-  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
-  aboard.frame(T, snap, real, car.group);
-  // the Daily journey ridden far enough (on its last train, three quarters of the way, src/sim/daily.ts): a day of the streak
-  if (onDaily && started && !dailyNoted && lastStep() && riddenEnough(T, j.tSeated, j.tArrived)) {
-    dailyNoted = true;
-    const day = localDay(); prefs.dailyDays = [...new Set([...(prefs.dailyDays ?? []), day])].sort().slice(-800); keepPrefs();
-    aboard.daily(streakOf(prefs.dailyDays, day).current);
-  }
-  overheard.frame(T, started && p.where === 'train' && snap.phase === 'seated', clock.rate);
-  // the sky, the sun, the fog, the world round the camera
-  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(snap.clock); }
-  tickBoards(snap.clock);
-  sky.update(camera, real);
-  regionLook.update(camera.position.x, camera.position.z, performance.now(), real, ground.heightAt(camera.position.x, camera.position.z));   // cosmetic: when to look
-  parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
-  parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
-  // the weather and the night over that, and the other trains
-  const heading = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
-  carHalf.set(j.unit.car / 2, j.unit.floor + j.unit.ceiling + 0.75, j.unit.halfW + 0.06);
-  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train' && outside.blend < 0.5, onPlatform: p.where === 'platform', car: car.group, carHalf, real, dark });
-  traffic.setNight(weatherView.night, 0.15 + 0.85 * Math.min(1, sky.daylight * 1.3));
-  if (people) people.group.visible = true;
-  people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
-  traffic.update(snap.clock, camera.position, ground, real);
-  // (and not inside a station's subway, src/render/underpass.ts: nor the station buildings over it, whose walls come
-  // down to the street the subway runs under)
-  const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z);
-  if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5) && !inShell;
-  // (the sky too, deep in a tunnel and inside the subway: its background shows through the windows and the ends)
-  sky.shown = dark < 0.98 && !inShell;
-  showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG);
-  worldDecals.update(camera.position);
-  if (world) {
-    const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
-    const along = p.where === 'train' || (p.where === 'platform' && (snap.phase === 'waiting' || snap.phase === 'arriving'));
-    if (outside.active) world.update(outside.focus.x, outside.focus.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
-    else world.update(camera.position.x, camera.position.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
-  }
-  // the level crossings' barriers and lamps, by where the passenger's train is
-  j.track.at(Math.max(0, Math.min(j.track.length, snap.s)), trainAt); updateCrossings(trainAt.x, trainAt.z, real, now / 1000);
-  // the subway: dark while out of sight
-  hud.fade(p.fade, snap.caption);
-  parts.resize();
-  lineTick(camera.position.x, camera.position.z, real);
-  culler.update(camera.position, real);
-  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: started && !clock.paused ? clock.rate : 0 });
-  if (draw()) renderer.render(scene, camera);
-  aboard.afterRender();
-  if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
-  if (!started) return;
-
-  // what's heard
-  const inside = p.where === 'train' && outside.blend < 0.5;
-  tmpV.copy(car.group.position);
-  const f = snap.feature >= 0 ? j.leg.features[snap.feature] : null;
-  camera.getWorldDirection(camDir);
-  const pl = inside ? (snap.phase === 'seated' && p.seated ? 'carriage' : 'vestibule') : p.where === 'platform' ? 'platform' : p.where === 'train' ? 'outside' : legs.hasConcourse && T < j.tPlatform ? 'concourse' : 'street';
-  sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate,
-    place: outside.blend >= 0.5 ? 'outside' : pl, x: camera.position.x, z: camera.position.z, fx: camDir.x, fz: camDir.z, unit: j.unit.id,
-    track: j.track, net: j.leg.network, s: snap.s, hx: heading.dx, hz: heading.dz, feature: f?.kind ?? null, doors: snap.doors, night: weatherView.night, wind: weather.wind, rain: weatherView.rain }, real);
-  for (const pb of traffic.passes) if (dt < 2) sound.passBy(pb.dur, pb.speed, inside);
-  if (snap.doors > 0 && lastDoors === 0 && dt < 2) sound.doors(true, inside);
-  if (snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) sound.doors(false, inside);
-  if (snap.beeping && !lastBeep && dt < 2) sound.beep(3.2 / clock.rate);
-  lastDoors = snap.doors; lastBeep = snap.beeping;
-  if (snap.v < 4 && snap.v > 0.3 && snap.a < -0.3 && !braked) { braked = true; sound.brakes(); }
-  if (snap.v > 6) braked = false;
-  // what's said: each announcement as its moment passes (not those a skip jumped over)
-  while (nextSay < j.announcements.length && j.announcements[nextSay]!.t <= T) {
-    const a = j.announcements[nextSay++]!;
-    if (T - a.t < 4 * clock.rate) { sound.announce(a, clock.rate); aboard.heard(a.text, clock.rate); }
-  }
-  const onStation = snap.phase !== 'seated' && snap.phase !== 'alighting' && snap.phase !== 'arrived';
-  while (nextDay < sayDay.length && sayDay[nextDay]!.clock <= j.start + T) {
-    const a = sayDay[nextDay++]!;
-    if (onStation && j.start + T - a.clock < 4 * clock.rate) sound.announce({ t: T, lang: a.lang, text: a.text, where: 'platform', operator: '' }, clock.rate);
-  }
-  traffic.passes.length = 0;
-  hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
-  saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
-  if (stepI === 0 && p.where === 'world') { boardAcc += real; if (boardAcc > 2) { boardAcc = 0; walkInBoards(); } }
-}
-/** The concourse's boards on the walk in: the morning's trains from here, as the board on the HUD has them. */
-let boardAcc = 99;
-function walkInBoards(): void {
-  if (!legs.hasConcourse) return;
-  const clockNow = j.start + T;
-  legs.departures(plans.filter(pl => secs(pl.state.dep) + boardStatus(pl.state, clockNow).delay > clockNow - 30).sort((a, b) => secs(a.state.dep) - secs(b.state.dep)).slice(0, 8)
-    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: hhmm(secs(pl.state.dep)), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
-}
-/** A frame of a walk or a bus step: the legs view places the eyes and the bus; the sky, the world and the HUD as for a train. */
-function legsFrame(real: number, dt: number): void {
-  if (train) train.group.visible = false;
-  if (people) people.group.visible = false;
-  const clockNow = legs.frame(T, real, rig, camera, started ? sound : null, clock.rate, started);
-  // a walk can be seen from outside too: the player's figure alone, on the street or the concourse
-  const showMe = legs.walking && (outside.on || outside.active);
-  if (showMe && people) {
-    const p = legs.pax;
-    avatar.onFoot(camera.position.x, camera.position.y - p.h, camera.position.z, rig.bodyYaw + Math.PI / 2, p.walking);
-    outsideAt.copy(camera.position); outsideAt.y -= 0.5;
-    outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, legs.ground_, real);
-    people.me = avatar.entry; people.live.length = 0; people.group.visible = true;
-    people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
-  } else { avatar.hide(); if (people) people.me = null; }
-  // (a fixed camera for screenshots holds on a bus, a walk or a ferry too)
-  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
-  if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
-  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
-  tickBoards(clockNow);
-  sky.update(camera, real); sky.shown = true;
-  parts.setSun(sky.dir, camera.position, sky.daylight);
-  parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
-  if (world) { const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z); world.group.visible = !inShell; showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG); const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
-  hud.fade(legs.fade, legs.caption);
-  parts.resize();
-  lineTick(camera.position.x, camera.position.z, real);
-  culler.update(camera.position, real);
-  if (draw()) renderer.render(scene, camera);
-  if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
-  if (!started) return;
-  hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
-  saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
-}
-requestAnimationFrame(frame);
+const loop = rideLoop(page);
+requestAnimationFrame(loop.frame);
 addEventListener('pagehide', persist);
 addEventListener('resize', () => parts.resize());
 
@@ -969,6 +738,7 @@ installHooks(page);
 
 // a moment reopened from a report's link: the same train, step and time, looking the same way, held if it asks
 if (moment) {
+  const DEG = Math.PI / 180;
   choose(moment.run || undefined); refreshStart(); begin(false);
   if (moment.step) enterStep(moment.step);
   jumpTo(moment.t); if (onRail()) j.at(T, snap);
