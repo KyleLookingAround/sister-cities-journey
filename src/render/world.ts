@@ -80,7 +80,7 @@ function basePart(set: string, key: string): Promise<BasePart | null> {
   let p = m.get(key);
   if (!p) {
     const c = BASES.get(set)?.chunks[key];
-    p = c ? retrying(() => (typeof c === 'string' ? fetchJson<BasePart>(c) : c())) : Promise.resolve(null);
+    p = c ? retrying(() => (typeof c === 'string' ? fetchJson<BasePart>(c) : c()), 4, 800, `terrain ${set} ${key}`) : Promise.resolve(null);
     m.set(key, p); void p.then(v => { if (!v) m!.delete(key); });
   }
   return p;
@@ -213,8 +213,9 @@ const OVERTURE_NEAR = 1000, OVERTURE_BASE = 700;
 /** Fewer of the map's buildings than this in a square and Overture's are read for it. */
 const OSM_FEW = 30;
 const overtureOn = () => (globalThis as { __overture?: boolean }).__overture === true;
-/** Whether a built line's gaps are drawn on the device (on unless the page says not). */
-const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
+/** Whether a built line's gaps are drawn on the device (off until proved with the downloads failing:
+ *  `globalThis.__deviceGaps = true` on a page). */
+const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps === true;
 /** The squares within GAP m of these tracks that have no world square: where a built line would run through a gap. */
 const GAP = 300;
 function gapSquares(tracks: { x: number; z: number }[][], have: Map<string, unknown>): string[] {
@@ -261,7 +262,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     fineUrls = fetched(fu); worldUrls = fetched(wu);
     // the sets whose world squares the device makes from the open map plus the set's detail pack (the hosted square if
     // the map fails), and the squares near a built line that no set has (over a tunnel a set left out): the open map's
-    // alone, so a line never runs through a gap (`globalThis.__deviceGaps = false` turns it off)
+    // alone, so a line never runs through a gap (`globalThis.__deviceGaps = true` turns it on)
     const drawn = [region, ...sets].filter((s): s is string => !!s && deviceSquaresFor(s, REGION_TILES[`../data/regions/${s}/tiles.json`]));
     if ((drawn.length || gapsOn()) && opts.styleAt && opts.osm !== false && typeof fetch !== 'undefined') {
       const st = opts.styleAt, rails = route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && l.tier !== 0);
@@ -279,7 +280,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         skylineUrls.set(k, () => dev.skyline(k));
       }
       if (drawn.length) info += '+device-squares';
-      if (gapsOn()) for (const k of gapSquares(all, worldUrls)) { worldUrls.set(k, () => dev.square(k)); gaps.add(k); }
+      if (gapsOn()) for (const k of gapSquares(all, worldUrls)) {
+        // (where the map can't be had, bare ground once: a gap never asked for again and again, so the ride goes on)
+        worldUrls.set(k, () => dev.square(k).catch(() => null).then(sq => sq ?? { head: { v: 2, square: k, src: 'bare: the map not had' }, pieces: [], trees: new Float32Array(0), chimneys: new Float32Array(0), cover: [], hedges: [] }));
+        gaps.add(k);
+      }
     }
     // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
     if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }

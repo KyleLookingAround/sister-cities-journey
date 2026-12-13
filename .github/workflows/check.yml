@@ -6,7 +6,7 @@ name: Check
 # and a summary of the lot as the run's job summary (tools/check-summary.mjs): the groups, what passed and failed, the
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
 # On a stream branch only the groups its changes since the coordinator's branch can break run (each group's Covers:
-# line; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few jobs as they need; on the
+# line; perf, perf-desktop, ride, slice and start whenever src/, public/ or index.html changed; none for docs alone), in as few jobs as they need; on the
 # coordinator's branch the groups its changes since main can break (the coordinator, 7 December 2026), and every group
 # when the harness or the build changed, by hand with `full`, and nightly (Land starts that run with `full`). A stream branch gets a warning from `fresh` when it's
 # more than a few commits that touch src/ behind the coordinator's branch. A green run on a stream branch lands by itself

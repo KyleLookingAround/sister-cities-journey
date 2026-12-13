@@ -11,7 +11,8 @@
 // Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
 import { FAST3G, again, measure, serve } from '../loadtime.mjs';
 
-const BUDGET = Number(process.env.STREAM_BUDGET_S) || 90;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
+const BUDGET = Number(process.env.STREAM_BUDGET_S) || 72;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
+// (about 1.5 times Plymouth to Inverness's 48 s, 13 December 2026, so a regression shows; it was 90 when that took 118)
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
 export default async function ({ open, ok, side, browser, url, slow, part = [1, 1] }) {
@@ -84,10 +85,12 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         const calls = await page.evaluate(() => window.__journey.events().filter(e => e.kind === 'call').map(e => e.id));
         await page.evaluate(id => window.__journey.jumpToEvent(id, -120), calls[1] ?? calls[0]);
         const t0 = await page.evaluate(() => window.__journey.t);
-        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine)
-        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(240000 * slow), polling: 500 }).catch(() => {});
-        const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world }));
+        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine,
+        // which open's page already allows for, tools/check.mjs scale stretching every wait by the machine's slowness)
+        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 240000, polling: 500 }).catch(() => {});
+        const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world, gaveUp: window.__gaveUp() }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
+        ok('stream: and what was given up is listed, by name', st.gaveUp.length > 0 && st.gaveUp.every(g => g.what && g.tries > 0), JSON.stringify(st.gaveUp.slice(0, 3)));
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },

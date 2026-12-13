@@ -13,28 +13,28 @@ import iconicJson from '../data/iconic.json';
 import ratingsJson from '../data/ratings.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
+import { dataFiles, type Loaders } from './data.ts';
 import { traveller } from './traveller.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
-type Loaders<T> = Record<string, () => Promise<T>>;
-const PLACES = import.meta.glob('../data/network/places/*.json', { import: 'default' }) as unknown as Loaders<PlaceFileDef>;
-const CORRIDORS = import.meta.glob('../data/network/corridors/*.json', { import: 'default' }) as unknown as Loaders<CorridorDef>;
+const PLACES = dataFiles<PlaceFileDef>('network/places');
+const CORRIDORS = dataFiles<CorridorDef>('network/corridors');
 // each corridor's tracks (drawn only, never read by the sim) streamed: a small index and a chunk per square of the map
 // (vite.config.ts, chunkedBases), those round the start before the start screen, the rest along the line ahead (streamTracks)
 interface ChunkedTracks { meta: TrackNetDef; size: [number, number]; chunks: Record<string, string | (() => Promise<TrackNetDef>)> }
 const TRACKS = import.meta.glob('../data/network/tracks/*.json', { query: '?chunked', import: 'default' }) as unknown as Loaders<ChunkedTracks>;
-const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'default' }) as unknown as Loaders<LegDef>;
+const LINKS = dataFiles<LegDef>('network/links');
 // the skeleton (docs/decisions/ADR-2026-11-29-tiers.md): its compact index, a chunk of its own loaded before the journey
 // is picked (every station, folded into NET), each country's lines and trains, loaded for a journey through it, and
 // each region's line bodies, fetched when a journey rides them
-const SKELETON = import.meta.glob('../data/network/skeleton/index.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
-const SKELETON_LINES = import.meta.glob('../data/network/skeleton/lines/*.json', { import: 'default' }) as unknown as Loaders<SkeletonLinesDef>;
+const SKELETON = dataFiles<SkeletonIndexDef>('network/skeleton');
+const SKELETON_LINES = dataFiles<SkeletonLinesDef>('network/skeleton/lines');
 // (each country's stations in full, folded in before its lines: the index holds them in brief till then)
-const SKELETON_PLACES = import.meta.glob('../data/network/skeleton/places/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlacesDef>;
-const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
+const SKELETON_PLACES = dataFiles<SkeletonPlacesDef>('network/skeleton/places');
+const SKELETON_REGIONS = dataFiles<SkeletonRegionDef>('network/skeleton/regions');
 // (each region's stations' mapped platforms and buildings, fetched for the stations a journey calls at)
-const SKELETON_PLATFORMS = import.meta.glob('../data/network/skeleton/platforms/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlatformsDef>;
+const SKELETON_PLATFORMS = dataFiles<SkeletonPlatformsDef>('network/skeleton/platforms');
 const platformFiles = new Map<string, Promise<SkeletonPlatformsDef | null>>();
 const platformFile = (r: string): Promise<SkeletonPlatformsDef | null> => {
   let p = platformFiles.get(r);
@@ -42,7 +42,7 @@ const platformFile = (r: string): Promise<SkeletonPlatformsDef | null> => {
   return p;
 };
 // (each country's stations' built-up land round them from GHSL, tools/line/ghsl.mjs, fetched for a journey through it)
-const BUILTUP = import.meta.glob('../data/builtup/*.json', { import: 'default' }) as unknown as Loaders<{ stations: Record<string, number[]> }>;
+const BUILTUP = dataFiles<{ stations: Record<string, number[]> }>('builtup');
 const builtupFiles = new Map<string, Promise<{ stations: Record<string, number[]> } | null>>();
 const builtupFile = (cc: string): Promise<{ stations: Record<string, number[]> } | null> => {
   let p = builtupFiles.get(cc);
@@ -62,34 +62,56 @@ async function skeletonPlace(id: string): Promise<PlaceFileDef | undefined> {
 // folded in after the national skeleton, their bodies in a folder each
 // (each run's lines and trains by region, `lines/<key>/<region>.json`, a line in every region it stops in: loaded for the
 // regions a journey starts and ends in, loadLinesFor; tools/line/transit-files.mjs)
-const TRANSIT = import.meta.glob('../data/network/skeleton/transit/*.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
-const TRANSIT_LINES = import.meta.glob('../data/network/skeleton/transit/lines/*/*.json', { import: 'default' }) as unknown as Loaders<SkeletonLinesDef>;
+const TRANSIT = dataFiles<SkeletonIndexDef>('network/skeleton/transit');
+const TRANSIT_LINES = dataFiles<SkeletonLinesDef>('network/skeleton/transit/lines/*');
 const transitLinesLoaded = new Map<string, Promise<void>>();
 /** The transit runs folded in, by key (gb, de, gb-london-bus): their lines are matched to their stops by these. */
 const TIDX = new Map<string, SkeletonIndexDef>();
 const transitKey = (path: string): string => path.replace(/^.*\/transit\//, '').replace(/\.json$/, '');
-const TRANSIT_REGIONS = import.meta.glob('../data/network/skeleton/transit/*/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
+const TRANSIT_REGIONS = dataFiles<SkeletonRegionDef>('network/skeleton/transit/*');
 let skeletonLoaded: Promise<void> | null = null, skeletonIn = false;
 let IDX: SkeletonIndexDef | null = null;
 /** The iconic journeys the built network alone can plan: the Daily journey's choice, taken before the skeleton folds in. */
 let dailyList: Iconic[] | undefined;
 /** Whether the skeleton is folded in (it loads only when a journey needs it, else after the start screen is up). */
 export const hasSkeleton = (): boolean => skeletonIn;
-/** Fold the skeleton into the network, once: await before picking the journey. */
-export function loadSkeleton(): Promise<void> {
+/** Fold the skeleton into the network, once: await before picking the journey. Given the journey asked for (`last`,
+ *  as wantedChoice takes it), only the transit runs of the countries it goes through are folded in with it, when its
+ *  places are the national skeleton's: the rest (Germany's trams for a journey in Scotland) by a call without, once the
+ *  start screen is up (src/main.ts). */
+export function loadSkeleton(last?: Partial<Choice>): Promise<void> {
   dailyList ??= plannable();
-  return skeletonLoaded ??= (async () => {
+  skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
-    // (the transit runs fetched alongside the national index, folded in after it, the stations and destinations made
-    // again once at the end)
-    const transit = Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, t]) => [k, retrying(t).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; })] as const);
     const idx = f ? await retrying(f) : null;
     let folded = false;
     if (idx) try { IDX = idx; addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
-    for (const [k, p] of transit) try { const ti = await p; if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
     fresh(); skeletonIn = folded;
   })();
+  return skeletonLoaded.then(() => {
+    const keys = Object.keys(TRANSIT).sort();
+    if (!last) return foldTransit(keys);
+    const { from, to } = asked(last);
+    if (!NET.places[from] || (to !== undefined && !NET.places[to])) return foldTransit(keys);
+    const cc = new Set([countryOf(from), ...(to ? [countryOf(to)] : []), ...countriesFor(from, to ?? from)].map(c => c.toUpperCase()));
+    return foldTransit(keys.filter(k => cc.has(transitKey(k).split('-')[0]!.toUpperCase())));
+  });
 }
+const transitIn = new Map<string, Promise<SkeletonIndexDef | null>>();
+let folding: Promise<void> = Promise.resolve();
+/** The transit runs given fetched together and folded in after the national skeleton, in order, the stations and
+ *  destinations made again once at the end. */
+function foldTransit(keys: string[]): Promise<void> {
+  const fresh1 = keys.filter(k => !transitIn.has(k));
+  for (const k of fresh1) transitIn.set(k, retrying(TRANSIT[k]!, 4, 800, `transit ${k}`).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; }));
+  folding = folding.then(async () => {
+    for (const k of fresh1) try { const ti = await transitIn.get(k); if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
+    if (fresh1.length) fresh();
+  });
+  return Promise.all(keys.map(k => transitIn.get(k))).then(() => folding);
+}
+/** Whether the skeleton and every transit run are folded in (the picker's whole list). */
+export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitIn.has(k));
 const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
 /** A place's country: its region's, else its language's (a built place: de-DE). */
 export const countryOf = (id: string): string => { const p = NET.places[id]; return (p && (NET.regions[p.region]?.country ?? p.lang.split('-')[1])) ?? ''; };
@@ -127,7 +149,7 @@ const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
 const regionFile = (r: string, body?: string): Promise<SkeletonRegionDef | undefined> => {
   const key = `${body ?? 'regions'}/${r}`;
   let p = regionFiles.get(key);
-  if (!p) { const f = body ? TRANSIT_REGIONS[`../data/network/skeleton/${key}.json`] : SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? retrying(f).then(v => v ?? undefined) : Promise.resolve(undefined); regionFiles.set(key, p); }
+  if (!p) { const f = body ? TRANSIT_REGIONS[`../data/network/skeleton/${key}.json`] : SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? retrying(f, 4, 800, `skeleton ${key}`).then(v => v ?? undefined) : Promise.resolve(undefined); regionFiles.set(key, p); }
   return p;
 };
 
@@ -221,7 +243,7 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
   const total = Math.max(1, n.places.length + n.corridors.length * 2 + n.links.length); let done = 0;
   if (!n.places.length && !n.corridors.length && !n.links.length) { onProgress?.(1, 1); return; }
   const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => {
-    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await retrying(f) ?? undefined : undefined;
+    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await retrying(f, 4, 800, `${dir}/${id}`) ?? undefined : undefined;
     onProgress?.(++done, total); return r;
   };
   await Promise.all([

@@ -33,7 +33,7 @@ import { buildBoard } from './ui/board.ts';
 import { CREDITS, creditsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, skeletonComplete, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf } from './sim/daily.ts';
 import { DAILY_EVERY } from './sim/shared.ts';
@@ -303,7 +303,7 @@ legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.ori
 function afterStart(): void {
   // (the picker and the Daily card made again once, when the skeleton and the transit runs are all in, the sheet left
   // where it was; then the page says so, html[data-network="in"], for the checks)
-  const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
+  const more = skeletonComplete() ? Promise.resolve() : loadSkeleton().then(() => {
     start.setTrip(tripData);
   });
   void more.finally(() => { document.documentElement.dataset.network = 'in'; });
