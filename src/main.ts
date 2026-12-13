@@ -12,11 +12,9 @@ import type { FrameDef, RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
-import type { SeatPref } from './sim/units.ts';
 import { Clock } from './app/clock.ts';
 import { loadPrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
-import { TRAVELLER_KEY } from './app/traveller.ts';
 import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
@@ -31,8 +29,6 @@ import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
 import { SHELL_LAYER } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
-import { buildStart } from './ui/start.ts';
-import type { PickerData } from './ui/picker.ts';
 import { buildWhatsNew } from './ui/whatsnew.ts';
 import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
@@ -42,14 +38,14 @@ import { CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
 import { notice } from './ui/notice.ts';
-import { dayOf, streakOf } from './sim/daily.ts';
-import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
+import { dayOf } from './sim/daily.ts';
+import { DAILY_EVERY } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip, framesOf } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
-import { buildWays, wayInfo, connectionBoard } from './ui/legs.ts';
+import { buildWays, connectionBoard } from './ui/legs.ts';
 import { cultureLines } from './app/facts.ts';
 import { shareUrl, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
@@ -69,7 +65,6 @@ import { PACKS, contextFor, spotsFor, withMatch } from './app/packs.ts';
 import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
-import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { RoadTraffic } from './render/roads.ts';
@@ -89,6 +84,7 @@ import { onwardOf } from './page/onward.ts';
 import { rideLoop } from './page/loop.ts';
 import { hudWords } from './page/hud-words.ts';
 import { moversOf } from './page/movers.ts';
+import { startScreen } from './page/start-screen.ts';
 import { visit } from './page/visit.ts';
 import { afterFrames, compiled, oneSetOfStations, prefetchOthers, startMarks } from './page/startup.ts';
 
@@ -485,65 +481,13 @@ let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSa
 const credits = creditsSheet();
 const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
 const fromName = NET.places[journey.from]!.name, toName = NET.places[journey.to]!.name;
-/** Another journey from the start screen: kept for next time, and the page loads it (its files, its region). */
 // a page brought back from the browser's history as it was left (the loading screen up, over the old journey):
 // load it afresh, so what's shown is the journey in the address
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-function goTo(from: string, to: string): void {
-  if (from === journey.from && to === journey.to) return;
-  // a journey with no train within a day at any time offered: say so and stay, rather than load nothing to ride
-  if (!rideable(from, to)) { notice(`No trains from ${NET.places[from]?.name ?? from} to ${NET.places[to]?.name ?? to} in a day yet. Try a stop on the way.`, 6000); return; }
-  // the journeys chosen lately, for the picker: the one chosen, and the one left
-  const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
-  prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
-  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
-  const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
-  // the same loading screen while the page loads the other journey (its files, its region)
-  screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);
-  setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
-}
-/** The journey's picker's data, from the network as loaded (all of it once the skeleton is in). */
-function tripData(): PickerData {
-  return { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
-    iconic: iconic(NET.places[journey.from]!.region), saved: prefs.saved ?? [], recent: prefs.recent ?? [],
-    countries: prefs.pickCountries ?? [], tier: prefs.pickTier ?? 'all', change: goTo,
-    daily: daily ? { ...daily, streak: streakOf(prefs.dailyDays ?? [], localDay()) } : null,
-    keep: saved => { prefs.saved = saved.map(x => ({ ...x })); keepPrefs(); },
-    filter: (countries, tier) => { prefs.pickCountries = countries; prefs.pickTier = tier; keepPrefs(); } };
-}
-const start = buildStart({ ...(together ? {} : { ways }),
-  title: 'Window Seat', route: route.name,
-  when: dateWords(),
-  place: fromName, trip: tripData(),
-  plans, seat: prefs.seat,
-  pick: id => { choose(id); refreshStart(); },
-  seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
-  start: () => begin(true), fresh: () => restart(), credits: () => credits.open(), report: () => openReport(),
-  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, seasons: SEASON_CHOICES, season: prefs.season, words: skyWords(), change: (w: string, c: string, sn: string) => setSky(w, c, sn) } }),
-  extra: h('div', { class: 'together-slot' }),
-});
-// With others, signed in: how many others are on today's journey (its lobby), on the Daily card
-if (together && daily && !together.token) together.watchDaily(dailyChannel(today()), onDaily, n => start.setDailyCount(n));
-const START_ROWS = 3;   // trains on the start screen's board before More
-function refreshStart(): void {
-  start.setDecks(j.unit.decks === 2);
-  start.setBest(j.unit.best ? bestWords(j.unit) : null);
-  // the board's rows belong to the plans they were built from: rebuild it when the plans change
-  // only the trains for this journey; the station's other traffic behind All departures (off unless chosen)
-  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, prefs.allDeps ? others(3) : [], fromName,
-    { cap: START_ROWS, all: !!prefs.allDeps, setAll: on => { prefs.allDeps = on; keepPrefs(); refreshStart(); }, local: localAt });
-  start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
-  // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
-  // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
-  const firstSeen = Math.min(...plans.flatMap(p => p.journey ? [p.journey.start] : []), secs(route.start));
-  start.board.update(started ? j.start + T : firstSeen, plan.state.id);
-  // the way: a bus way shows its word in place of the trains; a blocked line says so
-  const word = wayInfo(trip), coach = trip.steps.find(x => x.kind === 'bus');
-  ways.info(word); start.board.el.hidden = !!word; ways.set(wayId);
-  const cut = route.legs.find(l => l.id === trip.way.replace?.legs[0]), cutWords = cut ? `${route.places[cut.from]?.name ?? cut.from} and ${route.places[cut.to]?.name ?? cut.to}` : '';
-  const out = trip.way.replace ? route.legs.find(l => l.id === trip.way.replace!.with[0]) : undefined, from = out?.kind === 'walk' && out.target ? ` from ${out.target.replace(/^Rail replacement coaches, /, '')}` : '';
-  ways.blocked(trip.blocked.blocked && trip.way.replace ? `<b>No trains between ${cutWords}</b> · due to ${trip.blocked.cause}. Rail replacement coaches run${from} every ${coach?.kind === 'bus' ? coach.leg.timetable.every : 10} minutes.` : null);
-}
+// the start screen (src/page/start-screen.ts)
+const { start, refreshStart: refreshStartScreen, tripData } = startScreen(page, { screen, daily, ways, fromName, credits, replan, restart: () => restart(), openReport: () => openReport(),
+  setSky: (w, c, sn) => setSky(w, c, sn), localAt, skyWords, dateWords, others });
+function refreshStart(): void { refreshStartScreen(); }
 const connBoard = connectionBoard();
 const hud = buildHud({
   rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
