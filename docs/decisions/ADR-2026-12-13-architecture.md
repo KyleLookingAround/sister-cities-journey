@@ -29,6 +29,8 @@ beyond the approved list (ajv, madge).
   | `src/page/report.ts` | Report a problem: the moment a report carries, and its sheet opened | architecture (the sheet itself, `src/ui/report.ts`, stays its owner's) |
   | `src/page/walk-in.ts` | The walk in's ground and the floor laid under it | architecture |
   | `src/page/carriage.ts` | The packs' newspapers on the seats and the lines overheard | architecture |
+  | `src/page/onward.ts` | The onward card on arrival: the next trains out, and leaving for one | artwork (a panel) |
+  | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
 
 - `src/page/` is the view's side of the layers (it may import `src/render/`, `src/ui/` and `src/app/`); nothing in
   `src/sim/`, `src/data/` or `src/app/` imports it.
