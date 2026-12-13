@@ -19,7 +19,7 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // the shards drift out of balance. A group not listed counts as UNLISTED minutes (a new group is often a heavy one, and
 // one counted light can sink a shard: roads did) until its measured minutes are added.
 // (the most of the full runs on 7 December 2026)
-export const MINUTES = { a11y: 2, aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 8, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 0.7, pages: 1.5, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, report: 1.3, ride: 3.1, roads: 13.4, rules: 0.1, seams: 7.4, sheds: 3, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, track: 14.9, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
+export const MINUTES = { a11y: 2, aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 8, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 9, pages: 1.5, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, report: 1.3, ride: 3.1, roads: 13.4, rules: 0.1, seams: 7.4, sheds: 3, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, track: 14.9, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 
@@ -48,7 +48,9 @@ export function assign(list, n) {
 // (globs, with @page for what every page loads and @sim for the game), plus ALWAYS, plus any group whose own file
 // changed. A group with no Covers line always runs, and so does every group when the harness, the packages or the
 // workflow changed, or the commit can't be read (then it's a full run). Changes only to docs (docs/**, *.md) run no
-// browser group at all: the rules, the tests and the build are enough for them.
+// browser group at all: the rules, the tests and the build are enough for them. ALWAYS runs only when something the page
+// is built from changed (PAGE): a push to test/ or tools/ alone runs just the groups its Covers lines name.
+export const PAGE = /^(src\/|public\/|index\.html$|vite\.config\.ts$)/;
 export const ALWAYS = new Set(['perf', 'perf-desktop', 'ride', 'slice', 'start']);
 export const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
@@ -67,7 +69,7 @@ export function select(since, graph = null) {
   return { selected, files, why: selected === null ? `the harness or the build changed: every group` : !selected.size ? `only docs changed: no browser group` : `${files.length} files changed` };
 }
 
-/** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false), or
+/** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false or nothing the page is built from changed), or
  *  null for every group (the harness or the build changed); none for docs alone. */
 export function groupsFor(files, { always = true, graph = null } = {}) {
   if (files.some(f => EVERYTHING.includes(f))) return null;
@@ -75,8 +77,9 @@ export function groupsFor(files, { always = true, graph = null } = {}) {
   // (with the import graph: a changed file counts as changing every file that imports it too, so a group covering an
   // importer runs: sky.ts changed runs what covers world.ts)
   if (graph) files = [...new Set([...files, ...importersOf(files, graph)])];
+  const page = files.some(f => PAGE.test(f));
   return new Set(groups.filter(g => {
-    if ((always && ALWAYS.has(g)) || files.includes(`tools/checks/${g}.mjs`)) return true;
+    if ((always && page && ALWAYS.has(g)) || files.includes(`tools/checks/${g}.mjs`)) return true;
     const line = readFileSync(join(root, 'tools/checks', g + '.mjs'), 'utf8').split('\n').find(l => /^\/\/ Covers:/.test(l));
     if (!line) return true;
     const pats = line.replace(/^\/\/ Covers:/, '').trim().split(/\s+/).flatMap(w => SETS[w] ?? [w]).map(glob);
