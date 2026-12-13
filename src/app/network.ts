@@ -75,21 +75,43 @@ let IDX: SkeletonIndexDef | null = null;
 let dailyList: Iconic[] | undefined;
 /** Whether the skeleton is folded in (it loads only when a journey needs it, else after the start screen is up). */
 export const hasSkeleton = (): boolean => skeletonIn;
-/** Fold the skeleton into the network, once: await before picking the journey. */
-export function loadSkeleton(): Promise<void> {
+/** Fold the skeleton into the network, once: await before picking the journey. Given the journey asked for (`last`,
+ *  as wantedChoice takes it), only the transit runs of the countries it goes through are folded in with it, when its
+ *  places are the national skeleton's: the rest (Germany's trams for a journey in Scotland) by a call without, once the
+ *  start screen is up (src/main.ts). */
+export function loadSkeleton(last?: Partial<Choice>): Promise<void> {
   dailyList ??= plannable();
-  return skeletonLoaded ??= (async () => {
+  skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
-    // (the transit runs fetched alongside the national index, folded in after it, the stations and destinations made
-    // again once at the end)
-    const transit = Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, t]) => [k, retrying(t).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; })] as const);
     const idx = f ? await retrying(f) : null;
     let folded = false;
     if (idx) try { IDX = idx; addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
-    for (const [k, p] of transit) try { const ti = await p; if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
     fresh(); skeletonIn = folded;
   })();
+  return skeletonLoaded.then(() => {
+    const keys = Object.keys(TRANSIT).sort();
+    if (!last) return foldTransit(keys);
+    const { from, to } = asked(last);
+    if (!NET.places[from] || (to !== undefined && !NET.places[to])) return foldTransit(keys);
+    const cc = new Set([countryOf(from), ...(to ? [countryOf(to)] : []), ...countriesFor(from, to ?? from)].map(c => c.toUpperCase()));
+    return foldTransit(keys.filter(k => cc.has(transitKey(k).split('-')[0]!.toUpperCase())));
+  });
 }
+const transitIn = new Map<string, Promise<SkeletonIndexDef | null>>();
+let folding: Promise<void> = Promise.resolve();
+/** The transit runs given fetched together and folded in after the national skeleton, in order, the stations and
+ *  destinations made again once at the end. */
+function foldTransit(keys: string[]): Promise<void> {
+  const fresh1 = keys.filter(k => !transitIn.has(k));
+  for (const k of fresh1) transitIn.set(k, retrying(TRANSIT[k]!).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; }));
+  folding = folding.then(async () => {
+    for (const k of fresh1) try { const ti = await transitIn.get(k); if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
+    if (fresh1.length) fresh();
+  });
+  return Promise.all(keys.map(k => transitIn.get(k))).then(() => folding);
+}
+/** Whether the skeleton and every transit run are folded in (the picker's whole list). */
+export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitIn.has(k));
 const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
 /** A place's country: its region's, else its language's (a built place: de-DE). */
 export const countryOf = (id: string): string => { const p = NET.places[id]; return (p && (NET.regions[p.region]?.country ?? p.lang.split('-')[1])) ?? ''; };

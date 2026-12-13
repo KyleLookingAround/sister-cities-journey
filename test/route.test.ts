@@ -16,6 +16,19 @@ test('route: a straight track northwards measures its length, and east is on the
   assert.ok(Math.abs(t.nearest(30, -400).s - 400) < 0.01);
 });
 
+test('route: the nearest point within a reach agrees with the full look, and beyond it there is none', () => {
+  // (a long winding track, so the grid is used: 2000 points over about 60 km)
+  const pts: [number, number][] = []; for (let i = 0; i < 2000; i++) pts.push(ll(Math.sin(i / 40) * 3000, -i * 30));
+  const t = new Track(pts, o);
+  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 400; k++) {
+    const x = (r() - 0.5) * 12000, z = -r() * 60000, reach = [80, 150, 900][k % 3]!;
+    const full = t.nearest(x, z), near = t.nearest(x, z, reach);
+    if (Math.abs(full.offset) <= reach) { assert.equal(near.s, full.s); assert.equal(near.offset, full.offset); }
+    else assert.equal(near.offset, Infinity);
+  }
+});
+
 // ---- the Stockport to Piccadilly route (the network's, test/net.ts; its corridor from tools/osm-to-route.mjs) ----
 import { stockport } from './net.ts';
 import { runIds, runOf, lineSpeed } from '../src/sim/route.ts';

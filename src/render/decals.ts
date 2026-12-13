@@ -560,7 +560,7 @@ export class WorldDecals {
   private nearLine(x: number, z: number, reach = WorldDecals.REACH): { dx: number; dz: number; d: number; px: number; pz: number } | null {
     let best: { dx: number; dz: number; d: number; px: number; pz: number } | null = null;
     for (const t of this.tracks) {
-      const n = t.nearest(x, z); const d = Math.abs(n.offset); if (d > reach || (best && d >= best.d)) continue;
+      const n = t.nearest(x, z, reach); const d = Math.abs(n.offset); if (d > reach || (best && d >= best.d)) continue;
       const p = t.at(n.s); best = { dx: p.dx, dz: p.dz, d, px: p.x, pz: p.z };
     }
     return best;
@@ -573,7 +573,7 @@ export class WorldDecals {
     const round: Piece[][] = []; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const ps = this.pieces.get(`${i + a}_${j + c}`); if (ps) round.push(ps); }
     // a square wholly out of reach: nothing to do
     const cx = (i + 0.5) * SQUARE - 500, cz = (j + 0.5) * SQUARE - 500;
-    if (!this.tracks.some(t => Math.abs(t.nearest(cx, cz).offset) < SQUARE * 0.75 + WorldDecals.BIG_REACH)) return;
+    const out = SQUARE * 0.75 + WorldDecals.BIG_REACH; if (!this.tracks.some(t => Math.abs(t.nearest(cx, cz, out).offset) < out)) return;
     const b = new Builder(), o = this.route.origin, farArt: number[][] = [];
     // each named place's sign goes on the shop nearest it in this square (within 25 m)
     const signOf = new Map<Piece, Decal>();

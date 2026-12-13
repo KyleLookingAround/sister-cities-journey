@@ -50,12 +50,12 @@ const terrain = async () => {
 // the skeleton's stations and lines (src/sim/skeleton.ts) first only when the journey asked for needs them; a journey
 // on the built lines plans the same without (built wins), and the page loads the skeleton after the start screen is up.
 // With the skeleton, the lines of the countries the journey goes through (lines/<country>.json), so it can be picked
-// (and the usual journey's, should it fall back)
+// (and the usual journey's, should it fall back); of the transit runs, only its countries' (the rest after the start)
 const last = { ...(p.from ? { from: p.from } : {}), ...(p.to ? { to: p.to } : {}) };
 // (riding with others is always the morning's)
 const hours = loadMode() === 'shared' ? 0 : WHENS.find(w => w.id === ((window as { __when?: string }).__when ?? p.when))?.hours ?? 0;
 // (riding with others, the Daily journey's lobby needs the whole list of journeys)
-(needsSkeleton(last) || loadMode() === 'shared' ? loadSkeleton() : Promise.resolve())
+(loadMode() === 'shared' ? loadSkeleton() : needsSkeleton(last) ? loadSkeleton(last) : Promise.resolve())
   .then(async () => {
     const w = wantedChoice(last);
     if (hasSkeleton()) await loadLinesFor(w.from, w.to ?? w.from);

@@ -47,7 +47,7 @@ import { onwardCard } from './ui/onward.ts';
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, nextTrainsOut, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, nextTrainsOut, dailyJourney, today, rideable, skeletonComplete, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
@@ -361,7 +361,7 @@ function afterFrames(f: () => void, n = 3): void { if (n > 0) requestAnimationFr
 function afterStart(): void {
   // (the picker and the Daily card made again once, when the skeleton and the transit runs are all in, the sheet left
   // where it was; then the page says so, html[data-network="in"], for the checks)
-  const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
+  const more = skeletonComplete() ? Promise.resolve() : loadSkeleton().then(() => {
     start.setTrip(tripData);
   });
   void more.finally(() => { document.documentElement.dataset.network = 'in'; });
