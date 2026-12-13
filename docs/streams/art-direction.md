@@ -35,7 +35,8 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
 5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
-src/render/lit.ts); still to do, the journey's region of map spots only (src/app/packs.ts).
+src/render/lit.ts), and only the journey's region of map spots is fetched (src/app/packs.ts, loaded in src/boot.ts):
+the page's main chunk 1.14 MB, was 2.26 MB.
 
 Later: night ground (once junctions lowers the formation under sidings), the star sky (Bright Star Catalogue).
 
