@@ -67,7 +67,7 @@ In order of value; each card names the area that owns it. Reordered 13 December 
   3. **Background workers** for decoding tiles and building meshes (there are none today). Owner: architecture, agreeing the boundaries with junctions, world-on-device and streaming.
   4. **Heavy view parts loaded late**: the coverage map, recorded sound, Europe's corridors. Owner: architecture, with streaming.
   5. **The renderer in system folders** (18,400 lines in 48 loose files), each system with one interface (start, update, tidy up, budget) and its boundaries checked with madge. Owner: architecture, moving files only with each owner's agreement.
-  6. **Big data out of the code bundles and, from now on, out of git** (149 MB in `src/data`, JS chunks of about 2.2 MB): fetched, content-hashed assets, generated where they can be. Owner: pipeline and the raw store.
+  6. **Big data out of the code bundles and, from now on, out of git** (149 MB in `src/data`, JS chunks of about 2.2 MB): fetched, content-hashed assets, generated where they can be. Owner: pipeline and the raw store. The built bundle goes in GitHub release assets (owner, 13 December), built after steps 1 to 3.
   7. **One world builder and one set of look rules** for hosted, device-built and device-drawn squares, with a check for stale squares (in the Hope Valley proof, 6 of 8 golden views had drifted). Owner: world-on-device.
 - **Order**: 1 and 2, then 3 and 4, then 5; 6 and 7 alongside.
 - **Kept**: nothing players see changes, and no dependency is added (ajv and madge are approved tools).
@@ -637,6 +637,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Where the built data lives** (13 December, relayed): "yes". The built data bundle (the data the tools generate, out of git from now on) goes in GitHub release assets, not a data/ prefix in the bucket. The pipeline stream builds it after steps 1 to 3 (R25, step 6).
 - **Two more yeses** (13 December, relayed): "yes" to chrome-launcher and esbuild as direct dev tools (the checks and the sound tools already used them; cc487fe2); and "yes" to deleting the switched-off account sign-in path, meaning the repository code and the deployed signup and where functions. No auth setting changes and no existing auth user is touched. The online stream does it when it next runs (R17).
 - **The world on the device into Now** (13 December, to the ideas stream): "move the world on the device into Now". R13 joins Now after R2.
 - **The default journey later** (13 December, to the ideas stream): "default journey can be done later". R1 moved from Now to Later, first in line for Next.
