@@ -24,8 +24,9 @@ const VIEW = /^(render|ui)\/|^three$/;
 export async function check() {
   const m = await madge(join(root, 'src'), { fileExtensions: ['ts'], tsConfig: join(root, 'tsconfig.json'), excludeRegExp: [/\.json$/, /\.css$/] });
   const graph = m.obj(), out = [];
-  // (a file madge couldn't parse is a fault: its imports would be missing from the graph)
-  for (const f of m.warnings().skipped ?? []) out.push(`boundaries: madge couldn't read ${f}`);
+  // (a source file madge couldn't parse is a fault: its imports would be missing from the graph; data and styles it
+  // can't open don't matter, and the generated data, src/data/coverage.json and whats-new.json, isn't there before a build)
+  for (const f of m.warnings().skipped ?? []) if (/\.ts$/.test(f)) out.push(`boundaries: madge couldn't read ${f}`);
   for (const [file, deps] of Object.entries(graph)) {
     for (const d of deps) {
       if (d === 'boot.ts' || (d === 'main.ts' && file !== 'boot.ts')) out.push(`src/${file} imports src/${d}: the page's entry is imported by nothing, and the start-up file by the entry alone`);
