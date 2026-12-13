@@ -17,6 +17,21 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Device detail for every skeleton line, from Overture (13 December).** The owner said yes to devices reading Overture's buildings and base archives. Round skeleton lines the device now reads, by range and only near the train:
+- the base theme's walls, fences, hedges, gates and stiles, mapped trees and car parks, for the squares the line crosses;
+- Overture's buildings where the open map has fewer than 30 in a square.
+
+It is cached on the device, with the open map alone where Overture doesn't answer (`src/render/device/overture.ts`, `pmtiles.ts`, `src/data/sources/overture.json`).
+- Coverage: all 240 stations sampled across the skeleton's 33 countries have Overture buildings under them.
+- Phone budgets: every spread view settled (Looe, the Albula, the Cinque Terre, Sydney, San Diego). Draw calls rose by at most 4 and triangles hardly moved.
+- Bytes: within the fetch check's three-times gate after the rule above (the Hope Valley 2.60, Dawlish 2.77).
+- Settle time: in CI, Dawlish settles in 1.29 to 1.34 times the built line's time, against 1.25 allowed. So it's held off by default (`globalThis.__overture = true` turns it on) until that's settled with the coordinator.
+
+**A built line's gaps drawn on the device (13 December, on by default).** The squares within 300 m of a built line's track that no set has are made from the open map by the tier-0 rules. Métro 6's tunnel at Kléber now has the city over it; nothing is fetched from the host.
+
+**The Hope Valley's squares from the device don't pay (13 December, docs/proofs/hope-valley-squares/).** The detail pack is 81% of the hosted squares before the open map's tiles, so built lines keep hosting theirs.
+
+
 **GHSL round the skeleton's stations (8 December).** `tools/line/ghsl.mjs --country <cc>` writes `src/data/builtup/<cc>.json`: each station's built-up share in four rings (to 300, 700, 1,200 and 2,000 m) and its buildings' mean height within 700 m, from GHSL's 100 m layers, a country's tiles fetched, read block by block and deleted. Croatia: 687 stations, 2 tiles (about 6 MB fetched), 22 KB; Split 23% built within 300 m with buildings of 10.5 m on average, a halt in the fields 0%. Next: the tier-0 towns' reach, density and storeys from it (the towns are skeleton-europe's `townsOf`, the storeys my scenery's), agreed with skeleton-europe; then the other countries, one at a time.
 
 
@@ -120,7 +135,17 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 **How long.** The built views settled in 7 to 22 s each (9 views of Stockport in 2.5 minutes, software WebGL at Low); every tier-0 view hit the golden tool's settle limit (about 100 s) without settling, 25 minutes for the 14. Tier 0's streaming has to settle within the built tiles' time for golden views to be the proof of retiring them.
 
+## Ideas
+
+- Walk the field path from the window: the gates and stiles Overture maps on footpaths beside the line let a player see where a path meets the railway, from the base theme's barrier points, for the seat's "what's out there" card.
+
 ## Next
+
+1. Overture's settle time on Dawlish (see Found), then on by default.
+2. One world builder, after the coordinator's word on the plan below.
+3. The audit's world-on-device items: the unused exports, square.ts folded into the builder, knip on exports.
+
+Earlier (8 December):
 
 In order (the coordinator, 8 December):
 1. Stage E with Overture buildings: `tools/line/detail-pack.mjs` cuts Overture's buildings archive (`tiles.overturemaps.org/<release>/buildings.pmtiles`, range reads for the corridor only, the PMTiles parts shared with cities' `tools/line/mapterhorn.mjs`, asked) to a line set's world squares, and writes its detail pack (about 25 KB/km with canopy's trees and walls): each building's footprint, its height (Overture's, else its floors by rule, else the LIDAR's from the build where the line has it) and roof shape where given; the device draws the line's squares from OpenFreeMap plus the pack (the tier-0 path, src/render/tier0/osm.ts, with the pack's footprints and heights in place of OFM's merged outlines). First proof: the Hope Valley against its world squares, golden views and bytes. Credit Overture (ODbL for its OSM part, CDLA Permissive 2.0 for the rest) in docs/DATA.md.
