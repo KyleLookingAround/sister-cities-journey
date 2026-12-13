@@ -56,7 +56,7 @@ export const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
   '@sim': ['src/sim/**', 'src/data/network/**'],
 };
-const EVERYTHING = ['tools/check.mjs', 'tools/check-plan.mjs', 'tools/throttle.mjs', 'package.json', 'package-lock.json', '.github/workflows/check.yml', 'tools/build.mjs', 'tools/generate.mjs', 'vite.config.ts', 'tsconfig.json'];
+const EVERYTHING = ['tools/check.mjs', 'tools/check-plan.mjs', 'tools/throttle.mjs', 'package.json', 'package-lock.json', '.github/workflows/check.yml', '.github/actions/data/action.yml', 'tools/build.mjs', 'tools/generate.mjs', 'vite.config.ts', 'tsconfig.json'];
 const DOCS = /^docs\/|\.md$/;
 const glob = g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '$');
 

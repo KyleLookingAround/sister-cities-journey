@@ -62,6 +62,8 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 
 **The page's region index** (`REGION_TILES`, `regions/*/tiles.json`, 45 files, 278 KB, 64 KB gz) is bundled with the rest: the build also reads the regions' terrain bases (25 MB) and tiles (2 MB) from the same folders, so keeping the index alone in git saves no download.
 
+**Done (a), 13 December:** `tools/data.mjs` stage, the overlay (`data/incoming`, `data/manifest.txt`), `check --pin`, a fetch that does nothing while the folders are in git; check-plan reading staged paths; the session-start hook's fetch; `.github/actions/data` (cache keyed by the pin, manifest and `data/incoming`, skipped while the folders are in git) in every workflow job that builds or reads data; the Data workflow publishing pin + incoming and deleting `data/incoming` with the pin; Countries staging its skeleton once it has left git. Found on the way: the Data workflow had run once (20:34), because a push by Land's token starts no workflow, so the pin fell behind the tree; Land now starts it after a round that brings data in.
+
 **Order.** (a) stage/incoming, CI fetch and cache, hook, check-plan, while the files are still in git (no-ops: the tree matches the pin); (b) the Data workflow pins the coordinator's tree; (c) on the coordinator's word, with no writer holding unlanded data, one commit removes the folders and updates the project notes, DATA.md and STREAM-BRIEF. Rollback: one commit re-adds them from the bundle.
 
 **Limits.** `.git` (217 MB) doesn't shrink: staged deltas still pass through git once (6,693 file changes in these folders in 14 days). Avoiding that needs sessions to publish releases themselves, not verified.

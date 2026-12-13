@@ -5,7 +5,8 @@
 // leave the tree (step 4c), the tree is the source and `check` says whether it matches the pin.
 //
 //    node tools/data.mjs hash             the tree's content hash (every file's path and sha256, sorted)
-//    node tools/data.mjs check            the tree against data/version.json: exit 1 if they differ
+//    node tools/data.mjs check [--pin]    the tree against data/version.json (and data/incoming, unless --pin): exit 1 if
+//                                         they differ
 //    node tools/data.mjs pack [<out>]     a deterministic tar.gz of the folders (GNU tar), its hashes printed
 //    node tools/data.mjs pin <out> <url>  write data/version.json for a packed bundle published at <url>
 //    node tools/data.mjs fetch            (npm run data) the pinned bundle into src/data, with data/incoming applied over
@@ -140,7 +141,7 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
   else if (cmd === 'check') {
     const pin = readPin(), h = contentHash(DATA, pin?.folders);
     if (!pin) { console.log(`data: no pin (data/version.json); the tree is ${h.hash}`); process.exit(1); }
-    const inc = incoming(), want = expectedHash(pin, inc), plus = inc.files.length || inc.removed.length ? ` with data/incoming (${inc.files.length} files, ${inc.removed.length} removed)` : '';
+    const inc = a === '--pin' ? { files: [], removed: [] } : incoming(), want = expectedHash(pin, inc), plus = inc.files.length || inc.removed.length ? ` with data/incoming (${inc.files.length} files, ${inc.removed.length} removed)` : '';
     if (h.hash === want) console.log(`data: the tree matches the pinned bundle ${pin.hash.slice(0, 12)}${plus} (${h.files} files, ${mb(h.bytes)})`);
     else { console.log(`data: the tree (${h.hash.slice(0, 12)}, ${h.files} files) differs from the pinned bundle (${pin.hash.slice(0, 12)}, ${pin.files} files)${plus}: ${tracked() ? 'pack and publish it (the Data workflow)' : 'stage it (node tools/data.mjs stage), or run npm run data'}`); process.exit(1); }
   } else if (cmd === 'pack') {
