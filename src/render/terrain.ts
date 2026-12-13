@@ -559,9 +559,16 @@ function skyShade(mat: THREE.MeshLambertMaterial): void {
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     s.vertexShader = 'attribute float aDim; varying float vDim;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDim = aDim;');
-    s.fragmentShader = 'varying float vDim;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', 'diffuseColor.rgb *= 1.0 - 0.5 * vDim;\n#include <normal_fragment_begin>');
+    Object.assign(s.uniforms, { uHaze: SURFACE.haze, uHazeBlue: { value: mapColor('haze-blue', '#8ea5c2') } });
+    s.fragmentShader = 'varying float vDim; uniform float uHaze; uniform vec3 uHazeBlue;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', 'diffuseColor.rgb *= 1.0 - 0.5 * vDim;\n#include <normal_fragment_begin>')
+      // the far hills bluer through the air on a clear day (aerial perspective): the fog's colour leant towards the haze's
+      // blue most in the middle distance, where the hills are part air and part land
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+  float hzF = smoothstep(fogNear, fogFar, vFogDepth);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uHazeBlue * dot(fogColor, vec3(0.3, 0.5, 0.2)) / max(0.01, dot(uHazeBlue, vec3(0.3, 0.5, 0.2))), 0.55 * uHaze * (1.0 - smoothstep(0.75, 1.0, hzF))), hzF);
+#endif`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|sky';
+  mat.customProgramCacheKey = () => prevKey() + '|sky2';
   mat.needsUpdate = true;
 }
 let SEA: THREE.Color | null = null;

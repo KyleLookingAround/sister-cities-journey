@@ -30,7 +30,7 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
 1. Rock on cliffs and grass on gentle slopes: done in this push (triplanar rock, scree by slope, a near bump).
 2. Soft edges between surfaces: done in this push (the cover's edges ragged by a metre, by rule).
 3. Light and air: valleys darker where little sky reaches (baked) and the near ground mipmapped and filtered: done in
-   this push. Still to do: bluer haze on far hills.
+   this push. Bluer haze on far hills too.
 4. Varied trees: shapes and sizes in clumps, fading in.
 5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
 
