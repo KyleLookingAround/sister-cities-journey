@@ -27,6 +27,10 @@ if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
   npm install --no-audit --no-fund && echo "$want" > "$stamp"
 fi
 
+# the generated data from the pinned bundle and data/incoming once it has left git (docs/DATA.md, The data bundle;
+# nothing while it's in git, a second when it's current); a session without it says so rather than stopping
+node tools/data.mjs fetch || echo "session-start: the data bundle couldn't be fetched; run npm run data" >&2
+
 # Playwright is pinned to the version whose Chromium the web image already has. If the image moves on, point the
 # checks at whichever Chromium it has rather than downloading one.
 if ! node -e "const {chromium}=require('playwright');process.exit(require('fs').existsSync(chromium.executablePath())?0:1)"; then

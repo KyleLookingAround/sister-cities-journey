@@ -65,13 +65,20 @@ export function select(since, graph = null) {
   let files;
   try { files = execFileSync('git', ['diff', '--name-only', ...(since.includes('..') ? [since] : [since, 'HEAD'])], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean); }
   catch { return { selected: null, files: null, why: `can't read ${since}: every group` }; }
-  const selected = groupsFor(files, { graph });
+  let removed = [];
+  if (files.includes('data/incoming/removed.txt')) try { removed = readFileSync(join(root, 'data/incoming/removed.txt'), 'utf8').split('\n').filter(Boolean); } catch { /* removed since */ }
+  const selected = groupsFor(files, { graph, removed });
   return { selected, files, why: selected === null ? `the harness or the build changed: every group` : !selected.size ? `only docs changed: no browser group` : `${files.length} files changed` };
 }
 
+/** Staged generated data (data/incoming/<path>, docs/DATA.md, The data bundle) counts as the file it stages,
+ *  src/data/<path>, and the paths its removed.txt lists (`removed`) as changed too. */
+export const staged = (files, removed = []) => files.flatMap(f => f === 'data/incoming/removed.txt' ? removed.map(r => `src/data/${r}`) : f.startsWith('data/incoming/') ? [`src/data/${f.slice(14)}`] : [f]);
+
 /** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false or nothing the page is built from changed), or
  *  null for every group (the harness or the build changed); none for docs alone. */
-export function groupsFor(files, { always = true, graph = null } = {}) {
+export function groupsFor(files, { always = true, graph = null, removed = [] } = {}) {
+  files = staged(files, removed);
   if (files.some(f => EVERYTHING.includes(f))) return null;
   if (files.every(f => DOCS.test(f))) return new Set();
   // (with the import graph: a changed file counts as changing every file that imports it too, so a group covering an
