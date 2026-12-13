@@ -13,7 +13,7 @@ import iconicJson from '../data/iconic.json';
 import ratingsJson from '../data/ratings.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
-import { dataFiles, type Loaders } from './data.ts';
+import { dataFiles, fetchData, type Loaders } from './data.ts';
 import { traveller } from './traveller.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
@@ -309,7 +309,7 @@ function trackChunk(id: string, k: string): Promise<boolean> {
   const key = `${id}|${k}`; let p = trackChunks.get(key);
   if (!p) {
     const c = trackIndex.get(id)?.chunks[k];
-    p = (c ? retrying(() => (typeof c === 'string' ? fetch(c).then(r => (r.ok ? r.json() as Promise<TrackNetDef> : Promise.reject(new Error(String(r.status))))) : c())) : Promise.resolve(null)).then(part => {
+    p = (c ? retrying(() => (typeof c === 'string' ? fetchData<TrackNetDef>(c) : c())) : Promise.resolve(null)).then(part => {
       if (!part) { trackChunks.delete(key); return false; }
       got.set(key, part); const added: TrackNetDef['pieces'] = [];
       for (const net of trackTargets.get(id) ?? []) added.push(...feed(net, part));
