@@ -4,6 +4,9 @@
 //   - the start-up file's feature modules (src/page/) are wired by src/main.ts alone (and each other);
 //   - a background worker (src/workers/*.worker.ts) is loaded as a worker, never imported, and nothing it reaches,
 //     directly or not, imports three or the panels (src/ui/) or names the document: plain data in, typed arrays out;
+//   - the one world builder (src/world/build/, world-on-device's) is pure: it imports only src/sim, src/data and itself
+//     (no three, no panels, no app, no renderer, no document, no fetch), and src/sim and src/data don't import it (the
+//     renderer, the workers and the tools do);
 //   - no import cycles, but for the known ones listed in KNOWN with their owner (each to be broken, then dropped here).
 //   node tools/boundaries.mjs        exits 1 with one line per fault
 // The rules (tools/rules.mjs) run it as one of theirs: `check()` returns the faults.
@@ -15,10 +18,7 @@ import madge from 'madge';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Cycles known and owned, as madge prints them (from src/): each goes when its owner breaks it. */
-const KNOWN = new Map([
-  // (broken by art-direction in c9742700, 13 December: drop this once it's on the coordinator branch)
-  ['sim/packs.ts > sim/land.ts > sim/season.ts', 'art-direction and artwork (type-only: LandStyle)'],
-]);
+const KNOWN = new Map([]);
 
 
 /** Every fault, as one line. */
@@ -33,6 +33,17 @@ export async function check() {
       if (d === 'boot.ts' || (d === 'main.ts' && file !== 'boot.ts')) out.push(`src/${file} imports src/${d}: the page's entry is imported by nothing, and the start-up file by the entry alone`);
       if (d.startsWith('page/') && file !== 'main.ts' && !file.startsWith('page/')) out.push(`src/${file} imports src/${d}: the start-up file's modules are wired by src/main.ts alone`);
       if (/\.worker\.ts$/.test(d)) out.push(`src/${file} imports src/${d}: a worker is loaded as a worker (new Worker(new URL(...))), not imported`);
+    }
+  }
+  // the world builder: pure, and below the view
+  for (const [file, deps] of Object.entries(graph)) {
+    if (file.startsWith('world/build/')) {
+      for (const d of deps) if (!/^(sim|data|world\/build)\//.test(d)) out.push(`src/${file} imports src/${d}: the world builder imports only src/sim, src/data and itself`);
+      const text = readFileSync(join(root, 'src', file), 'utf8'), code = text.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+      if (/^\s*import\b[^'"]*['"]three['"/]/m.test(text)) out.push(`src/${file} imports three: the world builder is plain data in, plain data out`);
+      if (/\bdocument\.|\bfetch\(/.test(code)) out.push(`src/${file} names the document or fetch: the world builder is given its data`);
+    } else if (/^(sim|data)\//.test(file)) {
+      for (const d of deps) if (d.startsWith('world/build/')) out.push(`src/${file} imports src/${d}: the sim and its data sit below the world builder`);
     }
   }
   // what each worker reaches: no three, no panels, no document
