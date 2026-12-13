@@ -5,6 +5,7 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 ## Status
 
 13 December 2026:
+- **Data plan step 1 (packs and spots by place):** the game's code 564 → 216 KB gz, first load 1138 → 817 KB; Fast 3G Stockport to Piccadilly 31.2 → 29.6 s (2480 → 2201 KB), Plymouth to Inverness 48.2 → 45.9 s (4.86 → 4.57 MB). The same packs at every point (test/packs-meeting.test.ts); golden views before and after differ only by the run's timing. The start budget is now 72 s (1.5 times 48), online's minutes 9. Takes art-direction's audit item 1 (spots by region).
 - **Plymouth to Inverness on Fast 3G reaches the start screen in about 48 s here, from about 118 s** (4.8 MB before it, from 6.3 MB; the budget unchanged at 92 s): the built lines in another frame no longer fetched (`needs`), only the journey's countries' transit runs before the start, and three whole-track scans in the route's build and the wall art replaced by grids (docs/DESIGN.md, Loading). The stream check's failed-download wait stretched once, not twice (open's pages already scale it).
 
 7 December 2026 (evening):

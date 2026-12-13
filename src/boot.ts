@@ -68,7 +68,8 @@ const hours = loadMode() === 'shared' ? 0 : WHENS.find(w => w.id === ((window as
     // only the time of day chosen: the others load after the start screen (src/main.ts)
     return prepare(c, [hours], (done, total) => screen.progress('files', done / total));
   })
-  .then(terrain)
+  // with the terrain, the culture packs the journey meets and its region's map spots (src/app/packs.ts): data, not code
+  .then(() => Promise.all([terrain(), import('./app/packs.ts').then(m => m.loadPacksFor(routeAt(hours)))]))
   // the journey's own facts while the game loads (src/sim/facts.ts), in the seed's order (a shared link's, the checks', else the first)
   .then(() => { const lines = journeyLines(routeAt(hours), (window as { __seed?: number }).__seed ?? seedAsked(location.search) ?? 1); screen.lore(lines.length ? lines : lore()); screen.progress('code', 0); return import('./main.ts'); })
   .catch(e => { console.error('the journey could not be loaded', e); offerOut(true); });

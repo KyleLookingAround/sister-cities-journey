@@ -241,6 +241,22 @@ export function chainAt(packs: Packs, at: LatLon, place?: string): string[] {
   return chain;
 }
 
+/** A pack's entry in the packs' index (tools/packs-index.mjs): the box its `where` covers, null for places alone. */
+export interface PackIndexEntry { box: [number, number, number, number] | null; places?: string[] }
+/** Degrees round each stretch between stops that a pack's box may lie in and still count (the line between stops
+ *  bends; about 30 km). */
+export const PACK_MARGIN = 0.3;
+
+/** The packs of an index that a journey's places (in order) meet: by a place it names, or its box against each
+ *  stretch between stops widened by PACK_MARGIN. A pack it doesn't meet can't win at any point of the journey (chainAt
+ *  picks the best fit of those that cover a point), so the page fetches only these (src/app/packs.ts). */
+export function packsMeeting(index: Record<string, PackIndexEntry>, places: Record<string, LatLon>): string[] {
+  const ids = Object.keys(places), pts = ids.map(id => places[id]!), m = PACK_MARGIN;
+  const boxes = pts.map((p, i) => { const q = pts[i + 1] ?? p; return [Math.min(p.lat, q.lat) - m, Math.min(p.lon, q.lon) - m, Math.max(p.lat, q.lat) + m, Math.max(p.lon, q.lon) + m] as const; });
+  return Object.entries(index).filter(([, e]) => e.places?.some(id => ids.includes(id))
+    || (e.box !== null && boxes.some(([s, w, n, x]) => e.box![0] <= n && e.box![2] >= s && e.box![1] <= x && e.box![3] >= w))).map(([k]) => k);
+}
+
 /** A place's context: its packs, tags, the names behind its map tags, and its language. */
 export interface Context {
   chain: string[];
