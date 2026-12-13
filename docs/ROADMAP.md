@@ -25,6 +25,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 8. **The coordinator's runbook** is `docs/COORDINATOR.md`.
 9. **The owner's word is the record.** The owner's decisions are kept, quoted and dated, in the Owner's decisions log at the end. Open questions list only what's still open; answered ones keep their numbers in a list of their own.
 10. **Pauses and restarts.** Streams pause when the weekly usage allowance runs out. On a restart only a few run at once, chosen by the roadmap's top items (Now first, in order), and each keeps its turns lean until more can run.
+11. **Every stream has ideas.** Any stream can add ideas, not only fixes, under `## Ideas` in its notes: a line each, saying what a player would get, the data or rule it comes from, and the card it serves. The ideas stream folds them into `docs/IDEAS.md` each round, credited to the stream, and the strongest go to the Inbox as *suggested* (the owner, 13 December: "maybe the other sessions get to have ideas too").
 
 ## Now
 
@@ -632,6 +633,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Ideas from every stream** (13 December, to the ideas stream): "maybe the other sessions get to have ideas too". Every stream can write ideas under `## Ideas` in its notes; the ideas stream folds them in (way of working, item 11).
 - **Reorder the roadmap** (13 December, to the ideas stream): "you can reorder the roadmap". Now: R1, R24, R25, R2. Next: R13, R10 (with R16, R18, R19), R14 (with R20), R6, R4, R3. Later begins R22, R8, R5.
 - **The architecture review** (13 December, relayed): "go ahead with all" to seven steps (R25).
 - **Trains like the real ones, and more tools** (13 December, relayed): "and trains that look like the real ones. remember you have tools like blender" (R24, step 5, cities), then "approve all" to Blender widened beyond the trial (landmarks, station parts, carriage interiors, trees with distance stand-ins, vehicles and people, baked shading, hand-made textures), ESA WorldCover, the Meta and WRI canopy height maps, Poly Haven and ambientCG, glTF-Transform (added as a dev dependency), Wikimedia Commons as reference only, and Natural Earth (the Tools section).
