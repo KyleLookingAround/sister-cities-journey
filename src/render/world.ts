@@ -87,6 +87,8 @@ const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round 
 /** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
 const RAIL_PAD = 300;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
+/** ms before a base chunk given up after its tries is asked for again. */
+const GIVEN_UP_RETRY = 60000;
 /** The chunks of a set within `reach` m of (x, z). */
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
   const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * b.size, j * b.size, b.size) < reach;
@@ -253,18 +255,23 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // own ranked first (where two sets have a tile, its stays)
   const streamed = whole ? [] : [region, ...sets].filter((x): x is string => !!x && BASES.has(x));
   const want = new Map<string, number>();   // "set|chunk" asked for: the rank it goes in at
+  // (a chunk given up after its tries, src/app/retry.ts, counts as settled for the hold, the ground there flat by rule,
+  // and is asked for again only after GIVEN_UP_RETRY ms: asked again at once it was never in, and with every download
+  // failing the ride was held at real time for good, 13 December 2026)
   const addPart = (set: string, key: string, rank: number) => {
-    const id = `${set}|${key}`; if (want.has(id)) return; want.set(id, rank);
-    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); } else want.delete(id); });
+    const id = `${set}|${key}`; if (want.has(id)) return;
+    const failed = gaveUp.get(id); if (failed !== undefined && performance.now() - failed < GIVEN_UP_RETRY) return;
+    want.set(id, rank);
+    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); gaveUp.delete(id); } else { want.delete(id); gaveUp.set(id, performance.now()); } });
   };
-  const inBase = new Set<string>();
+  const inBase = new Set<string>(), gaveUp = new Map<string, number>();
   streamed.forEach((set, rank) => { for (const k of PARTS.get(set)?.keys() ?? []) addPart(set, k, rank); });
   /** The chunks round (x, z) asked for; whether all within `hold` m are in. */
   const baseNear = (x: number, z: number, reach: number, hold: number): boolean => {
     let all = true;
     streamed.forEach((set, rank) => {
       const b = BASES.get(set)!;
-      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
+      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && !gaveUp.has(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
     });
     return all;
   };
