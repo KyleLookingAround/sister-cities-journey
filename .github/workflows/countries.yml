@@ -71,6 +71,9 @@ jobs:
       - if: steps.cached.outputs.cache-hit != 'true'
         timeout-minutes: 10
         run: npm ci
+      # (the runner image's packages.microsoft.com source, which nothing here installs from, answered 403 and stopped apt-get
+      # update, 13 December 2026: it's dropped first; nothing fails where it isn't there)
+      - run: sudo grep -ls packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* | xargs -r sudo rm -f || true
       - if: steps.cached.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
@@ -115,6 +118,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - timeout-minutes: 10
         run: npm ci
+      # (the runner image's packages.microsoft.com source, which nothing here installs from, answered 403 and stopped apt-get
+      # update, 13 December 2026: it's dropped first; nothing fails where it isn't there)
+      - run: sudo grep -ls packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* | xargs -r sudo rm -f || true
       - timeout-minutes: 5
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - uses: actions/download-artifact@v4
