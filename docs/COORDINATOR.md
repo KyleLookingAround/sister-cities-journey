@@ -45,6 +45,7 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 
 - Start few and restart as others finish (the owner).
 - **Rotation, three at a time** (the owner, 13 December 2026: "pick 3 to restart and rotate through the sessions"): exactly three streams run at once, to make the weekly allowance last. Each gets its next jobs and is told to report and stop when they're done. When one stops, start the next in the queue below; a stream with nothing left goes to the back, and one blocked on the owner is skipped. Area-review and ideas are also woken out of turn for one short job when something lands that they rate or fold in. If the allowance runs out, everything stops; on the reset, carry on from where the queue was. Keep the queue true here.
+  - Order the queue by reach first (the owner, 13 December: "remember the goal is to scale to as much of the world as we can"): work that brings more of the world in, or detail to more of it by rule, comes before polish on one place.
   - Running: junctions, world-on-device, pipeline and the raw store (from 13 December, 09:00 UTC).
   - Next, in order: skeleton-europe, slice-polish, trams, art-direction, sound, canopy, area-review, ideas, cities (Paddington–Bristol's second terminus path in the builder), artwork.
   - Skipped while blocked on the owner: online. A stream whose brief is done either takes an area nobody owns or ends.
