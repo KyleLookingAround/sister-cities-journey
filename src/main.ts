@@ -29,13 +29,10 @@ import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
 import { SHELL_LAYER } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
-import { buildWhatsNew } from './ui/whatsnew.ts';
 import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
-import { buildChrome } from './ui/chrome.ts';
 import { buildBoard } from './ui/board.ts';
-import { CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
-import { lookSheet } from './ui/look.ts';
+import { CREDITS, creditsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
 import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
@@ -85,6 +82,7 @@ import { rideLoop } from './page/loop.ts';
 import { hudWords } from './page/hud-words.ts';
 import { moversOf } from './page/movers.ts';
 import { startScreen } from './page/start-screen.ts';
+import { settingsOf } from './page/settings.ts';
 import { visit } from './page/visit.ts';
 import { afterFrames, compiled, oneSetOfStations, prefetchOthers, startMarks } from './page/startup.ts';
 
@@ -104,7 +102,7 @@ const page: Page = {
   get lineReady() { return lineReady; }, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return loop.heldRate; },
   get overShown() { return overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
-  get journey() { return journey; }, get walkIn() { return walkIn; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
+  get journey() { return journey; }, get walkIn() { return walkIn; }, set walkIn(v) { walkIn = v; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
   get hud() { return hud; }, get clearance() { return clearance; }, get onDaily() { return onDaily; },
   get dailyNoted() { return dailyNoted; }, set dailyNoted(v) { dailyNoted = v; }, set weather(v) { weather = v; },
   get overheard() { return overheard; }, get sky() { return sky; }, get regionLook() { return regionLook; }, get worldDecals() { return worldDecals; }, get culler() { return culler; },
@@ -511,31 +509,8 @@ const aboard = buildAboard({
 });
 // overheard in the carriage: a quiet line now and then, in the local phrasing (src/ui/overheard.ts)
 const overheard = buildOverheard(ui);
-// full screen and Hide buttons: two more buttons on the HUD's rail
-// Your look, a sheet of its own (from the settings, and from the outside view); what's new (from the settings too)
-const look = lookSheet({ ...prefs.avatar }, a => { prefs.avatar = { ...a }; keepPrefs(); avatar.dress(prefs.avatar); if (together) together.look = packAvatar(prefs.avatar); });
-const news = buildWhatsNew();
-const chrome = buildChrome({ ui, canvas, tools: hud.el.querySelector('.tools') as HTMLElement, prefs, keep: keepPrefs, synced: () => settings.sync(prefs) });
-const settings = settingsSheet(prefs, {
-  fullscreen: chrome.canFullscreen ? v => chrome.setFullscreen(v) : undefined,
-  autoHide: v => chrome.setAutoHide(v),
-  sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
-  volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
-  detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
-  mix: m => { prefs.soundMix = m; keepPrefs(); sound.setMode(m); },
-  output: o => { prefs.soundOut = o; keepPrefs(); sound.setOutput(o); },
-  beds: v => { prefs.soundBeds = v; prefs.bedsChosen = true; keepPrefs(); sound.setBeds(v); },
-  quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
-  sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
-  invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
-  gyro: async v => { const on = await rig.setGyro(v); prefs.gyro = on; keepPrefs(); return on; },
-  // the walk in: kept for next time, and the journey on the start screen planned again with it
-  ...(together ? {} : { walkIn: (v: boolean) => { prefs.walkIn = v; keepPrefs(); if (!started && window.__walkIn === undefined) { walkIn = v; replan(); refreshStart(); } } }),
-  restart: () => restart(),
-  report: from => openReport(from),
-  voice: () => sound.voiceFor('en-GB')?.name ?? null,
-  look, whatsNew: news, credits,
-});
+// the settings, Your look, what's new and the full screen and Hide buttons (src/page/settings.ts)
+const { settings, look, news, chrome } = settingsOf(page, { credits, replan, restart: () => restart(), openReport: from => openReport(from) });
 // arrived: the card in the board's corner offers the trains on from here (src/page/onward.ts)
 const onward = onwardOf(page, { hud, screen, keepPrefs, localAt, restart: () => restart() });
 ui.append(start.el, hud.el, settings.el, look.el, credits.el, news.el);

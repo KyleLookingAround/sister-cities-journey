@@ -54,7 +54,7 @@ export interface Page {
   /** The journey chosen: from one place to another. */
   readonly journey: { from: string; to: string };
   /** Whether the journey begins with the walk in through the station. */
-  readonly walkIn: boolean;
+  walkIn: boolean;
   /** Riding with others (src/together.ts), or null riding alone. */
   readonly together: Together | null;
   /** Whether the line is drawn by rule (tier 0). */
