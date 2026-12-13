@@ -7,9 +7,14 @@
 //               window, document, localStorage, sessionStorage, requestAnimationFrame or performance: the sim runs the
 //               same in Node, in a test, in the bot and on the page. src/data/ imports nothing from src/sim/ either.
 //   headers     every .ts file under src/ opens with a `//` comment saying what's in it.
+//   schemas     every network, corridor, place, pack, ratings and iconic file keeps its schema (src/data/schema/,
+//               tools/schemas.mjs), and the references between them hold.
+//   boundaries  the module boundaries and no new import cycles (tools/boundaries.mjs, madge's graph of src/).
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { check as schemaCheck } from './schemas.mjs';
+import { check as boundaryCheck } from './boundaries.mjs';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = /\.(ts|mjs|js)$/;   // the code files the rules read; src/ is TypeScript, and a stray .js still counts
@@ -51,9 +56,18 @@ export function headerSlips(files = walk('src')) {
   for (const f of files) { if (!SOURCE.test(f)) continue; const first = rd(f).split('\n').find(l => l.trim()) || ''; if (!/^\s*\/\//.test(first)) out.push(`${f} doesn't open with a // comment saying what's in it`); }
   return out;
 }
-export const problems = () => [...randomSlips(), ...layerSlips(), ...headerSlips()];
+export const schemaSlips = () => schemaCheck();
+/** The boundaries from madge's graph; a madge that fails or hangs is a named fault, never a crash. */
+export async function boundarySlips() {
+  let timer;
+  const hung = new Promise(r => { timer = setTimeout(() => r(['boundaries: madge gave no graph in 30 s (tools/boundaries.mjs)']), 30000); });
+  try { return await Promise.race([boundaryCheck(), hung]); }
+  catch (e) { return [`boundaries: madge failed (tools/boundaries.mjs): ${e?.message ?? e}`]; }
+  finally { clearTimeout(timer); }
+}
+export const problems = async () => [...randomSlips(), ...layerSlips(), ...headerSlips(), ...schemaSlips(), ...await boundarySlips()];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const bad = problems(); for (const b of bad) console.log('FAIL  ' + b);
+  const bad = await problems(); for (const b of bad) console.log('FAIL  ' + b);
   console.log(bad.length ? `${bad.length} broken` : 'rules: every source file keeps them'); process.exit(bad.length ? 1 : 0);
 }
