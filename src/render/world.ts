@@ -209,6 +209,8 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
 /** m from a square's middle to the track within which Overture's buildings (zoom 14) are read, and its base theme (zoom 13:
  *  walls, hedges, trees, car parks; its tiles are the bigger, and what they add is seen near the line). */
 const OVERTURE_NEAR = 1000, OVERTURE_BASE = 700;
+/** Fewer of the map's buildings than this in a square and Overture's are read for it. */
+const OSM_FEW = 30;
 const overtureOn = () => (globalThis as { __overture?: boolean }).__overture !== false;
 /** Whether a built line's gaps are drawn on the device (on unless the page says not). */
 const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
@@ -312,7 +314,13 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     for (const k of g.squares) if (!worldUrls.has(k)) {
-      worldUrls.set(k, src ? () => Promise.all([src.square(k).catch(() => null), (ov && lineFrom(k) < OVERTURE_NEAR ? ov.square(k, lineFrom(k) < OVERTURE_BASE).catch(() => null) : null)]).then(([real, extra]) => {
+      worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(async real => {
+        // Overture's buildings only where the map has few (where OpenStreetMap lacks them, as across much of America and
+        // Australia: elsewhere Overture's are the same map's again), its base theme for the squares the line crosses
+        const d = ov ? lineFrom(k) : Infinity, few = !real || real.buildings < OSM_FEW;
+        const extra = ov && d < OVERTURE_NEAR && (few || d < OVERTURE_BASE) ? await ov.square(k, d < OVERTURE_BASE, few).catch(() => null) : null;
+        return [real, extra] as const;
+      }).then(([real, extra]) => {
         // Overture's share where it answered: its buildings for the map's, its car parks, and its boundaries, gates and
         // mapped trees (src/render/device/overture.ts)
         if (real && extra) { if (extra.pieces) { real.pieces = extra.pieces; real.buildings = extra.pieces.length; } real.cover.push(...extra.parking); }
