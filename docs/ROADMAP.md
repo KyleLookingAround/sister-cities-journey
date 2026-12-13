@@ -6,7 +6,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 - **Paused**: every stream stopped on 8 December when the week's usage ran out, and restarted on 12 December with three at once (ideas, area-review, canopy).
 
-- **Now**, in order (reordered 13 December): a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), and what looks wrong fixed everywhere (R2, each area). The default journey (R1) moved to Later on the owner's word. Next leads with the world on the device (R13) and the release (R10).
+- **Now**, in order (reordered 13 December): a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), what looks wrong fixed everywhere (R2, each area), and the world built on the device (R13, world-on-device). The default journey (R1) moved to Later on the owner's word. Next leads with the release (R10).
 - **Just landed** (8 December, before the pause): Australia, the USA and Canada on the skeleton, with journeys over several days (R6); the detail pack of Overture buildings and a built line drawn from the open map on the device, as a local proof (R13); GHSL sizing tier-0 towns; recorded sound beds behind a setting, levelled to one loudness (R4); the pages' structured data, HTML and link checks, Lighthouse, AVIF and WebP pictures and Wikidata facts (R19); axe, the first-load weigh and weekly dependency updates in the Checks (R10); vineyards and orchards in rows, tree species from forest inventories, autumn cereal in thin rows; the tram's lights held red while it waits.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions** (8 December): the logbook (R20, with R14); themed journeys, neon nights among them, parked and reusable as data (R21); a growing, curated list of iconic journeys, each passing area-review's rating before it shows. 7 December: reports (R16), a better multiplayer mode (R17), start near me (R18), a page for every journey and station (R19), the name kept, a supporter slot, Mapterhorn in the build tools.
@@ -90,14 +90,11 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 - **Done when**: every open finding in `docs/streams/area-review.md` and `docs/streams/review-tools.md` is fixed or declined, and its golden view shows the fix.
 - *Suggested*: big junctions drawn at their real size at tier 0; the area review run automatically on every newly built line (line strips and golden views exist; the flagging is still to do); a check that every coastal line's sea is where OSM's coastline says; traffic lights and junctions for road traffic.
 
-## Next
-
-In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each.
-
 ### R13. The world built on the device (brought forward from the large ideas)
 
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
 - **Owner**: world-on-device (with junctions for terrain).
+- **Placement**: moved from Next to Now on 13 December on the owner's word ("move the world on the device into Now").
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
 - **Done so far** (7 December): stage B, Mapterhorn heights for tier 0 (twice the resolution for the same bytes, AWS as fallback; the far heights out to 10 km, which fixed Loch Eil's cut-off hills); the heights' source as data; stage C's reader (`src/render/device/fine.ts`, a built line's 2 m terrain made on the device); tier-0 stations from skeleton-europe's platforms import (29,510 stations with mapped outlines, buildings, canopies and sheds). The owner allows Mapterhorn in junctions' and cities' build tools, and the PMTiles tool in `tools/`.
 - **Stages C and D proved** (7 December, evening): a line set's fine terrain made on the device behind `fineSource: 'device'` in its tiles.json, falling back to the hosted tile where the heights' source has no survey that fine. London to Paris, Glasgow to Fort William and Paddington to Bristol now take theirs from the device, each with golden views before and after in `docs/proofs/` (all but the same); Hazel Grove to Sheffield and Exeter to Plymouth stay on hosted tiles as reference lines. Built lines have a storage budget too: 120 KB of tiles a km for a new line set, checked before upload.
@@ -108,6 +105,10 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 - **Then**: stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
 - **Tools**: gltfpack, KTX2/Basis, the bundle size watch, Overture Maps, Planetiler, Copernicus GLO-30, GHSL.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
+
+## Next
+
+In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each. There's room for one more.
 
 ### R10. The first shareable release (sharing the link; no set date)
 
@@ -634,6 +635,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **The world on the device into Now** (13 December, to the ideas stream): "move the world on the device into Now". R13 joins Now after R2.
 - **The default journey later** (13 December, to the ideas stream): "default journey can be done later". R1 moved from Now to Later, first in line for Next.
 - **Ideas from every stream** (13 December, to the ideas stream): "maybe the other sessions get to have ideas too". Every stream can write ideas under `## Ideas` in its notes; the ideas stream folds them in (way of working, item 11).
 - **Reorder the roadmap** (13 December, to the ideas stream): "you can reorder the roadmap". Now: R1, R24, R25, R2. Next: R13, R10 (with R16, R18, R19), R14 (with R20), R6, R4, R3. Later begins R22, R8, R5.
