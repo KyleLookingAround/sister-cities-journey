@@ -124,6 +124,9 @@ export interface BuildStyle {
    *  back fences, dividers and fronts, sheds (and those again by the houses' era: old, between), what a path crossing a boundary with nothing mapped gets (a stile, a kissing gate, a gate or a gap), and what a mapped
    *  fence or wall of no stated kind is. Letters are BoundKind's. */
   bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: GardenStyle & { eras?: { old?: GardenStyle; between?: GardenStyle } }; crossing?: Record<string, number>; fence?: string; wall?: string };
+  /** The roads' markings (src/render/buildings.ts, the cover painter): a two-way road's centre line as dashes (m of paint,
+   *  m of gap), and whether its edges are lined on a main road out of town. Britain's when no pack says. */
+  roads?: { centre: [number, number]; edge: boolean };
   /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
    *  aqueduct are built of. */
   bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };

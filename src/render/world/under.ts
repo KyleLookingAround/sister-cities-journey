@@ -9,6 +9,10 @@
 // bumps painted blue. Laid once the square's fine ground is in (the buildings layer places a square then), a few
 // hundred triangles a square that has any, up to two meshes (the roads with their pavements and paint, the water),
 // none where there's nothing.
+// And every street near the line, wherever it goes (within NEAR m: what the window and the Outside views look at), the
+// same way, so a road reads as a road close to and not as the cover's blur: its line smoothed (the map's corners cut,
+// Chaikin's way), the centre dashes by the country's rule (BuildStyle.roads; Britain's where no pack says), none on a
+// one-way street, kerbed pavements only in a town (where its square's streets are dense), a bare edge in the country.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import { waterSurface, weathered } from '../materials.ts';
@@ -20,6 +24,10 @@ const REACH = 70, DROP = 4.5;
 const CROSS = 10;
 /** m between the samples along a street. */
 const STEP = 3;
+/** m from the line every street is drawn as itself; m between its samples there (coarser: there are many more). */
+const NEAR = 130, NEAR_STEP = 5;
+/** km of street in a square's km² above which it's a town (pavements and kerbs). */
+const TOWN_KM = 6;
 
 interface Ground { heightAt(x: number, z: number): number; rail: { distance(x: number, z: number): number; level(x: number, z: number): number } }
 
@@ -38,11 +46,14 @@ function materials(): NonNullable<typeof mats> {
 }
 
 /** The square's streets and water under the line, as meshes (none if it has none there). */
-export function underLine(cover: Cover[], h: Ground): THREE.Mesh[] {
+export function underLine(cover: Cover[], h: Ground, roads?: { centre: [number, number]; edge: boolean }): THREE.Mesh[] {
   const under = (x: number, z: number) => h.rail.distance(x, z) < REACH && h.rail.level(x, z) - h.heightAt(x, z) > DROP;
+  const near = (x: number, z: number) => h.rail.distance(x, z) < NEAR;
   const m = materials(), S = new Geo(m.tint.road), V = S.as(m.tint.pave), P = S.as(m.tint.paint, 0.02), W = new Geo(m.tint.road);
+  let km = 0; for (const c of cover) if (c.cls === 'r') for (let q = 2; q < c.pts.length; q += 2) km += Math.hypot(c.pts[q]! - c.pts[q - 2]!, c.pts[q + 1]! - c.pts[q - 1]!) / 1000;
+  const style = { town: km > TOWN_KM, centre: roads?.centre ?? [3, 6] as [number, number] };
   for (const c of cover) {
-    if (c.cls === 'r') street(c, under, h, S, V, P);
+    if (c.cls === 'r') street(c, (x, z) => under(x, z) || near(x, z), h, S, V, P, style, under);
     else if (c.cls === 'a') water(c, under, h, W);
   }
   const out: THREE.Mesh[] = [];
@@ -52,15 +63,14 @@ export function underLine(cover: Cover[], h: Ground): THREE.Mesh[] {
 }
 
 /** A street's runs under the line: the carriageway (uv: across in m, along in m), its pavements, and its paint. */
-function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S: Geo, V: Geo, P: Geo): void {
-  const pts = resample(c.pts, STEP), n = pts.length / 2; if (n < 2) return;
-  // only a street that passes under the line (it comes within CROSS m of it with the rail well over it)
-  let crosses = false;
-  for (let i = 0; i < n && !crosses; i++) { const x = pts[i * 2]!, z = pts[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && under(x, z); }
-  if (!crosses) return;
+function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S: Geo, V: Geo, P: Geo, style: { town: boolean; centre: [number, number] }, below: (x: number, z: number) => boolean): void {
+  // (passing under the line: the fine steps; else NEAR_STEP)
+  const sm = smooth(c.pts), coarse = resample(sm, NEAR_STEP); let crosses = false;
+  for (let i = 0; i < coarse.length / 2 && !crosses; i++) { const x = coarse[i * 2]!, z = coarse[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && below(x, z); }
+  const pts = crosses ? resample(sm, STEP) : coarse, n = pts.length / 2; if (n < 2) return;
   const keep = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (under(pts[i * 2]!, pts[i * 2 + 1]!)) for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) keep[k] = 1;
-  const w = Math.max(4, c.w), half = w / 2, wide = w >= 13, kerb = 0.12, pave = wide ? 0 : 2;
+  const w = Math.max(4, c.w), half = w / 2, wide = w >= 13, kerb = 0.12, pave = wide || !style.town ? 0 : 2, [dm, dg] = style.centre;
   let i = 0;
   while (i < n) {
     if (!keep[i]) { i++; continue; }
@@ -87,10 +97,10 @@ function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S
         // the paint: edge lines solid, lane lines dashed (3 m in 9 m), a centre line on a two-way road
         const lines: [number, boolean][] = [[-half + 0.35, false], [half - 0.35, false]];
         if (wide) { const lanes = Math.max(2, Math.round((w - 1) / 3.6)); for (let q = 1; q < lanes; q++) lines.push([-half + (w * q) / lanes, true]); }
-        else lines.push([0, true]);
+        else if (!c.ow && w >= 6) lines.push([0, true]);
         for (const [o, dash] of lines) {
-          const t0 = run, t1 = run + seg;
-          if (dash) { for (let d = Math.ceil(t0 / 9) * 9; d < t1; d += 9) { const a = (d - t0) / seg, b = Math.min(1, (d + 3 - t0) / seg); paint(P, at(k, o), at(k + 1, o), a, b, 0.12); } }
+          const t0 = run, t1 = run + seg, P2 = dm + dg;
+          if (dash) { for (let d = Math.ceil(t0 / P2) * P2; d < t1; d += P2) { const a = (d - t0) / seg, b = Math.min(1, (d + dm - t0) / seg); paint(P, at(k, o), at(k + 1, o), a, b, 0.12); } }
           else paint(P, at(k, o), at(k + 1, o), 0, 1, 0.12);
         }
         run += seg;
@@ -98,6 +108,16 @@ function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S
     }
     i = j + 1;
   }
+}
+/** A line cut at its corners twice (Chaikin), its ends kept: a bend from the map's few points as a curve. */
+function smooth(pts: Float32Array): Float32Array {
+  let p = pts;
+  for (let t = 0; t < 2 && p.length >= 6; t++) {
+    const n = p.length / 2, out = new Float32Array((n - 2) * 4 + 4); out[0] = p[0]!; out[1] = p[1]!; let o = 2;
+    for (let q = 0; q < n - 1; q++) { const ax = p[q * 2]!, az = p[q * 2 + 1]!, bx = p[q * 2 + 2]!, bz = p[q * 2 + 3]!; if (q > 0) { out[o++] = ax * 0.75 + bx * 0.25; out[o++] = az * 0.75 + bz * 0.25; } if (q < n - 2) { out[o++] = ax * 0.25 + bx * 0.75; out[o++] = az * 0.25 + bz * 0.75; } }
+    out[o++] = p[(n - 1) * 2]!; out[o++] = p[(n - 1) * 2 + 1]!; p = out.subarray(0, o);
+  }
+  return p;
 }
 /** A stripe of paint along a segment from fraction a to b, `w` m wide. */
 function paint(P: Geo, p: [number, number, number], q: [number, number, number], a: number, b: number, w: number): void {
