@@ -88,6 +88,12 @@ export class OvertureSource {
     return out;
   }
 
+  /** Ask for a square's base tiles now (they don't hang on the map's answer, as its buildings do): square() then finds
+   *  them on their way. */
+  prefetch(key: string): void {
+    const [i, j] = key.split('_').map(Number) as [number, number], z = SRC.base.z;
+    for (const [x, y] of this.under(z, i * this.size, j * this.size)) this.tile(BASE, z, x, y, ['infrastructure', 'land']).catch(() => undefined);
+  }
   /** A square's share, or null where Overture can't be read now (the open map's alone); without `base`, its buildings
    *  only (no boundaries, mapped trees or car parks, and its field hedges by rule); without `buildings`, none of its
    *  buildings (the map's stay). */

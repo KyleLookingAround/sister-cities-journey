@@ -314,7 +314,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     for (const k of g.squares) if (!worldUrls.has(k)) {
-      worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(async real => {
+      worldUrls.set(k, src ? () => { if (ov && lineFrom(k) < OVERTURE_BASE) ov.prefetch(k); return src.square(k).catch(() => null).then(async real => {
         // Overture's buildings only where the map has few (where OpenStreetMap lacks them, as across much of America and
         // Australia: elsewhere Overture's are the same map's again), its base theme for the squares the line crosses
         const d = ov ? lineFrom(k) : Infinity, few = !real || real.buildings < OSM_FEW;
@@ -325,7 +325,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         // mapped trees (src/render/device/overture.ts)
         if (real && extra) { if (extra.pieces) { real.pieces = extra.pieces; real.buildings = extra.pieces.length; } real.cover.push(...extra.parking); }
         return sceneryFor(k, ctx, real, real && extra ? { trees: extra.trees, bounds: extra.bounds, hedges: extra.hedges, gates: extra.gates, band: 0, ruleHedges: extra.ruleHedges } : undefined);
-      }) : () => soon(() => sceneryFor(k, ctx)));
+      }); } : () => soon(() => sceneryFor(k, ctx)));
       ruleMade.add(k);
     }
   }
