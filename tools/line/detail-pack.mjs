@@ -6,7 +6,8 @@
 // Overture's buildings archive is read by range for the squares' own tiles only (zoom 14, cut by the pmtiles CLI,
 // tools/line/pmtiles.mjs, shared with tools/line/mapterhorn.mjs), each cut deleted once read; nothing raw is kept.
 // Each square's walls, fences, hedges and gates, and its surveyed trees within 300 m of a track, come from its hosted
-// square (tools/line/pack-canopy.mjs, the canopy stream's): what the open map tiles lack.
+// square (tools/line/pack-canopy.mjs, the canopy stream's): what the open map tiles lack. A building the hosted square
+// has too takes its look from it: [roof, wall, top, kind] after its footprint, and its height.
 //    node tools/line/detail-pack.mjs --set <line set> [--release 2026-11-18.0] [--out build/detail]
 // writes <out>/<set>/<i>_<j>.json, one a square, and prints the buildings, the share with a height, and the bytes
 // (gzipped, as a host would serve them) a kilometre of line.
@@ -100,13 +101,25 @@ const dist = (x, z) => {
 };
 // each hosted square's walls and trees near the line
 const canopy = new Map(), worldUrl = `${manifest.url.replace(/\/$/, '')}/${manifest.worldDir ?? 'world'}`;
-let walls = 0, trees = 0;
+let walls = 0, trees = 0, matched = 0;
+const MATCH = 3;   // m
 for (const k of squares) {
   let text = null;
   for (let t = 0; t < 4 && text === null; t++) text = await fetch(`${worldUrl}/${k}.txt`).then(r => (r.ok ? r.text() : r.status === 404 ? '' : null)).catch(() => null);
   if (!text) continue;
-  const c = packTreesAndWalls(decodeWorld(k, text), { dist });
+  const sq = decodeWorld(k, text), c = packTreesAndWalls(sq, { dist });
   canopy.set(k, c); walls += c.w.length; trees += c.t.length / 4;
+  // the hosted square's look for each of the pack's buildings it has too (the nearest within MATCH m of its middle):
+  // the build's height (the LIDAR's where the line has it), fitted roof, wall and roof colours and kind
+  const [i, j] = k.split('_').map(Number), grid = new Map();
+  for (const p of sq.pieces) { const g = `${Math.floor(p.x / MATCH)}_${Math.floor(p.z / MATCH)}`; if (!grid.has(g)) grid.set(g, []); grid.get(g).push(p); }
+  for (const b of bySquare.get(k) ?? []) {
+    const x = i * SQ + b[0] / 10, z = j * SQ + b[1] / 10, gi = Math.floor(x / MATCH), gj = Math.floor(z / MATCH);
+    let best = null, bd = MATCH;
+    for (let a = gi - 1; a <= gi + 1; a++) for (let c2 = gj - 1; c2 <= gj + 1; c2++) for (const p of grid.get(`${a}_${c2}`) ?? []) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
+    if (!best) continue;
+    matched++; b[2] = Math.round(best.h * 10); b.push([best.roof, best.wall, best.top, best.kind]);
+  }
 }
 
 mkdirSync(join(OUT, SET), { recursive: true });
@@ -114,4 +127,4 @@ let bytes = 0;
 for (const [k, list] of bySquare) { const text = JSON.stringify({ v: 1, square: k, src: CREDIT, b: list, ...canopy.get(k) }); writeFileSync(join(OUT, SET, `${k}.json`), text); bytes += gzipSync(text).length; }
 // the line's length: its fine band's tiles are within 100 m of the track, so its squares stand for its course
 const km = squares.length;   // (a kilometre square a kilometre of line, near enough for a line's corridor)
-console.log(JSON.stringify({ set: SET, release: RELEASE, squares: squares.length, tiles: read, servedKB: Math.round(served / 1024), buildings: all, walls, trees, height: withHeight, floorsOnly: withFloors, packKB: Math.round(bytes / 1024), KBperSquare: +(bytes / 1024 / km).toFixed(1) }));
+console.log(JSON.stringify({ set: SET, release: RELEASE, squares: squares.length, tiles: read, servedKB: Math.round(served / 1024), buildings: all, matched, walls, trees, height: withHeight, floorsOnly: withFloors, packKB: Math.round(bytes / 1024), KBperSquare: +(bytes / 1024 / km).toFixed(1) }));

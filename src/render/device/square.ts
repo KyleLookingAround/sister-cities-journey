@@ -5,15 +5,16 @@
 // (tools/line/pack-canopy.mjs, src/render/canopy-pack.ts), and the woods beyond and the rest by the same rules as tier 0
 // (src/render/tier0/scenery.ts), in the same shape as a hosted square (WorldSquare), so the one building generator
 // draws it. Where a square has no pack (not built yet, or not answered) its buildings are the map's.
-import type { Piece, Roof, WorldSquare } from '../world/tiles.ts';
+import type { Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
 import type { BuildStyle } from '../../sim/packs.ts';
 import { OsmSource, building } from '../tier0/osm.ts';
 import { sceneryFor, type SceneryCtx } from '../tier0/scenery.ts';
 import { unpackTreesAndWalls, type CanopyPack } from '../canopy-pack.ts';
 
 /** One square's pack: each building as [x, z (dm from the square's corner), height (dm, 0: by rule), roof ('' none, or
- *  tools/line/detail-pack.mjs's letter), footprint (half metres from x, z, as x, z pairs)]. */
-export interface SquarePack extends CanopyPack { v: 1; square: string; src: string; b: [number, number, number, string, number[]][] }
+ *  tools/line/detail-pack.mjs's letter), footprint (half metres from x, z, as x, z pairs), and where the hosted square
+ *  had it too its look there: [roof, wall, top, kind] as a Piece's]. */
+export interface SquarePack extends CanopyPack { v: 1; square: string; src: string; b: [number, number, number, string, number[], [Roof, string, string, Kind]?][] }
 /** m from the line within which the pack's trees are the surveyed ones (tools/line/pack-canopy.mjs's band). */
 const BAND = 300;
 /** The roof shapes the pack's letters name, as the building generator's (src/render/world/tiles.ts, Roof). */
@@ -29,12 +30,13 @@ export function deviceSquares(opts: { origin: { lat: number; lon: number }; styl
   const ctx: SceneryCtx = { towns: [], track: opts.track, styleAt: opts.styleAt, ...(opts.station ? { station: opts.station } : {}) };
   const piecesOf = (key: string, pack: SquarePack): Piece[] => {
     const [i, j] = key.split('_').map(Number) as [number, number], x0 = i * SQ, z0 = j * SQ, pieces: Piece[] = [];
-    for (const [bx, bz, h, roof, rel] of pack.b) {
+    for (const [bx, bz, h, roof, rel, look] of pack.b) {
       const cx = x0 + bx / 10, cz = z0 + bz / 10, pts: number[] = [];
       for (let q = 0; q + 1 < rel.length; q += 2) pts.push(cx + rel[q]! / 2, cz + rel[q + 1]! / 2);
       const p = building(pts, h / 10, 0, opts.styleAt(cx, cz), Math.floor(cx * 7 + cz * 13));
       if (!p) continue;
       const r = ROOFS[roof]; if (r) p.roof = r;
+      if (look) { p.roof = look[0]; p.wall = look[1]; p.top = look[2]; p.kind = look[3]; }
       pieces.push(p);
     }
     return pieces;
