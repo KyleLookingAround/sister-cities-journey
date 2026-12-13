@@ -50,6 +50,22 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 
 **Agreed with others:** world-on-device for the squares' format and builder; architecture for when heavy view parts load. I'll message both before step 2.
 
+## Step 4c: the generated data leaves the tree (for the writers; waits for the coordinator's word)
+
+**What changes.** `src/data/network/skeleton`, `network/tracks`, `network/corridors` and `regions` (about 2,700 files, 126 MB) leave git (`git rm --cached`, added to .gitignore; old history stays). Their source becomes the bundle pinned by `data/version.json` (a release asset, `tools/data.mjs`, docs/DATA.md). Every other folder of `src/data` (places, links, packs, routes, terrain, world tiles under `src/data/world` and `terrain`) stays in git as now.
+
+**A fresh clone, a session, CI.** `npm ci && npm run data` (fetches 47 MB once, checks its sha256 and content, unpacks into `src/data`), then everything as before: the build, the tests and the checks read the files from disk. CI caches `src/data/<the four>` by the pin's hash (one download per new bundle) and runs `npm run data` before the build. The session-start hook runs it too, so a session never starts without the data. A tool run that finds the tree out of date says so (`tools/data.mjs check`).
+
+**How each writer's flow changes** (one rule for all: write as now, then publish instead of committing):
+- **skeleton-europe and the Countries workflow** (`network/skeleton`): Countries already builds on a runner. Instead of committing the skeleton to stream/skeleton-world, it runs `node tools/data.mjs pack`, publishes the release and pushes only the new `data/version.json` to stream/skeleton-world. A session building a country locally: `npm run data`, build as now, then run the Data workflow from its branch (`gh workflow run data.yml --ref <branch>`, which packs that branch's tree) and commit the pin it produces.
+- **cities** (`network/corridors`, `network/tracks`, built by `tools/build-line.mjs` and `routes-to-network.mjs`): the same. Build locally as now, run the Data workflow on the branch, commit the pin. A corridor that a reviewer wants to read stays readable: the release asset is a plain tar.gz.
+- **junctions** (`regions/*/terrain`, `regions/*/tiles.json`): the same.
+- **world-on-device** (the builder whose output is partly `regions/`): if hosted squares become a tools run keyed by a rules hash (the squares rebuilt by rule, in CI, whenever the rules change), the parts of `regions/` that builder makes are better treated that way than bundled: built from the rules and the raw store, keyed by the rules' hash, never written by hand. Then the bundle shrinks to what can't be rebuilt (the skeleton from the country extracts, the hand-checked corridors) and `regions/` leaves it. 4c should wait for that decision on `regions/`, or bundle it now and drop it when the builder lands.
+
+**Two writers on one bundle.** Two branches that both change bundled data each pin their own bundle; the second to land merges `data/version.json` by running the Data workflow again on the merged branch (it packs the merged tree). The pin is one small file, so the conflict is visible and the fix is one command.
+
+**The commands.** `npm run data` (fetch), `node tools/data.mjs check` (does my tree match the pin?), `node tools/data.mjs hash`, the Data workflow (publish and pin). The project notes' Build and test section and docs/DATA.md change in the switch's commit.
+
 ## Found
 
 ## Suggestions
