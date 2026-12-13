@@ -48,7 +48,9 @@ export function assign(list, n) {
 // (globs, with @page for what every page loads and @sim for the game), plus ALWAYS, plus any group whose own file
 // changed. A group with no Covers line always runs, and so does every group when the harness, the packages or the
 // workflow changed, or the commit can't be read (then it's a full run). Changes only to docs (docs/**, *.md) run no
-// browser group at all: the rules, the tests and the build are enough for them.
+// browser group at all: the rules, the tests and the build are enough for them. ALWAYS runs only when something the page
+// is built from changed (PAGE): a push to test/ or tools/ alone runs just the groups its Covers lines name.
+export const PAGE = /^(src\/|public\/|index\.html$|vite\.config\.ts$)/;
 export const ALWAYS = new Set(['perf', 'perf-desktop', 'ride', 'slice', 'start']);
 export const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
@@ -67,7 +69,7 @@ export function select(since, graph = null) {
   return { selected, files, why: selected === null ? `the harness or the build changed: every group` : !selected.size ? `only docs changed: no browser group` : `${files.length} files changed` };
 }
 
-/** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false), or
+/** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false or nothing the page is built from changed), or
  *  null for every group (the harness or the build changed); none for docs alone. */
 export function groupsFor(files, { always = true, graph = null } = {}) {
   if (files.some(f => EVERYTHING.includes(f))) return null;
@@ -75,8 +77,9 @@ export function groupsFor(files, { always = true, graph = null } = {}) {
   // (with the import graph: a changed file counts as changing every file that imports it too, so a group covering an
   // importer runs: sky.ts changed runs what covers world.ts)
   if (graph) files = [...new Set([...files, ...importersOf(files, graph)])];
+  const page = files.some(f => PAGE.test(f));
   return new Set(groups.filter(g => {
-    if ((always && ALWAYS.has(g)) || files.includes(`tools/checks/${g}.mjs`)) return true;
+    if ((always && page && ALWAYS.has(g)) || files.includes(`tools/checks/${g}.mjs`)) return true;
     const line = readFileSync(join(root, 'tools/checks', g + '.mjs'), 'utf8').split('\n').find(l => /^\/\/ Covers:/.test(l));
     if (!line) return true;
     const pats = line.replace(/^\/\/ Covers:/, '').trim().split(/\s+/).flatMap(w => SETS[w] ?? [w]).map(glob);
