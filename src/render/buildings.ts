@@ -1178,7 +1178,10 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   };
   const nearTex = layers(COVER_PX, COVER_NEAR), farTex = layers(FAR_PX, Math.min(n, COVER_FAR));
+  // (both mipmapped and filtered across a glancing angle: a near square's metre texels are far under a pixel at the
+  // edge of its reach, and without them the fields' rows shimmer into false stripes as the train moves)
   farTex.generateMipmaps = true; farTex.minFilter = THREE.LinearMipmapLinearFilter; farTex.anisotropy = 4;
+  nearTex.generateMipmaps = true; nearTex.minFilter = THREE.LinearMipmapLinearFilter; nearTex.anisotropy = 8;
   const ij = keys.map(k => k.split('_').map(Number) as [number, number]);
   const i0 = Math.min(...ij.map(p => p[0])), j0 = Math.min(...ij.map(p => p[1])), w = Math.max(...ij.map(p => p[0])) - i0 + 1, h = Math.max(...ij.map(p => p[1])) - j0 + 1;
   const idx = new Uint8Array(w * h * 4), far = new Map<string, number>(), cell = new Map<string, number>();
