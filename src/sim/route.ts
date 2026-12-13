@@ -36,19 +36,23 @@ export class Track {
   }
   /** The chainage nearest a point, and how far off the track it is (positive to the right of travel). A long track
    *  looks only at the segments in the cells round the point (a grid made the first time it's asked), ring by ring
-   *  until nothing nearer can be further out; the same answer as looking at every segment. */
-  nearest(x: number, z: number): { s: number; offset: number } {
+   *  until nothing nearer can be further out; the same answer as looking at every segment. Given `reach` (m), a point
+   *  further than that from the track gets an offset of Infinity (and s NaN) without the look at every segment. */
+  nearest(x: number, z: number, reach = Infinity): { s: number; offset: number } {
     const n = this.ss.length - 1;
     if (n < Track.GRID_FROM) return this.nearestOf(x, z, 0, n);
     const grid = this.grid ?? this.makeGrid(), C = Track.CELL, ci = Math.floor(x / C), cj = Math.floor(z / C);
     this.best = Infinity; this.bi = -1;
-    for (let r = 0; r <= Track.RINGS; r++) {
+    // (every segment within `reach` of the point crosses a cell within this many rings of it)
+    const rings = Math.min(Track.RINGS, Math.ceil(reach / C) + 1);
+    for (let r = 0; r <= rings; r++) {
       for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
         if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
         const l = grid.get(i * 1_000_003 + j); if (l) for (const k of l) this.consider(k, x, z);
       }
       if (this.bi >= 0 && this.best <= r * C) break;
     }
+    if (rings < Track.RINGS && (this.bi < 0 || this.best > reach)) return { s: NaN, offset: Infinity };
     if (this.bi < 0 || this.best > Track.RINGS * C) return this.nearestOf(x, z, 0, n);
     return this.answer(x, z);
   }

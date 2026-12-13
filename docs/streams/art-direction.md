@@ -25,12 +25,16 @@ rains where November stays mild, and each region's warmth halved in midwinter (t
 
 ## Next
 
-In order; the top one is under way.
+The owner's card (13 December): make the world beautiful, not jagged; by rule, in order.
 
-1. Night ground and the dusk grade, once junctions lowers the formation under yards' sidings.
-2. A real night sky (approved 8 December): the Yale Bright Star Catalogue (public domain) to magnitude 5.5, about 3,000
-   stars placed by place, date and hour, one instanced points object, fading with moon, cloud, towns' light and dawn,
-   loaded with night journeys only; credited in docs/DATA.md.
+1. Rock on cliffs and grass on gentle slopes: done in this push (triplanar rock, scree by slope, a near bump).
+2. Soft edges between surfaces: done in this push (the cover's edges ragged by a metre, by rule).
+3. Light and air: valleys darker where little sky reaches (baked) and the near ground mipmapped and filtered: done in
+   this push. Bluer haze on far hills too.
+4. Varied trees: shapes and sizes in clumps, fading in.
+5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
+
+Later: night ground (once junctions lowers the formation under sidings), the star sky (Bright Star Catalogue).
 
 Parked (the owner, 8 December: on the roadmap, not to be worked on now): Storm on the sea wall and the Northern Lights.
 Stage 1 of the storm was built and is parked unmerged as commit 116a5d1b (reverted on this branch straight after, so it
@@ -111,3 +115,7 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 What I'd want the repository map to answer: who owns a path and which session to message; which golden views show a
 region, a token (`--map-*`) or a pack (so a colour change knows which references to look at); which check groups and
 tests cover a file.
+
+## Ideas
+
+- Wet rock after rain: crags and scree darker and shining for a few hours after a shower (the weather's `wet`, the crag shader), for the beautiful-world card.

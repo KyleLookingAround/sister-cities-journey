@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -86,6 +87,43 @@ function chunkedBases(): Plugin {
   };
 }
 
+// The data the page fetches as files, not code (docs/DESIGN.md, Loading; src/app/data.ts): every JSON file under
+// these folders of src/data (but the tracks, chunked above, and network.json, which the page imports) becomes a file of
+// its own, assets/d/<folder>/<name>-<hash>.json, its notes left out, and the module virtual:data a manifest of them
+// (folder → name → hash) with urlOf(folder, name). Served live, each is the file itself under /src/data/.
+const DATA = ['network', 'builtup', 'packs'];
+const dataSkip = (rel: string) => rel.startsWith('network/tracks/') || rel === 'network/network.json';
+function dataFiles(): Plugin {
+  const ID = 'virtual:data', RID = '\0' + ID, root = fileURLToPath(new URL('src/data/', import.meta.url));
+  const strip = (o: unknown): unknown => Array.isArray(o) ? o.map(strip)
+    : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !/note$/i.test(k)).map(([k, v]) => [k, strip(v)])) : o;
+  const list = (dir: string): string[] => readdirSync(root + dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap(e => e.isDirectory() ? list(`${dir}/${e.name}`) : e.name.endsWith('.json') ? [`${dir}/${e.name}`] : []);
+  let serve = false, base = '/';
+  return {
+    name: 'twin-towns-data-files',
+    configResolved(c) { serve = c.command === 'serve'; base = c.base; },
+    resolveId(id) { return id === ID ? RID : null; },
+    load(id) {
+      if (id !== RID) return null;
+      const manifest: Record<string, Record<string, string>> = {};
+      for (const rel of DATA.flatMap(list)) {
+        if (dataSkip(rel)) continue;
+        const cut = rel.lastIndexOf('/'), dir = rel.slice(0, cut), name = rel.slice(cut + 1, -5);
+        let hash = '';
+        if (!serve) {
+          const source = JSON.stringify(strip(JSON.parse(readFileSync(root + rel, 'utf8'))));
+          hash = createHash('sha256').update(source).digest('base64url').slice(0, 10);
+          this.emitFile({ type: 'asset', fileName: `assets/d/${dir}/${name}-${hash}.json`, source });
+        }
+        (manifest[dir] ??= {})[name] = hash;
+      }
+      const url = serve ? '`/src/data/${dir}/${name}.json`' : `\`${base}assets/d/\${dir}/\${name}-\${manifest[dir][name]}.json\``;
+      return `export const manifest = ${JSON.stringify(manifest)};\nexport const urlOf = (dir, name) => ${url};\n`;
+    },
+  };
+}
+
 // The generated data (tools/generate.mjs: the coverage numbers, What's new combined) for npm run dev; a build has written
 // it already (tools/build.mjs)
 function generated(): Plugin {
@@ -117,5 +155,5 @@ export default defineConfig({
     // two pages: the game and the Coverage page, which has its own script and styles and adds nothing to the game's
     rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), coverage: fileURLToPath(new URL('coverage.html', import.meta.url)) }, output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
   },
-  plugins: [generated(), chunkedBases(), dropNotes()],
+  plugins: [generated(), chunkedBases(), dropNotes(), dataFiles()],
 });

@@ -36,3 +36,15 @@ test('a change counts for every file that imports it, but not through the page\'
   const by = plan.groupsFor(['src/render/sky.ts'], { always: false, graph }), plain = plan.groupsFor(['src/render/sky.ts'], { always: false });
   assert.ok([...plain].every((g: string) => by.has(g)) && by.size >= plain.size, 'by imports: at least the groups its Covers lines pick');
 });
+
+test('the always-run groups run only when something the page is built from changed', () => {
+  const always = [...plan.ALWAYS] as string[];
+  const page = plan.groupsFor(['src/ui/hud.ts']);
+  assert.ok(always.every(g => page.has(g)), 'a change under src/ runs every always-run group');
+  for (const f of ['public/sw.js', 'index.html']) assert.ok(always.every(g => plan.groupsFor([f]).has(g)), f);
+  const tests = plan.groupsFor(['test/route.test.ts']);
+  assert.deepEqual(always.filter(g => tests.has(g)), [], 'a change to test/ alone runs none of them');
+  assert.ok(plan.groupsFor(['tools/checks/stream.mjs']).has('stream'), 'a changed group still runs');
+  assert.ok(!plan.groupsFor(['tools/checks/stream.mjs']).has('perf'), 'and only it, of the always-run groups');
+  assert.equal(plan.groupsFor(['tools/check.mjs']), null, 'the harness still runs every group');
+});

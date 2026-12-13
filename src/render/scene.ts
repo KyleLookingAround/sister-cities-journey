@@ -37,8 +37,9 @@ const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows
 export const NIGHT = { value: 0 };
 /** The weather on the world's surfaces (src/render/materials.ts weathered), and the height moorland starts at where the
  *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
- *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. */
-export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 } };
+ *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. And how
+ *  blue the far hills' haze is (0 under cloud and at night, about 1 on a clear day: src/render/terrain.ts skyShade). */
+export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 }, haze: { value: 0 } };
 /** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
  *  rims and wraps (src/render/materials.ts); set with the light each frame. */
 export const FILL = { value: new THREE.Color(1, 1, 1) };

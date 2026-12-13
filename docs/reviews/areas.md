@@ -787,3 +787,9 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Check (g), the page:** artwork's ride pictures are published (1a78e20c). Each of the three nearest journeys' facts.json carries a `picture` whose `sight` is its hero. I looked at the three pictures: the train on Stockport Viaduct, on the Landwasserviadukt in snow, and at the Channel Tunnel's mouth. All pass.
 - **Iconic: 3 of 20.** Over Stockport Viaduct, the Albula line and London to Paris are now 4.5 with every check true. The Iconic tab and the Daily card come back with them.
 - **Heroes set from artwork's list,** for the next pictures run: Settle to Carlisle (Ribblehead Viaduct), London to Brighton (Ouse Valley Viaduct), Brunel's line to Bristol (Box Tunnel), the Hope Valley line (Totley Tunnel).
+
+## Round 29 (13 December, 12:00)
+
+- **Merged:** the repository audit, the new architecture stream and roadmap docs. Nothing changes how a region looks, so every region is skipped.
+- **Iconic:** 3 of 20 (landed 72b1d4d2).
+- **Audit item 1 done:** tools/preview, withWalkable, withTracks and TracksDef deleted, along with the old `?route=heilbronn-approach` address (docs/streams/area-review.md, Audit).

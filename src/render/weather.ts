@@ -209,6 +209,8 @@ export class WeatherView {
     // (a big change, as at the start or after a jump, at once)
     const ease = (v: { value: number }, to: number) => { v.value = Math.abs(to - v.value) > 0.3 ? to : v.value + (to - v.value) * Math.min(1, o.real * 0.5); };
     ease(SURFACE.snow, w.cover); ease(SURFACE.wet, wet); ease(SURFACE.frost, w.frost ? 1 : 0);
+    // the far hills' blue haze: a clear day's, gone under cloud and after dark
+    SURFACE.haze.value = (1 - cloud) * Math.min(1, dl * 1.4) * (1 - night);
     this.puddles.visible = wet > 0.3 && w.cover < 0.5; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);
     // the light near you after dark
     this.lamp.intensity = night * (o.inside ? 1.8 : o.onPlatform ? 2.8 : 0);
