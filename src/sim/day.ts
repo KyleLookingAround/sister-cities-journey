@@ -43,7 +43,7 @@ function minutes(g: { rngState: number }, bands: [number, number, number][]): nu
 }
 
 /** The odds for a route: its own `disruption` block where it has one, else the default. */
-export function oddsFor(route: RouteDef): Odds {
+function oddsFor(route: RouteDef): Odds {
   return ((route as unknown as { disruption?: Odds }).disruption ?? (defaultOdds as unknown as Odds));
 }
 

@@ -9,7 +9,7 @@ import type { Page } from './page.ts';
 const DEG = Math.PI / 180;
 
 /** The moment now, as a report carries it: the journey, where on the line, the camera, and the link that reopens it. */
-export function reportMoment(pg: Page): Record<string, unknown> {
+function reportMoment(pg: Page): Record<string, unknown> {
   const r1 = (n: number, k = 10) => Math.round(n * k) / k;
   const st = pg.trip.steps[pg.stepI]!, rail = st.kind === 'rail', p = rail ? pg.snap.pax : pg.legs.pax;
   const cam = pg.camera.position, f = pg.rig.forward, at = toLatLon(cam.x, cam.z, pg.route.origin), to = toLatLon(cam.x + f.x * 50, cam.z + f.z * 50, pg.route.origin);
