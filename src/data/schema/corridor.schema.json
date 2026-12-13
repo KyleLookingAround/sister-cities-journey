@@ -1,0 +1,73 @@
+{
+  "$id": "corridor",
+  "note": "A corridor's body, src/data/network/corridors/<id>.json (CorridorDef, src/sim/types.ts): one stretch of line built once, the paths its trains take through it with their tracks, speeds and stations, and what's along it.",
+  "type": "object",
+  "required": ["id", "name", "region", "ref", "paths", "features"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "defs#/definitions/id" },
+    "name": { "type": "string", "minLength": 1 },
+    "region": { "$ref": "defs#/definitions/id" },
+    "ref": { "type": "string", "minLength": 1 },
+    "gauge": { "type": "number", "minimum": 300, "maximum": 2000 },
+    "mode": { "$ref": "defs#/definitions/mode" },
+    "tier": { "type": "integer", "minimum": 0 },
+    "reframed": { "type": "boolean" },
+    "paths": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/definitions/path" } },
+    "features": { "type": "array", "items": { "$ref": "#/definitions/feature" } },
+    "lines": { "type": "array", "items": { "type": "object", "required": ["points"], "properties": { "points": { "$ref": "defs#/definitions/points" } } } },
+    "signals": { "type": "array", "items": { "type": "object" } },
+    "secrets": { "type": "array", "items": { "$ref": "#/definitions/secret" } },
+    "notes": { "$ref": "defs#/definitions/notes" },
+    "note": { "$ref": "defs#/definitions/note" }
+  },
+  "definitions": {
+    "path": {
+      "type": "object",
+      "required": ["track", "speeds", "stations"],
+      "additionalProperties": false,
+      "properties": {
+        "track": { "type": "array", "minItems": 2, "items": { "$ref": "defs#/definitions/point" } },
+        "profile": { "$ref": "defs#/definitions/pairs" },
+        "speeds": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": "number", "minimum": 0 }, { "type": "number", "exclusiveMinimum": 0 }] } },
+        "electrified": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": "number" }, { "type": "boolean" }] } },
+        "featureAt": { "type": "object", "additionalProperties": { "$ref": "defs#/definitions/pair" } },
+        "street": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": "number" }, { "type": "boolean" }] } },
+        "streetSignals": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+        "stations": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["place", "at"], "additionalProperties": false,
+            "properties": { "place": { "$ref": "defs#/definitions/id" }, "at": { "type": "number", "minimum": 0 }, "platform": { "type": "string" }, "side": { "enum": ["left", "right"] } }
+          }
+        },
+        "borders": { "type": "array", "items": { "type": "object", "required": ["at", "to"], "properties": { "at": { "type": "number", "minimum": 0 }, "to": { "type": "string" } } } },
+        "notes": { "$ref": "defs#/definitions/notes" }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["id", "kind", "name", "from", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["viaduct", "bridge", "overbridge", "tunnel", "cutting", "embankment", "river", "road", "landmark", "junction", "depot", "crossing"] },
+        "name": { "type": "string" },
+        "from": { "type": "number" },
+        "to": { "type": "number" },
+        "at": { "$ref": "defs#/definitions/latLon" },
+        "worth": { "type": "boolean" },
+        "detail": { "type": "object", "additionalProperties": { "type": ["number", "string", "boolean"] } },
+        "path": { "$ref": "defs#/definitions/points" },
+        "outline": { "$ref": "defs#/definitions/points" },
+        "osm": { "type": "string" },
+        "note": { "$ref": "defs#/definitions/note" }
+      }
+    },
+    "secret": {
+      "type": "object",
+      "required": ["id", "name", "text"],
+      "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "place": { "type": "string" }, "leg": { "type": "string" }, "at": { "type": "number" }, "text": { "type": "string" } }
+    }
+  }
+}

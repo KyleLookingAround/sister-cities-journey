@@ -43,3 +43,21 @@ beyond the approved list (ajv, madge).
   `src/sim/`, `src/data/` or `src/app/` imports it.
 - The checks reach a moved module through the import graph (`tools/check-plan.mjs` counts a changed file as changing
   `src/main.ts`, its importer), so the groups whose `Covers:` line names `src/main.ts` still run for it.
+
+### 2. Schemas for the data (`src/data/schema/`)
+
+- **JSON Schemas, checked with ajv** (approved), one per kind of file: the network's index (`network`), a corridor's
+  body (`corridor`), a place's record (`place`), a culture pack (`pack`), the ratings (`ratings`) and the iconic list
+  (`iconic`), with the shapes they share in `defs` (ids, coordinates, dates, times, languages).
+- **Written from the types** in `src/sim/types.ts` and `src/sim/packs.ts`, which stay the source of truth: a field
+  added to a type is added to its schema in the same commit. Where the type is complete the schema refuses unknown
+  keys (a corridor, its paths and features, the network's regions, places, corridors, junctions, operators and units,
+  a pack's top level, the iconic journeys), so a misspelt key fails; open-ended parts (a pack item's kind-specific
+  fields, a pack's `build` and `metro`, a pattern's alterations) are checked for their known fields only.
+- **What a schema can't say is checked in code** (`tools/schemas.mjs`): a corridor's or place's file is named for its
+  id, its reference path is among its paths, the index lists every corridor file and agrees on its region, and the
+  patterns, junctions, places and corridors in the index point at what exists.
+- **Run by the rules.** `node tools/schemas.mjs` checks every file in about half a second; `npm run rules` runs it as
+  one of its rules (the runner is pipeline's, agreed with them). `test/schemas.test.ts` proves a broken track, an unknown
+  feature kind, a misspelt key, a place off the globe and a one-call pattern are caught.
+- The map's spots (`src/data/packs/spots/`) are a tool's output, not packs, and aren't checked as packs.

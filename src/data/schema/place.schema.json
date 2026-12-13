@@ -1,0 +1,17 @@
+{
+  "$id": "place",
+  "note": "A place's full record, src/data/network/places/<id>.json (PlaceFileDef, src/sim/types.ts): where it is, its platforms, paths and buildings, and the secrets found there.",
+  "type": "object",
+  "required": ["id", "name", "lat", "lon"],
+  "properties": {
+    "id": { "$ref": "defs#/definitions/id" },
+    "name": { "type": "string", "minLength": 1 },
+    "lat": { "$ref": "defs#/definitions/lat" },
+    "lon": { "$ref": "defs#/definitions/lon" },
+    "lang": { "$ref": "defs#/definitions/lang" },
+    "region": { "type": "string" },
+    "kind": { "enum": ["station", "stop", "port"] },
+    "secrets": { "type": "array", "items": { "type": "object", "required": ["id", "name", "text"] } },
+    "note": { "$ref": "defs#/definitions/note" }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "$id": "network",
+  "note": "The network's index, src/data/network/network.json (NetworkDef, src/sim/types.ts): its regions, every place and corridor in brief, the junctions, operators, units and service patterns, and the walks and coaches between.",
+  "type": "object",
+  "required": ["regions", "places", "corridors", "junctions", "operators", "units", "patterns", "interchanges", "links", "parked"],
+  "additionalProperties": false,
+  "properties": {
+    "note": { "$ref": "defs#/definitions/note" },
+    "regions": { "type": "object", "additionalProperties": { "$ref": "#/definitions/region" } },
+    "places": { "type": "object", "additionalProperties": { "$ref": "#/definitions/place" } },
+    "corridors": { "type": "object", "additionalProperties": { "$ref": "#/definitions/corridor" } },
+    "junctions": { "type": "array", "items": { "$ref": "#/definitions/junction" } },
+    "operators": { "type": "object", "additionalProperties": { "$ref": "#/definitions/operator" } },
+    "units": { "type": "object", "additionalProperties": { "type": "object", "required": ["cars"], "additionalProperties": false, "properties": { "cars": { "type": "integer", "minimum": 1 }, "decks": { "enum": [1, 2] }, "note": { "type": "string" } } } },
+    "patterns": { "type": "array", "items": { "$ref": "#/definitions/pattern" } },
+    "interchanges": { "type": "object", "additionalProperties": { "$ref": "#/definitions/link" } },
+    "links": { "type": "object", "additionalProperties": { "type": "object", "required": ["kind", "from", "to"], "properties": { "kind": { "enum": ["walk", "bus"] }, "from": { "type": "string" }, "to": { "type": "string" }, "replacement": { "type": "boolean" } } } },
+    "parked": { "type": "array", "items": { "type": "object", "required": ["id", "legs", "from"], "properties": { "id": { "type": "string" }, "legs": { "$ref": "defs#/definitions/strings" }, "from": { "type": "string" } } } }
+  },
+  "definitions": {
+    "region": {
+      "type": "object",
+      "required": ["name", "origin", "date", "start"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "origin": { "$ref": "defs#/definitions/latLon" },
+        "tiles": { "type": "string" },
+        "more": { "$ref": "defs#/definitions/strings" },
+        "date": { "$ref": "defs#/definitions/date" },
+        "start": { "$ref": "defs#/definitions/hhmm" },
+        "credits": { "$ref": "defs#/definitions/strings" },
+        "fareNote": { "type": "string" },
+        "fare": { "type": "object", "required": ["currency", "base", "perKm"], "additionalProperties": false, "properties": { "currency": { "type": "string" }, "base": { "type": "number", "minimum": 0 }, "perKm": { "type": "number", "minimum": 0 } } },
+        "tier": { "type": "integer", "minimum": 0 },
+        "bare": { "type": "boolean" },
+        "country": { "$ref": "defs#/definitions/country" },
+        "note": { "$ref": "defs#/definitions/note" }
+      }
+    },
+    "place": {
+      "type": "object",
+      "required": ["name", "lat", "lon", "lang", "region", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "lat": { "$ref": "defs#/definitions/lat" },
+        "lon": { "$ref": "defs#/definitions/lon" },
+        "lang": { "$ref": "defs#/definitions/lang" },
+        "region": { "type": "string" },
+        "area": { "type": "string" },
+        "alt": { "$ref": "defs#/definitions/strings" },
+        "kind": { "enum": ["station", "stop", "port"] },
+        "mct": { "type": "number", "minimum": 0 },
+        "ticket": { "type": "string" },
+        "settlement": {},
+        "ele": { "type": "number" }
+      }
+    },
+    "corridor": {
+      "type": "object",
+      "required": ["name", "region", "ref", "paths"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "region": { "type": "string" },
+        "file": { "type": "string" },
+        "ref": { "type": "string" },
+        "paths": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "object", "required": ["stations"], "additionalProperties": false, "properties": { "stations": { "type": "array", "minItems": 2, "items": { "type": "string" } } } } },
+        "twin": { "type": "string" },
+        "tiles": { "type": "string" },
+        "mode": { "$ref": "defs#/definitions/mode" },
+        "body": { "type": "string" },
+        "shows": { "$ref": "defs#/definitions/strings" },
+        "tier": { "type": "integer", "minimum": 0 },
+        "replacement": { "type": "object", "required": ["from", "to", "legs"], "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "legs": { "$ref": "defs#/definitions/strings" }, "onward": { "$ref": "defs#/definitions/strings" }, "blocked": { "type": "object", "required": ["chance", "causes"], "properties": { "chance": { "type": "number", "minimum": 0, "maximum": 1 }, "causes": { "$ref": "defs#/definitions/strings" } } } } }
+      }
+    },
+    "junction": {
+      "type": "object",
+      "required": ["id", "place", "corridors"],
+      "additionalProperties": false,
+      "properties": { "id": { "type": "string" }, "place": { "type": "string" }, "corridors": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "through": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } } }, "note": { "type": "string" } }
+    },
+    "operator": {
+      "type": "object",
+      "required": ["country", "lang"],
+      "additionalProperties": false,
+      "properties": { "country": { "$ref": "defs#/definitions/country" }, "lang": { "$ref": "defs#/definitions/lang" }, "livery": { "type": "string" }, "staff": { "type": "string" }, "note": { "type": "string" } }
+    },
+    "pattern": {
+      "type": "object",
+      "required": ["id", "corridor", "path", "service", "calls", "hours"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "run": { "type": "string" },
+        "corridor": { "type": "string" },
+        "path": { "type": "string" },
+        "then": { "type": "array", "items": { "type": "object", "required": ["corridor", "path", "from", "call"], "properties": { "corridor": { "type": "string" }, "path": { "type": "string" }, "from": { "type": "string" }, "call": { "type": "integer", "minimum": 0 }, "cross": { "type": "boolean" } } } },
+        "relation": { "type": "number" },
+        "service": {
+          "type": "object",
+          "required": ["operator", "headsign", "unit", "cars", "lang"],
+          "properties": { "operator": { "type": "string" }, "headsign": { "type": "string" }, "unit": { "type": "string" }, "cars": { "type": "integer", "minimum": 1 }, "line": { "type": "string" }, "decks": { "enum": [1, 2] }, "kind": { "type": "string" }, "lang": { "$ref": "defs#/definitions/lang" }, "origin": { "type": "string" }, "note": { "type": "string" } }
+        },
+        "calls": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["place"], "properties": { "place": { "type": "string" }, "platform": { "type": "string" }, "arr": { "type": "number" }, "dep": { "type": "number", "minimum": 0 }, "at": { "type": "number" } } } },
+        "minutes": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 59 } },
+        "every": { "type": "number", "exclusiveMinimum": 0 },
+        "hours": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 30 } },
+        "alts": { "type": "array", "items": { "type": "object", "required": ["run", "place", "platform", "path"] } },
+        "announcements": { "type": "array", "items": { "$ref": "#/definitions/announcement" } },
+        "condense": { "type": "boolean" },
+        "minRide": { "type": "number", "minimum": 0 },
+        "timesNote": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "announcement": {
+      "type": "object",
+      "required": ["when", "lang", "text"],
+      "properties": { "id": { "type": "string" }, "when": { "type": "object", "minProperties": 1, "maxProperties": 1 }, "lang": { "$ref": "defs#/definitions/lang" }, "text": { "type": "string" } }
+    },
+    "link": { "type": "object", "required": ["kind", "from", "to"], "properties": { "kind": { "enum": ["walk", "bus"] }, "from": { "type": "string" }, "to": { "type": "string" } } }
+  }
+}
