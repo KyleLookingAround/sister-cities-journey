@@ -72,3 +72,22 @@ beyond the approved list (ajv, madge).
   artwork). The two in the journey (`day > journey`, `journey > crowd > walk`, both type-only) were broken by moving
   `RunState` and `Known` into `src/sim/journey.ts` and `Pax` into `src/sim/walk.ts`, each re-exported where it was.
 - The render systems' boundaries (job 5's folders) are added here as the folders are made, with their owners.
+
+### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
+
+- **The side of the road is data.** `src/data/countries/borders.json` lists the countries that drive on the left;
+  `drivesLeft(code)` (`src/sim/borders.ts`) reads it, for the road traffic (`src/main.ts`) and the bus's lane
+  (`src/sim/bus.ts` `laneOffset`, drawn by `src/render/bus.ts`). The page had tested lower-case codes against
+  borders.ts's upper case, so Britain's traffic drove on the right (`test/driving-side.test.ts`).
+- **Fewer frames where the view is behind the panels**: about 20 a second on the start screen and under any sheet
+  (`sheetsOpen()`, `src/ui/sheet.ts`), timed by `performance.now()`, never while a tool holds or steps the clock
+  (`window.__hold`, `window.__frameT`).
+- **Nothing made per frame**: the train's place on the track looked up once a frame (into `trainAt`), one argument
+  object each for the weather, the crowd, the sound and riding with others, the canvas sized by a ResizeObserver
+  rather than read every frame, and the HUD's fade written only when it changes.
+- **The resolution governor** (`src/app/governor.ts`, pure, `test/governor.test.ts`): asked once a second while the
+  journey runs, it steps the pixel ratio 2 → 1.5 → 1.25 → 1 after 8 s below 40 frames a second, waits 4 s after each
+  step, never goes up again in a visit, and is blind while paused, under a sheet or just after the calm frames. Only
+  the pixel ratio changes (not shadows: turning them off hitches once). Off in an automated browser (the checks, the
+  golden views and the line strips are unchanged) unless `window.__governor = true`; `window.__governor = false` turns
+  it off anywhere.

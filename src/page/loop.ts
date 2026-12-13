@@ -11,7 +11,9 @@ import { toLatLon } from '../sim/geo.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import type { Rate } from '../app/clock.ts';
 import { PACKS } from '../app/packs.ts';
-import { beat } from '../app/vitals.ts';
+import { beat, fps } from '../app/vitals.ts';
+import { Governor } from '../app/governor.ts';
+import { pixelCap, wantsShadows } from '../app/prefs.ts';
 import { SURFACE } from '../render/scene.ts';
 import { TunnelDark, hallsOf } from '../render/tunnels.ts';
 import { mapColor } from '../render/palette.ts';
@@ -87,8 +89,22 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
   function calm(): boolean {
     const w = window as { __hold?: number; __frameT?: number };
     if (!drawn || (pg.started && !sheetsOpen()) || w.__frameT !== undefined || w.__hold !== undefined) return false;
-    const t = performance.now(); if (t - calmAt < CALM_MS - 2) return true;
+    const t = performance.now(); calmLast = t; if (t - calmAt < CALM_MS - 2) return true;
     calmAt = t; return false;
+  }
+  /** The resolution governor (src/app/governor.ts), asked once a second while the journey runs: fewer pixels on a phone
+   *  that can't keep up. Off for the tools (an automated browser, unless window.__governor is true; or
+   *  window.__governor = false), and blind while paused, under a sheet, and for a few seconds after the calm frames
+   *  (they'd read as slow). */
+  let governor: Governor | null = null, govAcc = 0, calmLast = -Infinity;
+  function govern(real: number): void {
+    const w = window as { __governor?: boolean };
+    if (w.__governor === false || (navigator.webdriver && w.__governor !== true)) return;
+    govAcc += real; if (govAcc < 1) return; govAcc = 0;
+    governor ??= new Governor(pixelCap(pg.prefs), window.devicePixelRatio || 1);
+    const now = performance.now(), blind = pg.clock.paused || sheetsOpen() || now - calmLast < 4500;
+    const r = governor.update(now, blind ? null : fps());
+    if (r !== null) pg.parts.setQuality({ quality: pg.prefs.quality, shadows: wantsShadows(pg.prefs), pixelCap: r });
   }
   function frame(now: number): void {
     requestAnimationFrame(frame);
@@ -200,6 +216,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     pg.aboard.afterRender();
     if (!drawn) { drawn = true; pg.mark('frame'); document.documentElement.dataset.sim = 'ready'; pg.firstFrame(); if (pg.showWhatsNew) setTimeout(() => { if (!pg.started) pg.news.open(); }, 700); }
     if (!pg.started) return;
+    govern(real);
 
     // what's heard
     const inside = p.where === 'train' && pg.outside.blend < 0.5;
@@ -271,6 +288,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (pg.draw()) pg.renderer.render(pg.scene, pg.camera);
     if (!drawn) { drawn = true; pg.mark('frame'); document.documentElement.dataset.sim = 'ready'; pg.firstFrame(); if (pg.showWhatsNew) setTimeout(() => { if (!pg.started) pg.news.open(); }, 700); }
     if (!pg.started) return;
+    govern(real);
     hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; pg.tick(); }
     saveAcc += real; if (saveAcc > 3) { saveAcc = 0; pg.persist(); }
   }
