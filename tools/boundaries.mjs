@@ -2,11 +2,12 @@
 // import what beyond the four layers the rules already hold (tools/rules.mjs, layers).
 //   - the page's entry (src/boot.ts) is imported by nothing, and the start-up file (src/main.ts) by the entry alone;
 //   - the start-up file's feature modules (src/page/) are wired by src/main.ts alone (and each other);
-//   - background workers (src/workers/) are loaded as workers, never imported by the page, and import nothing of the
-//     view's (no three, no DOM panels): plain data in, typed arrays out;
+//   - a background worker (src/workers/*.worker.ts) is loaded as a worker, never imported, and nothing it reaches,
+//     directly or not, imports three or the panels (src/ui/) or names the document: plain data in, typed arrays out;
 //   - no import cycles, but for the known ones listed in KNOWN with their owner (each to be broken, then dropped here).
 //   node tools/boundaries.mjs        exits 1 with one line per fault
 // The rules (tools/rules.mjs) run it as one of theirs: `check()` returns the faults.
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import madge from 'madge';
@@ -18,7 +19,6 @@ const KNOWN = new Map([
   ['sim/packs.ts > sim/land.ts > sim/season.ts', 'art-direction and artwork (type-only: LandStyle)'],
 ]);
 
-const VIEW = /^(render|ui)\/|^three$/;
 
 /** Every fault, as one line. */
 export async function check() {
@@ -31,8 +31,18 @@ export async function check() {
     for (const d of deps) {
       if (d === 'boot.ts' || (d === 'main.ts' && file !== 'boot.ts')) out.push(`src/${file} imports src/${d}: the page's entry is imported by nothing, and the start-up file by the entry alone`);
       if (d.startsWith('page/') && file !== 'main.ts' && !file.startsWith('page/')) out.push(`src/${file} imports src/${d}: the start-up file's modules are wired by src/main.ts alone`);
-      if (d.startsWith('workers/')) out.push(`src/${file} imports src/${d}: a worker is loaded as a worker (new Worker(new URL(...))), not imported`);
-      if (file.startsWith('workers/') && VIEW.test(d)) out.push(`src/${file} imports ${d}: a worker takes plain data and gives typed arrays, nothing of the view's`);
+      if (/\.worker\.ts$/.test(d)) out.push(`src/${file} imports src/${d}: a worker is loaded as a worker (new Worker(new URL(...))), not imported`);
+    }
+  }
+  // what each worker reaches: no three, no panels, no document
+  for (const w of Object.keys(graph).filter(f => /^workers\/.*\.worker\.ts$/.test(f))) {
+    const reach = new Set([w]), todo = [w];
+    while (todo.length) for (const d of graph[todo.pop()] ?? []) if (!reach.has(d)) { reach.add(d); todo.push(d); }
+    for (const f of reach) {
+      if (f.startsWith('ui/')) out.push(`src/${w} reaches src/${f}: a worker reaches nothing of the panels`);
+      const text = readFileSync(join(root, 'src', f), 'utf8');
+      if (/^\s*import\b[^'"]*['"]three['"/]/m.test(text)) out.push(`src/${w} reaches src/${f}, which imports three: a worker's jobs are plain data in, typed arrays out`);
+      if (/\bdocument\./.test(text.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''))) out.push(`src/${w} reaches src/${f}, which names the document: a worker has none`);
     }
   }
   const seen = new Set();

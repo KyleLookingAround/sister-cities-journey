@@ -3,7 +3,8 @@
 // the CPU 4x slower (CDP), the default journey seeded; it counts the long tasks (over 50 ms, PerformanceObserver) from
 // the page's first script to the start screen, then rides at a fast-forward for a while, counting them and the frames'
 // times (requestAnimationFrame) as the world streams in.
-//   node tools/longtasks.mjs [--rate 8] [--ride 40] [--cpu 4] [--from stockport --to piccadilly] [--runs 3] [--json out.json]
+//   node tools/longtasks.mjs [--rate 8] [--ride 40] [--cpu 4] [--from stockport --to piccadilly] [--runs 3] [--workers off] [--json out.json]
+// (--workers off: every background job inline, window.__workers = false: the before for src/workers/pool.ts)
 // Run after `npm run build`. The numbers are the machine's: compare a before and an after on the same one.
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { serve } from './loadtime.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const RATE = Number(arg('rate', 8)), RIDE = Number(arg('ride', 40)), CPU = Number(arg('cpu', 4)), RUNS = Number(arg('runs', 3));
-const FROM = arg('from'), TO = arg('to'), OUT = arg('json');
+const FROM = arg('from'), TO = arg('to'), OUT = arg('json'), WORKERS = arg('workers', 'on') !== 'off';
 
 const pct = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
 const sum = xs => xs.reduce((a, b) => a + b, 0);
@@ -20,14 +21,14 @@ const round = x => Math.round(x * 10) / 10;
 async function once(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await ctx.addInitScript(a => {
-    window.__seed = 1; window.__walkIn = false;
+    window.__seed = 1; window.__walkIn = false; if (!a.workers) window.__workers = false;
     if (a.from) { const u = new URL(location.href); if (!u.searchParams.has('from')) { u.searchParams.set('from', a.from); u.searchParams.set('to', a.to); history.replaceState(null, '', u); } }
     try { localStorage.clear(); } catch {}
     const w = window;
     w.__long = []; w.__frames = []; w.__phase = 'load';
     new PerformanceObserver(l => { for (const e of l.getEntries()) w.__long.push({ phase: w.__phase, ms: e.duration }); }).observe({ type: 'longtask', buffered: true });
     let last = 0; const tick = t => { if (last && w.__phase === 'ride') w.__frames.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-  }, { from: FROM, to: TO });
+  }, { from: FROM, to: TO, workers: WORKERS });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   const t0 = Date.now();
@@ -56,7 +57,7 @@ for (let i = 0; i < RUNS; i++) { const r = await once(browser, url); runs.push(r
 await browser.close(); server.close();
 const med = f => pct(runs.map(f), 0.5);
 const summary = {
-  cpu: CPU, rate: RATE, ride: RIDE, runs: RUNS, journey: FROM ? `${FROM}>${TO}` : 'default',
+  cpu: CPU, rate: RATE, workers: WORKERS, ride: RIDE, runs: RUNS, journey: FROM ? `${FROM}>${TO}` : 'default',
   toStartMs: med(r => r.toStart),
   load: { count: med(r => r.load.count), totalMs: med(r => r.load.totalMs), maxMs: med(r => r.load.maxMs) },
   ride: { count: med(r => r.ride.count), totalMs: med(r => r.ride.totalMs), maxMs: med(r => r.ride.maxMs) },

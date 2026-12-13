@@ -14,7 +14,8 @@ import { toLatLon, toXZ } from '../sim/geo.ts';
 import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
 import { deviceFine } from './device/fine.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
-import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
+import { BuildingsLayer, SQUARE, type WorldSquare } from './buildings.ts';
+import { runJob } from '../workers/pool.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
@@ -316,7 +317,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
+      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!()))
+        // (a square's text decoded in a background worker once the start screen is up, src/workers/pool.ts)
+        .then(t => (typeof t === 'string' && !dead ? runJob('decodeWorld', { key, text: t }) : t)).then(t => {
         if (dead || !squares.has(key)) return;
         if (t === null) { squares.delete(key); return; }
         const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
@@ -341,7 +344,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     const key = skyQueue.find(k => !buildings.hasSkyline(k) && sqDist(k) < SKY_REACH); if (!key) return;
     skyBusy = true;
-    void worldUrls.get(key)!().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
+    void worldUrls.get(key)!().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } void (typeof t === 'string' ? runJob('decodeWorld', { key, text: t }) : Promise.resolve(t)).then(sq => { if (!dead) buildings.addSkyline(key, sq); }); });
   };
 
   // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
