@@ -4,6 +4,7 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Status
 
+- Started 13 December 2026 (the owner: "start the architecture stream now").
 - Job 1, the start-up file split: `src/main.ts` 1,305 → 555 lines, into 15 modules in `src/page/` behind the page's shared state (`src/page/page.ts`): the check hooks, the ride loop, the HUD's words, the start screen, the settings, the onward card, the line, the movers, the visit's settings, the report's moment, the walk-in floor, the carriage's papers and the start's helpers (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
 - Job 2, schemas: `src/data/schema/` (ajv) for the network, corridors, places, packs, ratings and the iconic list, with the cross-references, in `tools/schemas.mjs` (0.5 s, every file passes; `test/schemas.test.ts`). Hooking it into `npm run rules`: asked pipeline.
 - Job 5 begun: `tools/boundaries.mjs` (madge) checks the module boundaries and the import cycles; hooking into the rules asked of pipeline with the schemas.
