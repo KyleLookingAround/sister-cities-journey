@@ -52,7 +52,7 @@ import { TrafficView } from './render/traffic.ts';
 import { Track } from './sim/route.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
-import { countryOfLang } from './sim/borders.ts';
+import { countryOfLang, drivesLeft } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi } from './together.ts';
 import { Culler } from './render/cull.ts';
@@ -227,7 +227,7 @@ scene.add(worldDecals.group); world?.dress(worldDecals);
 // the crowns and roofs the Outside camera keeps clear of (src/render/clearance.ts), from the same squares
 const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
-const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low',
+const roads = new RoadTraffic(ground, { left: drivesLeft(countryOfPlace(journey.from)), low: prefs.quality === 'low',
   // (the tracks the parked cars keep clear of: each rail leg's, its services' and the running lines beside it)
   rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))),
   // (and a tram line's: the junctions it runs through have lights)

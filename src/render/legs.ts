@@ -118,7 +118,7 @@ export class LegsView {
     } else {
       const b = this.buses.get(this.step)!, r = st.ride, s = r.at(t, this.bus);
       b.level.refresh(now);
-      b.view.place(r.road, s.s, x => b.level.at(x), camera.position);
+      b.view.place(r.road, s.s, x => b.level.at(x), camera.position, r.lane);
       b.view.group.visible = s.visible || s.pax.where === 'train';
       b.view.setDoors(s.doors); b.view.setStopping(s.stopping);
       Object.assign(this.pax, s.pax);
