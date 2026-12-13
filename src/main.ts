@@ -20,7 +20,6 @@ import { TRAVELLER_KEY, arrivedAt } from './app/traveller.ts';
 import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
-import { platformGround } from './render/walk.ts';
 import { CrowdView } from './render/crowd.ts';
 import { Avatar } from './render/avatar.ts';
 import { packAvatar } from './sim/avatar.ts';
@@ -31,8 +30,7 @@ import { createWorld, loadTerrain, prefetchTerrain, type World } from './render/
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
-import { SHELL_LAYER, insideUnderpass, walkDeck } from './render/underpass.ts';
-import { PLATFORM } from './sim/units.ts';
+import { SHELL_LAYER, insideUnderpass } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -81,24 +79,41 @@ import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { RoadTraffic } from './render/roads.ts';
-import { DecalAtlas, WorldDecals, paperSheet, shelterAdverts, type Decor } from './render/decals.ts';
+import { DecalAtlas, WorldDecals, shelterAdverts, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
 import { landLookup } from './render/land.ts';
-import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
-import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
 import type { Sheet } from './ui/sheet.ts';
 import { beat, watchErrors } from './app/vitals.ts';
-import { momentLink, readMoment, type Moment } from './app/moment.ts';
+import { readMoment } from './app/moment.ts';
 import type { Page } from './page/page.ts';
 import { installHooks } from './page/hooks.ts';
+import { openReport as openReportOf } from './page/report.ts';
+import { walkInFloor } from './page/walk-in.ts';
+import { carriageThings } from './page/carriage.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string; __walkIn?: boolean }
 }
 
 watchErrors();
+/** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
+const page: Page = {
+  get started() { return started; }, get T() { return T; }, get snap() { return snap; }, get seed() { return seed; }, get plan() { return plan; }, get plans() { return plans; },
+  get j() { return j; }, get trip() { return trip; }, get stepI() { return stepI; },
+  get wayId() { return wayId; }, set wayId(v) { wayId = v; },
+  get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trains; }, get clock() { return clock; },
+  get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return world; }, get train() { return train; }, get people() { return people; }, get avatar() { return avatar; },
+  get tunnels() { return tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
+  get lineReady() { return lineReady; }, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return heldRate; },
+  get overShown() { return overShown; }, get trainAt() { return trainAt; },
+  get pose() { return pose; }, set pose(v) { pose = v; },
+  get journey() { return journey; }, get walkIn() { return walkIn; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
+  begin, choose, refreshStart, skip, jumpTo, onRail, tick, setOutside: on => setOutside(on), makeTrip, enterStep, remakeWorld,
+};
+const { walkInGround, walkDeckFor } = walkInFloor(page);
+const { placePapers, heardOn } = carriageThings(page);
 const screen = loading();
 screen.progress('code', 1);
 const showWhatsNew = whatsNewDue();   // before anything saves the prefs: a first visit has none yet
@@ -438,27 +453,6 @@ function useTrain(): void {
   weatherView.hookTrain(train.glass, train.paint);
   placePapers();
 }
-/** The context of where a journey starts, from the packs (for what's left on its seats and said in its carriage). */
-const startCtx = (jj: Journey) => { const id = jj.leg.from, p = route.places[id]; return contextFor(route, p ? { lat: p.lat, lon: p.lon } : route.origin, { place: id, weather }); };
-/** Newspapers left in the passenger's car: on the table at their seat if it has one, and on the free seats nearest
- *  theirs that nobody takes on the whole run; from the packs where the train starts, by the seed; one sheet, one draw. */
-function placePapers(): void {
-  if (!train) return;
-  const used = new Set<string>([`${j.car}:${j.seat}`]), list: CrowdEntry[] = [];
-  for (let t = 0; t <= j.tArrived; t += 15) for (const e of j.passengers.at(t, list)) if (e.seat >= 0 && e.car === j.car) used.add(`${e.car}:${e.seat}`);
-  const ctx = startCtx(j), out: { seat: number; yaw: number; table?: boolean }[] = [], pages: { masthead: string; headline: string; palette: string[] }[] = [];
-  const mine = newspaperFor(PACKS, ctx, `paper:${seed}:table`);
-  if (j.seats[j.seat]?.table && mine) { out.push({ seat: j.seat, yaw: 0.25 + (unit(`paper-yaw:${seed}`) - 0.5) * 0.6, table: true }); pages.push(mine); }
-  const seats = j.seats, me = seats[j.seat]!, far = (i: number) => Math.hypot(seats[i]!.u - me.u, seats[i]!.v - me.v) + unit(`paper:${seed}:${j.car}:${i}`) * 4;
-  const free = seats.map((_, i) => i).filter(i => !used.has(`${j.car}:${i}`)).sort((x, y) => far(x) - far(y));
-  for (const i of free.slice(0, 2)) {
-    const paper = newspaperFor(PACKS, ctx, `paper:${seed}:${j.car}:${i}`); if (!paper) continue;
-    out.push({ seat: i, yaw: (unit(`paper-yaw:${seed}:${i}`) - 0.5) * 1.2 }); pages.push(paper);
-  }
-  if (out.length) train.addPapers(j.car, paperSheet(pages), out);
-}
-/** What's overheard in the carriage on a journey: a few lines in the local phrasing, by the seed. */
-const heardOn = (jj: Journey) => snippetsFor(PACKS, startCtx(jj), `heard:${seed}:${jj.run.pattern}`, 6);
 /** On to step i of the trip, t from 0: a train gets its own view; a walk or a bus is the legs view's. */
 function enterStep(i: number): void {
   stepI = Math.max(0, Math.min(i, trip.steps.length - 1)); const st = trip.steps[stepI]!;
@@ -716,33 +710,8 @@ settings.slot.append(account.settings);
 if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
-// ---- Report a problem (src/ui/report.ts, loaded when first opened) ----
-/** The moment now, as a report carries it: the journey, where on the line, the camera, and the link that reopens it. */
-function reportMoment(): Record<string, unknown> {
-  const r1 = (n: number, k = 10) => Math.round(n * k) / k;
-  const st = trip.steps[stepI]!, rail = st.kind === 'rail', p = rail ? snap.pax : legs.pax;
-  const cam = camera.position, f = rig.forward, at = toLatLon(cam.x, cam.z, route.origin), to = toLatLon(cam.x + f.x * 50, cam.z + f.z * 50, route.origin);
-  const heading = (Math.atan2((to.lon - at.lon) * Math.cos(at.lat * DEG), to.lat - at.lat) / DEG + 360) % 360;
-  const near = rail ? j.stops.reduce((a, b) => (Math.abs((Number.isFinite(b.arr) ? b.arr : b.dep) - T) < Math.abs((Number.isFinite(a.arr) ? a.arr : a.dep) - T) ? b : a)) : null;
-  const m: Moment = { seed, run: plan.state.id, step: stepI, t: T, when: prefs.when, weather: prefs.weather, season: prefs.season, quality: prefs.quality, walk: walkIn,
-    yaw: rig.look.yaw / DEG, pitch: rig.look.pitch / DEG, ...(outside.on ? { out: [outside.rel / DEG, outside.pitch / DEG, outside.dist] as [number, number, number] } : {}), hold: true };
-  return {
-    started,
-    journey: { from: journey.from, to: journey.to, way: wayId, route: route.id, date: route.date, service: plan.state.id, pattern: j.run.pattern, unit: j.unit.name, seed,
-      when: prefs.when, weather: prefs.weather, sky: weather.kind, season: prefs.season, mode: together ? 'shared' : 'solo', walkIn, tier: tier0 ? 0 : 1 },
-    where: { step: stepI, kind: st.kind, leg: st.leg.id, corridor: rail ? j.leg.corridor ?? j.leg.id : null, s: rail ? r1(snap.s) : null, t: r1(T), clock: hhmm(j.start + T),
-      phase: rail ? snap.phase : st.kind, station: near ? { id: near.id, name: near.name, platform: near.platform ?? null } : null, pax: { where: p.where, u: r1(p.u), v: r1(p.v) } },
-    camera: { x: r1(cam.x), y: r1(cam.y), z: r1(cam.z), lat: r1(at.lat, 1e5), lon: r1(at.lon, 1e5), heading: r1(heading), yaw: r1(rig.look.yaw / DEG), pitch: r1(rig.look.pitch / DEG), outside: outside.on, ...(m.out ? { out: m.out.map(x => r1(x)) } : {}) },
-    quality: prefs.quality,
-    link: momentLink(location.href, { from: journey.from, to: journey.to, way: wayId, date: route.date }, m),
-  };
-}
-function openReport(from?: Sheet): void {
-  const canHold = started && !(together && !together.canSpeed());
-  void import('./ui/report.ts').then(m => m.openReport({ ui, moment: reportMoment,
-    view: () => { try { renderer.render(scene, camera); return canvas; } catch { return null; } },
-    ...(canHold ? { hold: (v: boolean) => { clock.paused = v; } } : {}) }, from)).catch(() => null);
-}
+// ---- Report a problem (src/page/report.ts) ----
+const openReport = (from?: Sheet): void => openReportOf(page, from);
 
 // ---- resuming, starting, skipping ----
 if (resumable) {
@@ -824,31 +793,6 @@ function tick(): void {
     showOnward(end.id, end.name, localAt(j.start + end.arr, end.id), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`, j.start + T);
   }
 }
-/** The walk in through a station stands on the level of the platform it ends on (src/render/walk.ts platformGround). */
-const walkInGrounds = new WeakMap<Journey, Ground>();
-function walkInGround(jj: Journey): Ground {
-  const end = jj.walkIn?.walk?.points.at(-1); if (!end) return ground;
-  let g = walkInGrounds.get(jj); if (!g) { g = platformGround(end, ground); walkInGrounds.set(jj, g); } return g;
-}
-/** The floor under the walk in where it crosses ground no mapped area of its station covers (src/render/underpass.ts
- *  walkDeck), made again when the platform's level comes in or moves. */
-let deckOf: Journey | null = null, deckBase = NaN, deck: THREE.Mesh | null = null;
-function walkDeckFor(jj: Journey): void {
-  const w = jj.walkIn?.walk, pl = route.places[jj.stops[0]?.id ?? '']; if (!w || !pl) return;
-  const base = walkInGround(jj).railLevel(0, 0) + PLATFORM; if (deckOf === jj && Math.abs(base - deckBase) < 0.05) return;
-  if (deck) { deck.removeFromParent(); deck.geometry.dispose(); deck = null; }
-  deckOf = jj; deckBase = base;
-  const o = route.origin, xz = (ll: [number, number]) => toXZ(ll[0], ll[1], o), polys = [
-    ...(pl.walkable?.areas ?? []).map(a => a.outline.map(xz)),
-    ...(pl.platforms ?? []).filter(q => (q.outline?.length ?? 0) > 2).map(q => q.outline!.map(xz)),
-    ...(pl.concourse?.outline ? [pl.concourse.outline.map(xz)] : []),
-  ];
-  const inPoly = (x: number, z: number, P: { x: number; z: number }[]) => { let c = false; for (let i = 0, k = P.length - 1; i < P.length; k = i++) { const a = P[i]!, b = P[k]!; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
-  // (and none where the walk is on the ground anyway: a small station's street)
-  deck = walkDeck(w.points, (x, z, y) => y - ground.heightAt(x, z) < 0.5 || polys.some(P => inPoly(x, z, P)), dy => base + dy);
-  if (deck) scene.add(deck);
-}
-/** The HUD on a walk or a bus (src/ui/legs.ts). */
 function tickLegs(): void {
   const st = trip.steps[stepI]!, clockNow = st.start + T;
   const w = st.kind === 'walk' ? walkWords(trip, stepI, T) : busWords(trip, stepI, legs.bus);
@@ -1092,20 +1036,6 @@ requestAnimationFrame(frame);
 addEventListener('pagehide', persist);
 addEventListener('resize', () => parts.resize());
 
-// ---- for the checks and shots (src/page/hooks.ts) ----
-/** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
-const page: Page = {
-  get started() { return started; }, get T() { return T; }, snap, get seed() { return seed; }, get plan() { return plan; }, get plans() { return plans; },
-  get j() { return j; }, get trip() { return trip; }, get stepI() { return stepI; },
-  get wayId() { return wayId; }, set wayId(v) { wayId = v; },
-  get route() { return route; }, prefs, get weather() { return weather; }, lanes, get trains() { return trains; }, clock,
-  parts, scene, camera, renderer, ground, get world() { return world; }, get train() { return train; }, get people() { return people; }, avatar,
-  get tunnels() { return tunnels; }, legs, roads, get tramHold() { return tramHold; }, traffic, weatherView, sound, rig, outside, info, aboard,
-  lineReady, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return heldRate; },
-  get overShown() { return overShown; }, trainAt,
-  get pose() { return pose; }, set pose(v) { pose = v; },
-  begin, choose, refreshStart, skip, jumpTo, onRail, tick, setOutside, makeTrip, enterStep, remakeWorld,
-};
 installHooks(page);
 
 // a moment reopened from a report's link: the same train, step and time, looking the same way, held if it asks

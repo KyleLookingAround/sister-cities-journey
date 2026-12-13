@@ -26,6 +26,7 @@ import type { RoadTraffic } from '../render/roads.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { HudInfo } from '../ui/hud.ts';
 import type { buildAboard } from '../ui/aboard.ts';
+import type { Together } from '../together.ts';
 
 /** The page's live parts: the journey and its clock, the scene, the world and the views in it. */
 export interface Page {
@@ -41,6 +42,14 @@ export interface Page {
   readonly stepI: number;
   wayId: string;
   readonly route: RouteDef;
+  /** The journey chosen: from one place to another. */
+  readonly journey: { from: string; to: string };
+  /** Whether the journey begins with the walk in through the station. */
+  readonly walkIn: boolean;
+  /** Riding with others (src/together.ts), or null riding alone. */
+  readonly together: Together | null;
+  /** Whether the line is drawn by rule (tier 0). */
+  readonly tier0: boolean;
   readonly prefs: Prefs;
   readonly weather: Weather;
   readonly lanes: Map<string, Lane>;
@@ -48,6 +57,9 @@ export interface Page {
   readonly clock: Clock;
   // the scene and what's in it
   readonly parts: SceneParts;
+  readonly canvas: HTMLCanvasElement;
+  /** The panels' layer over the canvas. */
+  readonly ui: HTMLElement;
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly renderer: THREE.WebGLRenderer;

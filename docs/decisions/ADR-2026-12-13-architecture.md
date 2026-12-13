@@ -17,7 +17,7 @@ beyond the approved list (ajv, madge).
   modules in `src/page/`. Code is moved, not rewritten, one module per landing.
 - **One shared view of the page's state, `Page` (`src/page/page.ts`).** The start-up file's state is many `let`s that
   the loop, the panels and the hooks all read and set. Rather than rewrite them at once, the start-up file makes one
-  `page` object whose getters (and the few setters) read its own variables, and a moved module reads `pg.j`, `pg.T`,
+  `page` object, first thing (every field a getter, so nothing is read before it's made), whose getters (and the few setters) read its own variables, and a moved module reads `pg.j`, `pg.T`,
   `pg.route` where it read `j`, `T`, `route`. So a move changes no behaviour: the same values, read at the same time. As
   the file shrinks, each part's state moves into the module that owns it and its getter goes.
 - **The modules and their owners.**
@@ -26,6 +26,9 @@ beyond the approved list (ajv, madge).
   | --- | --- | --- |
   | `src/page/page.ts` | The `Page` interface | architecture |
   | `src/page/hooks.ts` | `window.__journey` and `window.__view`, for the checks, shots and tools | architecture |
+  | `src/page/report.ts` | Report a problem: the moment a report carries, and its sheet opened | architecture (the sheet itself, `src/ui/report.ts`, stays its owner's) |
+  | `src/page/walk-in.ts` | The walk in's ground and the floor laid under it | architecture |
+  | `src/page/carriage.ts` | The packs' newspapers on the seats and the lines overheard | architecture |
 
 - `src/page/` is the view's side of the layers (it may import `src/render/`, `src/ui/` and `src/app/`); nothing in
   `src/sim/`, `src/data/` or `src/app/` imports it.
