@@ -17,6 +17,15 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 4. Load the heavy view parts late (agree with streaming).
 5. The renderer in system folders, its boundaries in `tools/boundaries.mjs`.
 
+## Proposal: background workers (job 3), for junctions, world-on-device and streaming
+
+- **The problem, in the player's words**: on a phone, the view stutters as the world streams in ahead of a fast-forwarded train, and the start screen takes longer than it should, because every tile is decoded and every mesh filled on the one thread that also draws.
+- **What exists**: nothing runs off the main thread (no `new Worker`; one OffscreenCanvas, src/render/tier0/dem.ts:83). Several decoders are already pure, data in and typed arrays out: `decodeGrid`/`seaRuns` (src/render/terrain.ts), `decodeWorld` (src/render/world/tiles.ts:65), `readTile` (src/render/tier0/mvt.ts:58), the decoding half of `fetchTile` (dem.ts:77), `fetchWater`'s mask and distance transform (dem.ts:26), `deviceFine` (src/render/device/fine.ts:50).
+- **Two ways**: (a) one worker per kind of job, each owner's module; (b) **one small pool (`src/workers/pool.ts`, 1 to 2 workers by `navigator.hardwareConcurrency`) running named, pure jobs** that each owner registers from its own file (`src/workers/jobs/<owner area>.ts` re-exports the owner's pure function). (b) is the proposal: one protocol, one place to measure, and fewer threads on a phone. A job's input and output are plain data and transferable typed arrays; nothing of three or the DOM crosses (tools/boundaries.mjs refuses it). With no workers (a test, an old browser), the pool runs the same function inline, so the sim and the checks are unchanged.
+- **The order**: 1. the pool and `decodeWorld` (squares, the most bytes); 2. `readTile` with `fetchWater` (tier 0); 3. the fine tiles' `decodeGrid`, and `deviceFine` producing the Int32Array that `addFine` takes directly (no text round trip); 4. later, and only with each owner, the array-filling halves of `gridGeometry`, the buildings' Builder and the line's linekit (they need a heights snapshot or a split from THREE).
+- **What could fail, and how we'd know**: the order tiles arrive in changes, so a check that waits on a count could flake (they wait on `world.progress()`, which is unchanged); postMessage copies (jobs transfer their buffers); the first-load bytes grow by the worker's chunk (tools/bundle.mjs watches; it loads after the start screen). Golden views must not change.
+- **Done**: on the 4x CPU phone profile (`node tools/longtasks.mjs`), fewer and shorter long tasks while riding at 8x, frame p95 no worse, the golden views unchanged, and every check group green.
+
 ## Found
 
 - `src/sim/facts.ts:36` `countryOfLang` differs from `src/sim/borders.ts:12` and `src/sim/units.ts:295` (case and default): sent to artwork, 13 December.
