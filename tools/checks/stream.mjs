@@ -11,7 +11,8 @@
 // Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
 import { FAST3G, again, measure, serve } from '../loadtime.mjs';
 
-const BUDGET = Number(process.env.STREAM_BUDGET_S) || 90;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
+const BUDGET = Number(process.env.STREAM_BUDGET_S) || 72;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
+// (about 1.5 times Plymouth to Inverness's 48 s, 13 December 2026, so a regression shows; it was 90 when that took 118)
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
 export default async function ({ open, ok, side, browser, url, slow, part = [1, 1] }) {
