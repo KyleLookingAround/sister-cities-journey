@@ -30,7 +30,9 @@ permissions:
 # replaced (each its own group): landing waits on them
 concurrency:
   group: check-${{ github.ref }}${{ github.ref == 'refs/heads/ccr-6f60bd2f-tyh2n9' && format('-{0}', github.run_id) || '' }}
-  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/stream/') }}
+  # (never cancelled: a stream's run in progress finishes, and its next push waits, the newest pending one replacing any
+  # older pending, so at most one runs and one waits per branch; Land takes the newest green commit, tools/land.mjs)
+  cancel-in-progress: false
 
 # Ubuntu 24.04, not ubuntu-latest: Playwright's Chromium won't install on 26.04 yet
 env:

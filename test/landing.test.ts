@@ -250,3 +250,11 @@ test('a dependency update lands as one commit of the project\'s own, and a break
     assert.equal(land.threeSafe('1.9.0', '2.0.0'), false, 'a major: held');
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('the newest green commit below a head that is not green yet', async () => {
+  const land = await import(join(root, 'tools/land.mjs'));
+  const v: Record<string, string> = { c3: 'running', c2: 'red', c1: 'green', c0: 'green' };
+  const got = land.newestGreen(['c2', 'c1', 'c0'], (s: string) => ({ state: v[s] }));
+  assert.equal(got?.sha, 'c1', 'the newest green one, not an older');
+  assert.equal(land.newestGreen(['c2'], (s: string) => ({ state: v[s] })), null, 'none green: nothing');
+});

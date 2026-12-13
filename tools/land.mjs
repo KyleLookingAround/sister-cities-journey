@@ -1,5 +1,6 @@
 // Landing by rule (.github/workflows/land.yml, docs/STREAM-BRIEF.md, Landing). Two steps, each only on a green Check:
-//   1. stream branches whose Check is green at their current head land in a round if they merge cleanly onto the
+//   1. stream branches whose Check is green at their current head (or, while the head's runs, at the newest commit below
+//      it, BELOW at most) land in a round if they merge cleanly onto the
 //      coordinator branch, however far behind, as long as they last met it at most MAX_BEHIND first-parent commits back:
 //      each merged onto the one before (git's own three-way merge into a real merge commit, "Land <branch> (<sha>)",
 //      authored as the project notes require; one that conflicts is left for its stream to merge again), one push,
@@ -62,7 +63,8 @@ export function landStream(branch, sha, { checked = false } = {}) {
   fetch(branch, COORDINATOR);
   const tip = head(branch), base = head(COORDINATOR);
   if (!tip) return say(`${branch}: gone, nothing to land`), false;
-  if (tip !== sha) return say(`${branch} ${short(sha)}: not landed, the branch has moved on to ${short(tip)} (its own Check decides that one)`), false;
+  // (a commit below the head lands too, the newest green one, sweep; one not on the branch never does)
+  if (tip !== sha && !isAncestor(sha, tip)) return say(`${branch} ${short(sha)}: not landed, it isn't on the branch any more (now ${short(tip)})`), false;
   if (isAncestor(sha, base)) return say(`${branch} ${short(sha)}: already in ${COORDINATOR}`), false;
   const far = distance(sha, base);
   if (far > MAX_BEHIND) return say(`${branch} ${short(sha)}: not landed, it last met ${COORDINATOR} ${far} commits back (at most ${MAX_BEHIND}): merge it in and push again`), false;
@@ -370,6 +372,14 @@ function watchBehind(base) {
 /** Whatever is ready: main up to the newest coordinator commit with a green full Check; then, unless a full Check is
  *  still running on the coordinator's head (landings are held, so full Checks don't pile up and main moves at least once
  *  a full run), one round landing every stream branch that's green and holds the coordinator's head. */
+/** How far below a branch's head the sweep looks for a green commit (each a Check API call). */
+export const BELOW = 6;
+/** Of a branch's commits below its head, newest first, the first whose Check is green: { sha, v }, or null. */
+export function newestGreen(shas, verdictOf) {
+  for (const sha of shas) { const v = verdictOf(sha); if (v.state === 'green') return { sha, v }; }
+  return null;
+}
+
 export function sweep() {
   fetch(COORDINATOR, 'main');
   // the live site: a publish that failed or was cancelled is said at every sweep until one goes green
@@ -392,6 +402,15 @@ export function sweep() {
   for (const r of strandedHeads(verdicts, sha => Number(git('log', '-1', '--format=%ct', sha)) * 1000).slice(0, 3)) {
     say(`${r.name} ${short(r.sha)}: no Check ever started for it (its push event was lost?); starting one now`);
     dispatch('check.yml', r.name);
+  }
+  // a head not green yet (its Check running, or red): the newest green commit below it on the branch lands instead (a
+  // stream's Check is no longer cancelled by its next push, so an older commit's run ends green while the head's runs;
+  // world-on-device, 13 December 2026: six runs of 25 to 40 minutes lost to their own next pushes); the head lands later
+  for (const r of verdicts) {
+    if (r.v.state === 'green' || !r.name.startsWith('stream/')) continue;
+    const below = git('rev-list', '--first-parent', `--max-count=${BELOW}`, `${r.sha}~1`, `^${base}`).split('\n').filter(Boolean);
+    const g = newestGreen(below, verdict);
+    if (g) { say(`${r.name}: its head ${short(r.sha)} is ${r.v.state}; landing its newest green commit ${short(g.sha)}`); Object.assign(r, g); }
   }
   const green = verdicts.filter(r => r.v.state === 'green')
     .sort((a, b) => String(a.v.run.updated_at).localeCompare(String(b.v.run.updated_at)));
