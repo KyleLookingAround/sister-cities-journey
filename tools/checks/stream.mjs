@@ -85,14 +85,11 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         const calls = await page.evaluate(() => window.__journey.events().filter(e => e.kind === 'call').map(e => e.id));
         await page.evaluate(id => window.__journey.jumpToEvent(id, -120), calls[1] ?? calls[0]);
         const t0 = await page.evaluate(() => window.__journey.t);
-        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine.
-        // open's page already scales its waits by the machine's slowness (tools/check.mjs scale), so `* slow` counts it
-        // twice, but without it CI's runners fell short (13 December 2026: t 1996 → 2129 and 2140 of the 150 needed), so
-        // the double count isn't shown to be spare in CI. With every download failing the ride was held at real time for
-        // good, a failed chunk asked for again and never in (src/render/world.ts, gaveUp); it keeps its rate since, and
-        // this wait tightens once CI shows it)
+        // (a failed chunk given up counts as settled, so the ride keeps its rate: 27 to 30 s here, 43 and 69 s in CI, 13
+        // December 2026; the wait is the rate check's limit and a margin. open's page already scales its waits by the
+        // machine's slowness, tools/check.mjs scale, and `* slow` stays: without it CI's runners once fell short)
         const w0 = Date.now();
-        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(240000 * slow), polling: 500 }).catch(() => {});
+        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(150000 * slow), polling: 500 }).catch(() => {});
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world, gaveUp: window.__gaveUp() }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)} in ${((Date.now() - w0) / 1000).toFixed(0)} s, ${JSON.stringify(st.w?.stretches)}`);
         // (at the rate chosen once the failed chunks are given up: held at real time for good, it took 119 s here, 27 s since,
