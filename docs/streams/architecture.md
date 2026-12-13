@@ -4,19 +4,24 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Status
 
-- Started 13 December 2026 (the owner: "start the architecture stream now").
-- Job 1, the start-up file split: `src/main.ts` 1,305 → 555 lines, into 15 modules in `src/page/` behind the page's shared state (`src/page/page.ts`): the check hooks, the ride loop, the HUD's words, the start screen, the settings, the onward card, the line, the movers, the visit's settings, the report's moment, the walk-in floor, the carriage's papers and the start's helpers (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
-- Job 2, schemas: `src/data/schema/` (ajv) for the network, corridors, places, packs, ratings and the iconic list, with the cross-references, in `tools/schemas.mjs` (0.5 s, every file passes; `test/schemas.test.ts`). Hooking it into `npm run rules`: asked pipeline.
-- Job 5 begun: `tools/boundaries.mjs` (madge) checks the module boundaries and the import cycles; hooking into the rules asked of pipeline with the schemas.
-- Import cycles in `src/sim`: 3 → 1 (the journey's two, both type-only, broken; packs > land > season sent to art-direction and artwork).
+- Started 13 December 2026 (the owner: "start the architecture stream now"). Green at 173f4d9 (Check run 49105109737).
+- Job 1, the start-up file split: `src/main.ts` 1,305 → 555 lines (88 → 81 imports), into 15 modules in `src/page/` behind the page's shared state (`src/page/page.ts`) (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
+- Job 2, schemas: `src/data/schema/` (ajv) for the network, corridors, places, packs, ratings and the iconic list, with the cross-references, in `tools/schemas.mjs`, run by `npm run rules` (pipeline agreed).
+- Job 5 begun: `tools/boundaries.mjs` (madge) checks the module boundaries and the import cycles in `npm run rules`. Cycles in `src/sim`: 3 → 1, and 0 once art-direction's c9742700 is on the coordinator branch.
+- The audit: traffic and buses keep left in Britain, Ireland and the other left-hand countries (`drivesLeft` in `src/sim/borders.ts`, from `src/data/countries/borders.json`); about 20 frames a second on the start screen and under a sheet; one track lookup and no allocations a frame; a resolution governor that steps the pixel ratio down from measured fps (`src/app/governor.ts`).
+- Job 3 step 1: the worker pool (`src/workers/`) decodes the world's squares off the main thread. Measured on the 4x CPU phone (`node tools/longtasks.mjs`, median of 3): no measurable change (ride long tasks 65 → 63, frame p95 2.55 s both); the cost is in mesh building, next.
+- First load 1,137 → 1,142 KB gzipped (the worker's chunk, 1.6 KB, loads after the start screen).
 
 ## Next
 
-1. Hook the schemas and the boundaries into `npm run rules` once pipeline agrees.
-2. Go on with `src/main.ts`: the world and frame seams (remakeWorld, swapFrame), the sky's choices (setSky, makeEnv), the scene's set-up, the trip (choose, makeTrip, enterStep, advance).
-3. Workers for tile decoding and mesh building (agree with junctions, world-on-device, streaming; measure on the 4x CPU phone).
-4. Load the heavy view parts late (agree with streaming).
-5. The renderer in system folders, its boundaries in `tools/boundaries.mjs`.
+1. Workers step 2 with junctions: `decodeGrid` and `seaRuns`, `gridGeometry`'s array fill, `deviceFine` handing `addFine` an Int32Array; then the mesh builders, where the long tasks are.
+2. Load the heavy view parts late (manualChunks for view code, with streaming).
+3. Go on with `src/main.ts`: the world and frame seams, the sky's choices, the scene's set-up, the trip.
+4. The renderer in system folders, starting with junctions' drawCover and BuildingsLayer split.
+
+## Ideas
+
+- A player on a slow phone gets a steady picture instead of a stuttering one: the resolution governor's measured fps (`src/app/governor.ts`) could also thin the far scenery tier, the same rule everywhere. Serves the performance card.
 
 ## Proposal: background workers (job 3), for junctions, world-on-device and streaming
 
