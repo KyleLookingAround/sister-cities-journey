@@ -25,7 +25,7 @@ const CROSS = 10;
 /** m between the samples along a street. */
 const STEP = 3;
 /** m from the line every street is drawn as itself; m between its samples there (coarser: there are many more). */
-const NEAR = 130, NEAR_STEP = 5;
+const NEAR = 110, NEAR_STEP = 5;
 /** m at most between a near street's samples where it runs straight and level. */
 const THIN_MAX = 20;
 /** km of street in a square's km² above which it's a town (pavements and kerbs). */
@@ -100,8 +100,8 @@ function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S
           V.quad(at(k, s * half), at(k, s * half, kerb), at(k + 1, s * half, kerb), at(k + 1, s * half), [s * half, run], [s * half, run], [s * half, run + seg], [s * half, run + seg], s > 0);
           V.quad(at(k, s * half, kerb), at(k, s * (half + pave), kerb), at(k + 1, s * (half + pave), kerb), at(k + 1, s * half, kerb), [9, run], [9, run], [9, run + seg], [9, run + seg], s > 0);
         }
-        // the paint: edge lines solid, lane lines dashed (3 m in 9 m), a centre line on a two-way road
-        const lines: [number, boolean][] = [[-half + 0.35, false], [half - 0.35, false]];
+        // the paint: edge lines solid (not in a town, where the kerb is the edge), lane lines dashed (3 m in 9 m), a centre line on a two-way road
+        const lines: [number, boolean][] = pave ? [] : [[-half + 0.35, false], [half - 0.35, false]];
         if (wide) { const lanes = Math.max(2, Math.round((w - 1) / 3.6)); for (let q = 1; q < lanes; q++) lines.push([-half + (w * q) / lanes, true]); }
         else if (!c.ow && w >= 6) lines.push([0, true]);
         for (const [o, dash] of lines) {
