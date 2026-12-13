@@ -1,29 +1,22 @@
 // The culture packs on the page (docs/decisions/ADR-2026-11-29-packs-and-tags.md): every pack under src/data/packs/
-// (small, bundled) and the map's spots for the journey's region (its own chunk, loaded by src/boot.ts before the page
-// starts: loadSpotsFor), gathered for src/sim/packs.ts, and the context of a point of the route chosen: its packs, the
-// map round it, the route's date and the day's weather.
+// (small, bundled) and the map's spots for each region, gathered for src/sim/packs.ts, and the context of a point of
+// the route chosen: its packs, the map round it, the route's date and the day's weather.
 import { contextAt, matchFor, type Context, type LatLon, type Packs, type Spot, type WeatherLike } from '../sim/packs.ts';
 import type { RouteDef } from '../sim/types.ts';
 import { NET } from './network.ts';
 
-const FILES = import.meta.glob(['../data/packs/**/*.json', '!../data/packs/spots/*.json'], { import: 'default', eager: true }) as Record<string, unknown>;
+const FILES = import.meta.glob('../data/packs/**/*.json', { import: 'default', eager: true }) as Record<string, unknown>;
 export const PACKS: Packs = {};
-for (const [path, json] of Object.entries(FILES)) PACKS[path.replace('../data/packs/', '').replace(/\.json$/, '')] = json as Packs[string];
-// each region's spots a chunk of its own (most of the packs' weight), fetched only for the journey's region
-const SPOT_FILES = import.meta.glob('../data/packs/spots/*.json', { import: 'default' }) as Record<string, () => Promise<{ spots: Spot[] }>>;
 const SPOTS: Record<string, Spot[]> = {};
-
-/** A route's region (the network region of its first place). */
-const regionOf = (route: RouteDef): string | undefined => { const first = Object.keys(route.places)[0]; return first ? NET.places[first]?.region : undefined; };
-/** Fetch the map's spots for a route's region, once (none if it has no file, or the fetch fails). */
-export async function loadSpotsFor(route: RouteDef): Promise<void> {
-  const region = regionOf(route), load = region ? SPOT_FILES[`../data/packs/spots/${region}.json`] : undefined;
-  if (!region || !load || SPOTS[region]) return;
-  SPOTS[region] = await load().then(j => j.spots, () => []);
+for (const [path, json] of Object.entries(FILES)) {
+  const rel = path.replace('../data/packs/', '').replace(/\.json$/, '');
+  if (rel.startsWith('spots/')) SPOTS[rel.slice(6)] = (json as { spots: Spot[] }).spots;
+  else PACKS[rel] = json as Packs[string];
 }
-/** The map's spots for a route's region, as loaded by loadSpotsFor (none before). */
+
+/** The map's spots for a route's region (the network region of its first place). */
 export function spotsFor(route: RouteDef): Spot[] {
-  const region = regionOf(route);
+  const first = Object.keys(route.places)[0], region = first ? NET.places[first]?.region : undefined;
   return (region && SPOTS[region]) || [];
 }
 
