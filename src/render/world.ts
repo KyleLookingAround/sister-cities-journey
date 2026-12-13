@@ -303,7 +303,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const ov = src && overtureOn() ? new OvertureSource(o, styleAt, g.trackDistance) : null; if (ov) info += '+overture';
     // (only the squares whose middle is within OVERTURE_NEAR m of the track: beyond, its detail is under a pixel and a
     // city's tiles are hundreds of KB, so the open map's alone)
-    const nearLine = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return g.trackDistance((i + 0.5) * SQUARE, (j + 0.5) * SQUARE) < OVERTURE_NEAR; };
+    const lineDist = ov ? trackDistance(legs0.map(l => l.track.map(p => toXZ(p[0], p[1], o))), OVERTURE_NEAR) : null;
+    const nearLine = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return (lineDist?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE) ?? Infinity) < OVERTURE_NEAR; };
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
