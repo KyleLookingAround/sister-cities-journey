@@ -1,0 +1,14 @@
+{
+  "hash": "e9ae5947a16c2c09d9aec97b5b0cdff735058e5d9663c05f83dcd112419a939e",
+  "url": "https://github.com/KyleLookingAround/sister-cities-journey/releases/download/data-e9ae5947a16c/data-e9ae5947a16c.tar.gz",
+  "sha256": "62c672c2f177a62a09db881d72356e86c0624b141a0957808824da329b57e80d",
+  "size": 48955946,
+  "files": 2687,
+  "bytes": 132422661,
+  "folders": [
+    "network/skeleton",
+    "network/tracks",
+    "network/corridors",
+    "regions"
+  ]
+}
