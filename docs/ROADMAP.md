@@ -46,6 +46,31 @@ In order of value; each card names the area that owns it.
 - **Done when**: the slice's golden views (stk-concourse, rev-picc-platform, stk-longsight-ahead and the rest) show nothing wrong in clear, rain, fog and night, both directions, and the slice check passes.
 - *Suggested*: walk levels taken from the target platform's rail where two lines at a station sit at different heights.
 
+### R24. A beautiful world, not jagged
+
+- **Why**: the owner, 13 December 2026 (relayed): "how do we make the world beautiful and not jagged", then "yes add them all". Placed in Now after R1 on the owner's word, making five in Now for now.
+- **Owner**: art-direction, with junctions for terrain and roads, and cities for trains.
+- **Status**: not started; agreed 13 December.
+- **Kept**: everything by rule, everywhere, within the phone budgets; each step shown in golden views before and after.
+- **Steps, in order**:
+  1. **Smooth ground near the line**: finer terrain close to the train, blended between detail levels, so there are no facets, cracks or popping.
+  2. **Rock on cliffs and grass on gentle slopes**: a rock texture on cliffs that doesn't stretch, with scree and grass by slope.
+  3. **Soft edges between surfaces**: verges into roads, a shallow band from sand into water, hedges along field edges; no hard polygon lines.
+  4. **Roads that look like roads** (junctions; the owner, 13 December: "and roads that look like roads"): roads at their real width by class, with smooth curves rather than polygon kinks, and an asphalt surface with markings by the country's rules; kerbs and pavements in towns, verges in the country; junctions and roundabouts that join cleanly; cars and street furniture by rule.
+  5. **Trains that look like the real ones** (cities; the owner, 13 December: "and trains that look like the real ones. remember you have tools like blender"): each unit family modelled as itself in headless Blender (`bpy`, exporting glTF), compressed for phones with lower-detail versions, each country's real trains and liveries by rule; the Northern units first.
+  6. **Light and air**: valleys darker where little light reaches, and blue haze on far hills.
+  7. **Varied trees**: shapes and sizes in clumps, fading in rather than popping.
+  8. **Sharp ground textures at a distance**, so far fields don't shimmer.
+  9. **Light that moves**: cloud shadows drifting over hills; golden hour with long shadows and sunbeams; lit windows and street lamps after dark.
+  10. **Water**: sky and hills reflected, rivers that flow, a shallow band and gentle surf at the shore.
+  11. **Weather you can see**: a wet sheen and puddles after rain; snow that settles on flat ground and roofs but not on cliffs; rain streaks on the window at speed.
+  12. **Life**: trees and grass in the wind, chimney smoke in winter, birds, wildflowers on embankments in spring.
+  13. **Detail where the eye looks**: ballast, cables, fences and signals near the track; faint reflections on the window; a slight blur on the nearest things at speed.
+  14. **The far horizon**: real mountain outlines from height data beyond the fog.
+- **Tools**: Blender, gltfpack and glTF-Transform (trains, station parts, trees, textures), ESA WorldCover and the canopy height maps (ground cover and trees), Poly Haven and ambientCG (textures and skies), Mapterhorn and Copernicus GLO-30 (terrain and the far horizon), KTX2/Basis (sharp textures), GHSL and NASA Black Marble (lit windows after dark), GBIF (birds).
+- **Done when**: each step's golden views show it before and after on the slice and a tier-0 line, within the perf budgets on a phone.
+- **Links**: `docs/ART.md`; `docs/IDEAS.md`, Better artwork and more colour; The world alive.
+
 ### R4. A soundscape you'd leave on
 
 - **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
@@ -98,6 +123,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Stages C and D proved** (7 December, evening): a line set's fine terrain made on the device behind `fineSource: 'device'` in its tiles.json, falling back to the hosted tile where the heights' source has no survey that fine. London to Paris, Glasgow to Fort William and Paddington to Bristol now take theirs from the device, each with golden views before and after in `docs/proofs/` (all but the same); Hazel Grove to Sheffield and Exeter to Plymouth stay on hosted tiles as reference lines. Built lines have a storage budget too: 120 KB of tiles a km for a new line set, checked before upload.
 - **Stage D done for the proof lines** (7 December, evening, on the owner's word): their hosted fine terrain removed where the device makes it (`tools/line/retire-fine.mjs`): London to Paris 55.9 MB, Paddington to Bristol 10.3 MB, Glasgow to Fort William 4.8 MB (Arrochar to Corrour kept hosted, where the source has no survey that fine). 71 MB freed of the 1 GB.
 - **Stage E begun** (8 December): the detail pack of Overture buildings (`tools/line/detail-pack.mjs`; the Hope Valley's 43,505 buildings at about 18 KB a km, inside the 25 KB target); a built line's squares drawn on the device from OpenFreeMap and the pack, as a local proof not yet wired in; trees and walls packed for the device; GHSL's built-up land sizing tier-0 towns (Croatia, Ireland, Greece, Portugal, Switzerland so far).
+- **Overture at run time** (the owner, 13 December): devices may read Overture's buildings and base archives at run time, with credit.
 - **Next**: wire the device-drawn squares behind a flag on the Hope Valley with its golden views; the rest of the built lines onto device terrain by the same proof.
 - **Then**: stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
 - **Tools**: gltfpack, KTX2/Basis, the bundle size watch, Overture Maps, Planetiler, Copernicus GLO-30, GHSL.
@@ -405,13 +431,31 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 19. The `json-by-id` merge driver set to a path that exists, or falling back to a plain merge (artwork). *data-cache.*
 20. Card status from the notes by the digest; ideas as a structured list; the owner's asks batched once a round (ideas). *data-cache for the first, ideas for the rest.*
 
+### R25. Architecture: faster on phones, fewer clashes, one world
+
+- **Why**: the owner approved the architecture review on 13 December 2026 (relayed): "go ahead with all". A start-up that loads less, work off the main thread, fewer edits colliding in shared files, data checked by schema, and one way of building the world's squares.
+- **Owner**: architecture (steps 1 to 5), with the owners named below; pipeline and the raw store (6); world-on-device (7).
+- **Status**: approved 13 December; not started. In Process, beside R15, so it doesn't take a place in Now or Next.
+- **Steps**:
+  1. **Split `src/main.ts`** (1,305 lines and 88 imports, edited by every stream) into a small start-up file plus feature modules. Owner: architecture.
+  2. **JSON schemas** (ajv) for the network, packs, ratings and the iconic list, checked by the rules. Owner: architecture, with pipeline for the rules runner.
+  3. **Background workers** for decoding tiles and building meshes (there are none today). Owner: architecture, agreeing the boundaries with junctions, world-on-device and streaming.
+  4. **Heavy view parts loaded late**: the coverage map, recorded sound, Europe's corridors. Owner: architecture, with streaming.
+  5. **The renderer in system folders** (18,400 lines in 48 loose files), each system with one interface (start, update, tidy up, budget) and its boundaries checked with madge. Owner: architecture, moving files only with each owner's agreement.
+  6. **Big data out of the code bundles and, from now on, out of git** (149 MB in `src/data`, JS chunks of about 2.2 MB): fetched, content-hashed assets, generated where they can be. Owner: pipeline and the raw store.
+  7. **One world builder and one set of look rules** for hosted, device-built and device-drawn squares, with a check for stale squares (in the Hope Valley proof, 6 of 8 golden views had drifted). Owner: world-on-device.
+- **Order**: 1 and 2, then 3 and 4, then 5; 6 and 7 alongside.
+- **Kept**: nothing players see changes, and no dependency is added (ajv and madge are approved tools).
+- **Tools**: ajv, madge, the bundle size watch.
+- **Done when**: `src/main.ts` is a small start-up file; the schemas run in the rules; tiles decode in a worker; the first load is smaller by the bundle watch; the renderer's systems pass madge's boundary check; and the world's squares come from one builder, with the stale-square check in CI.
+
 ## Tools
 
 Approved by the owner on 8 December 2026 in three batches (the Owner's decisions); the npm ones are in `package.json`. Each is a build-time tool, a check or open data, with no runtime dependency beyond Three.js. The owner's words: "also link them to things on the roadmap or find tools for those".
 
 | Tool | What for | Owner | Items |
 | --- | --- | --- | --- |
-| Blender | Models of trains and named landmarks, exported as glTF (trial first) | cities | R1, R6, R21 |
+| Blender (headless `bpy`) | Trains as their real unit families; landmarks; station parts used by rule (canopies, footbridges, signal boxes, benches, lamps); carriage interiors by operator; tree species with baked distance stand-ins; cars, buses, trams, ferries and people; baked shading and normal maps; hand-made rock, grass and asphalt textures. Widened beyond the trial on 13 December | cities | R1, R6, R7, R8, R21, R24 |
 | gltfpack (meshoptimizer) | Compressed models and lower-detail versions | cities | R1, R6, R7, R13 |
 | KTX2/Basis | Compressed textures | cities | R1, R6, R13 |
 | Panoramax | Street-level photos as reference only, never shown | cities | R1, R2, R7 |
@@ -434,7 +478,12 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 | NASA Black Marble | How lit each town is at night | world-on-device | R8 |
 | OS OpenMap Local (OGL) | Britain's buildings where OSM lacks them | junctions | R7 |
 | PDAL | LIDAR point clouds to building heights | junctions | R7 |
-| Natural Earth | The logbook's map and borders, offline | slice-polish | R14, R20, R22 |
+| Natural Earth (public domain) | Coastlines and borders; the logbook's map, offline | slice-polish | R14, R20, R22, R24 |
+| glTF-Transform (dev dependency) | Processing and optimising models | cities | R1, R6, R24 |
+| ESA WorldCover (CC BY 4.0) | 10 m land cover worldwide | art-direction, world-on-device | R13, R24 |
+| Meta and WRI canopy height maps (CC BY 4.0) | Tree heights everywhere | canopy, art-direction | R13, R24 |
+| Poly Haven, ambientCG (CC0) | Textures and sky images | art-direction | R24 |
+| Wikimedia Commons | Reference photos only, nothing copied in | cities | R1, R6, R24 |
 | svgo | Small stamp SVGs | slice-polish | R20 |
 | flag-icons (as assets) | Flags for the strip and the stamps | slice-polish | R20, R22 |
 | GeoNames cities15000 (CC BY 4.0) | The next nearest city, offline | skeleton-europe | R18 |
@@ -577,6 +626,10 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **The architecture review** (13 December, relayed): "go ahead with all" to seven steps (R25).
+- **Trains like the real ones, and more tools** (13 December, relayed): "and trains that look like the real ones. remember you have tools like blender" (R24, step 5, cities), then "approve all" to Blender widened beyond the trial (landmarks, station parts, carriage interiors, trees with distance stand-ins, vehicles and people, baked shading, hand-made textures), ESA WorldCover, the Meta and WRI canopy height maps, Poly Haven and ambientCG, glTF-Transform (added as a dev dependency), Wikimedia Commons as reference only, and Natural Earth (the Tools section).
+- **A beautiful world, not jagged** (13 December, relayed): "how do we make the world beautiful and not jagged", then "yes add them all" to twelve steps, then "and roads that look like roads" as a thirteenth (R24, in Now after R1).
+- **Overture read on the device** (13 December, relayed): yes to devices reading Overture's buildings and base archives at run time, with credit (R13).
 - **Recorded sound** (12 December, relayed in the commit that made it the default): the owner heard the recorded beds and liked them. Question 40 answered.
 - **Iconic journeys are rated first** (8 December, relayed): "iconic journeys have to pass a rating before being made available". Area-review rates each journey on five points: the why is true from the window, the ride, the world, phone budgets, and the journey plans. Every point must hold, with 4/5 or better overall. A journey without a pass is hidden from Iconic, search and the Daily journey, and it's re-rated when its region changes. Then: "the review for the route can also work the page review for showing up on Google". So ratings are kept per line (`src/data/ratings.json`): an iconic journey shows when all its lines pass plus its own "why" check, and a journey page is listed in the sitemap only when all its lines pass too (R19). Then: "and iconic routes just have an even higher threshold and additional checks". There are two tiers:
   - **Listed on Google**: every line 3/5 or better.
