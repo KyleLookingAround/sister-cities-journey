@@ -49,22 +49,23 @@ In order of value; each card names the area that owns it.
 ### R24. A beautiful world, not jagged
 
 - **Why**: the owner, 13 December 2026 (relayed): "how do we make the world beautiful and not jagged", then "yes add them all". Placed in Now after R1 on the owner's word, making five in Now for now.
-- **Owner**: art-direction, with junctions for terrain.
+- **Owner**: art-direction, with junctions for terrain and roads.
 - **Status**: not started; agreed 13 December.
 - **Kept**: everything by rule, everywhere, within the phone budgets; each step shown in golden views before and after.
 - **Steps, in order**:
   1. **Smooth ground near the line**: finer terrain close to the train, blended between detail levels, so there are no facets, cracks or popping.
   2. **Rock on cliffs and grass on gentle slopes**: a rock texture on cliffs that doesn't stretch, with scree and grass by slope.
   3. **Soft edges between surfaces**: verges into roads, a shallow band from sand into water, hedges along field edges; no hard polygon lines.
-  4. **Light and air**: valleys darker where little light reaches, and blue haze on far hills.
-  5. **Varied trees**: shapes and sizes in clumps, fading in rather than popping.
-  6. **Sharp ground textures at a distance**, so far fields don't shimmer.
-  7. **Light that moves**: cloud shadows drifting over hills; golden hour with long shadows and sunbeams; lit windows and street lamps after dark.
-  8. **Water**: sky and hills reflected, rivers that flow, a shallow band and gentle surf at the shore.
-  9. **Weather you can see**: a wet sheen and puddles after rain; snow that settles on flat ground and roofs but not on cliffs; rain streaks on the window at speed.
-  10. **Life**: trees and grass in the wind, chimney smoke in winter, birds, wildflowers on embankments in spring.
-  11. **Detail where the eye looks**: ballast, cables, fences and signals near the track; faint reflections on the window; a slight blur on the nearest things at speed.
-  12. **The far horizon**: real mountain outlines from height data beyond the fog.
+  4. **Roads that look like roads** (junctions; the owner, 13 December: "and roads that look like roads"): roads at their real width by class, with smooth curves rather than polygon kinks, and an asphalt surface with markings by the country's rules; kerbs and pavements in towns, verges in the country; junctions and roundabouts that join cleanly; cars and street furniture by rule.
+  5. **Light and air**: valleys darker where little light reaches, and blue haze on far hills.
+  6. **Varied trees**: shapes and sizes in clumps, fading in rather than popping.
+  7. **Sharp ground textures at a distance**, so far fields don't shimmer.
+  8. **Light that moves**: cloud shadows drifting over hills; golden hour with long shadows and sunbeams; lit windows and street lamps after dark.
+  9. **Water**: sky and hills reflected, rivers that flow, a shallow band and gentle surf at the shore.
+  10. **Weather you can see**: a wet sheen and puddles after rain; snow that settles on flat ground and roofs but not on cliffs; rain streaks on the window at speed.
+  11. **Life**: trees and grass in the wind, chimney smoke in winter, birds, wildflowers on embankments in spring.
+  12. **Detail where the eye looks**: ballast, cables, fences and signals near the track; faint reflections on the window; a slight blur on the nearest things at speed.
+  13. **The far horizon**: real mountain outlines from height data beyond the fog.
 - **Tools**: Mapterhorn and Copernicus GLO-30 (terrain and the far horizon), KTX2/Basis (sharp textures), GHSL and NASA Black Marble (lit windows after dark), GBIF (birds).
 - **Done when**: each step's golden views show it before and after on the slice and a tier-0 line, within the perf budgets on a phone.
 - **Links**: `docs/ART.md`; `docs/IDEAS.md`, Better artwork and more colour; The world alive.
@@ -601,7 +602,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
-- **A beautiful world, not jagged** (13 December, relayed): "how do we make the world beautiful and not jagged", then "yes add them all" to twelve steps (R24, in Now after R1).
+- **A beautiful world, not jagged** (13 December, relayed): "how do we make the world beautiful and not jagged", then "yes add them all" to twelve steps, then "and roads that look like roads" as a thirteenth (R24, in Now after R1).
 - **Overture read on the device** (13 December, relayed): yes to devices reading Overture's buildings and base archives at run time, with credit (R13).
 - **Recorded sound** (12 December, relayed in the commit that made it the default): the owner heard the recorded beds and liked them. Question 40 answered.
 - **Iconic journeys are rated first** (8 December, relayed): "iconic journeys have to pass a rating before being made available". Area-review rates each journey on five points: the why is true from the window, the ride, the world, phone budgets, and the journey plans. Every point must hold, with 4/5 or better overall. A journey without a pass is hidden from Iconic, search and the Daily journey, and it's re-rated when its region changes. Then: "the review for the route can also work the page review for showing up on Google". So ratings are kept per line (`src/data/ratings.json`): an iconic journey shows when all its lines pass plus its own "why" check, and a journey page is listed in the sitemap only when all its lines pass too (R19). Then: "and iconic routes just have an even higher threshold and additional checks". There are two tiers:
