@@ -6,7 +6,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 - **Paused**: every stream stopped on 8 December when the week's usage ran out, and restarted on 12 December with three at once (ideas, area-review, canopy).
 
-- **Now**, in order (reordered 13 December): the default journey made perfect both ways (R1, slice-polish), a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), and what looks wrong fixed everywhere (R2, each area). Next leads with the world on the device (R13) and the release (R10).
+- **Now**, in order (reordered 13 December): a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), and what looks wrong fixed everywhere (R2, each area). The default journey (R1) moved to Later on the owner's word. Next leads with the world on the device (R13) and the release (R10).
 - **Just landed** (8 December, before the pause): Australia, the USA and Canada on the skeleton, with journeys over several days (R6); the detail pack of Overture buildings and a built line drawn from the open map on the device, as a local proof (R13); GHSL sizing tier-0 towns; recorded sound beds behind a setting, levelled to one loudness (R4); the pages' structured data, HTML and link checks, Lighthouse, AVIF and WebP pictures and Wikidata facts (R19); axe, the first-load weigh and weekly dependency updates in the Checks (R10); vineyards and orchards in rows, tree species from forest inventories, autumn cereal in thin rows; the tram's lights held red while it waits.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions** (8 December): the logbook (R20, with R14); themed journeys, neon nights among them, parked and reusable as data (R21); a growing, curated list of iconic journeys, each passing area-review's rating before it shows. 7 December: reports (R16), a better multiplayer mode (R17), start near me (R18), a page for every journey and station (R19), the name kept, a supporter slot, Mapterhorn in the build tools.
@@ -30,22 +30,6 @@ What Window Seat is building, in priority order. The owner decides what moves up
 ## Now
 
 In order of value; each card names the area that owns it. Reordered 13 December on the owner's word ("you can reorder the roadmap").
-
-### R1. The default journey, perfect both ways
-
-- **Why**: Stockport ⇄ Piccadilly is the journey everyone sees first; it should be right every time, in every weather, both ways.
-- **Owner**: slice-polish (with junctions for terrain).
-- **Status**: in progress. Stockport's ride and London to Paris recorded end to end on the phone, and a terminus lit under its own roof rather than darkened as a tunnel (8 December).
-- **Next**: Piccadilly's platforms 13 and 14. The walk from the concourse drops about 6 m onto grass and the walkway hangs over a platform; it's waiting on junctions' rebuilt terrain for the rail level there.
-- **Then**:
-  - the walk in at Piccadilly from its entrance on the right level, with the boards and panels in place
-  - Longsight's depot shed (piers and courses at far detail since 7 December; to confirm in its golden view)
-  - Heaton Chapel's walk passing through a column; Levenshulme's steps (OSM tags them indoor)
-  - 7 of 439 calls on the network still more than 4 m off their platform (`tools/line/stopping.mjs`)
-  - Piccadilly from photographs (the shed's spans, the undercroft, Mayfield), its 13 and 14 stairs at their real length, Stockport's booking hall inside, the real Northern stock inside and out.
-- **Tools**: Blender (the Northern unit trial), gltfpack, KTX2/Basis, Panoramax for reference.
-- **Done when**: the slice's golden views (stk-concourse, rev-picc-platform, stk-longsight-ahead and the rest) show nothing wrong in clear, rain, fog and night, both directions, and the slice check passes.
-- *Suggested*: walk levels taken from the target platform's rail where two lines at a station sit at different heights.
 
 ### R24. A beautiful world, not jagged
 
@@ -256,7 +240,24 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 
 ## Later
 
-Roughly in order; R22 is first in line for Next.
+Roughly in order; R1 and R22 are first in line for Next.
+
+### R1. The default journey, perfect both ways
+
+- **Why**: Stockport ⇄ Piccadilly is the journey everyone sees first; it should be right every time, in every weather, both ways.
+- **Owner**: slice-polish (with junctions for terrain).
+- **Placement**: moved from Now to Later on 13 December on the owner's word: "default journey can be done later".
+- **Status**: in progress. Stockport's ride and London to Paris recorded end to end on the phone, and a terminus lit under its own roof rather than darkened as a tunnel (8 December).
+- **Next**: Piccadilly's platforms 13 and 14. The walk from the concourse drops about 6 m onto grass and the walkway hangs over a platform; it's waiting on junctions' rebuilt terrain for the rail level there.
+- **Then**:
+  - the walk in at Piccadilly from its entrance on the right level, with the boards and panels in place
+  - Longsight's depot shed (piers and courses at far detail since 7 December; to confirm in its golden view)
+  - Heaton Chapel's walk passing through a column; Levenshulme's steps (OSM tags them indoor)
+  - 7 of 439 calls on the network still more than 4 m off their platform (`tools/line/stopping.mjs`)
+  - Piccadilly from photographs (the shed's spans, the undercroft, Mayfield), its 13 and 14 stairs at their real length, Stockport's booking hall inside, the real Northern stock inside and out.
+- **Tools**: Blender (the Northern unit trial), gltfpack, KTX2/Basis, Panoramax for reference.
+- **Done when**: the slice's golden views (stk-concourse, rev-picc-platform, stk-longsight-ahead and the rest) show nothing wrong in clear, rain, fog and night, both directions, and the slice check passes.
+- *Suggested*: walk levels taken from the target platform's rail where two lines at a station sit at different heights.
 
 ### R22. The journey by country
 
@@ -633,6 +634,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **The default journey later** (13 December, to the ideas stream): "default journey can be done later". R1 moved from Now to Later, first in line for Next.
 - **Ideas from every stream** (13 December, to the ideas stream): "maybe the other sessions get to have ideas too". Every stream can write ideas under `## Ideas` in its notes; the ideas stream folds them in (way of working, item 11).
 - **Reorder the roadmap** (13 December, to the ideas stream): "you can reorder the roadmap". Now: R1, R24, R25, R2. Next: R13, R10 (with R16, R18, R19), R14 (with R20), R6, R4, R3. Later begins R22, R8, R5.
 - **The architecture review** (13 December, relayed): "go ahead with all" to seven steps (R25).
