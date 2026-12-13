@@ -24,6 +24,8 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 
 ## Next
 
+- **The ride crawls when every download fails** (13 December 2026, from the coordinator branch's red run on 14473824): with terrain chunks and heights all failing, the stream check's ride advances only about 140 to 150 sim-seconds in minutes of real time, slower than the clock, so a player with no signal would see the journey crawl. Find what holds the main thread or the clock then (the retries' timers, the give-up path, the fast-forward dropping to real time while it waits for ground that never comes), fix it, then tighten the check's wait back from `240000 * slow`.
+
 1. Watch the first rounds once this reaches main: Land started by the coordinator branch's Check, on a push and on the quarter hour; a flaky group named; a red run's culprit; the smoke check after a publish.
 2. A weekly look back (`tools/retro.mjs`, the coordinator, 7 December): from main over 7 days, per stream and overall: commits, lines, the share that are fixes, hotspots, reverts and fixes within 48 hours of a landing, red full Checks and their causes, flaky checks, green-to-main time; and questions for the coordinator.
 3. A review pack per landing round (`tools/review-round.mjs`): each landing's diff summary by owning area, the risky parts first (sim and save shape, src/app, the service worker, backend calls, tools that write or delete stored data, loosened checks or budgets).

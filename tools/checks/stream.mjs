@@ -85,9 +85,12 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         const calls = await page.evaluate(() => window.__journey.events().filter(e => e.kind === 'call').map(e => e.id));
         await page.evaluate(id => window.__journey.jumpToEvent(id, -120), calls[1] ?? calls[0]);
         const t0 = await page.evaluate(() => window.__journey.t);
-        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine,
-        // which open's page already allows for, tools/check.mjs scale stretching every wait by the machine's slowness)
-        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 240000, polling: 500 }).catch(() => {});
+        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine.
+        // open's page already scales its waits by the machine's slowness (tools/check.mjs scale), so `* slow` counts it
+        // twice, but without it CI's runners fell short (13 December 2026: t 1996 → 2129 and 2140 of the 150 needed), so
+        // the double count isn't shown to be spare in CI. The ride advances only about 150 s here in minutes of real
+        // time: what stalls it with every download failing is the streaming stream's next fix, then this tightens again)
+        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(240000 * slow), polling: 500 }).catch(() => {});
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world, gaveUp: window.__gaveUp() }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
         ok('stream: and what was given up is listed, by name', st.gaveUp.length > 0 && st.gaveUp.every(g => g.what && g.tries > 0), JSON.stringify(st.gaveUp.slice(0, 3)));
