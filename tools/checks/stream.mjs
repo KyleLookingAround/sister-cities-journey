@@ -84,8 +84,8 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         const calls = await page.evaluate(() => window.__journey.events().filter(e => e.kind === 'call').map(e => e.id));
         await page.evaluate(id => window.__journey.jumpToEvent(id, -120), calls[1] ?? calls[0]);
         const t0 = await page.evaluate(() => window.__journey.t);
-        // (held at real time while the heights are tried and given up, so it may take a while)
-        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 240000, polling: 500 }).catch(() => {});
+        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine)
+        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(240000 * slow), polling: 500 }).catch(() => {});
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));

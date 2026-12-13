@@ -776,3 +776,8 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Merged:** only ideas and roadmap docs. Nothing that changes how a region looks, so every region is skipped this round (all were reviewed in round 25).
 - **CI fix:** the picker check still expected iconic cards and a Daily card. With no journey past the iconic bar there are none, so the group stopped on a missing card. The check now reads `src/data/ratings.json`. While no iconic journey has passed, it expects no Daily card, a search with no results and no card count. It passes locally, 46 of 46.
 - **The slow start to Inverness:** the land of 3697829 failed the full Check: Plymouth to Inverness took 113.7 s on Fast 3G (111.7 s on the rerun), over the 92 s budget, so it was reverted. Timed here on the same machine, twice on each build: before the gate 112.3 s and 108.9 s, with it 110.7 s and 113.8 s, the same downloads (about 6.3 MB). The gate makes no difference. The base passed at 85.4 s on its own CI run, so this check sits near its budget either way. The gate and the re-ratings are put back.
+
+## Round 27 (13 December, 00:00)
+
+- **Merged:** only the revert of the gate's land (the gate itself is back on this branch). Nothing changes how a region looks, so every region is skipped.
+- **CI:** with the gate back (caa06735), the Inverness start passed (94.1 s within 125 s). One stream ride check failed, twice: with the downloads failing, the ride moved 136 s and 146 s against the 150 s needed in a fixed 240 s wait, on a slow runner. Its wait now stretches with the run's slowness, as the check's other budgets do (one line in `tools/checks/stream.mjs`; streaming told).
