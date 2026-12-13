@@ -123,6 +123,8 @@ try {
   const rs = await import('./rawstore.mjs'), f = await rs.forecast();
   if (f.files) storage = `${f.mb.toFixed(0)} MB of the tiles bucket in use (the store ${f.rawMB.toFixed(0)} of its ${rs.BUDGET_MB} MB); the line sets grew ${f.linesWeekMB.toFixed(0)} MB in the last 7 days; at that rate, with the store full, ${Number.isFinite(f.daysToHold) ? `about ${Math.round(f.daysToHold)} days` : 'no date'} to the ${rs.HOLD_MB} MB stop line`;
 } catch { /* no access to the bucket here */ }
+// without access, the last reading the coordinator's sweep pushed (data/storage.json), with its age
+if (!storage) try { const j = JSON.parse(readFileSync(join(root, 'data/storage.json'), 'utf8')); storage = `${j.mb.toFixed(0)} MB of the tiles bucket in use as read ${Math.round((Date.now() - Date.parse(j.at)) / 3600000)} hours ago (the store ${j.rawMB.toFixed(0)} MB); the line sets grew ${j.linesWeekMB.toFixed(0)} MB in the 7 days before; ${j.daysToHold != null ? `about ${j.daysToHold} days` : 'no date'} then to the stop line`; } catch { /* none */ }
 // and the published site's size (GitHub Pages holds a site to 1 GB)
 try { const z = (await import('./green.mjs')).siteSize(); if (z) storage = `${storage ? storage + '. ' : ''}The published site is ${(z.bytes / 1048576).toFixed(0)} MB as packed for Pages (its limit is 1 GB), at ${z.run.head_sha.slice(0, 7)}`; } catch { /* no gh here */ }
 

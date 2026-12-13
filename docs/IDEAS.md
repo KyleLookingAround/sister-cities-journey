@@ -390,7 +390,7 @@ Sources not used yet, by what they'd improve. Each licence is to confirm at sour
 **How it runs and how real the railway is**
 - **The EU's Register of Infrastructure (RINF)**: the official line data for EU railways (line speeds, electrification, gradients, platform lengths, gauges) where OSM is thin or wrong; licence and access to confirm.
 - **National rail reference data**: Network Rail's open reference data (station codes and timing points) and each country's open stops lists, to check station names and codes.
-- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables (the owner's rule: made-up but realistic times).
+- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables. The owner's rule is made-up but realistic times, confirmed 8 December: "not the real timetable, don't use that".
 - **One archive for the base map**: Protomaps' basemap builds as a single PMTiles file (ODbL data), hosted ourselves, read by range requests (One world archive).
 - **Overture's GeoParquet releases** for the build tools: buildings, places and roads as files that are faster to cut by area than OSM extracts.
 
@@ -1045,6 +1045,17 @@ A reason to ride again, woven into every part of the game, not a reward screen. 
 - **On this day**. A year later, at the start screen: "A year ago today you crossed into France." *From*: the save's dates.
 - **Friends' ink** (with R17). In a party, the lines your friend has ridden and you haven't show on your map as their dashed ink, which you can choose to follow. *From*: Ride with me and logbooks compared on the device.
 
+## The journey by country (the owner, 8 December 2026: "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel")
+
+On the roadmap as R22. A strip of the journey by country, with each border's control, the clock change and how you travel on each leg, all from data. More from the same data:
+
+- **The border as a moment**: approaching a border, the strip slides up for a few seconds, and the signs, boards and announcement voice switch at the real line (packs already change by country).
+- **The control drawn in place**: juxtaposed controls as a real hall at St Pancras and Gare du Nord on the walk in; on-board checks as an officer walking the carriage (seeded); a station stop as a longer dwell with the platform busy.
+- **Currency and language, as texture only**: the strip names each country's language and currency, which shows on the posters and kiosks as you cross. Nothing to buy.
+- **The planner prefers fewer controls**, as a choice in the planner ("fewest border stops"), using the same data.
+- **The world's borders by rule**: the same fields work anywhere, such as the US–Canada pre-clearance at Vancouver and Montréal, the Japan–Korea ferry, and Hong Kong's West Kowloon co-location, once those lines exist.
+- **Into the logbook**: each border crossed stamps the logbook with its kind of control (R20).
+
 ## Journal, not score
 
 - **Your journey as a strip** (new): the journal keeps a slit-scan strip of the ride you made, the whole line in one picture with the weather and light you had; a keepsake for every journey.
@@ -1091,6 +1102,11 @@ Each tied to what it builds on.
 - **Ride where it's dawn** (*suggested*, start screen, R3, 8 December). Builds on the skeleton reaching Japan, Korea and Taiwan, so the network spans many time zones. One tap finds a journey where the sun is rising now, by the real clock and the sun's position, and starts it there. It's the same seed for everyone in the same minute.
 - **Two scripts on the signs** (R6, packs, 8 December). Builds on stations named in scripts without letters. Signs and boards show the local script with its Latin form underneath where the map has one (`name:en`, `name:ja-Latn`, `name:ko-Latn`), as the real ones do. Announcements stay in the local language, and the logbook stamps carry both.
 - **High-speed trains by their tag** (R6, 8 December). Builds on trains classed by their network, high-speed and service tags. A high-speed service draws a long-nosed train, a commuter line draws a suburban unit and a night service draws a sleeper, by rule, so Japan's Shinkansen look like bullet trains before any pack is written.
+- **Days on the train** (*suggested*, R14, R20, 12 December). Builds on the planner widening to 72 and 144 hours. A journey over several days is shown day by day: night and sleep in a sleeper, the dining car's hours, a stretch on the platform at a long stop, and a logbook page per day.
+- **Crowds by how built up a place is** (*suggested*, R8, 12 December). Builds on GHSL's built-up share round each station. The platform crowd, the street's bustle and the evening's lit windows follow the share by rule, so a market town and a capital feel different everywhere without packs.
+- **Roofs from the data** (R13, 12 December). Builds on the detail pack's Overture buildings, an eighth of which carry a roof shape. Gabled, hipped and flat roofs come from the data where it has them, and from the region's rule where it doesn't.
+- **Blossom and fruit by season** (R8, 12 December). Builds on orchards in rows. Orchards blossom in spring and fruit in late summer, and vineyards turn gold after the harvest, by the place's climate.
+- **Autumn by species** (R8, 12 December). Builds on tree species from the forest inventories. Each species turns and drops at its own time, so a mixed wood shows larch gold, beech copper and oak late green together.
 - **Quiet hours by the clock** (R4). Builds on ears that adapt. The mix follows the time of day: late trains hushed, the morning rush busier. The time comes from the sim's clock, so the same seed sounds the same.
 
 ## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")

@@ -223,3 +223,25 @@ test('a map building: a rectangle where it nearly is one, its height from the ma
   assert.equal(shed.kind, 'i');
   assert.equal(building([0, 0, 3, 0, 3, 3, 0, 3], 5, 0, style, 4), null, 'too small to draw');
 });
+
+test('a skeleton station\'s town from how built up the land round it is (GHSL), where there is an entry', async () => {
+  const { builtupTown, builtupKey } = await import('../src/sim/tier0.ts');
+  const { readFileSync } = await import('node:fs');
+  const hr = JSON.parse(readFileSync(new URL('../src/data/builtup/HR.json', import.meta.url), 'utf8')).stations as Record<string, number[]>;
+  // Split: a town reaching about a kilometre and a bit
+  const split = builtupTown(hr[builtupKey(43.5072, 16.44)] ?? hr['43.5279,16.4841']!)!;
+  assert.ok(split.size >= 2 && split.reach >= 1000 && split.reach <= 1300, `Split ${JSON.stringify(split)}`);
+  // a village whose 2 km ring catches the next town: its reach stops at its own built-up rings
+  assert.equal(builtupTown([6, 3, 2, 25])!.reach, 700);
+  // a halt in the fields: no town at all
+  assert.equal(builtupTown([0, 0, 0, 0, 25]), null);
+  // the key rounds the same on both sides
+  assert.equal(builtupKey(45.24689, 16.72771), '45.2469,16.7277');
+});
+
+test('a station with no built-up entry keeps its town by settlement and platforms, unchanged', async () => {
+  const { sizeOf } = await import('../src/sim/tier0.ts');
+  const route = skel;
+  const before = townsOf(route).map(t => [t.id, t.size, t.reach]);
+  for (const [id, , reach] of before) { const pl = route.places[id as string]!; assert.equal(pl.builtup, undefined); assert.ok(reach === [380, 700, 1100, 1700][sizeOf(pl)]); }
+});

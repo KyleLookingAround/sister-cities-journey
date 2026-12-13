@@ -29,13 +29,27 @@ mkdirSync(cache, { recursive: true });
 const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
 
 // the listed journeys and what to look at on each
+// the iconic journeys (src/data/iconic.json): each gets its picture even before it's listed, first in the queue, and
+// at its `hero` where the entry names one (a structure or landmark on the route, by its name as the map gives it)
+const ICONIC = new Map((JSON.parse(readFileSync(join(root, 'src/data/iconic.json'), 'utf8')).journeys ?? []).map(x => [`${x.from}-to-${x.to}`, x]));
 const jobs = [];
 for (const slug of existsSync(join(dist, 'journeys')) ? readdirSync(join(dist, 'journeys')) : []) {
   const f = join(dist, 'journeys', slug, 'facts.json'); if (!existsSync(f)) continue;
-  const j = JSON.parse(readFileSync(f, 'utf8')); if (!j.listed || (only && slug !== only)) continue;
+  const j = JSON.parse(readFileSync(f, 'utf8')), icon = ICONIC.get(slug); if ((!j.listed && !icon) || (only && slug !== only)) continue;
   const body = join(root, 'src/data/network/corridors', `${j.line.id}.json`);
-  const key = createHash('sha1').update(`${VERSION}:${slug}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
-  jobs.push({ slug, j, key, file: join(cache, `${slug}-${key}.jpg`), target: target(j) });
+  const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
+  jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: (icon?.hero && heroTarget(j, icon.hero)) || target(j) });
+}
+/** An iconic journey's hero as the picture's subject: a viaduct at its middle, a tunnel just before its mouth, a
+ *  landmark as it's passed; null where the route has nothing of that name (the rule's choice then). */
+function heroTarget(j, hero) {
+  const h = hero.toLowerCase(), named = x => x.name.toLowerCase() === h || x.name.toLowerCase().includes(h);
+  const st = (j.structures ?? []).find(named);
+  if (st) return st.kind === 'tunnel'
+    ? { km: Math.max(0.2, st.km - 0.05), side: 'left', sight: st.name, alt: `The train at the mouth of ${st.name}, ${Math.round(st.km)} km from ${j.from.name}` }
+    : { km: st.km + st.length / 2000, side: 'left', sight: st.name, alt: `The train crossing ${st.name}, ${Math.round(st.km)} km from ${j.from.name}` };
+  const m = (j.sights ?? []).find(x => x.kind === 'landmark' && named(x));
+  return m ? { km: m.km, side: m.side ?? 'left', sight: m.name, alt: `The view from the train as it passes ${m.name}, ${m.km} km from ${j.from.name}` } : null;
 }
 /** What the picture looks at: the landmark with most to say about it, else the longest viaduct, else halfway. */
 function target(j) {
@@ -47,16 +61,16 @@ function target(j) {
   const start = Math.min(3, j.distanceKm * 0.15), along = s => score(s) + 3 * (s.km / j.distanceKm);
   const marks = j.sights.filter(s => s.kind === 'landmark' && s.side && s.km > start && s.km < j.distanceKm - 1 && !nearStop(s.km)).sort((a, b) => along(b) - along(a) || a.km - b.km);
   const best = marks[0];
-  if (best) return { km: best.km, side: best.side, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
+  if (best) return { km: best.km, side: best.side, sight: best.name, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
   const v = [...(j.structures ?? [])].filter(s => s.kind === 'viaduct').sort((a, b) => b.length - a.length)[0];
-  if (v && !nearStop(v.km)) return { km: v.km + v.length / 2000, side: 'left', alt: `The view from the train crossing ${v.name}, ${Math.round(v.km)} km from ${j.from.name}` };
+  if (v && !nearStop(v.km)) return { km: v.km + v.length / 2000, side: 'left', sight: v.name, alt: `The view from the train crossing ${v.name}, ${Math.round(v.km)} km from ${j.from.name}` };
   return { km: j.distanceKm / 2, side: 'left', alt: `The view from the train halfway from ${j.from.name} to ${j.to.name}` };
 }
 
 // --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
 // own and together all; each still skips what's cached)
 const shard = (m => (m ? [+m[1], +m[2]] : null))(/^(\d+)\/(\d+)$/.exec(opt('shard', '') ?? ''));
-jobs.sort((a, b) => a.slug.localeCompare(b.slug));
+jobs.sort((a, b) => Number(b.iconic) - Number(a.iconic) || a.slug.localeCompare(b.slug));
 const mine = shard ? jobs.filter((_, i) => i % shard[1] === shard[0] - 1) : jobs;
 const fresh = mine.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
 console.log(`pictures: ${jobs.length} listed journeys${shard ? `, shard ${shard[0]}/${shard[1]} has ${mine.length}` : ''}, ${mine.length - fresh.length} cached, ${todo.length} to render`);
@@ -129,18 +143,35 @@ async function render(ctx, url, x, stage) {
 }
 
 // each listed journey's page, in every language written, gets its picture (alt text from the facts) and its preview
-let placed = 0;
+// (the 1200 px JPEG is the Open Graph preview and the fallback; the page itself takes AVIF or WebP at 800 or 1200 px,
+// made here from the cached JPEG by sharp, so a change of sizes never needs a render)
+const { default: sharp } = await import('sharp');
+const SIZES = [800, 1200];
+let placed = 0, jpegBytes = 0, servedBytes = 0;
 for (const x of jobs) {
   if (!existsSync(x.file)) continue;
-  copyFileSync(x.file, join(dist, 'journeys', x.slug, 'view.jpg'));
+  const dir = join(dist, 'journeys', x.slug);
+  copyFileSync(x.file, join(dir, 'view.jpg'));
+  for (const w of SIZES) {
+    const img = sharp(x.file).resize(w);
+    writeFileSync(join(dir, `view-${w}.webp`), await img.clone().webp({ quality: 70 }).toBuffer());
+    writeFileSync(join(dir, `view-${w}.avif`), await img.clone().avif({ quality: 50 }).toBuffer());
+  }
+  // (what a phone fetches now, the 800 px AVIF, against the JPEG it fetched before)
+  jpegBytes += readFileSync(x.file).length; servedBytes += readFileSync(join(dir, 'view-800.avif')).length;
+  // the picture in the journey's facts too (area-review's iconic check: a ride picture of the hero sight)
+  { const fj = join(dist, 'journeys', x.slug, 'facts.json'), j = JSON.parse(readFileSync(fj, 'utf8'));
+    j.picture = { src: 'view.jpg', width: W, height: H, alt: x.target.alt, sight: x.target.sight ?? null, km: Math.round(x.target.km * 10) / 10 }; writeFileSync(fj, JSON.stringify(j, null, 1)); }
   for (const lang of ['', ...readdirSync(dist).filter(d => /^[a-z]{2}$/.test(d))]) {
     const f = join(dist, lang, 'journeys', x.slug, 'index.html'); if (!existsSync(f)) continue;
-    const rel = lang ? `../../../journeys/${x.slug}/view.jpg` : 'view.jpg', abs = site.base ? `${site.base}/journeys/${x.slug}/view.jpg` : rel;
+    const at = lang ? `../../../journeys/${x.slug}/` : '', rel = `${at}view.jpg`, abs = site.base ? `${site.base}/journeys/${x.slug}/view.jpg` : rel;
+    const set = ext => SIZES.map(w => `${at}view-${w}.${ext} ${w}w`).join(', '), sizes = '(max-width: 720px) 100vw, 720px';
     let html = readFileSync(f, 'utf8'); if (html.includes('class="view"')) continue;
     html = html.replace('<meta property="og:locale"', `<meta property="og:image" content="${abs}"><meta property="og:image:width" content="${W}"><meta property="og:image:height" content="${H}"><meta property="og:image:alt" content="${esc(x.target.alt)}"><meta name="twitter:card" content="summary_large_image"><meta property="og:locale"`)
-      .replace('<dl class="stats">', `<img class="view" src="${rel}" width="${W}" height="${H}" alt="${esc(x.target.alt)}" loading="lazy" decoding="async"><dl class="stats">`);
+      .replace('<dl class="stats">', `<picture><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}"><img class="view" src="${rel}" width="${W}" height="${H}" alt="${esc(x.target.alt)}" loading="lazy" decoding="async"></picture><dl class="stats">`);
     writeFileSync(f, html); placed++;
   }
 }
 console.log(`pictures: ${made} rendered, ${failed} skipped, ${placed} pages given theirs`);
+if (jpegBytes) console.log(`pictures: a phone fetches ${Math.round(servedBytes / 1024)} KB of AVIF for what was ${Math.round(jpegBytes / 1024)} KB of JPEG, ${Math.round((1 - servedBytes / jpegBytes) * 100)}% less`);
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

@@ -74,3 +74,15 @@ test('a junction a tram line runs through has lights, though the map has none th
   const tram = Float32Array.from([-10, 1, -5, 1, 0, 1, 5, 1, 10, 1]), lit = junctionStops([a, b], new Float32Array(0), tram);
   assert.equal(lit.size, 2); for (const lanes of lit.values()) assert.ok(lanes[0][0]!.sig);
 });
+
+test("the passenger's tram's hold: its stage red for the wait, the other green, and on at its end", () => {
+  const a = way(14, [-200, 0, 200, 0]), b = way(12, [0, -200, 0, 200]);
+  const sig = junctionStops([a, b], null).get(a)![0][0]!.sig!;
+  const t0 = 1000; let s0 = t0; while (!green(sig, 0, s0)) s0 += 0.5;
+  sig.holds = [{ from: s0, to: s0 + 20, stage: 0 }];
+  assert.ok(!green(sig, 0, s0 + 5) && green(sig, 1, s0 + 5));
+  assert.ok(nextGreen(sig, 0, s0 + 5) >= s0 + 20);
+  assert.equal(nextGreen(sig, 1, s0 + 5), s0 + 5);
+  delete sig.holds;
+  assert.ok(green(sig, 0, s0));
+});

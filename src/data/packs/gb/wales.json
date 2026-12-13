@@ -112,20 +112,7 @@
       },
       "wall": "s"
     },
-    "trees": {
-      "conifer": 0.2,
-      "broad": {
-        "oak": 4,
-        "ash": 2,
-        "birch": 2,
-        "beech": 0.5
-      },
-      "conifers": {
-        "spruce": 5,
-        "pine": 2,
-        "larch": 2
-      }
-    },
+    "trees": {"conifer": 0.2, "broad": {"oak": 19.0, "ash": 13.9, "birch": 8.8, "willow": 8.0, "beech": 4.4}, "conifers": {"spruce": 77.3, "larch": 10.9, "pine": 7.6}, "note": "Species mixes from the National Forest Inventory (Forestry Statistics 2025, Forest Research, tables 1.8c and 1.9c, Wales: conifers' shares of conifer area 2021, broadleaves' of broadleaf area 2012; fir and Douglas fir drawn as spruce; poplar from memory; Open Government Licence v3.0). The conifer share stays from memory: the inventory's is of woodland, and these trees include hedgerows and gardens."},
     "note": "Wales from memory: long terraces along the valleys, grey stone and render, slate roofs nearly everywhere, small hedged fields and woods on the valley sides. Boundaries from memory: wire fences and hedges low down, dry-stone walls on the hills above 200 m.",
     "homes": {
       "terrace": 0.55,

@@ -15,6 +15,18 @@
 // says; riding it three quarters of the way keeps the streak (on the device, by local date) and stamps the journal
 // page with the day; the card shows the streak and that it was ridden today; and Solo shows no count of others.
 // Covers: src/sim/daily.ts src/ui/journal.ts src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
+import { readFileSync } from 'node:fs';
+// the iconic journeys by their rating (only a passed one shows: src/app/network.ts), and those of them whose lines are built
+// in every page here (the rest plan once the skeleton is in)
+const ICONIC = JSON.parse(readFileSync(new URL('../../src/data/iconic.json', import.meta.url), 'utf8')).journeys;
+const id = j => `${j.from}>${j.to}`;
+const RATINGS = JSON.parse(readFileSync(new URL('../../src/data/ratings.json', import.meta.url), 'utf8')).journeys ?? {};
+const passed = j => !!RATINGS[id(j)]?.iconic;
+const RATED = { pass: ICONIC.filter(passed).map(id), fail: ICONIC.filter(j => !passed(j)).map(id), viaduct: ICONIC.filter(j => passed(j) && /viaduct/i.test([j.name, j.why, ...j.tags].join(' '))).map(id) };
+const PLANS = ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord', 'levanto>la-spezia-centrale'];
+// the ones every page here shows (none until a journey clears the iconic bar: src/data/ratings.json)
+const SHOWN = RATED.pass.filter(j => PLANS.includes(j));
+
 export default async function ({ open, ok, side }) {
   const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)') && document.documentElement.dataset.network === 'in', null, { timeout: 120000, polling: 100 }).catch(() => {});
   const state = page => page.evaluate(() => ({
@@ -72,9 +84,10 @@ export default async function ({ open, ok, side }) {
         // Iconic: the curated journeys the network can plan, as cards
         await click(page, '[data-picker] [data-tab="saved"]'); await page.keyboard.press('ArrowRight'); s = await state(page);
         ok('picker: the arrows move through the tabs', s.tab === 'iconic' && s.focus === 'iconic', JSON.stringify({ tab: s.tab, focus: s.focus }));
-        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord', 'levanto>la-spezia-centrale'].every(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
+        // the curated journeys that plan here and have passed their rating (src/data/iconic.json), and none that failed
+        ok('picker: Iconic shows the journeys that plan and passed their rating, as cards, and no failed one', RATED.pass.filter(j => PLANS.includes(j)).every(j => s.iconic.includes(j)) && !RATED.fail.some(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
         await fill(page, 'viaduct'); s = await state(page);
-        ok('picker: Iconic searches its names and tags', s.iconic.length >= 2 && s.iconic.includes('thusis>st-moritz') && s.iconic.includes('stockport>piccadilly'), JSON.stringify(s.iconic));
+        ok('picker: Iconic searches its names and tags', s.iconic.length >= Math.min(1, RATED.viaduct.filter(j => PLANS.includes(j)).length) && s.iconic.every(j => RATED.viaduct.includes(j)) && RATED.viaduct.filter(j => PLANS.includes(j)).every(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="stations"]');
         await page.keyboard.press('Escape'); await page.waitForTimeout(250); s = await state(page);
         ok('picker: Escape closes it, nothing changed, focus back on From', !s.open && s.focus === 'from' && s.from === 'Stockport' && matches(s), JSON.stringify(s));
@@ -149,6 +162,8 @@ export default async function ({ open, ok, side }) {
         await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {});
         const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
         let c = await card(); const name = c?.name;
+        // (the Daily journey picks from the iconic ones that passed: with none, there's no card)
+        if (!SHOWN.length) { ok('picker: no Daily journey card while no iconic journey has passed its rating', !c, JSON.stringify(c)); return; }
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)
         ok('picker: the Daily journey has a card on the start screen, with no count in Solo', c && (c.tag === 'BUTTON' || c.here) && (c.here ? /^Today's journey · you're on it$/.test(c.label) : c.label === 'Today\'s journey') && !!name && !c.count, JSON.stringify(c));
         await click(page, '.start [data-pick="from"]');
@@ -193,7 +208,7 @@ export default async function ({ open, ok, side }) {
           const small = [...document.querySelectorAll('[data-picker] button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length;
           return { cards: cards.length, small, wide: scroll.scrollWidth > scroll.clientWidth + 1, inside: cards.every(r => r.left >= 0 && r.right <= innerWidth + 0.5) };
         });
-        ok(`picker: ${name}: Iconic's cards fit, big enough`, ic.cards >= 5 && !ic.small && !ic.wide && ic.inside, JSON.stringify(ic));
+        ok(`picker: ${name}: Iconic's cards fit, big enough`, ic.cards >= Math.min(5, SHOWN.length) && !ic.small && !ic.wide && ic.inside, JSON.stringify(ic));
         ok(`picker: ${name}: no errors`, !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     }),

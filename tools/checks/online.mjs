@@ -7,9 +7,12 @@
 // and gets a link, B opens the link, types a name and is in A's party on A's train in another seat; the train waits on
 // the platform until A starts; then B's journey follows A's clock, faster when A hurries; a wave crosses; B leaves and
 // rides Solo. No request reaches the backend in any of it.
-// Covers: src/sim/daily.ts src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/ui/friends.ts src/sim/shared.ts supabase/**
+// Covers: src/sim/daily.ts src/data/ratings.json src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/ui/friends.ts src/sim/shared.ts supabase/**
 
+import { readFileSync } from 'node:fs';
 const MODE = 'twin-towns-mode-v1';
+// whether any iconic journey has passed its rating (src/data/ratings.json): the Daily card waits for one
+const ANY_ICONIC = Object.values(JSON.parse(readFileSync(new URL('../../src/data/ratings.json', import.meta.url), 'utf8')).journeys ?? {}).some(j => j?.iconic);
 
 export default async function ({ open, ok }) {
   // solo: nothing leaves the device
@@ -37,7 +40,8 @@ export default async function ({ open, ok }) {
       ok('online: switched on, solo is still the default and the start screen offers Ride with a friend', pressed === 'Ride with a friend' && await page.evaluate(() => !window.__together));
       ok('online: solo makes no request to the backend beyond public tiles, and loads no client', hits.length === 0 && !loaded, hits.join(' '));
       const daily = await page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c ? { name: c.querySelector('b')?.textContent, count: !c.querySelector('.daily-count')?.hidden } : null; });
-      ok('online: solo shows the Daily journey\'s card, with no count of others (and no request for one)', !!daily?.name && !daily.count && hits.length === 0, JSON.stringify(daily));
+      // (the Daily card shows only once an iconic journey has passed its rating: none yet, no card, and still no request)
+      ok('online: solo shows the Daily journey\'s card (none while no iconic journey has passed), with no count of others (and no request for one)', (ANY_ICONIC ? !!daily?.name && !daily.count : daily === null) && hits.length === 0, JSON.stringify(daily));
       ok('online: no errors on the solo page', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   }

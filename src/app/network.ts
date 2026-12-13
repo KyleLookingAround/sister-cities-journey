@@ -3,12 +3,14 @@
 // wants it. The journey is picked before the page starts (src/boot.ts): from the address (?from=stockport&to=piccadilly,
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
+import { builtupKey } from '../sim/tier0.ts';
 import netJson from '../data/network/network.json';
 import { JOIN, departuresFrom, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Onward, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, indexOf, placeOf, stationParts } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
+import ratingsJson from '../data/ratings.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
 import { traveller } from './traveller.ts';
@@ -39,12 +41,22 @@ const platformFile = (r: string): Promise<SkeletonPlatformsDef | null> => {
   if (!p) { const f = SKELETON_PLATFORMS[`../data/network/skeleton/platforms/${r}.json`]; p = f ? retrying(f).catch(() => null) : Promise.resolve(null); platformFiles.set(r, p); }
   return p;
 };
-/** A skeleton station's place with its mapped platforms and buildings (src/sim/skeleton.ts, stationParts). */
+// (each country's stations' built-up land round them from GHSL, tools/line/ghsl.mjs, fetched for a journey through it)
+const BUILTUP = import.meta.glob('../data/builtup/*.json', { import: 'default' }) as unknown as Loaders<{ stations: Record<string, number[]> }>;
+const builtupFiles = new Map<string, Promise<{ stations: Record<string, number[]> } | null>>();
+const builtupFile = (cc: string): Promise<{ stations: Record<string, number[]> } | null> => {
+  let p = builtupFiles.get(cc);
+  if (!p) { const f = BUILTUP[`../data/builtup/${cc}.json`]; p = f ? retrying(f).catch(() => null) : Promise.resolve(null); builtupFiles.set(cc, p); }
+  return p;
+};
+/** A skeleton station's place with its mapped platforms and buildings (src/sim/skeleton.ts, stationParts), and how
+ *  built up the land round it is (src/sim/tier0.ts, townsOf). */
 async function skeletonPlace(id: string): Promise<PlaceFileDef | undefined> {
   const p = placeOf(NET, id), r = NET.places[id]?.region;
   if (!p || !IDX || !r || indexOf(IDX, id) === undefined) return p;
-  const f = await platformFile(r);
-  return f ? stationParts(IDX, f, id, p) : p;
+  const [f, b] = await Promise.all([platformFile(r), builtupFile(IDX.regions[r]?.country ?? '')]);
+  const out = f ? stationParts(IDX, f, id, p) : p, built = b?.stations[builtupKey(p.lat, p.lon)];
+  return built ? { ...out, builtup: built } : out;
 }
 // the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
 // folded in after the national skeleton, their bodies in a folder each
@@ -426,8 +438,14 @@ export function journeyLine(from: string, to: string): string {
 
 /** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
 export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
-const plannable = (): Iconic[] => { const st = new Set(startPlaces()); return (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && st.has(s.from) && destinationsFrom(s.from).includes(s.to)); };
-/** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
+/** The ratings (src/data/ratings.json, docs/DESIGN.md, Rating lines and journeys): a journey's own, `iconic` when it
+ *  clears the iconic bar (every line it rides 4 or more, its own 4.5 or more, every extra check passed). */
+const RATINGS = ratingsJson as unknown as { journeys: Record<string, { iconic?: boolean }> };
+/** An iconic journey shows (the Iconic tab, the search, the Daily journey) only once it plans and has cleared the iconic
+ *  bar (the owner, 8 December 2026: "iconic journeys have to pass a rating before being made available"). */
+const plannable = (): Iconic[] => { const st = new Set(startPlaces()); return (iconicJson as { journeys: Iconic[] }).journeys.filter(s => RATINGS.journeys[`${s.from}>${s.to}`]?.iconic && NET.places[s.from] && NET.places[s.to] && st.has(s.from) && destinationsFrom(s.from).includes(s.to)); };
+/** The iconic journeys the network can plan and that have passed their rating (the others wait), those starting in
+ *  `region` first. */
 export function iconic(region = ''): Iconic[] {
   const all = plannable();
   return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
@@ -435,7 +453,7 @@ export function iconic(region = ''): Iconic[] {
 
 /** Today's UTC date (YYYY-MM-DD; window.__today for the checks): the Daily journey's day, the same everywhere. */
 export const today = (): string => window.__today ?? new Date().toISOString().slice(0, 10);
-/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the built network can plan (not the skeleton's,
+/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the built network can plan and that passed its rating (not the skeleton's,
  *  so it's known at once, before the skeleton is in, and doesn't change when it comes), in their data's order, by a
  *  hash of today's UTC date; null when there are none. */
 export const dailyJourney = (date = today()): Iconic | null => dailyPick(dailyList ??= plannable(), date);

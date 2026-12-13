@@ -28,7 +28,7 @@
      laths, posts, wire, mesh and railings */
   --map-bound-drystone:#8b877c; --map-bound-stone:#a99c84; --map-bound-coping:#c4bdae; --map-bound-wood:#75583c;
   --map-bound-lath:#a2865f; --map-bound-post:#6a5640; --map-bound-wire:#5c5f63; --map-bound-mesh:#6c766f; --map-bound-railing:#26292c;
-  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-moor-grass:#93895d; --map-moor-heather:#6a5650; --map-moor-bracken:#86603d; --map-winter-rock:#6f6a5f;
+  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-vine-leaf:#5e7a38; --map-vine-stake:#6b5d4c; --map-moor-grass:#93895d; --map-moor-heather:#6a5650; --map-moor-bracken:#86603d; --map-winter-rock:#6f6a5f;
   /* the named landmarks drawn by shape (src/render/landmark-shapes.ts) */
   --map-lm-stone:#ddd6c6; --map-lm-sandstone:#9b5a46; --map-lm-brick:#7c4332; --map-lm-mill:#8a4a35; --map-lm-slate:#50565c; --map-lm-copper:#7fa595; --map-lm-terracotta:#c07a55; --map-lm-glass:#7f97a8; --map-lm-clock-face:#efeadb; --map-lm-clock-glow:#ffe9b0; --map-lm-floodlight:#ffd9a0; --map-concourse-roof:#5d6268;
   --map-trunk:#56473b; --map-branch:#4e443d;
@@ -124,6 +124,9 @@
   --map-korail-body:#f2f3f4; --map-korail-lower:#1f3f8f; --map-korail-band:#d62a32; --map-korail-door:#1f3f8f;
   --map-tra-body:#f2f3f4; --map-tra-lower:#2f3a4a; --map-tra-band:#e8771e; --map-tra-door:#e8771e;
   --map-amtrak-body:#c9ccd1; --map-amtrak-lower:#5a6068; --map-amtrak-band:#1f4f9c; --map-amtrak-door:#1f4f9c;
+  --map-nswtl-body:#d4d7db; --map-nswtl-lower:#5a5f66; --map-nswtl-band:#c8102e; --map-nswtl-door:#c8102e;
+  --map-kiwirail-body:#b9bec4; --map-kiwirail-lower:#1d2f5c; --map-kiwirail-band:#1d2f5c; --map-kiwirail-door:#1d2f5c;
+  --map-ir-body:#a8322b; --map-ir-lower:#5c5f63; --map-ir-band:#e8dcc0; --map-ir-door:#5c5f63;
   --map-via-body:#c9ccd1; --map-via-lower:#3a3f46; --map-via-band:#f2c230; --map-via-door:#3a3f46;
   --map-elron-body:#f39200; --map-elron-lower:#3c3f44; --map-elron-band:#f2f2f2; --map-elron-door:#3c3f44;
   --map-pv-body:#f2f3f4; --map-pv-lower:#9e1b32; --map-pv-band:#3c3f44; --map-pv-door:#9e1b32;

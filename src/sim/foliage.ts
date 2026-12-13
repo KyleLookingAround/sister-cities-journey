@@ -14,6 +14,9 @@ export interface Foliage {
   turn: number;
   /** How fresh the green is: 1 just after leaf-out, 0 by midsummer. */
   fresh: number;
+  /** The share of the leaves left that are the dry ones held into winter (oak's and young beech's bronze): the gold and
+   *  rust of birch, maple and hornbeam drop first, so by late autumn what's left is brown. */
+  held: number;
 }
 
 const ramp = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -26,7 +29,7 @@ const dayOfYear = (date: string): number => {
 export function foliageAt(date: string, lat: number, height = 50): Foliage {
   const a = Math.abs(lat), h = Math.max(0, height);
   // the tropics in leaf all year; the southern hemisphere's seasons half a year on
-  if (a < 23) return { leaf: 1, turn: 0, fresh: 0 };
+  if (a < 23) return { leaf: 1, turn: 0, fresh: 0, held: 0 };
   const d = lat < 0 ? (dayOfYear(date) + 182) % 365 : dayOfYear(date);
   const out = 110 + 2.5 * (a - 50) + 0.03 * h;      // leaf-out
   const fall = 310 - 3 * (a - 50) - 0.03 * h;       // leaf-fall
@@ -38,5 +41,6 @@ export function foliageAt(date: string, lat: number, height = 50): Foliage {
   const leaf = Math.min(ramp(d, out - 12, out + 12), 1 - 0.5 * ramp(d, fall - 10, fall + 25) - 0.45 * ramp(d, fall + 25, fall + Math.max(30, held)));
   const turn = ramp(d, fall - 40, fall);
   const fresh = d >= out - 12 && d < out + 60 ? 1 - ramp(d, out, out + 60) : 0;
-  return { leaf, turn, fresh };
+  const heldShare = ramp(d, fall, fall + Math.min(30, held * 0.5));
+  return { leaf, turn, fresh, held: heldShare };
 }

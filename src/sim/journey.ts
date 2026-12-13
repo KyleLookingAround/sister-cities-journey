@@ -13,7 +13,7 @@ import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf, speedIndex } from './route.ts';
 import { Condensed, darkSpans } from './condense.ts';
 import { borderWords, countryOfLang, langOf } from './borders.ts';
-import { timeChangeWords } from './zones.ts';
+import { clockKey, timeChangeWords } from './zones.ts';
 import { toXZ } from './geo.ts';
 import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
@@ -671,19 +671,25 @@ export class Journey {
     // is out in the open in the new country (borders.ts, the country packs)
     const dark = darkSpans(this.leg.features ?? []);
     // and, into a country on other clocks, the local time now, once, after the welcome (src/sim/zones.ts)
-    let was = this.countryAt(first.at);
     for (const b of this.leg.borders ?? []) {
-      if (!(b.at > first.at && b.at < last.at)) { if (b.at <= first.at) was = b.to; continue; }
+      if (!(b.at > first.at && b.at < last.at)) continue;
       const under = dark.find(([x, y]) => b.at >= x && b.at <= y), t = this.timeAt(under ? under[1] : b.at) + (under ? 12 : 4);
       const words = borderWords(b.to, svc.lang);
       for (const w of words) if (Number.isFinite(t) && t < last.arr - 60) this.announcements.push({ t, lang: w.lang, text: w.text, where: 'train', operator: op });
       // in the train's language, then the new country's if it's another
       const tc = t + 6 + words.length * 9, langs = [svc.lang, langOf(b.to, svc.lang)].filter((l, i, a) => a.findIndex(x => x.split('-')[0] === l.split('-')[0]) === i);
       langs.forEach((l, i) => {
-        const change = timeChangeWords(was, b.to, this.route.date, this.start + tc, this.route.base ?? 'GB', l);
+        const change = timeChangeWords(this.clockAt(b.at - 1), this.clockAt(b.at), this.route.date, this.start + tc, this.route.base ?? 'GB', l);
         if (change && Number.isFinite(tc) && tc < last.arr - 60) this.announcements.push({ t: tc + i * 8, lang: change.lang, text: change.text, where: 'train', operator: op });
       });
-      was = b.to;
+    }
+    // and onto other clocks inside a country (Chicago to Denver, Winnipeg to Saskatoon): the local time said on the way
+    // into the first stop on them, in the train's language
+    for (let i = 1; i < this.stops.length; i++) {
+      const a = this.stops[i - 1]!, st = this.stops[i]!, ka = this.clockOf(a), kb = this.clockOf(st);
+      if (ka === kb || countryOfLang(a.place.lang || svc.lang) !== countryOfLang(st.place.lang || svc.lang)) continue;
+      const tc = Math.max(st.arr - 110, this.prevDep(st) + 30), change = timeChangeWords(ka, kb, this.route.date, this.start + tc, this.route.base ?? 'GB', svc.lang);
+      if (change && Number.isFinite(tc)) this.announcements.push({ t: tc, lang: change.lang, text: change.text, where: 'train', operator: op });
     }
     // where the data says nothing, the usual words, from the data
     if (!given.some(a => 'board' in a.when)) this.announcements.push({ t: first.dep + 15, lang: svc.lang, where: 'train', operator: op,
@@ -703,6 +709,21 @@ export class Journey {
     let c = countryOfLang(this.stops[0]?.place.lang || this.leg.service.lang || 'en-GB');
     for (const b of this.leg.borders ?? []) if (b.at <= s) c = b.to;
     return c;
+  }
+
+  /** A stop's clock (src/sim/zones.ts): its region's zone in a country on several, else its country's. */
+  clockOf(st: Stop): string { return clockKey(countryOfLang(st.place.lang || this.leg.service.lang || 'en-GB'), st.place.region); }
+
+  /** The clock the train is on at chainage s: the last stop's passed, and over a border the first stop's beyond it (or
+   *  the new country's, with none). */
+  clockAt(s: number): string {
+    let k = this.stops[0] ? this.clockOf(this.stops[0]) : clockKey(this.countryAt(s));
+    for (const st of this.stops) if (st.at <= s) k = this.clockOf(st);
+    for (const b of this.leg.borders ?? []) if (b.at <= s && !this.stops.some(st => st.at >= b.at && st.at <= s)) {
+      const next = this.stops.find(st => st.at > b.at && countryOfLang(st.place.lang || '') === b.to);
+      k = next ? this.clockOf(next) : clockKey(b.to);
+    }
+    return k;
   }
 
   private prevDep(st: Stop): number { const i = this.stops.indexOf(st); return i > 0 ? this.stops[i - 1]!.dep : 0; }

@@ -19,11 +19,13 @@ A scheduled task wakes the coordinator session every two hours for this sweep (t
 1. Read what the streams sent. Act only on what needs a decision; a report of green work that has landed needs no reply.
 2. `node tools/land.mjs sweep --dry-run`: what would land, what is held and why.
 3. `node tools/green.mjs $(git rev-parse origin/<coordinator branch>)`: the full Check on the head. `node tools/green.mjs origin/main` adds how main's last publish went: a failed or cancelled one (`PUBLISH CANCELLED`) means the live site didn't move; every Land summary and the top of the digest say so too until one goes green.
-   - **Red**: read the Land run's summary: what landed since `main`, the groups that failed, and the most likely culprit (by the failed groups' Covers lines; a red with no likely culprit is often a flaky check). One clear culprit: ask its stream to fix it now, or revert its landing on the coordinator branch if a fix will take longer than an hour. Never force, never rewrite.
+   - **Red** (automatic): Land opens or updates the issue "Coordinator branch is red" with the failed groups and the most likely culprit, and closes it when a full Check is green. With one clear culprit (a landing that reaches the failed groups by name, and more of them than any other), Land reverts that landing with a new commit once the branch has been red an hour with no newer landing from that stream; the stream's next green push lands again. With no clear culprit (likely flaky), Land runs the failed groups once more. Read the issue; act only when Land says it's leaving it to you (a revert that didn't apply, or still red after the rerun). Never force, never rewrite.
    - **Pushing to the coordinator branch by hand** is cheap now: docs alone run no browser group and never hold landings; batch them anyway.
    - **Green but `main` hasn't moved**: Land runs at the end of that Check and every quarter of an hour, so this should last minutes at most; if it lasts longer, read the latest Land run's summary, tell the checks-and-landing stream, and run Land by hand (Actions → Land → Run workflow).
-4. A branch that conflicts or sits more than 60 commits back: tell its stream to merge the coordinator branch in. Merge by hand only when two streams' changes meet in one file and neither can see the other's.
+4. A branch that conflicts or sits more than 60 commits back: tell its stream to merge the coordinator branch in. (Automatic for the second: Land keeps the issue "Branches too far behind to land", listing those with a commit in the last three days; a conflicting branch's own Check says so at the top.) Merge by hand only when two streams' changes meet in one file and neither can see the other's.
 5. A stream with nothing to do and nothing in its area on the roadmap: give it the most valuable unowned job, or let the session end.
+
+Also automatic, with nothing to do unless they say so: the daily digest (the Digest workflow at 06:47 UTC: the page as its artifact, its headlines in the run's summary, and the issue "Storage past its report line" when the tiles bucket passes 600 MB or the site 500 MB; the bucket's figure there is the reading your sweep pushes: run `node tools/rawstore.mjs forecast --write` and push `data/storage.json` with the sweep's other changes); flaky checks (counted per check in the digest, `node tools/flakes.mjs`; the checks-and-landing stream tells each one's owner); a stream head whose push started no Check (Land starts one); a failed or cancelled publish (said in green.mjs for main, every Land summary and atop the digest).
 
 ## Telling the owner
 
@@ -41,7 +43,11 @@ A scheduled task wakes the coordinator session every two hours for this sweep (t
 
 ## Sessions
 
-- Start few and restart as others finish (the owner). A stream whose brief is done either takes an area nobody owns or ends.
+- Start few and restart as others finish (the owner).
+- **Rotation, three at a time** (the owner, 13 December 2026: "pick 3 to restart and rotate through the sessions"): exactly three streams run at once, to make the weekly allowance last. Each gets its next jobs and is told to report and stop when they're done. When one stops, start the next in the queue below; a stream with nothing left goes to the back, and one blocked on the owner is skipped. Area-review and ideas are also woken out of turn for one short job when something lands that they rate or fold in. If the allowance runs out, everything stops; on the reset, carry on from where the queue was. Keep the queue true here.
+  - Running: artwork, cities, junctions.
+  - Next, in order: pipeline and the raw store (the start screen to Inverness on Fast 3G, near its budget), skeleton-europe, world-on-device, slice-polish, trams, art-direction, sound, canopy, area-review, ideas.
+  - Skipped while blocked on the owner: online. A stream whose brief is done either takes an area nobody owns or ends.
 - A new stream gets: the project notes, `docs/STREAM-BRIEF.md`, its area's row in `docs/OWNERS.md`, its branch `stream/<name>`, and its first three jobs in order.
 - The sessions are written down here (the owner, 7 December 2026) so a new coordinator can reach them with send_message. An id only works from the owner's own account. Keep the table true when a session starts, ends or changes its area.
 

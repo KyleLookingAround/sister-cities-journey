@@ -1,21 +1,23 @@
 // The listening page: the same scenes as the soundscape was before and as it is now, side by side, for the owner to
 // hear on a phone (docs/IDEAS.md, A soundscape you'd leave on). Bundles the engine and the mix twice, from a git ref
 // (`before`, main unless given) and from the working tree, renders each scene (before; now in Calm, Calm on a phone's
-// speaker, and Full) in headless Chromium's
+// speaker, Calm with the recorded beds, and Full) in headless Chromium's
 // OfflineAudioContext through the page's compressor and limiter at each version's default volume, and writes one page
 // with the sound inside it (WAV, 22 kHz mono) and a loudness strip of each: build/listen/index.html.
 //   node tools/listen.mjs [--before <ref>] [--secs <n>] [scene ...]
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { SCENES } from './sound-bench.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv.splice(i, 2)[1]; };
-const before = opt('--before') ?? 'origin/main', secs = Number(opt('--secs') ?? 6);
+const before = opt('--before') ?? 'origin/main', secs = Number(opt('--secs') ?? 5);
+// the recorded beds (public/sound/), for the Recorded variant
+const BEDS = Object.fromEntries(['carriage', 'rain', 'station'].filter(b => existsSync(join(root, `public/sound/${b}.mp3`))).map(b => [b, readFileSync(join(root, `public/sound/${b}.mp3`)).toString('base64')]));
 // the scenes worth hearing, with what each is
 const PICK = {
   seated: 'In the carriage at line speed', braking: 'Braking into a station', platform: 'On the platform, waiting',
@@ -43,7 +45,7 @@ function checkout(ref) {
 /** Render jobs in a page with a bundle: [{ name, listen, volume }] → mono 22 kHz samples. */
 async function render(page, code, jobs) {
   await page.setContent('<!doctype html><title>listen</title>'); await page.addScriptTag({ content: code });
-  return page.evaluate(async ({ jobs, secs }) => {
+  return page.evaluate(async ({ jobs, secs, beds }) => {
     const out = [];
     for (const job of jobs) {
       const sr = 44100, ctx = new OfflineAudioContext(2, sr * secs, sr);
@@ -52,6 +54,10 @@ async function render(page, code, jobs) {
       const vol = ctx.createGain(); vol.gain.value = job.volume * job.volume * 0.9;
       comp.connect(limit).connect(vol).connect(ctx.destination);
       const { Engine, mixFor } = window.__sb, e = new Engine(ctx, 'full'); e.out.connect(comp);
+      if (job.listen.beds) for (const [name, b64] of Object.entries(beds)) {
+        const bin = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+        e.bed(name, await ctx.decodeAudioData(bin.buffer));
+      }
       const m = mixFor(job.listen), step = 0.05;
       for (let t = 0; t < secs - step; t += step) ctx.suspend(+t.toFixed(3)).then(() => { e.set(m, step); e.face(Math.sin(t * 0.3), -Math.cos(t * 0.3)); ctx.resume(); });
       const buf = await ctx.startRendering(), l = buf.getChannelData(0), r = buf.getChannelData(1), mono = new Float32Array(l.length / 2);
@@ -59,7 +65,7 @@ async function render(page, code, jobs) {
       out.push({ name: job.name, mono: Array.from(mono) });
     }
     return out;
-  }, { jobs, secs });
+  }, { jobs, secs, beds: BEDS });
 }
 
 /** 16-bit mono WAV as a data: URI. */
@@ -83,11 +89,11 @@ const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined }), page = await b.newPage();
 const listen = n => ({ ...BASE, ...SCENES[n] });
 const was = await render(page, await bundleFrom(oldDir), names.map(n => ({ name: n, listen: listen(n), volume: 0.7 })));
-const now = await render(page, await bundleFrom(root), names.flatMap(n => [{ name: `${n}/calm`, listen: { ...listen(n), mode: 'calm' }, volume: 0.5 }, { name: `${n}/speaker`, listen: { ...listen(n), mode: 'calm', output: 'speaker' }, volume: 0.5 }, { name: `${n}/full`, listen: { ...listen(n), mode: 'full' }, volume: 0.5 }]));
+const now = await render(page, await bundleFrom(root), names.flatMap(n => [{ name: `${n}/calm`, listen: { ...listen(n), mode: 'calm' }, volume: 0.5 }, { name: `${n}/speaker`, listen: { ...listen(n), mode: 'calm', output: 'speaker' }, volume: 0.5 }, { name: `${n}/recorded`, listen: { ...listen(n), mode: 'calm', beds: true }, volume: 0.5 }, { name: `${n}/full`, listen: { ...listen(n), mode: 'full' }, volume: 0.5 }]));
 await b.close(); rmSync(oldDir, { recursive: true, force: true });
 const rows = names.map(n => {
-  const w = was.find(r => r.name === n).mono, c = now.find(r => r.name === `${n}/calm`).mono, sp = now.find(r => r.name === `${n}/speaker`).mono, f = now.find(r => r.name === `${n}/full`).mono;
-  return { id: n, what: PICK[n] ?? n, before: { src: wav(w), ...strip(w) }, calm: { src: wav(c), ...strip(c) }, speaker: { src: wav(sp), ...strip(sp) }, full: { src: wav(f), ...strip(f) } };
+  const w = was.find(r => r.name === n).mono, c = now.find(r => r.name === `${n}/calm`).mono, sp = now.find(r => r.name === `${n}/speaker`).mono, rc = now.find(r => r.name === `${n}/recorded`).mono, f = now.find(r => r.name === `${n}/full`).mono;
+  return { id: n, what: PICK[n] ?? n, before: { src: wav(w), ...strip(w) }, calm: { src: wav(c), ...strip(c) }, speaker: { src: wav(sp), ...strip(sp) }, recorded: { src: wav(rc), ...strip(rc) }, full: { src: wav(f), ...strip(f) } };
 });
 
 const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
@@ -115,9 +121,9 @@ h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacin
 .row h2{font-size:18px;font-weight:600;margin:0}
 .row .db{font-size:14px;color:var(--soft);white-space:nowrap}
 .strip{height:56px;position:relative}.strip svg{position:absolute;inset:0;width:100%;height:100%}
-.play{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
 .play button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
-.play button[data-k=before]{border-color:var(--was)}.play button[data-k=calm],.play button[data-k=speaker],.play button[data-k=full]{border-color:var(--now)}
+.play button[data-k=before]{border-color:var(--was)}.play button[data-k=calm],.play button[data-k=speaker],.play button[data-k=recorded],.play button[data-k=full]{border-color:var(--now)}
 .play button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .play button:focus-visible{outline:3px solid var(--now);outline-offset:2px}
 footer{font-size:14px;color:var(--soft)}
@@ -126,20 +132,20 @@ footer{font-size:14px;color:var(--soft)}
 <section class="band">
   <h1>The soundscape, before and after</h1>
   <p class="lede" id="lede"></p>
-  <div class="key"><span><i style="background:var(--was)"></i>Before (as it is on the site now)</span><span><i style="background:var(--now)"></i>Calm (the new default)</span><span>Speaker: Calm as a phone's own speaker plays it (the default on phones)</span><span>Full: every layer, nothing grating</span></div>
+  <div class="key"><span><i style="background:var(--was)"></i>Before (as it is on the site now)</span><span><i style="background:var(--now)"></i>Calm (the new default)</span><span>Speaker: Calm as a phone's own speaker plays it (the default on phones)</span><span>Recorded: Calm with real recordings under it (being tried)</span><span>Full: every layer, nothing grating</span></div>
 </section>
 <section class="band" style="padding-top:0"><div class="rows" id="rows"></div></section>
 <section class="band" style="padding-top:0"><footer id="foot"></footer></section>
 <script>
 {
 const ROWS = ${JSON.stringify(rows.map(r => ({ id: r.id, what: r.what, before: { env: r.before.env, db: r.before.db }, calm: { env: r.calm.env, db: r.calm.db } })))};
-const SRC = ${JSON.stringify(Object.fromEntries(rows.flatMap(r => ['before', 'calm', 'speaker', 'full'].map(k => [`${r.id}/${k}`, r[k].src]))))};
+const SRC = ${JSON.stringify(Object.fromEntries(rows.flatMap(r => ['before', 'calm', 'speaker', 'recorded', 'full'].map(k => [`${r.id}/${k}`, r[k].src]))))};
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
 const quieter = ROWS.map(r => r.before.db - r.calm.db), avg = quieter.reduce((a, b) => a + b, 0) / quieter.length;
 document.getElementById('lede').textContent = 'The same ' + ROWS.length + ' moments of a journey, each about ${secs} seconds. Calm is on average ' + avg.toFixed(0) + ' dB quieter than before, with no hiss, squeal, hum or rattling. Tap to listen; headphones or a phone speaker both work.';
 document.getElementById('foot').textContent = ${JSON.stringify(`Rendered ${when} from the game's own sound engine: before is ${base}, after is ${head}, each at its default volume. Made by tools/listen.mjs.`)};
 document.getElementById('rows').innerHTML = ROWS.map(r => '<div class="row"><div><h2>' + esc(r.what) + '</h2><div class="db">' + (r.before.db - r.calm.db).toFixed(0) + ' dB quieter in Calm</div></div><div class="strip" data-id="' + esc(r.id) + '"></div><div class="play">' +
-  ['before', 'calm', 'speaker', 'full'].map(k => '<button type="button" data-k="' + k + '" data-id="' + esc(r.id) + '" aria-pressed="false">' + ({ before: 'Before', calm: 'Calm', speaker: 'Speaker', full: 'Full' })[k] + '</button>').join('') + '</div></div>').join('');
+  ['before', 'calm', 'speaker', 'recorded', 'full'].map(k => '<button type="button" data-k="' + k + '" data-id="' + esc(r.id) + '" aria-pressed="false">' + ({ before: 'Before', calm: 'Calm', speaker: 'Speaker', recorded: 'Recorded', full: 'Full' })[k] + '</button>').join('') + '</div></div>').join('');
 const player = new Audio(); let on = null;
 document.getElementById('rows').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

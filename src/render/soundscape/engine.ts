@@ -11,6 +11,8 @@ import type { Detail, Mix } from './mix.ts';
 
 const CTRL_RATE = 3000;   // control curves' sample rate (the lowest every browser takes)
 const TC = 0.12;          // seconds to glide to a new target
+/** The beds heard from outside the train (through bedOutCut). */
+const OUTDOOR = new Set(['surf', 'gale']);
 
 type Rates = Mix['rates'];
 type Kind = keyof Rates;
@@ -135,6 +137,7 @@ export class Engine {
     to('pa', m.pa, 1); to('traffic', m.traffic, 1.2);
     this.out.gain.setTargetAtTime(m.level, t, 1);
     to('outHP', m.outHP, 0.5);
+    to('bedCarriage', m.bedCarriage, 1.5); to('bedRain', m.bedRain, 2); to('bedStation', m.bedStation, 2); to('bedSurf', m.bedSurf, 2); to('bedGale', m.bedGale, 1.5); to('bedOutCut', m.bedOutCut, 0.8);
     this.setSpace(m.space);
     // the small sounds, at random (Poisson) times so nothing falls into a beat
     for (const k of KINDS) {
@@ -331,6 +334,24 @@ export class Engine {
     this.burst(to, 'lowpass', 300, 160, 0.7, 0.18 * k, at + 0.02, 0.08, d, 0.5, this.brownBuf);            // its rumble
     this.tone(to, 'sine', 60, 35, 0.22 * k, at + d, 0.01, 0.03, 0.25);                                      // the tail's
     this.count('passes');
+  }
+
+  /** A recorded bed (decoded once by the caller), looped under the synthesis: the carriage's through the train's
+   *  high-cut, the others straight in; its gain follows the mix from silence. The ends are trimmed a little, past an
+   *  MP3's padding, so the loop has no gap. */
+  bed(name: string, buf: AudioBuffer): void {
+    const key = 'bed' + name[0]!.toUpperCase() + name.slice(1);
+    if (this.p[key]) return;
+    const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+    s.loopStart = Math.min(0.05, buf.duration / 4); s.loopEnd = Math.max(s.loopStart + 0.1, buf.duration - 0.05);
+    s.start(0, s.loopStart + Math.random() * (s.loopEnd - s.loopStart)); this.sources.push(s); this.built++; // cosmetic
+    s.connect(this.gain(0, key)).connect(name === 'carriage' ? this.trainBus : OUTDOOR.has(name) ? this.outBus() : this.dry);
+  }
+  /** The beds from outside the train (the sea's), through a high-cut that closes when the listener is inside. */
+  private outdoor: GainNode | null = null;
+  private outBus(): GainNode {
+    if (!this.outdoor) { this.outdoor = this.gain(1); this.outdoor.connect(this.filter('lowpass', 7000, 0.6, 'bedOutCut')).connect(this.dry); }
+    return this.outdoor;
   }
 
   /** Stop and let go of everything. */

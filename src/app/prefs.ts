@@ -20,6 +20,10 @@ export interface Prefs {
   soundMix: 'calm' | 'full';
   /** What the sound plays through: a phone's Speaker (the lows turned down and cut) or Headphones (the whole mix). */
   soundOut: 'speaker' | 'headphones';
+  /** Recorded beds under the synthesis (on by default: the owner heard them, 12 December). */
+  soundBeds: boolean;
+  /** Whether the player set Recorded sound themselves (a saved off from before it was on by default isn't theirs). */
+  bedsChosen?: boolean;
   quality: 'high' | 'low';
   seat: SeatPref;
   /** When to travel, and the weather: seeded, or fixed (the start screen). */
@@ -53,7 +57,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.5, soundDetail: small ? 'light' : 'full', soundMix: 'calm', soundOut: small ? 'speaker' : 'headphones', quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', season: 'best', lookSens: 1, lookInvert: false, gyro: false, walkIn: true, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
+  return { sound: true, volume: 0.5, soundDetail: small ? 'light' : 'full', soundMix: 'calm', soundOut: small ? 'speaker' : 'headphones', soundBeds: true, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', season: 'best', lookSens: 1, lookInvert: false, gyro: false, walkIn: true, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
 }
 
 export function loadPrefs(): Prefs {
@@ -64,6 +68,7 @@ export function loadPrefs(): Prefs {
     soundDetail: p.soundDetail === 'full' || p.soundDetail === 'light' ? p.soundDetail : d.soundDetail,
     soundMix: p.soundMix === 'calm' || p.soundMix === 'full' ? p.soundMix : d.soundMix,
     soundOut: p.soundOut === 'speaker' || p.soundOut === 'headphones' ? p.soundOut : d.soundOut,
+    soundBeds: p.bedsChosen && typeof p.soundBeds === 'boolean' ? p.soundBeds : d.soundBeds, bedsChosen: p.bedsChosen === true,
     quality: p.quality === 'high' || p.quality === 'low' ? p.quality : d.quality,
     seat: seatOf(p.seat),
     when: WHENS.some(w => w.id === p.when) ? p.when! : d.when,

@@ -74,3 +74,30 @@ test('stations: the iconic journeys are well formed, and those whose line is bui
   }
   for (const must of ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde']) assert.ok(ids.has(must) && starts(net).includes(must.split('>')[0]!), must);
 });
+
+test('stations: the ratings keep their bars: a line listed at 3 or more, a journey iconic at 4.5 with its lines at 4', () => {
+  type Line = { score: number; pass: boolean; round: number; date: string; why: string[]; checks: Record<string, boolean> };
+  type Trip = { score: number; iconic: boolean; round: number; date: string; why: string[]; lines: string[]; checks: Record<string, boolean> };
+  const r = JSON.parse(readFileSync(new URL('../src/data/ratings.json', import.meta.url), 'utf8')) as { lines: Record<string, Line>; regions: Record<string, Line>; journeys: Record<string, Trip> };
+  const LINE = ['ride', 'world', 'phone', 'journey'], TRIP = ['why', 'hero', 'ends', 'ridden', 'lights', 'sound', 'page'];
+  const half = (n: number) => Number.isInteger(n * 2) && n >= 1 && n <= 5;
+  const dated = (x: { round: number; date: string; why: string[] }) => Number.isInteger(x.round) && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && Array.isArray(x.why) && x.why.length > 0;
+  /** Why a line's rating is wrong, or '' (listed only at 3 or more with every check passing). */
+  const lineWrong = (l: Line): string => !half(l.score) ? 'a score of 1 to 5 in halves' : !dated(l) ? 'its round, date and why'
+    : LINE.some(c => typeof l.checks?.[c] !== 'boolean') ? 'every check given' : l.pass && (l.score < 3 || LINE.some(c => !l.checks[c])) ? 'listed below 3 or with a check failing' : '';
+  for (const [id, l] of [...Object.entries(r.lines), ...Object.entries(r.regions)]) assert.equal(lineWrong(l), '', id);
+  assert.equal(lineWrong({ score: 2.5, pass: true, round: 1, date: '2026-12-08', why: ['a test'], checks: { ride: true, world: true, phone: true, journey: true } }), 'listed below 3 or with a check failing');
+  // a journey is iconic only at 4.5 or more with every check passing and every line it rides at 4 or more
+  const lineOf = (id: string) => r.lines[id] ?? r.lines[net.corridors?.[id]?.twin ?? ''];
+  for (const [id, j] of Object.entries(r.journeys)) {
+    assert.ok(half(j.score) && dated(j) && Array.isArray(j.lines) && TRIP.every(c => typeof j.checks?.[c] === 'boolean'), `${id}: its score, round, date, why, lines and checks`);
+    if (j.iconic) {
+      assert.ok(j.score >= 4.5 && TRIP.every(c => j.checks[c]), `${id}: iconic only at 4.5 with every check`);
+      for (const c of j.lines) assert.ok((lineOf(c)?.score ?? 0) >= 4, `${id}: its line ${c} at 4 or more`);
+    }
+  }
+  // the gate (src/app/network.ts, plannable): only a journey whose rating says iconic shows
+  const s = JSON.parse(readFileSync(new URL('../src/data/iconic.json', import.meta.url), 'utf8')) as { journeys: { from: string; to: string }[] };
+  const shown = s.journeys.filter(x => r.journeys[`${x.from}>${x.to}`]?.iconic);
+  for (const x of shown) assert.ok(r.journeys[`${x.from}>${x.to}`]!.score >= 4.5, `${x.from}>${x.to}: shown, so iconic`);
+});

@@ -107,8 +107,11 @@
  "nLines": "{n} {lines}",
  "all": "Tous les trajets et toutes les gares",
  "support": "Soutenir le jeu",
- "credits": "Voies, gares et curiosités © contributeurs d'OpenStreetMap, ODbL (les données de cette page sont partagées sous la même licence). Altitudes : Copernicus DEM GLO-30 © DLR e.V. 2010–2014 et © Airbus Defence and Space GmbH 2014–2018, fourni dans le cadre de COPERNICUS par l'Union européenne et l'ESA. Les horaires suivent la grille habituelle, générée par règle, et non un horaire en temps réel.",
+ "credits": "Voies, gares et curiosités © contributeurs d'OpenStreetMap, ODbL (les données de cette page sont partagées sous la même licence). Altitudes : Copernicus DEM GLO-30 © DLR e.V. 2010–2014 et © Airbus Defence and Space GmbH 2014–2018, fourni dans le cadre de COPERNICUS par l'Union européenne et l'ESA. Les horaires suivent la grille habituelle, générée par règle, et non un horaire en temps réel. Certaines dates, hauteurs et noms : Wikidata (CC0).",
  "countryIn": {},
  "highestAtStart": "Son point culminant est à {h} d'altitude, à {from} ; son point le plus bas à {l}.",
- "timesEstimated": "La durée est estimée d'après les vitesses de la ligne : l'horaire du jeu raccourcit les longues sections."
+ "timesEstimated": "La durée est estimée d'après les vitesses de la ligne : l'horaire du jeu raccourcit les longues sections.",
+ "built": "construit en {year}",
+ "high": "{m} de haut",
+ "long": "{m} de long"
 }

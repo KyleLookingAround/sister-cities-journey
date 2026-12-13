@@ -117,20 +117,7 @@
       },
       "wall": "s"
     },
-    "trees": {
-      "conifer": 0.35,
-      "broad": {
-        "birch": 4,
-        "oak": 2,
-        "ash": 2,
-        "beech": 1
-      },
-      "conifers": {
-        "pine": 4,
-        "spruce": 5,
-        "larch": 1
-      }
-    },
+    "trees": {"conifer": 0.35, "broad": {"birch": 43.1, "oak": 8.8, "ash": 5.4, "beech": 5.1, "willow": 4.4}, "conifers": {"spruce": 65.1, "pine": 26.5, "larch": 6.7}, "note": "Species mixes from the National Forest Inventory (Forestry Statistics 2025, Forest Research, tables 1.8c and 1.9c, Scotland: conifers' shares of conifer area 2021, broadleaves' of broadleaf area 2012; fir and Douglas fir drawn as spruce; poplar from memory; Open Government Licence v3.0). The conifer share stays from memory: the inventory's is of woodland, and these trees include hedgerows and gardens."},
     "note": "Scotland from memory: harled walls in white and grey, sandstone in the old towns, slate roofs, tenements of four storeys in the towns, few hedges, stone dykes and woods of conifers. Boundaries from memory: wire fences and dry-stone dykes, more dykes above 150 m; harled and stone garden walls.",
     "homes": {
       "terrace": 0.35,

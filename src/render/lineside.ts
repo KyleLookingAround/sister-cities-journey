@@ -38,7 +38,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
     if (!mine(s)) continue;
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), y = ctx.railY(p.x, p.z) - 0.4;
     for (const o of [l - 2.2, r + 2.2]) {
-      const x = p.x - p.dz * o, z = p.z + p.dx * o; if (onPlatform(x, z, 0.5)) continue;
+      const x = p.x - p.dz * o, z = p.z + p.dx * o; if (onPlatform(x, z, 0.5) || ctx.ground.bare?.(x, z)) continue;   // (not along a beach)
       const k = ctx.block(x, z); let concrete = troughs.get(k); if (!concrete) { concrete = new Builder(); troughs.set(k, concrete); }
       concrete.box(x, y, z, p.dx, p.dz, 9.9, 0.26, 0.42);
       concrete.box(x, y + 0.14, z, p.dx, p.dz, 9.9, 0.03, 0.46);   // its lid, a shade proud
@@ -70,7 +70,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
       // in a cutting, behind its wall; else out on the slope
       const base = inCutting(s) ? 4.4 : 4.5, o = side < 0 ? l - base - hash(i + 9001) * 5.5 : r + base + hash(i + 7001) * 5.5;
       const x = p.x - p.dz * o + p.dx * (hash(i + 5003) - 0.5) * 3, z = p.z + p.dx * o + p.dz * (hash(i + 5003) - 0.5) * 3;
-      if (onPlatform(x, z, 3)) continue;
+      if (onPlatform(x, z, 3) || ctx.ground.bare?.(x, z)) continue;   // nothing on sand, shingle or water
       const gy = ctx.ground.heightAt(x, z); if (gy < rail - 6) continue;   // a deep drop: leave it to the world's trees
       const kind = hash(i + 3301), size = 0.6 + hash(i + 1201) * 0.75;
       q.setFromEuler(e.set(0, hash(i + 77) * 6.28, 0));

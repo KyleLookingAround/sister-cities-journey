@@ -202,3 +202,51 @@ test('a stream head whose push started no Check gets one from the sweep', async 
     assert.deepEqual(got.map((r: any) => r.name), ['stream/older', 'stream/old'], 'heads with no run, pushed a while ago, oldest first; not a fresh push (its run may be on its way), not one that ran');
   } finally { delete process.env.LAND_NO_DISPATCH; }
 });
+
+test('a red round: a clear culprit is reverted after an hour, an unclear one has its groups run once more', async () => {
+  process.env.LAND_NO_DISPATCH = '1';
+  try {
+    const { redAction, REVERT_AFTER } = await import(join(root, 'tools/land.mjs'));
+    const now = 10 * REVERT_AFTER, s = (name: string, hits: string[], broad = false) => ({ name, hits, broad, files: [] });
+    const clear = [s('stream/camera 2222222', ['camera', 'layout']), s('stream/sound 4444444', ['camera'])];
+    assert.equal(redAction({ sus: clear, redSince: now - REVERT_AFTER - 1, now }).kind, 'revert', 'a clear culprit, red over an hour: reverted');
+    assert.equal(redAction({ sus: clear, redSince: now - REVERT_AFTER - 1, now }).landing, 'stream/camera 2222222');
+    assert.equal(redAction({ sus: clear, redSince: now - 60000, now }).kind, 'wait', 'red only a minute: it waits');
+    assert.equal(redAction({ sus: clear, redSince: now - 2 * REVERT_AFTER, now, landedSince: ['stream/camera'] }).kind, 'none', 'the stream landed again since: its new run decides');
+    const tied = [s('stream/camera 2222222', ['camera']), s('stream/sound 4444444', ['camera'])];
+    assert.equal(redAction({ sus: tied, redSince: 0, now }).kind, 'rerun', 'two suspects alike: not clear, so the failed groups run once more');
+    assert.equal(redAction({ sus: tied, redSince: 0, now, attempt: 2 }).kind, 'none', 'and only once');
+    assert.equal(redAction({ sus: [s('stream/harness 3333333', ['camera'], true)], redSince: 0, now }).kind, 'rerun', 'a culprit only through the harness or the build is not clear');
+    assert.equal(redAction({ sus: [s('abc1234 "Fix docs" (pushed by hand)', ['camera'])], redSince: 0, now }).kind, 'rerun', 'a hand push is never reverted by Land');
+    assert.equal(redAction({ sus: [], redSince: 0, now }).kind, 'rerun', 'no suspect at all: likely flaky');
+  } finally { delete process.env.LAND_NO_DISPATCH; }
+});
+
+test('a dependency update lands as one commit of the project\'s own, and a breaking three update is held', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'land-')), origin = join(tmp, 'origin.git'), work = join(tmp, 'work');
+  const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const here = process.cwd();
+  try {
+    git(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
+    git(tmp, 'clone', '-q', origin, work);
+    git(work, 'config', 'user.name', 'dependabot[bot]'); git(work, 'config', 'user.email', 'bot@example.com'); git(work, 'config', 'commit.gpgsign', 'false');
+    const put = (f: string, t: string) => { writeFileSync(join(work, f), t); git(work, 'add', f); git(work, 'commit', '-qm', f); return git(work, 'rev-parse', 'HEAD'); };
+    const base = put('package.json', '{"v":1}');
+    git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main', `HEAD:refs/heads/${C}`);
+    git(work, 'checkout', '-qb', 'd'); const d = put('package.json', '{"v":2}'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/dependabot/npm_and_yarn/vite-6.1.0');
+    process.chdir(work); process.env.LAND_NO_DISPATCH = '1';
+    const land = await import(join(root, 'tools/land.mjs'));
+    assert.deepEqual(land.readyBranches(base).map((r: string[]) => r[0]), ['dependabot/npm_and_yarn/vite-6.1.0'], 'a dependency branch is ready like a stream\'s');
+    assert.deepEqual(land.landRound(base, [['dependabot/npm_and_yarn/vite-6.1.0', d]]), ['dependabot/npm_and_yarn/vite-6.1.0']);
+    git(work, 'fetch', '-q', 'origin'); const top = git(work, 'rev-parse', `origin/${C}`);
+    assert.deepEqual(git(work, 'log', '-1', '--format=%P', top).split(' '), [base], 'one parent: the bot\'s commits stay out of the history');
+    assert.equal(git(work, 'log', '-1', '--format=%an <%ae>', top), 'KyleLookingAround <KyleMck10@hotmail.com>', 'authored as the project notes require');
+    assert.equal(git(work, 'show', `${top}:package.json`), '{"v":2}', 'with the update in');
+    assert.deepEqual(land.readyBranches(top), [], 'and once in, the branch isn\'t ready again');
+    // three across a version that can break the game is held; within one, it may land
+    assert.equal(land.threeSafe('0.169.0', '0.169.4'), true);
+    assert.equal(land.threeSafe('0.169.0', '0.170.0'), false, 'a minor while three is 0.x: held');
+    assert.equal(land.threeSafe('1.2.0', '1.3.0'), true);
+    assert.equal(land.threeSafe('1.9.0', '2.0.0'), false, 'a major: held');
+  } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
+});

@@ -65,6 +65,12 @@ const GREEK: Record<string, string> = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 
 const greek = (s: string): string => (/[\u0370-\u03ff]/.test(s) ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ου/g, 'ou').replace(/[α-ως]/g, c => GREEK[c] ?? c) : s);
 /** Cyrillic spelt in Latin letters for an id (Bulgarian and Serbian, streamlined: София, sofia; Београд, beograd). */
 const CYRILLIC: Record<string, string> = { ѓ: 'gj', ќ: 'kj', ѕ: 'dz', а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'dj', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'c', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', џ: 'dz', ш: 'sh', щ: 'sht', ъ: 'a', ы: 'y', ь: 'y', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
+/** Ukrainian by Ukraine's national romanisation (Cabinet resolution 55, 2010), for a Ukrainian station's id (the
+ *  builder stores it in the index, tools/build-network.mjs): Київ-Пасажирський kyiv-pasazhyrskyi, Львів-Головний
+ *  lviv-holovnyi, Одеса-Головна odesa-holovna; є, ї, й, ю and я spelt as at a word's start there, else as within it. */
+const UKRAINIAN: Record<string, string> = { г: 'h', ґ: 'g', и: 'y', і: 'i', х: 'kh', щ: 'shch', ь: '', ʼ: '', '\u2019': '', "'": '' };
+const UK_START: Record<string, string> = { є: 'ye', ї: 'yi', й: 'y', ю: 'yu', я: 'ya' }, UK_IN: Record<string, string> = { є: 'ie', ї: 'i', й: 'i', ю: 'iu', я: 'ia' };
+export const ukrainian = (s: string): string => s.toLowerCase().replace(/[\u0400-\u04ff\u02bc'\u2019]+/g, w => [...w].map((c, i) => (i === 0 ? UK_START[c] : UK_IN[c]) ?? UKRAINIAN[c] ?? CYRILLIC[c] ?? '').join(''));
 const cyrillic = (s: string): string => (/[\u0400-\u04ff]/.test(s) ? s.toLowerCase().replace(/[\u0400-\u04ff]/g, c => CYRILLIC[c] ?? '') : s);
 export const translit = (s: string): string => cyrillic(greek(s)).replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
 /** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug, after translit): Köln Hauptbahnhof,
