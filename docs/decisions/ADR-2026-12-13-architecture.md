@@ -1,0 +1,121 @@
+# Architecture: the start-up file in modules, schemas, workers, late loading, render systems
+
+13 December 2026. Accepted (the owner, 13 December 2026, "go ahead with all"). Updated as each step lands.
+
+## Context
+
+The four layers, the seeded sim and the network as data hold, and the build enforces them. What slows the game's
+streams is packaging: `src/main.ts` was 1,305 lines with 88 imports, edited by every stream; there were no schemas for
+the data, no workers, and `src/render/` was 48 loose files. Nothing here changes what players see or adds a dependency
+beyond the approved list (ajv, madge).
+
+## Decisions
+
+### 1. The start-up file wires feature modules (`src/page/`)
+
+- `src/main.ts` becomes the composition root: it makes the scene, the world and the views, then hands them to feature
+  modules in `src/page/`. Code is moved, not rewritten, one module per landing.
+- **One shared view of the page's state, `Page` (`src/page/page.ts`).** The start-up file's state is many `let`s that
+  the loop, the panels and the hooks all read and set. Rather than rewrite them at once, the start-up file makes one
+  `page` object, first thing (every field a getter, so nothing is read before it's made), whose getters (and the few setters) read its own variables, and a moved module reads `pg.j`, `pg.T`,
+  `pg.route` where it read `j`, `T`, `route`. So a move changes no behaviour: the same values, read at the same time. As
+  the file shrinks, each part's state moves into the module that owns it and its getter goes.
+- **The modules and their owners.**
+
+  | Module | What | Owner |
+  | --- | --- | --- |
+  | `src/page/page.ts` | The `Page` interface | architecture |
+  | `src/page/hooks.ts` | `window.__journey` and `window.__view`, for the checks, shots and tools | architecture |
+  | `src/page/report.ts` | Report a problem: the moment a report carries, and its sheet opened | architecture (the sheet itself, `src/ui/report.ts`, stays its owner's) |
+  | `src/page/walk-in.ts` | The walk in's ground and the floor laid under it | architecture |
+  | `src/page/carriage.ts` | The packs' newspapers on the seats and the lines overheard | architecture |
+  | `src/page/onward.ts` | The onward card on arrival: the next trains out, and leaving for one | artwork (a panel) |
+  | `src/page/visit.ts` | This visit's settings over the saved ones (a shared link's time, the checks' sky, riding with others, a reopened moment) | architecture |
+  | `src/page/loop.ts` | The ride's loop: every frame of the train, the eyes, the sky, the world, the sound and the HUD's timers | architecture |
+  | `src/page/hud-words.ts` | The HUD's words, on a train and on a walk or a bus, and the arrival's card | artwork (a panel) |
+  | `src/page/movers.ts` | The other trains and trams moving on the line, given to the traffic view | architecture |
+  | `src/page/start-screen.ts` | The start screen: its picker's data, another journey chosen, the board, the ways and the sky's choices | artwork (the start screen) |
+  | `src/page/settings.ts` | The settings, Your look, what's new and the HUD's full screen and Hide buttons | artwork (menus) |
+  | `src/page/line.ts` | The line: built, streamed round the camera, its shelters dressed, dropped at a seam | architecture |
+  | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
+
+- `src/page/` is the view's side of the layers (it may import `src/render/`, `src/ui/` and `src/app/`); nothing in
+  `src/sim/`, `src/data/` or `src/app/` imports it.
+- The checks reach a moved module through the import graph (`tools/check-plan.mjs` counts a changed file as changing
+  `src/main.ts`, its importer), so the groups whose `Covers:` line names `src/main.ts` still run for it.
+
+### 2. Schemas for the data (`src/data/schema/`)
+
+- **JSON Schemas, checked with ajv** (approved), one per kind of file: the network's index (`network`), a corridor's
+  body (`corridor`), a place's record (`place`), a culture pack (`pack`), the ratings (`ratings`) and the iconic list
+  (`iconic`), with the shapes they share in `defs` (ids, coordinates, dates, times, languages).
+- **Written from the types** in `src/sim/types.ts` and `src/sim/packs.ts`, which stay the source of truth: a field
+  added to a type is added to its schema in the same commit. Where the type is complete the schema refuses unknown
+  keys (a corridor, its paths and features, the network's regions, places, corridors, junctions, operators and units,
+  a pack's top level, the iconic journeys), so a misspelt key fails; open-ended parts (a pack item's kind-specific
+  fields, a pack's `build` and `metro`, a pattern's alterations) are checked for their known fields only.
+- **What a schema can't say is checked in code** (`tools/schemas.mjs`): a corridor's or place's file is named for its
+  id, its reference path is among its paths, the index lists every corridor file and agrees on its region, and the
+  patterns, junctions, places and corridors in the index point at what exists.
+- **Run by the rules.** `node tools/schemas.mjs` checks every file in about half a second; `npm run rules` runs it as
+  one of its rules (the runner is pipeline's, agreed with them). `test/schemas.test.ts` proves a broken track, an unknown
+  feature kind, a misspelt key, a place off the globe and a one-call pattern are caught.
+- The map's spots (`src/data/packs/spots/`) are a tool's output, not packs, and aren't checked as packs.
+
+### 5 (begun). Module boundaries, checked with madge (`tools/boundaries.mjs`)
+
+- Beyond the four layers the rules already hold: the page's entry (`src/boot.ts`) is imported by nothing and the
+  start-up file (`src/main.ts`) by the entry alone; `src/page/` is wired by `src/main.ts` alone; a worker
+  (`src/workers/`) is loaded as a worker, never imported, and imports nothing of the view's; and there are no import
+  cycles but the known ones listed with their owner (each dropped from the list when broken; the check notes, without failing, when one has gone, as the fix and the
+  list land on different branches). None is listed now: the last, `sim/packs.ts > sim/land.ts > sim/season.ts` (type-only), was broken by art-direction in
+  c9742700. The two in the journey (`day > journey`, `journey > crowd > walk`, both type-only) were broken by moving
+  `RunState` and `Known` into `src/sim/journey.ts` and `Pax` into `src/sim/walk.ts`, each re-exported where it was.
+- The one world builder (`src/world/build/`, world-on-device's, agreed 13 December) is pure: it imports only `src/sim`,
+  `src/data` and itself, never three, the panels, the app, the renderer, the document or fetch; `src/sim` and `src/data`
+  don't import it, and the renderer, the workers (its `square` job) and the tools do.
+- The render systems' boundaries (job 5's folders) are added here as the folders are made, with their owners.
+
+### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
+
+- **The side of the road is data.** `src/data/countries/borders.json` lists the countries that drive on the left;
+  `drivesLeft(code)` (`src/sim/borders.ts`) reads it, for the road traffic (`src/main.ts`) and the bus's lane
+  (`src/sim/bus.ts` `laneOffset`, drawn by `src/render/bus.ts`). The page had tested lower-case codes against
+  borders.ts's upper case, so Britain's traffic drove on the right (`test/driving-side.test.ts`).
+- **Fewer frames where the view is behind the panels**: about 20 a second on the start screen and under any sheet
+  (`sheetsOpen()`, `src/ui/sheet.ts`), timed by `performance.now()`, never while a tool holds or steps the clock
+  (`window.__hold`, `window.__frameT`).
+- **Nothing made per frame**: the train's place on the track looked up once a frame (into `trainAt`), one argument
+  object each for the weather, the crowd, the sound and riding with others, the canvas sized by a ResizeObserver
+  rather than read every frame, and the HUD's fade written only when it changes.
+- **The resolution governor** (`src/app/governor.ts`, pure, `test/governor.test.ts`): asked once a second while the
+  journey runs, it steps the pixel ratio 2 → 1.5 → 1.25 → 1 after 8 s below 40 frames a second, waits 4 s after each
+  step, never goes up again in a visit, and is blind while paused, under a sheet or just after the calm frames. Only
+  the pixel ratio changes (not shadows: turning them off hitches once). Off in an automated browser (the checks, the
+  golden views and the line strips are unchanged) unless `window.__governor = true`; `window.__governor = false` turns
+  it off anywhere.
+
+### 3 (step 1). Background workers (`src/workers/`)
+
+- **One small pool** (`src/workers/pool.ts`): one or two workers by the device's cores, each running the named, pure
+  jobs of `src/workers/jobs.ts`. A job's input and output are plain data and typed arrays; the arrays' buffers are
+  transferred back, not copied (`src/workers/transfer.ts`). Each job stays its owner's code, only named in the jobs
+  file. Agreed with junctions, world-on-device and pipeline (streaming), 13 December.
+- **Inline until the start screen is up**, and wherever there are no workers (Node, the tests), when
+  `window.__workers = false`, or after a worker fails: the same function, the same result, so nothing about the
+  journey depends on where a job ran (`test/workers.test.ts`). The workers' chunk is a hashed asset under `assets/`,
+  which the service worker keeps, fetched only after `window-seat-started`.
+- **Step 1, the world's squares**: `decodeWorld` (junctions, `src/render/world/tiles.ts`), at its two call sites in
+  `src/render/world.ts` (the squares round the camera and the skyline's). Next, with their owners: the base and fine
+  tiles' `decodeGrid` and `seaRuns` (junctions; `Formation.cut` and `seaAt` stay on the main thread, and the decode
+  path stays re-entrant per key as `World.addTracks` re-fetches), then tier 0's `readTile` with `fetchWater` and
+  Overture's reader (world-on-device), and `deviceFine` handing `addFine` its Int32Array directly.
+- **Boundaries** (`tools/boundaries.mjs`): a `*.worker.ts` is never imported, and nothing a worker reaches imports
+  three or the panels or names the document.
+- **Measured** with `node tools/longtasks.mjs` (a 390×844 phone, the CPU 4x slower, riding at 8x for 40 s, the median
+  of three, software GL), workers off and on, on the same build, 13 December: off, 65 long tasks riding (39.3 s in all,
+  the longest 3.5 s), frame p95 2.55 s, 28 long tasks to the start screen; on, 63 (39.6 s, 3.6 s), p95 2.55 s, 29. **No
+  measurable change**: decoding the squares isn't what holds the thread; building their meshes and drawing are (the
+  buildings' Builder, the terrain's gridGeometry, the line's linekit). The pool stays as the way in for those, which
+  are the next steps with junctions, and the measure to judge them by; a job that doesn't move these numbers isn't
+  moved for its own sake.

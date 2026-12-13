@@ -38,6 +38,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
   const toast = h('div', { class: 'panel toast', hidden: true });
   const mini = h('div', { class: 'mini-slot' });
   const fadeCap = h('p', {}), fade = h('div', { class: 'fade' }, fadeCap);
+  let fadeK = NaN;   // the fade's opacity as last written (written only when it changes: it's told every frame)
   const el = h('div', { class: 'hud gone' }, where, tools, mini, views, looks, notice, toast, controls);
   return {
     el, mini,
@@ -54,7 +55,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
       toast.hidden = !i.toast; text(toast, i.toast);
       boardBtn.hidden = !i.board; mini.hidden = !(i.board && i.boardOpen); boardBtn.setAttribute('aria-pressed', String(i.boardOpen));
     },
-    fade(k: number, caption: string) { fade.style.opacity = String(k); text(fadeCap, caption); if (!fade.isConnected) document.body.append(fade); },
+    fade(k: number, caption: string) { if (k !== fadeK) { fadeK = k; fade.style.opacity = String(k); } text(fadeCap, caption); if (!fade.isConnected) document.body.append(fade); },
     show(v: boolean) { el.classList.toggle('gone', !v); },
   };
 }

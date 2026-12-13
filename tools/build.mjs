@@ -6,7 +6,7 @@ import { generate } from './generate.mjs';
 // the generated data (tools/generate.mjs): the Coverage page's numbers from the data as it stands, and What's new
 // combined from its files
 generate();
-const bad = problems();
+const bad = await problems();
 if (bad.length) { for (const b of bad) console.log('FAIL  ' + b); console.log(`build: ${bad.length} broken rule${bad.length === 1 ? '' : 's'}; not building`); process.exit(1); }
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const types = spawnSync(npx, ['tsc'], { stdio: 'inherit' });

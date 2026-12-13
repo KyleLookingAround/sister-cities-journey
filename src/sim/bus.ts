@@ -11,6 +11,7 @@ import { toXZ } from './geo.ts';
 import type { Pax, Phase, Announcement } from './journey.ts';
 import { secs } from './journey.ts';
 import { EYE_SEAT, EYE_STAND } from './units.ts';
+import { countryOfLang, drivesLeft } from './borders.ts';
 import type { BusLegDef, BusStopDef, RouteDef } from './types.ts';
 
 export const BUS_DT = 0.1;
@@ -21,8 +22,10 @@ const RUN_IN = 160;                     // m of road before the first stop the b
 const DOORS_OPEN = 2, DOORS_SHUT = 3;   // s after stopping the doors open; before leaving they shut
 const MPH = 0.44704;
 const CUT_SHOWN = 30, CUT_TAIL = 40;     // s of a transfer coach shown after sitting down, and before standing up
-/** m the bus drives left of the road's centre line (OSM's way), in its own lane by the kerb. */
+/** m the bus drives from the road's centre line (OSM's way), in its own lane by the kerb. */
 export const LANE = 1.7;
+/** Its lane's offset from the centre line, + to the left of the way it runs: on the country's side of the road. */
+export const laneOffset = (country: string): number => (drivesLeft(country) ? LANE : -LANE);
 
 /** A vehicle's shape as the sim and the view share it: length, deck floors above the road, the doors and the seat. */
 export interface BusSpec {
@@ -79,6 +82,8 @@ export class BusRide {
   readonly spec: BusSpec;
   /** The road as driven: RUN_IN metres before the first stop, then the leg's road. */
   readonly road: Track; readonly offset: number;
+  /** Its lane from the road's centre line, on the side its country drives on (laneOffset). */
+  readonly lane: number;
   readonly start: number;
   readonly stops: BusStopRun[] = [];
   readonly from: number; readonly to: number;
@@ -109,6 +114,7 @@ export class BusRide {
     const k = 111320, kx = k * Math.cos(o.lat * Math.PI / 180);
     const backLL: [number, number] = [o.lat - back.z / k, o.lon + back.x / kx];
     this.road = new Track([backLL, ...leg.road], o); this.offset = RUN_IN;
+    this.lane = laneOffset(countryOfLang(route.places[leg.from]?.lang ?? 'en-GB'));
     this.from = opts.from ?? 0; this.to = opts.to ?? leg.stops.length - 1;
     this.start = opts.arriveAt;
 

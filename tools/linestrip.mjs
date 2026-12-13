@@ -10,7 +10,7 @@
 //                       joined at --ppm px a metre (1) into one panorama, cut into rows of --row-km (2.5) stacked like
 //                       lines of text, with km ticks and the stations and features under each row (a tunnel's stretch dark)
 //   index.html          the pages and strips, with their sizes
-// The ride is stepped by chainage (window.__view.strip, src/main.ts: each step jumps the journey to when the train's
+// The ride is stepped by chainage (window.__view.strip, src/page/hooks.ts: each step jumps the journey to when the train's
 // middle is there and waits for the world round the camera), on Low quality, seed 1. Either direction, tier 0 too (it
 // is whatever journey the page plans from --from to --to; its first rail leg). Images are composed in the browser's own
 // canvas, so it needs nothing beyond Playwright. Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
