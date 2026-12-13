@@ -480,6 +480,7 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 | axe | Accessibility checks | pipeline | R10, R15, R19, R20 |
 | The bundle size watch | Keeps the page small | pipeline | R10, R13, R15 |
 | Dependabot | Keeps the dev tools current | pipeline | R10, R15 |
+| chrome-launcher, esbuild (dev) | Launching the browser for the checks; bundling the sound tools | pipeline, sound | R4, R15 |
 | Overture Maps (ODbL/CDLA) | Building heights, footprints and places where OSM is thin | world-on-device | R13 |
 | Planetiler | Vector tiles and PMTiles from OSM in minutes | world-on-device | R13 |
 | Copernicus GLO-30 | A second heights fallback | world-on-device | R13 |
@@ -635,6 +636,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Two more yeses** (13 December, relayed): "yes" to chrome-launcher and esbuild as direct dev tools (the checks and the sound tools already used them; cc487fe2); and "yes" to deleting the switched-off account sign-in path, meaning the repository code and the deployed signup and where functions. No auth setting changes and no existing auth user is touched. The online stream does it when it next runs (R17).
 - **The world on the device into Now** (13 December, to the ideas stream): "move the world on the device into Now". R13 joins Now after R2.
 - **The default journey later** (13 December, to the ideas stream): "default journey can be done later". R1 moved from Now to Later, first in line for Next.
 - **Ideas from every stream** (13 December, to the ideas stream): "maybe the other sessions get to have ideas too". Every stream can write ideas under `## Ideas` in its notes; the ideas stream folds them in (way of working, item 11).
