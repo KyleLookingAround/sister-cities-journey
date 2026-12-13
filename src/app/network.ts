@@ -144,14 +144,12 @@ export const wantedChoice = (last: Partial<Choice> = {}): { from: string; to: st
 function asked(last: Partial<Choice>): { from: string; to: string | undefined } {
   const q = new URLSearchParams(location.search);
   // (?at=HH:MM&run=<departure>: a journey carried on, at its clock, on the train chosen: onward, below)
-  // ?route=heilbronn-approach: the old address of the journey abroad
-  const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
   // (where the traveller last arrived, kept on the device, before the journey last picked: a journey that goes on; the
   // picker forgets the traveller when another journey is picked, src/main.ts)
-  const here = !window.__from && !q.get('from') && !legacy ? traveller()?.at : undefined;
-  const from = window.__from ?? q.get('from') ?? legacy?.from ?? here ?? last.from ?? DEFAULT_CHOICE.from;
+  const here = !window.__from && !q.get('from') ? traveller()?.at : undefined;
+  const from = window.__from ?? q.get('from') ?? here ?? last.from ?? DEFAULT_CHOICE.from;
   if (here) return { from, to: undefined };
-  return { from, to: window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined) };
+  return { from, to: window.__to ?? q.get('to') ?? (from === last.from ? last.to : undefined) };
 }
 /** Whether the journey asked for needs the skeleton to be planned (docs/DESIGN.md, Loading): a place only the skeleton
  *  has, or a destination the built lines don't reach from the start. Built wins (docs/decisions/ADR-2026-11-29-tiers.md:

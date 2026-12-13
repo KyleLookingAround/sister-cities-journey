@@ -45,7 +45,7 @@ A route abroad names its `region` (`route.region`, here `heilbronn`); `createWor
 - `tools/de-bw-terrain.mjs`: DGM1 (1 m laser terrain, heights above NHN) to the terrain tiles, as `tools/lidar-to-terrain.mjs` does for England. Long bridges are taken straight across.
 - `tools/de-bw-world.mjs`: every OSM building, its walls and roof from LoD2 where one stands on it, buildings LoD2 has and OSM lacks, trees from the nDOM1 (surface model less terrain), OSM's ground cover, streets and hedges, into the world squares' format.
 - `tools/de-heilbronn-route.mjs`: the route from OSM, as `tools/osm-to-route.mjs`. `node tools/osm-to-tracks.mjs --route heilbronn-approach --write` lays the Hauptbahnhof's and Neckarsulm's tracks by the same rules (`STATIONS_BY_ROUTE` has the station areas).
-- Dev only: `tools/preview/heilbronn-shots.mjs` shoots Stockport and Heilbronn at matching moments. The page runs it as the journey from Neckarsulm to Heilbronn Hauptbahnhof (From and To on the start screen, or `?from=neckarsulm&to=heilbronn-hbf`; the old `?route=heilbronn-approach` still works).
+- The page runs it as the journey from Neckarsulm to Heilbronn Hauptbahnhof (From and To on the start screen, or `?from=neckarsulm&to=heilbronn-hbf`).
 
 The verdict, with numbers, is in `docs/reviews/heilbronn-spike.md`. The page's credits carry the LGL credit when the route is run.
 
@@ -231,7 +231,7 @@ The landmarks drawn by shape take their footprints from OSM like the rest: Manch
 
 ### Looking at it
 
-`tools/preview/world.html` is a dev-only page showing the world from a window seat at a point (`?s=<chainage>&side=left|right|ahead` or `?lat=&lon=&look=<degrees>`); `node tools/preview/world-shots.mjs [dir]` takes screenshots of a set of views through Vite's dev server.
+The golden views (`node tools/golden.mjs`, docs/REVIEW-TOOLS.md) show the world from set seats and moments; `node tools/linestrip.mjs` shows a whole line.
 
 ## The skeleton: every station and line of a country in one run
 
