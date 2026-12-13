@@ -4,7 +4,7 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Status
 
-- Not started yet: next in the coordinator's queue (docs/COORDINATOR.md, Sessions).
+- Started 13 December 2026 (the owner: "start the architecture stream now").
 
 ## Brief
 
