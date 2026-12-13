@@ -125,6 +125,7 @@ The folders the data tools write (`src/data/network/skeleton`, `network/tracks`,
 - `npm run data` (`tools/data.mjs fetch`): fetches the pinned bundle into `src/data` when the tree differs from the pin, its sha256 and content checked, unpacked with the system tar. Nothing pinned yet: the tree is the source.
 - The Data workflow (`.github/workflows/data.yml`) publishes it: on a push to the coordinator's branch that changes those folders (or by hand), it packs the tree, publishes the release `data-<hash>` if the tree differs from the pin, and commits the new pin to `stream/data` for Land; run by hand on a stream branch, it packs that branch and pins on it.
 - For now the folders stay in git too, and the tree is the source; they leave the tree only once the bundle is (data plan step 4c, docs/streams/pipeline.md), when a fresh clone runs `npm run data` before building.
+- A tool reads a region's files through `tools/regions.mjs` (`await regionFiles(id)`: its files relative to `src/data/regions/<id>/`, `has`, `read`, `json`; `regionIds()`), never by path, so it works the same before and after the folders leave git: after, it fetches the pinned bundle first when `regions/` is missing. Writers still write to `regionDir(id)`.
 
 ## The world and the terrain
 
