@@ -1,19 +1,8 @@
 // Where a passenger can walk in a station (each place's `walkable` in src/data/network/places/, from tools/osm-to-walkable.mjs):
 // merged into each place as its walkable, and the areas joined into a graph a walker can route through (walkGraph says
 // how), crossing a ticket barrier's line only by its gates. Pure data in, data out.
-import type { RouteDef, WalkableDef, WalkAreaDef } from './types.ts';
+import type { WalkableDef, WalkAreaDef } from './types.ts';
 import { toXZ, type XZ } from './geo.ts';
-
-/** What a walkable file holds. */
-export interface WalkableFileDef { route: string; places: Record<string, WalkableDef>; note?: string }
-
-/** The route with each place's walkable set from the file (the route itself if it's for another route, or none). */
-export function withWalkable(route: RouteDef, more: WalkableFileDef | null | undefined): RouteDef {
-  if (!more || more.route !== route.id) return route;
-  const places = { ...route.places };
-  for (const [id, w] of Object.entries(more.places)) if (places[id]) places[id] = { ...places[id]!, walkable: w };
-  return { ...route, places };
-}
 
 /** An area's height at a point: its level, or along a corridor from the level at one end to the other. */
 export function levelAt(a: WalkAreaDef, p: XZ, origin: { lat: number; lon: number }): number {
