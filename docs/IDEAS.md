@@ -1067,6 +1067,14 @@ On the roadmap as R22. A strip of the journey by country, with each border's con
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
+## From what landed on 13 December
+
+- **What you'll see, on the start card** (from pipeline): the journey card names the places a player can see from the train, from the route's landmarks and their side. Serves the start card (R2).
+- **Where the field path meets the line** (from world-on-device): the gates and stiles Overture maps on footpaths beside the railway mark where a path crosses or meets the line, for the seat's "what's out there" card. Serves R13 and the exploring ideas.
+- **Hedgerow seasons** (*suggested*): the hedges and field edges now come from data on every skeleton line, so they can flower white with hawthorn in May and turn brown in winter by latitude, as the trees already do. Serves R24 step 9 and the seasons.
+- **Car parks that fill and empty**: Overture's car parks by stations fill on weekday mornings and empty at night, from the made-up timetable's hour, cosmetic only. Serves R24 step 12 (life).
+- **A faster first start, shown**: the data plan cut the first load from 1138 to 810 KB; the loading screen can say what it's fetching (the line, the towns, the trees) in plain words, so a slow link feels like progress. Serves R25 and R2.
+
 ## From what landed on 7 and 8 December
 
 Each tied to what it builds on.
