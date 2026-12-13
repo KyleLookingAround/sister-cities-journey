@@ -136,6 +136,7 @@
    "lights": "single",
    "cross": true
   },
+  "roads": {"centre":  [6,  12],  "edge":  true},
   "bounds": {
    "field": {
     "-": 8,

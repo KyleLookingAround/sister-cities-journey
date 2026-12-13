@@ -2,6 +2,8 @@
 
 ## Status
 
+13 December 2026, "roads that look like roads" (the owner): every street within 130 m of the line is now drawn as itself, not only under viaducts (src/render/world/under.ts): its line smoothed (Chaikin, twice), the carriageway at its mapped width on the asphalt, edge lines, a centre line dashed by the country's rule (BuildStyle.roads in the packs: Britain 4 m in 12, France 3 in 13, Germany 6 in 18, Switzerland 3 in 9; none on a one-way street), kerbed pavements only in a town (a square with more than 6 km of streets), a bare edge in the country. The cover painter smooths its streets too and paints country verges instead of pavements. Golden views: tier0-loch-eil-along, fuerth-high and stk-levenshulme-along changed (crisp roads, lines, pavements), bridge-over-road slight; accepted. Perf 23/23 (Levenshulme 1.06M of 1.17M triangles). Still to come: junctions and roundabouts joined as one surface, and grass verges blended as geometry.
+
 7 December 2026, stage D done for the three proof lines, on the owner's word: their hosted fine terrain removed where the device makes it (tools/line/retire-fine.mjs): london-paris 3,521 tiles (55.9 MB), paddington-bristol 1,541 (10.3 MB), glasgow-fort-william 831 (4.8 MB; 773 kept hosted from Arrochar to Corrour, listed in its manifest's fineHosted). 71 MB freed. Golden views after: channel-portal slight (2.3%), gwml-maidenhead-bridge and west-highland-rannoch the same.
 
 7 December 2026, stages C and D, the third proof line: paddington-bristol's fine terrain is made on the device. Its golden views before and after (docs/proofs/paddington-bristol/): gwml-paddington-shed 3.6 of 255, gwml-maidenhead-bridge 1.3, gwml-temple-meads-shed 2.2, all but the same, its hosted terrain having been built from Mapterhorn itself (the EA refused cities' build). Hosted fine terrain it would free: about 9.5 MB (1,541 tiles, 6.5 KB each sampled). Glasgow to Fort William, measured by world-on-device: 831 of its 1,604 fine tiles from the device (Scotland's LiDAR at both ends, better than the hosted GLO-30), 773 staying hosted from Arrochar to Corrour where Mapterhorn has only GLO-30 (a flagged line reads a tile's hosted copy where the device has none); about 5.8 MB freed of 11.1 MB.
@@ -46,11 +48,15 @@ For the repository map (area-review): which tool writes each line letter of the 
 
 ## Next
 
+- The audit's junctions items (docs/reviews/audit-2026-12-13.md), in its order: (1) stop rebuilding the mips of every far cover layer on each paint (src/render/buildings.ts), then the arrays sized by quality; (2) one set of geometry helpers in src/sim/geo.ts; (3) one terrain-text codec; (4) no silent catch-alls; (5) one map projection for the tools; (6) BuildingsLayer split along its seams, agreed with architecture first; (7) Heilbronn folded into the line pipeline.
+- Roads, next: junctions and roundabouts as one surface; grass verges as geometry in the country.
 - Artwork's finds (7 December): Carlisle to Skipton about 31.6 km from Carlisle, by St Peter on the right, the roads drawn on a sunken plane below the ground round them; Bradford Interchange to Halifax about 6.7 km, by St Mary the Virgin on the left, a large bare grey patch beside the line (Outside high view, Low quality). Reproduce with tools/linestrip.mjs.
 - London–Paris into `world-coast/`, then the old folders can go: `world/` for Exeter–Plymouth and Victoria–Brighton, `world-junctions/` for Preston–Blackpool, the Blackpool tram and London–Paris.
 - Frame seams stage 3: the other views with the swap (decals, roads' tracks, crowd, legs view places, weather), then frames on by default; then seams in long tunnels (stage 4).
 
 ## Found
+
+- The fetch group's tier 0 settle ratio tips when the built tiles get lighter (Hope Valley built 6 s on this branch, 9–10 s before the gates uploads; tier 0 9 s either way, idle on the main thread, waiting on Mapterhorn's heights): it's a comparison, so a faster built set fails it with tier 0 unchanged.
 
 - OSM's sea is only ever its coastline (land on the left of each way), never an area; closing it against each square's edge is cheap (no draws, a few hundred bytes a square) and works for every coast.
 - Simplifying a closed ring with the line simplifier keeps only its two ends (they're the same point): beaches and closed islands were dropped until rings were simplified open (`simplifyAny`).
@@ -59,3 +65,7 @@ For the repository map (area-review): which tool writes each line letter of the 
 ## Suggestions
 
 - A world-square check for every hosted coastal line that the sea is where OSM's coastline says (the junctions group checks Dawlish, the sea wall before Teignmouth and Blackpool).
+
+## Ideas
+
+- "Approaching a level crossing": the crossing features the junctions pass already finds could drive a short horn and a driver's-cab announcement where the operator makes one.
