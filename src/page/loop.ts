@@ -15,13 +15,13 @@ import { beat } from '../app/vitals.ts';
 import { SURFACE } from '../render/scene.ts';
 import { TunnelDark, hallsOf } from '../render/tunnels.ts';
 import { mapColor } from '../render/palette.ts';
-import { insideUnderpass } from '../render/underpass.ts';
+import { SHELL_LAYER, insideUnderpass } from '../render/underpass.ts';
 import { tickBoards } from '../render/boards.ts';
 import { updateCrossings } from '../render/junctions.ts';
 import type { Page } from './page.ts';
 
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
-export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRate: Rate | null; readonly tunnels: TunnelDark | null; readonly drawn: boolean; pose: number[] | null } {
+export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRate: Rate | null; readonly tunnels: TunnelDark | null; readonly drawn: boolean; readonly overShown: boolean; pose: number[] | null } {
   /** How dark the tunnels along the passenger's train's track are, made again for each train (src/render/tunnels.ts;
    *  the bores themselves are drawn with the line). */
   let tunnels: TunnelDark | null = null, tunnelsOf: Journey | null = null;
@@ -32,6 +32,18 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (tunnels && tunnelsOf === jj) return tunnels;
     tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
     return tunnels;
+  }
+  /** Inside a subway's shell the camera draws only what's in it (src/render/underpass.ts SHELL_LAYER): the subway and its
+   *  stairs, the people, their posters and the lights. Nothing outside can show through or poke in (the track's bed over
+   *  the ceiling, the station building's walls down to the street), whatever the distance culler shows or hides. */
+  let overShown = true;
+  function showOverShell(on: boolean): void {
+    if (on === overShown) return;
+    if (!on) pg.scene.traverse(o => {
+      // (marked afresh each time in: a long line's sections and the crowd's meshes come and go)
+      if ((o as THREE.Light).isLight || o.name === 'crowd' || o.name === 'underpass' || o.name === 'decals') o.traverse(c => c.layers.enable(SHELL_LAYER));
+    });
+    pg.camera.layers.set(on ? 0 : SHELL_LAYER); overShown = on;
   }
   let moorKey = '';
   /** Now and then: the sun and the weather for where the passenger is and the clock (src/sim/sun.ts, src/sim/weather.ts). */
@@ -146,7 +158,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (pg.world) pg.world.group.visible = dark < 0.98 && !(inHall && pg.outside.blend < 0.5) && !inShell;
     // (the sky too, deep in a tunnel and inside the subway: its background shows through the windows and the ends)
     pg.sky.shown = dark < 0.98 && !inShell;
-    pg.showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG);
+    showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG);
     pg.worldDecals.update(pg.camera.position);
     if (pg.world) {
       const d = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, pg.snap.s)));
@@ -229,7 +241,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     pg.sky.update(pg.camera, real); pg.sky.shown = true;
     pg.parts.setSun(pg.sky.dir, pg.camera.position, pg.sky.daylight);
     pg.parts.fog.color.copy(pg.sky.horizon); (pg.scene.background as THREE.Color).copy(pg.sky.horizon);
-    if (pg.world) { const inShell = pg.outside.blend < 0.5 && insideUnderpass(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z); pg.world.group.visible = !inShell; pg.showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG); const a = pg.legs.ahead(pg.rig); pg.world.update(pg.camera.position.x, pg.camera.position.z, a.x, a.z); }
+    if (pg.world) { const inShell = pg.outside.blend < 0.5 && insideUnderpass(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z); pg.world.group.visible = !inShell; showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG); const a = pg.legs.ahead(pg.rig); pg.world.update(pg.camera.position.x, pg.camera.position.z, a.x, a.z); }
     pg.hud.fade(pg.legs.fade, pg.legs.caption);
     pg.parts.resize();
     pg.lineTick(pg.camera.position.x, pg.camera.position.z, real);
@@ -240,5 +252,5 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; pg.tick(); }
     saveAcc += real; if (saveAcc > 3) { saveAcc = 0; pg.persist(); }
   }
-  return { frame, get heldRate() { return heldRate; }, get tunnels() { return tunnels; }, get drawn() { return drawn; }, get pose() { return pose; }, set pose(v) { pose = v; } };
+  return { frame, get heldRate() { return heldRate; }, get tunnels() { return tunnels; }, get drawn() { return drawn; }, get overShown() { return overShown; }, get pose() { return pose; }, set pose(v) { pose = v; } };
 }

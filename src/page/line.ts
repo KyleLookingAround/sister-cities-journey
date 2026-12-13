@@ -1,0 +1,48 @@
+// The line for the route as drawn now (src/render/line.ts): built once the start's tiles are in, its sections built
+// round the camera and dropped far off a few times a second, the stations' shelters dressed with posters as they come,
+// and dropped whole at a frame seam (docs/decisions/ADR-2026-12-06-frame-seams.md). Read from the page's live parts.
+import type * as THREE from 'three';
+import type { RouteDef } from '../sim/types.ts';
+import { buildLine, updateLine, FIRST_REACH } from '../render/line.ts';
+import { shelterAdverts, type DecalAtlas, type Decor } from '../render/decals.ts';
+import { oneSetOfStations } from './startup.ts';
+import type { Page } from './page.ts';
+
+/** What the line needs from the page besides its live parts. */
+export interface LineDeps {
+  decor: Decor;
+  atlas: DecalAtlas;
+  /** The route's line as drawn now (with frames, only the rail legs measured in the frame drawn). */
+  lineRoute(r: RouteDef): RouteDef;
+}
+
+/** The line: `make` builds it, `tick` streams its sections, `drop` frees it (true if one was built). */
+export function lineOf(pg: Page, d: LineDeps): { make(): void; tick(x: number, z: number, dt: number, all?: boolean, reach?: number): void; drop(): boolean; readonly root: THREE.Group | null } {
+  /** The line for the route as drawn now (src/render/line.ts), its first sections round the camera built at once. */
+  function makeLine(): void {
+    try { const line = oneSetOfStations(buildLine(d.lineRoute(pg.route), pg.ground, { decor: d.decor, atlas: d.atlas })); pg.scene.add(line); dressShelters(line); pg.culler.scan(line); lineRoot = line; lineTick(pg.camera.position.x, pg.camera.position.z, 1, true, FIRST_REACH); } catch (e) { console.warn('the line could not be built', e); }
+  }
+  /** The stations' glass shelters' adshel posters (src/render/stations.ts records each shelter's frame on its station group's
+   *  userData.stops), once a group, as the line's sections are built. */
+  function dressShelters(g: THREE.Object3D): void {
+    g.traverse(o => { if (o.userData.stops?.length && !o.userData.dressed && o.name.startsWith('station:')) { o.userData.dressed = true; try { shelterAdverts(o as THREE.Group, d.decor, d.atlas, pg.route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } } });
+  }
+  /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
+   *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
+  let lineRoot: THREE.Group | null = null, lineAcc = 1;
+  function lineTick(x: number, z: number, dt: number, all = false, reach?: number): void {
+    lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
+    const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
+    w.__lineWaiting = updateLine(lineRoot, x, z, g => { dressShelters(g); pg.culler.scan(g); }, g => pg.culler.forget(g), all, reach);
+    // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
+    const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
+    w.__lineBuilt = Math.max(0, ...per.values());
+  }
+  /** The line freed (at a seam, before the world is made again in the new frame). */
+  function drop(): boolean {
+    const old = lineRoot; lineRoot = null;
+    if (old) { pg.culler.forget(old); old.removeFromParent(); old.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
+    return !!old;
+  }
+  return { make: makeLine, tick: lineTick, drop, get root() { return lineRoot; } };
+}

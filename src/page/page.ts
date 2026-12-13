@@ -146,5 +146,4 @@ export interface Page {
   localDay(): string;
   walkDeckFor(jj: Journey): void;
   walkInGround(jj: Journey): Ground;
-  showOverShell(on: boolean): void;
 }

@@ -25,8 +25,6 @@ import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, loadTerrain, type World } from './render/world.ts';
-import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
-import { SHELL_LAYER } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { whatsNewDue } from './app/whatsnew.ts';
@@ -83,8 +81,9 @@ import { hudWords } from './page/hud-words.ts';
 import { moversOf } from './page/movers.ts';
 import { startScreen } from './page/start-screen.ts';
 import { settingsOf } from './page/settings.ts';
+import { lineOf } from './page/line.ts';
 import { visit } from './page/visit.ts';
-import { afterFrames, compiled, oneSetOfStations, prefetchOthers, startMarks } from './page/startup.ts';
+import { afterFrames, compiled, prefetchOthers, startMarks } from './page/startup.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string; __walkIn?: boolean }
@@ -99,8 +98,8 @@ const page: Page = {
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return world; }, get train() { return train; }, get people() { return people; }, get avatar() { return avatar; },
   get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
-  get lineReady() { return lineReady; }, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return loop.heldRate; },
-  get overShown() { return overShown; }, get trainAt() { return trainAt; },
+  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return loop.heldRate; },
+  get overShown() { return loop.overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
   get journey() { return journey; }, get walkIn() { return walkIn; }, set walkIn(v) { walkIn = v; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
   get hud() { return hud; }, get clearance() { return clearance; }, get onDaily() { return onDaily; },
@@ -109,7 +108,7 @@ const page: Page = {
   get showWhatsNew() { return showWhatsNew; }, get news() { return news; }, get nextSay() { return nextSay; }, set nextSay(v) { nextSay = v; },
   get sayDay() { return sayDay; }, get nextDay() { return nextDay; }, set nextDay(v) { nextDay = v; }, get origin() { return origin; },
   advance, skipSays, lastStep, keepPrefs: () => keepPrefs(), lineTick, draw, mark: k => mark(k), firstFrame: () => firstFrame(), weatherAt: (c, at) => weatherAt(c, at), cloudOf: () => cloudOf(),
-  persist, localDay: () => localDay(), walkDeckFor: jj => walkDeckFor(jj), walkInGround: jj => walkInGround(jj), showOverShell,
+  persist, localDay: () => localDay(), walkDeckFor: jj => walkDeckFor(jj), walkInGround: jj => walkInGround(jj),
   begin, choose, refreshStart, skip, jumpTo, onRail, tick: () => tick(), setOutside: on => setOutside(on), makeTrip, enterStep, remakeWorld,
 };
 const { walkInGround, walkDeckFor } = walkInFloor(page);
@@ -263,23 +262,10 @@ function frameOfStep(i: number): { frame: FrameDef; at: { x: number; z: number; 
  *  old ones freed; the clock held until the new world is ready (at most 20 s). */
 function swapFrame(f: FrameDef, at: { x: number; z: number; leg: string }): void {
   frameNow = f.id; route = inFrame(route, f);
-  const old = lineRoot; lineRoot = null;
-  if (old) { culler.forget(old); old.removeFromParent(); old.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
-  const ready = remakeWorld(route, at), built = !!old;
+  const built = line.drop();
+  const ready = remakeWorld(route, at);
   const done: Promise<void> = Promise.race([ready, new Promise<void>(r => setTimeout(r, 20000))]).then(() => { if (swapping === done) { if (built) makeLine(); swapping = null; } });
   swapping = done;
-}
-/** Inside a subway's shell the camera draws only what's in it (src/render/underpass.ts SHELL_LAYER): the subway and its
- *  stairs, the people, their posters and the lights. Nothing outside can show through or poke in (the track's bed over
- *  the ceiling, the station building's walls down to the street), whatever the distance culler shows or hides. */
-let overShown = true;
-function showOverShell(on: boolean): void {
-  if (on === overShown) return;
-  if (!on) scene.traverse(o => {
-    // (marked afresh each time in: a long line's sections and the crowd's meshes come and go)
-    if ((o as THREE.Light).isLight || o.name === 'crowd' || o.name === 'underpass' || o.name === 'decals') o.traverse(c => c.layers.enable(SHELL_LAYER));
-  });
-  camera.layers.set(on ? 0 : SHELL_LAYER); overShown = on;
 }
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const mark = startMarks();
@@ -289,27 +275,11 @@ const lineReady = Promise.all([Promise.race([worldSettled(), new Promise<void>(r
   // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
   // crowd out; they fall back to what's painted once it's full), then the line
   .then(() => { worldDecals.prepaint(); makeLine(); mark('line'); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
-/** The line for the route as drawn now (src/render/line.ts), its first sections round the camera built at once. */
-function makeLine(): void {
-  try { const line = oneSetOfStations(buildLine(lineRoute(route), ground, { decor, atlas })); scene.add(line); dressShelters(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); } catch (e) { console.warn('the line could not be built', e); }
-}
-/** The stations' glass shelters' adshel posters (src/render/stations.ts records each shelter's frame on its station group's
- *  userData.stops), once a group, as the line's sections are built. */
-function dressShelters(g: THREE.Object3D): void {
-  g.traverse(o => { if (o.userData.stops?.length && !o.userData.dressed && o.name.startsWith('station:')) { o.userData.dressed = true; try { shelterAdverts(o as THREE.Group, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } } });
-}
-/** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
- *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
-let lineRoot: THREE.Group | null = null, lineAcc = 1;
+// the line (src/page/line.ts)
+const line = lineOf(page, { decor, atlas, lineRoute });
+function makeLine(): void { line.make(); }
+function lineTick(x: number, z: number, dt: number): void { line.tick(x, z, dt); }
 const trainAt = { x: 0, z: 0, dx: 0, dz: 0 };
-function lineTick(x: number, z: number, dt: number, all = false, reach?: number): void {
-  lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
-  const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
-  w.__lineWaiting = updateLine(lineRoot, x, z, g => { dressShelters(g); culler.scan(g); }, g => culler.forget(g), all, reach);
-  // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
-  const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
-  w.__lineBuilt = Math.max(0, ...per.values());
-}
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
