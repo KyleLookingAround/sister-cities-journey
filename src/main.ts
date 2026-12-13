@@ -56,9 +56,8 @@ import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
-import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, boardOthers, type TrafficTrain } from './sim/traffic.ts';
-import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
-import { TramHold } from './render/tram-hold.ts';
+import { buildLanes, drawTraffic, planObstacles, boardOthers, type TrafficTrain } from './sim/traffic.ts';
+import { TrafficView } from './render/traffic.ts';
 import { Track } from './sim/route.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
@@ -89,6 +88,7 @@ import { carriageThings } from './page/carriage.ts';
 import { onwardOf } from './page/onward.ts';
 import { rideLoop } from './page/loop.ts';
 import { hudWords } from './page/hud-words.ts';
+import { moversOf } from './page/movers.ts';
 import { visit } from './page/visit.ts';
 import { afterFrames, compiled, oneSetOfStations, prefetchOthers, startMarks } from './page/startup.ts';
 
@@ -104,7 +104,7 @@ const page: Page = {
   get wayId() { return wayId; }, set wayId(v) { wayId = v; },
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return world; }, get train() { return train; }, get people() { return people; }, get avatar() { return avatar; },
-  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
+  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
   get lineReady() { return lineReady; }, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return loop.heldRate; },
   get overShown() { return overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
@@ -437,33 +437,9 @@ plans = day.plans;
 /** The day's other trains, kept clear of the trains the passenger can choose. */
 function drawTrains(): void { const t0 = secs(route.start); trains = drawTraffic(route, seed, t0, t0 + 2400, lanes, planObstacles(plans)); }
 drawTrains();
-/** The other trams of a tram line held at the lights and behind each other (null on any other line). */
-let tramHold: TramHold | null = null;
-/** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
-function setMovers(): void {
-  const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
-  const stand = planStand(plans);
-  // a tram line's other trams also stop at the street's lights and keep behind the tram ahead (src/render/tram-hold.ts)
-  const tmp0 = { s: 0, v: 0, a: 0 }, trams = j.leg.mode === 'tram' ? new TramHold(plans.flatMap(p => {
-    const pj = p.journey; if (!pj) return []; const st = stand(p);
-    return [{ id: 'plan:' + p.state.id, track: pj.track, length: pj.length, dep: pj.start + pj.stops[0]!.dep, own: p === plan,
-      s: (c: number) => pj.train(c - pj.start, tmp0).s, on: (c: number) => { const t = c - pj.start; return t >= pj.tSeen && t <= pj.tArrived + st; } }];
-  // (where the leg carries the street's lights the trams' journeys wait at them already: only keeping behind is drawn)
-  }), track => (j.leg.streetSignals?.length ? { version: 0, lights: [] } : roads.lightsAlong(track))) : null;
-  tramHold = trams;
-  // and the road's lights at the street's lights the passenger's tram waits at: its stage red for as long
-  roads.setTramWaits(j.leg.mode === 'tram' ? j.track : null, j.signalWaits.map(w => ({ s: w.s, from: j.start + w.from, to: j.start + w.to })));
-  for (const p of plans) {
-    const pj = p.journey; if (!pj || p === plan) continue;
-    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p), id = 'plan:' + p.state.id;
-    ms.push({ id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
-      at: (c, o) => {
-        const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v;
-        const h = trams?.at(id, c); if (h != null && h !== tmp.s) { o.v = h < tmp.s ? 0 : tmp.v; o.s = h; }
-      } });
-  }
-  traffic.setMovers(ms);
-}
+// everything moving but the passenger's own train (src/page/movers.ts)
+const movers = moversOf(page);
+function setMovers(): void { movers.set(); }
 /** A new time of day or weather from the start screen: the route's times, the day, the sky and its reflection. */
 function setSky(when: string, choice: string, season: string = prefs.season): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
