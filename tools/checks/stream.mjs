@@ -95,9 +95,10 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(240000 * slow), polling: 500 }).catch(() => {});
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world, gaveUp: window.__gaveUp() }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)} in ${((Date.now() - w0) / 1000).toFixed(0)} s, ${JSON.stringify(st.w?.stretches)}`);
-        // (at the rate chosen once the failed chunks are given up: held at real time for good, it took 119 s here, 27 s since)
+        // (at the rate chosen once the failed chunks are given up: held at real time for good, it took 119 s here, 27 s since,
+        // 69 s in CI; held, CI's runners took more than 150)
         const took = (Date.now() - w0) / 1000;
-        ok('stream: and at the rate chosen, not held at real time', took < 75 * slow, `${took.toFixed(0)} s for 150 s of the journey at 16x, within ${Math.round(75 * slow)} s`);
+        ok('stream: and at the rate chosen, not held at real time', took < 120 * slow, `${took.toFixed(0)} s for 150 s of the journey at 16x, within ${Math.round(120 * slow)} s`);
         ok('stream: and what was given up is listed, by name', st.gaveUp.length > 0 && st.gaveUp.every(g => g.what && g.tries > 0), JSON.stringify(st.gaveUp.slice(0, 3)));
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
