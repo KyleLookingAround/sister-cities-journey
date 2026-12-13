@@ -18,6 +18,11 @@ import { mapColor } from '../render/palette.ts';
 import { SHELL_LAYER, insideUnderpass } from '../render/underpass.ts';
 import { tickBoards } from '../render/boards.ts';
 import { updateCrossings } from '../render/junctions.ts';
+import { sheetsOpen } from '../ui/sheet.ts';
+import type { WeatherView } from '../render/weather.ts';
+import type { CrowdUpdate } from '../render/crowd.ts';
+import type { Hearing } from '../render/sound.ts';
+import type { Together } from '../together.ts';
 import type { Page } from './page.ts';
 
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
@@ -56,6 +61,8 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (mk !== moorKey) { moorKey = mk; SURFACE.moor.value = buildStyleAt(PACKS, at).moor?.above ?? 1e5; }
   }
   const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
+  // (one argument each for what's told every frame, filled afresh: no object made per frame; nothing told keeps it)
+  const wa = {} as Parameters<WeatherView['update']>[0], ca = {} as CrowdUpdate, ha = {} as Hearing, ta = {} as Parameters<Together['frame']>[0];
   /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
   let pose: number[] | null = null;
   let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
@@ -72,8 +79,20 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (behind && pg.clock.rate > 1 && !heldRate) { heldRate = pg.clock.rate; pg.clock.rate = 1; pg.tick(); }
     else if (!behind && heldRate) { if (pg.clock.rate === 1) pg.clock.rate = heldRate; heldRate = null; pg.tick(); }
   }
+  /** On the start screen and under a sheet the view is behind the panels: about 20 frames a second is enough there (a
+   *  phone's battery and heat). Timed by the real clock, and never while a tool holds or steps the page's clock
+   *  (window.__hold, window.__frameT: the golden views and the trailer). */
+  const CALM_MS = 1000 / 20;
+  let calmAt = -Infinity;
+  function calm(): boolean {
+    const w = window as { __hold?: number; __frameT?: number };
+    if (!drawn || (pg.started && !sheetsOpen()) || w.__frameT !== undefined || w.__hold !== undefined) return false;
+    const t = performance.now(); if (t - calmAt < CALM_MS - 2) return true;
+    calmAt = t; return false;
+  }
   function frame(now: number): void {
     requestAnimationFrame(frame);
+    if (calm()) return;
     beat(now);
     const real = pg.clock.real(window.__frameT ?? now);
     const dt = pg.started && !pg.swapping ? pg.clock.sim(real) : 0;
@@ -123,7 +142,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     } else pg.avatar.hide();
     if (pg.people) pg.people.me = showMe ? pg.avatar.entry : null;
     // the outside view: round the train (or the passenger) instead of the eyes
-    const heading0 = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, pg.snap.s)));
+    // (the track where the train is, looked up once a frame: its heading for the outside view, the weather, the world
+    // ahead and the sound, and the level crossings and the checks by where it is, trainAt)
+    const here = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, pg.snap.s)), pg.trainAt), heading0 = here;
     if (pg.outside.on || pg.outside.active) {
       if (p.where === 'train') { outsideAt.copy(car.group.position); pg.outside.apply(pg.camera, outsideAt, heading0.dx, heading0.dz, true, pg.ground, real, pg.clearance); }
       else { outsideAt.copy(pg.camera.position); outsideAt.y -= 0.5; pg.outside.apply(pg.camera, outsideAt, pg.rig.forward.x, pg.rig.forward.z, false, pg.ground, real, pg.clearance); }
@@ -145,12 +166,14 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     pg.parts.setSun(pg.sky.dir, pg.camera.position, pg.sky.daylight * (1 - dark));
     pg.parts.fog.color.copy(pg.sky.horizon).lerp(TUNNEL_DARK, dark); (pg.scene.background as THREE.Color).copy(pg.parts.fog.color);
     // the weather and the night over that, and the other trains
-    const heading = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, pg.snap.s)));
+    const heading = here;
     carHalf.set(pg.j.unit.car / 2, pg.j.unit.floor + pg.j.unit.ceiling + 0.75, pg.j.unit.halfW + 0.06);
-    pg.weatherView.update({ clock: pg.snap.clock, t: pg.T, sky: pg.sky, cam: pg.camera.position, speed: pg.snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train' && pg.outside.blend < 0.5, onPlatform: p.where === 'platform', car: car.group, carHalf, real, dark });
+    wa.clock = pg.snap.clock; wa.t = pg.T; wa.sky = pg.sky; wa.cam = pg.camera.position; wa.speed = pg.snap.v; wa.dirX = heading.dx; wa.dirZ = heading.dz;
+    wa.inside = p.where === 'train' && pg.outside.blend < 0.5; wa.onPlatform = p.where === 'platform'; wa.car = car.group; wa.carHalf = carHalf; wa.real = real; wa.dark = dark;
+    pg.weatherView.update(wa);
     pg.traffic.setNight(pg.weatherView.night, 0.15 + 0.85 * Math.min(1, pg.sky.daylight * 1.3));
     if (pg.people) pg.people.group.visible = true;
-    pg.people?.update({ t: pg.T, real, cam: pg.camera.position, frames: pg.j.frames, cars: tv.cars, train: tv.group, rain: pg.weatherView.rain });
+    if (pg.people) { ca.t = pg.T; ca.real = real; ca.cam = pg.camera.position; ca.frames = pg.j.frames; ca.cars = tv.cars; ca.train = tv.group; ca.rain = pg.weatherView.rain; pg.people.update(ca); }
     pg.traffic.update(pg.snap.clock, pg.camera.position, pg.ground, real);
     // (and not inside a station's subway, src/render/underpass.ts: nor the station buildings over it, whose walls come
     // down to the street the subway runs under)
@@ -161,19 +184,18 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG);
     pg.worldDecals.update(pg.camera.position);
     if (pg.world) {
-      const d = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, pg.snap.s)));
+      const d = here;
       const along = p.where === 'train' || (p.where === 'platform' && (pg.snap.phase === 'waiting' || pg.snap.phase === 'arriving'));
       if (pg.outside.active) pg.world.update(pg.outside.focus.x, pg.outside.focus.z, along ? d.dx : pg.rig.forward.x, along ? d.dz : pg.rig.forward.z);
       else pg.world.update(pg.camera.position.x, pg.camera.position.z, along ? d.dx : pg.rig.forward.x, along ? d.dz : pg.rig.forward.z);
     }
     // the level crossings' barriers and lamps, by where the passenger's train is
-    pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, pg.snap.s)), pg.trainAt); updateCrossings(pg.trainAt.x, pg.trainAt.z, real, now / 1000);
+    updateCrossings(pg.trainAt.x, pg.trainAt.z, real, now / 1000);
     // the subway: dark while out of sight
     pg.hud.fade(p.fade, pg.snap.caption);
-    pg.parts.resize();
     pg.lineTick(pg.camera.position.x, pg.camera.position.z, real);
     pg.culler.update(pg.camera.position, real);
-    pg.together?.frame({ j: pg.j, run: pg.plan.state.id, snap: pg.snap, train: tv, ground: pg.ground, people: pg.people, camera: pg.camera, forward: pg.rig.forward, ui: pg.ui, real, rate: pg.started && !pg.clock.paused ? pg.clock.rate : 0 });
+    if (pg.together) { ta.j = pg.j; ta.run = pg.plan.state.id; ta.snap = pg.snap; ta.train = tv; ta.ground = pg.ground; ta.people = pg.people; ta.camera = pg.camera; ta.forward = pg.rig.forward; ta.ui = pg.ui; ta.real = real; ta.rate = pg.started && !pg.clock.paused ? pg.clock.rate : 0; pg.together.frame(ta); }
     if (pg.draw()) pg.renderer.render(pg.scene, pg.camera);
     pg.aboard.afterRender();
     if (!drawn) { drawn = true; pg.mark('frame'); document.documentElement.dataset.sim = 'ready'; pg.firstFrame(); if (pg.showWhatsNew) setTimeout(() => { if (!pg.started) pg.news.open(); }, 700); }
@@ -185,9 +207,10 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     const f = pg.snap.feature >= 0 ? pg.j.leg.features[pg.snap.feature] : null;
     pg.camera.getWorldDirection(camDir);
     const pl = inside ? (pg.snap.phase === 'seated' && p.seated ? 'carriage' : 'vestibule') : p.where === 'platform' ? 'platform' : p.where === 'train' ? 'outside' : pg.legs.hasConcourse && pg.T < pg.j.tPlatform ? 'concourse' : 'street';
-    pg.sound.update({ speed: pg.snap.v, accel: pg.snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(pg.camera.position), station: pg.snap.phase !== 'seated' || pg.snap.doors > 0, rate: pg.clock.rate,
-      place: pg.outside.blend >= 0.5 ? 'outside' : pl, x: pg.camera.position.x, z: pg.camera.position.z, fx: camDir.x, fz: camDir.z, unit: pg.j.unit.id,
-      track: pg.j.track, net: pg.j.leg.network, s: pg.snap.s, hx: heading.dx, hz: heading.dz, feature: f?.kind ?? null, doors: pg.snap.doors, night: pg.weatherView.night, wind: pg.weather.wind, rain: pg.weatherView.rain }, real);
+    ha.speed = pg.snap.v; ha.accel = pg.snap.a; ha.inside = inside; ha.viaduct = f?.kind === 'viaduct'; ha.dist = inside ? 0 : tmpV.distanceTo(pg.camera.position); ha.station = pg.snap.phase !== 'seated' || pg.snap.doors > 0; ha.rate = pg.clock.rate;
+    ha.place = pg.outside.blend >= 0.5 ? 'outside' : pl; ha.x = pg.camera.position.x; ha.z = pg.camera.position.z; ha.fx = camDir.x; ha.fz = camDir.z; ha.unit = pg.j.unit.id;
+    ha.track = pg.j.track; ha.net = pg.j.leg.network; ha.s = pg.snap.s; ha.hx = heading.dx; ha.hz = heading.dz; ha.feature = f?.kind ?? null; ha.doors = pg.snap.doors; ha.night = pg.weatherView.night; ha.wind = pg.weather.wind; ha.rain = pg.weatherView.rain;
+    pg.sound.update(ha, real);
     for (const pb of pg.traffic.passes) if (dt < 2) pg.sound.passBy(pb.dur, pb.speed, inside);
     if (pg.snap.doors > 0 && lastDoors === 0 && dt < 2) pg.sound.doors(true, inside);
     if (pg.snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) pg.sound.doors(false, inside);
@@ -243,7 +266,6 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     pg.parts.fog.color.copy(pg.sky.horizon); (pg.scene.background as THREE.Color).copy(pg.sky.horizon);
     if (pg.world) { const inShell = pg.outside.blend < 0.5 && insideUnderpass(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z); pg.world.group.visible = !inShell; showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG); const a = pg.legs.ahead(pg.rig); pg.world.update(pg.camera.position.x, pg.camera.position.z, a.x, a.z); }
     pg.hud.fade(pg.legs.fade, pg.legs.caption);
-    pg.parts.resize();
     pg.lineTick(pg.camera.position.x, pg.camera.position.z, real);
     pg.culler.update(pg.camera.position, real);
     if (pg.draw()) pg.renderer.render(pg.scene, pg.camera);

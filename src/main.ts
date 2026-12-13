@@ -539,7 +539,9 @@ const { tick } = hudWords(page, {
 const loop = rideLoop(page);
 requestAnimationFrame(loop.frame);
 addEventListener('pagehide', persist);
+// the canvas sized to its box when that changes (not read every frame: a layout read a frame costs a phone)
 addEventListener('resize', () => parts.resize());
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => parts.resize()).observe(canvas);
 
 installHooks(page);
 
