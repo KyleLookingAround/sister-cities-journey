@@ -3,12 +3,14 @@
 // dataFiles), found through one manifest. dataFiles(folder) gives loaders keyed as import.meta.glob would key them
 // ('../data/<folder>/<name>.json'), so a missing file reads as a missing key.
 import { manifest, urlOf } from 'virtual:data';
+import { expandLines } from '../sim/compact.ts';
 
 export type Loaders<T> = Record<string, () => Promise<T>>;
 
-/** A data file's JSON (a failed or refused fetch rejects, for src/app/retry.ts to try again). */
+/** A data file's JSON, its compact lines expanded (src/sim/compact.ts; a failed or refused fetch rejects, for
+ *  src/app/retry.ts to try again). */
 export const fetchData = <T>(url: string): Promise<T> =>
-  fetch(url).then(r => (r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${url}`)))).then(t => JSON.parse(t) as T);
+  fetch(url).then(r => (r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${url}`)))).then(t => expandLines(JSON.parse(t) as T));
 
 /** The data files in a folder of src/data ('network/places'; `*` for any one folder: 'network/skeleton/transit/lines/*';
  *  `/**` for the folder and every folder under it: 'packs/**'). */

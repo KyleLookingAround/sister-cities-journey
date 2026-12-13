@@ -1,0 +1,76 @@
+# The data bundle (docs/DATA.md, The data bundle; tools/data.mjs): when the generated data on the coordinator's branch
+# changes (or by hand), the folders the data tools write are packed into one deterministic tar.gz, published as the
+# release asset data-<hash> (the owner's choice, 13 December 2026: release assets, not the bucket), and the new pin,
+# data/version.json, committed to stream/data on the coordinator's branch with its Check started; Land takes it from
+# there. Run by hand on a stream branch, it packs that branch's tree and commits the pin to that branch (a writer's
+# flow once the data leaves the tree, docs/streams/pipeline.md, step 4c). The bundle is what the tools last wrote, not
+# rebuilt from the raw store. Nothing is published when the tree already matches the pin.
+name: Data
+
+on:
+  push:
+    branches: ['ccr-6f60bd2f-tyh2n9']
+    paths:
+      - 'src/data/network/skeleton/**'
+      - 'src/data/network/tracks/**'
+      - 'src/data/network/corridors/**'
+      - 'src/data/regions/**'
+      - 'tools/data.mjs'
+      - '.github/workflows/data.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ startsWith(github.ref, 'refs/heads/stream/') && github.ref || 'ccr-6f60bd2f-tyh2n9' }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: check
+        shell: bash
+        run: |
+          if node tools/data.mjs check; then echo "same=1" >> "$GITHUB_OUTPUT"; echo "The tree matches the pinned bundle: nothing published." >> "$GITHUB_STEP_SUMMARY"; fi
+      - id: pack
+        if: steps.check.outputs.same != '1'
+        shell: bash
+        run: |
+          node tools/data.mjs pack build/data/data.tar.gz | tee -a "$GITHUB_STEP_SUMMARY"
+          h=$(node -e "import('./tools/data.mjs').then(d => console.log(d.contentHash().hash.slice(0, 12)))")
+          echo "tag=data-$h" >> "$GITHUB_OUTPUT"
+          mv build/data/data.tar.gz "build/data/data-$h.tar.gz"
+      # the release (no notes beyond what it is; never marked latest, so the site's own releases keep that)
+      - if: steps.check.outputs.same != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pack.outputs.tag }}
+        shell: bash
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "build/data/$TAG.tar.gz" --target "$GITHUB_SHA" --title "$TAG" --notes "The generated data bundle (docs/DATA.md, The data bundle), from $GITHUB_SHA." --latest=false
+      # the pin onto stream/data with the coordinator's branch under it, and its Check started (a push by this workflow's
+      # token starts none by itself); Land takes it from there
+      - if: steps.check.outputs.same != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pack.outputs.tag }}
+        shell: bash
+        run: |
+          git config user.name KyleLookingAround
+          git config user.email KyleMck10@hotmail.com
+          node tools/data.mjs pin "build/data/$TAG.tar.gz" "https://github.com/${{ github.repository }}/releases/download/$TAG/$TAG.tar.gz"
+          node tools/data.mjs check
+          # (a stream branch's run pins on that branch; the coordinator's on stream/data)
+          if [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then BR="${GITHUB_REF#refs/heads/}"; git add data/version.json; git commit -m "Pin the data bundle $TAG" || exit 0; git push origin "HEAD:$BR"
+          else BR=stream/data; git checkout -B "$BR"; git add data/version.json; git commit -m "Pin the data bundle $TAG" || exit 0; git push -f origin "$BR"; fi
+          gh api -X POST repos/${{ github.repository }}/actions/workflows/check.yml/dispatches -f ref="$BR"

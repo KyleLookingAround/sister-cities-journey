@@ -11,7 +11,8 @@
 //   current/<id>.jpg, ref/<id>.jpg, diff/<id>.jpg   the shot, its reference and the changed blocks in red over it
 //   index.html   side by side, the most changed first, with each view's change (mean block change, share of the
 //                picture changed) and status: changed (5% of the picture or more), slight, same, new (no reference),
-//                failed (the page broke, or its moment wasn't found: the shot is still taken, flagged)
+//                failed (the page broke, or its moment wasn't found: no shot is taken; a `call:` the run doesn't stop
+//                at finds its `pass:` of the place instead)
 //   report.json  the same as data, for tools/digest.mjs and CI
 //   lines/<corridor>/  with --lines: contact sheets (tools/linestrip.mjs, a frame every km, or about 25 on a longer line,
 //                from the seat and from high)
@@ -117,18 +118,22 @@ if (!has('no-render')) {
           if (at.walkIn !== undefined) j.jumpTo(j.walkIn().tPlatform * at.walkIn);
           else if (at.step) { const i = j.steps().findIndex(s => s.kind === at.step); found = i >= 0; if (found) j.jumpToStep(i, j.steps()[i].end * (at.frac ?? 0)); }
           else {
-            if (at.event) { const e = j.events().find(e => e.id === at.event || e.name === at.event); found = !!e; if (e) t = e.t + (at.dt ?? 0); }
+            // (a call the run makes no stop at: its passing of the same place)
+            if (at.event) { const ev = j.events(), e = ev.find(e => e.id === at.event || e.name === at.event) ?? (at.event.startsWith('call:') ? ev.find(e => e.id === 'pass:' + at.event.slice(5)) : undefined); found = !!e; if (e) t = e.t + (at.dt ?? 0); }
             else if (at.feature) { const re = new RegExp(at.feature, 'i'), e = j.events().find(e => e.kind === 'feature' && re.test(`${e.id} ${e.name ?? ''}`)); found = !!e; if (e) t = e.t + (at.dt ?? 0); }
             else if (at.near) t = j.timeNear(at.near[0], at.near[1], at.dt ?? 0);
             else if (at.frac !== undefined) t = j.duration * at.frac;
             else if (at.t !== undefined) t = at.t;
-            j.jumpTo(Math.max(0, Math.min(j.duration + 5, t ?? j.duration * 0.5)));
+            // (a moment not found is a failure, never a shot of somewhere else: the journey's middle once compared as the view)
+          if (!found) return { found, t: j.t, duration: j.duration };
+          j.jumpTo(Math.max(0, Math.min(j.duration + 5, t ?? j.duration * 0.5)));
           }
           if (camera.outside) j.outside(true, camera.outside, camera.dist);
           else if (camera.pose) view.pose(camera.pose[0], camera.pose[1]);
           else if (camera.poseAt) view.poseAt(camera.poseAt[0], camera.poseAt[1], camera.along ?? -45, camera.across ?? 0, camera.up ?? 5, camera.lookUp ?? 2);
           return { found, t: j.t, duration: j.duration };
         }, { at: v.at, camera: v.camera, run: v.run ?? null });
+        if (!placed.found) throw new Error(`its moment wasn't found (${JSON.stringify(v.at)}): no shot taken`);
         await page.waitForTimeout(400);
         // the look from the seat, once the jump has put the passenger there
         if (v.camera.seat || v.camera.forward) await page.evaluate(c => {
@@ -205,7 +210,7 @@ for (const v of views) {
       row.status = c.area >= 5 ? 'changed' : c.area >= 0.75 || c.change >= 3 ? 'slight' : 'same';
     } else row.status = 'new';
     if (r && (!r.found || r.errors?.length)) row.status = 'failed';
-  }
+  } else if (r) row.status = 'failed';   // rendered but no shot: its moment not found, or the page broke
   rows.push(row);
 }
 rows.sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || (b.share ?? 0) - (a.share ?? 0) || (b.change ?? 0) - (a.change ?? 0));

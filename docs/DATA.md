@@ -117,6 +117,15 @@ Every data tool caches what it fetches under the git-ignored `data/raw/`, which 
 - **Mapterhorn's tiles** (`mapterhorn-terrarium`, 15 MB, agreed with the pipeline's owner): each tile as answered, or as read out of a local PMTiles extract, under the live tile's key `z/x/y.webp`; the extracts themselves stay in a session's `data/raw/` (bulk files are kept out, as above). Read only in England, where they are the Environment Agency's DTM, so under its licence and credit.
 - **Commands**: `node tools/rawstore.mjs seed [<folder>...]` puts what a session's `data/raw/` (or those folders of it) holds that the store lacks into it, newest first, passing over a source once its share is full (run it once in any session with a full `data/raw/`); `node tools/rawstore.mjs size` lists what `raw/` holds by source; `node tools/rawstore.mjs pull dtm` fetches the store's copies of a folder; `node tools/rawstore.mjs trim <source id> [--dry]` takes one source down to its share, removing only files under its own `raw/<id>/`; `node tools/rawstore.mjs bucket` gives the whole bucket's size (read only).
 
+## The data bundle: the generated data, versioned (13 December 2026)
+
+The folders the data tools write (`src/data/network/skeleton`, `network/tracks`, `network/corridors`, `regions`: about 2,700 files, 126 MB, 47 MB packed) also make one bundle, `tools/data.mjs`: a deterministic tar.gz (GNU tar, sorted, fixed times and owners) whose content hash (every file's path and sha256) names it, published as a GitHub release asset (the owner's choice, 13 December 2026: not the bucket, so the bucket's budget is untouched) and pinned by `data/version.json` (the content hash, the asset's address, its sha256 and size). The bundle is what the tools last wrote, not rebuilt from the raw store: the skeleton's country extracts are never stored (Countries, above), so nothing could rebuild it from `raw/`.
+
+- `node tools/data.mjs hash`: the tree's content hash. `check`: whether the tree matches the pin. `pack [<out>]`: the bundle. `pin <out> <url>`: write the pin for a published bundle.
+- `npm run data` (`tools/data.mjs fetch`): fetches the pinned bundle into `src/data` when the tree differs from the pin, its sha256 and content checked, unpacked with the system tar. Nothing pinned yet: the tree is the source.
+- The Data workflow (`.github/workflows/data.yml`) publishes it: on a push to the coordinator's branch that changes those folders (or by hand), it packs the tree, publishes the release `data-<hash>` if the tree differs from the pin, and commits the new pin to `stream/data` for Land; run by hand on a stream branch, it packs that branch and pins on it.
+- For now the folders stay in git too, and the tree is the source; they leave the tree only once the bundle is (data plan step 4c, docs/streams/pipeline.md), when a fresh clone runs `npm run data` before building.
+
 ## The world and the terrain
 
 ### Terrain: `src/data/terrain/`

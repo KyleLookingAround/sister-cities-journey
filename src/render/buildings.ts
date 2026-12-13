@@ -63,6 +63,7 @@ const BOUND = 8;          // numbers a placed boundary segment: x, z at each end
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
 const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
+const LOW_FULL = 420;       // m: on Low the chunks drawn in full (src/render/world.ts REACH.low.near), whose small trees are drawn
 const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
 const FAR_TREES_ALL = 350; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const CONIFER = 0.14;     // the share of trees that are conifers in the lowlands where no style pack says (neither the LIDAR nor the canopy map tells them apart)
@@ -109,13 +110,15 @@ export class BuildingsLayer {
   readonly group = new THREE.Group();
   readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
-  private leaves = weathered(soften(clumps(crownMaterial()), 0.5, 0.25));
+  /** How far the small far trees are drawn (FAR_TREES_ALL; on Low, as far as the chunks are drawn in full): fadeCrowns. */
+  private fadeAll = { value: FAR_TREES_ALL };
+  private leaves = fadeCrowns(weathered(soften(clumps(crownMaterial()), 0.5, 0.25)), this.fadeAll);
   private hedgeMat = weathered(soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2));
   /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
    * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
   // the twigs' haze stays out of the weather: snow lies on the branches (their material is weathered), and a bare crown
   // in snow stays a warm grey-brown haze rather than going white over its whole face
-  private twigs = twigMaterial();
+  private twigs = fadeCrowns(twigMaterial(), this.fadeAll);
   private branch = weathered(new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') }));
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 0), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
@@ -183,6 +186,7 @@ export class BuildingsLayer {
     this.landAt = landLookup(origin, date, styleAt);
     this.group.name = 'buildings';
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
+    this.fadeAll.value = low ? LOW_FULL : FAR_TREES_ALL;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
     if (!low) this.crownFine = lobedCrown(3, 1, 7);
     // on Low a bare tree's limbs are three-sided: a winter of bare trees costs little more than one in leaf
@@ -248,7 +252,10 @@ export class BuildingsLayer {
       if (this.h.rail.distance(x, z) < RAIL_CLEAR + 4) continue;
       chunk(x, z).chimneys.push(x, this.h.heightAt(x, z), z, sq.chimneys[k + 2]!, sq.chimneys[k + 3]!);
     }
-    const trees = this.placeTrees(rule.trees.length ? Float32Array.from([...sq.trees, ...rule.trees]) : sq.trees, sq.cover, hedgeList);
+    // (a square's own trees measured where its header says so: the LIDAR's, a German state's nDOM or a canopy height
+    // map's crowns; the rest, and the rule's, by rule: sized in clumps, placeTrees)
+    const measured = /LIDAR|nDOM|canopy height/.test(String(sq.head.src ?? ''));
+    const trees = this.placeTrees(rule.trees.length ? Float32Array.from([...sq.trees, ...rule.trees]) : sq.trees, sq.cover, hedgeList, measured ? sq.trees.length / 4 : 0);
     for (let k = 0; k < trees.length; k += TREE) {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
@@ -449,7 +456,7 @@ export class BuildingsLayer {
       const every = allIn(c), big = bigOf(c);
       c.cells.forEach((t, q) => {
         if ((c.nearKey[q] ?? '-') !== '-') return;
-        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
+        for (let k = 0; k < t.trees.length; k += TREE) if (every || crownSize(t.trees, k).rr >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
       });
     }
     sq.farList = list; this.farDirty.add(farGroupOf(sq.key));
@@ -564,7 +571,7 @@ export class BuildingsLayer {
     return [x - gx / g * d, z - gz / g * d];
   }
   /** A square's trees, off the line, on their ground (TREE numbers each). */
-  private placeTrees(trees: Float32Array, cover: Cover[] = [], hedges: Hedge[] = []): number[] {
+  private placeTrees(trees: Float32Array, cover: Cover[] = [], hedges: Hedge[] = [], ruleFrom = 0): number[] {
     const h = this.h, all: number[] = [];
     // where the hedges run, in 4 m cells: a lone broadleaf standing on one is a hedgerow standard (oak or ash most often,
     // its crown starting clear above the hedge)
@@ -601,7 +608,11 @@ export class BuildingsLayer {
       return pickSpecies(st.broad, hash(x * 2.3, z * 0.7), 'oak');
     };
     for (let k = 0; k < trees.length; k += 4) {
-      const x = trees[k]!, z = trees[k + 1]!, ht = trees[k + 2]!, r = trees[k + 3]!;
+      const x = trees[k]!, z = trees[k + 1]!;
+      // a tree by rule sized in clumps (a stand's older and younger patches, about a fifth either way over some 60 m);
+      // a measured one keeps its height, its spread a little more or less
+      const f = k / 4 >= ruleFrom ? 0.8 + 0.4 * clump(x, z) : 1;
+      const ht = trees[k + 2]! * f, r = trees[k + 3]! * (k / 4 >= ruleFrom ? f : 0.92 + 0.16 * hash(z * 0.43, x * 0.77));
       // the spread is the crown's radius (tools/osm-to-world.mjs), drawn up to 1.15 times as wide: trim a lineside crown
       // so it stops short of the train rather than hanging through the window, and leave out one too near to keep
       const d = h.rail.distance(x, z), fit = Math.min(r, (d - CROWN_CLEAR) / 1.15);
@@ -786,15 +797,15 @@ export class BuildingsLayer {
       if (!pick.length) return;
       const im = new THREE.InstancedMesh(geo, mat, pick.length); im.name = far ? 'trees-far' : 'trees';
       pick.forEach((k, j) => {
-        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]! & 15, standard = list[b + 6]! >= STANDARD;
+        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]! & 15;
         // each species its own crown: its depth and width for the tree's height and spread, a little more or less each
         // and its age: a young tree (under about 12 m) narrower for its height than a grown one
         // varied more tree by tree than species by species (about a quarter either way); a broadleaf standing alone shows
         // its trunk, its crown starting 1.5 to 3 m up, while a wood's clumps come fuller down
-        const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = standard ? 3.5 + hash(z * 1.7, x) * 1.5 : sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
-        const ch = Math.min(c0.ch * (0.9 + u * 0.12), Math.max(1, ht - clear)), rr = c0.rr * u * (0.78 + 0.22 * Math.min(1, ht / 12));
-        V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.12, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.12); Q2.setFromEuler(E);
-        S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
+        // (a crown leaning a little and squashed or drawn out a little, tree by tree, the far ones alike)
+        const { ch, rr } = crownSize(list, b);
+        V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.16, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.16); Q2.setFromEuler(E);
+        S.set(rr, ch / 2, rr * (0.82 + hash(x, z * 0.3) * 0.36));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
         if (colour) im.setColorAt(j, WALL.copy(this.treeColour(sp, x, z, list[b + 1]!)).multiplyScalar(list[b + 5]!));
       });
@@ -1336,6 +1347,48 @@ if (gWater > 0.01) {
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
+/** A placed tree's crown (at `b` in a list of TREE numbers): its depth and radius. Each species its own for the tree's
+ *  height and spread, varied more tree by tree than species by species (about a quarter either way), a young tree (under
+ *  about 12 m) narrower for its height than a grown one, and a little taller or squatter tree by tree; a broadleaf
+ *  standing alone shows its trunk, its crown starting 1.5 to 3 m up (a hedgerow standard's 3.5 to 5, clear of its hedge),
+ *  while a wood's clumps come fuller down. The far trees' distance bands go by this radius too (farTrees, fadeCrowns). */
+function crownSize(list: ArrayLike<number>, b: number): { ch: number; rr: number } {
+  const x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]! & 15, standard = list[b + 6]! >= STANDARD;
+  const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = standard ? 3.5 + hash(z * 1.7, x) * 1.5 : sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
+  const tall = 0.88 + hash(z * 0.53, x * 0.21) * 0.24;
+  return { ch: Math.min(c0.ch * (0.9 + u * 0.12) * tall, Math.max(1, ht - clear)), rr: c0.rr * u * (0.78 + 0.22 * Math.min(1, ht / 12)) };
+}
+/** Crowns that dissolve in over the last fifth of their distance band rather than appear at once: a far tree's band by
+ *  its crown's radius (small ones to `all`, those BIG_TREE wide to FAR_TREES_MID, three times that to FAR_TREES_END, as
+ *  farTrees chooses them), so a chunk's trees come into a band already faded out. A screen-door dither (discard, no
+ *  blending): no sorting, no overdraw; near trees are well inside every band. */
+function fadeCrowns<T extends THREE.Material>(mat: T, all: { value: number }): T {
+  const before = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, r) => {
+    before(shader, r);
+    shader.uniforms.uFadeAll = all;
+    shader.vertexShader = 'uniform float uFadeAll;\nvarying float vTreeFade;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vTreeFade = 1.0;
+#ifdef USE_INSTANCING
+{
+  vec3 tp = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float tr = length(instanceMatrix[0].xyz), band = tr < ${BIG_TREE.toFixed(1)} ? uFadeAll : tr < ${(BIG_TREE * 3).toFixed(1)} ? ${FAR_TREES_MID.toFixed(1)} : ${FAR_TREES_END.toFixed(1)};
+  vTreeFade = 1.0 - smoothstep(0.8 * band, band, distance(tp.xz, cameraPosition.xz));
+}
+#endif`);
+    shader.fragmentShader = 'varying float vTreeFade;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (vTreeFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vTreeFade) discard;`);
+  };
+  mat.customProgramCacheKey = () => key() + '|fade';
+  return mat;
+}
+/** A smooth noise of a point, 0 to 1, varying over some 60 m: the clumps trees by rule are sized in. */
+function clump(x: number, z: number): number {
+  const gx = x / 60, gz = z / 60, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+  const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+  return a + (b - a) * sx + (c - a + (d - c - b + a) * sx) * sz;
+}
 /** Leafy crowns: smooth, lit from above, darker underneath and in towards the trunk. */
 function crownMaterial(): THREE.MeshLambertMaterial {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
