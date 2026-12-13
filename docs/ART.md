@@ -77,6 +77,8 @@ The ground is the lower half of most frames, so it carries the most weight.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in
   Scotland) and `grade.shadow` (how deep shadows go: 1.15 to 1.2 in the Alps' clear air, 0.92 to 0.95 in the hazy south
   and the damp north), eased with the warmth and haze as the train moves.
+- **Valleys**: the ground darker where little sky reaches, baked into the terrain's vertices from the heights (the
+  highest horizon along eight directions out to 200 m): a gorge's floor about a third darker, a flat field untouched.
 - **Haze**: fog from 700 m, its distances divided by the region's `grade.haze` (1 a British day, 0.6 to 0.8 the Alps' clear
   air, 1.15 the hazy south), a third more in a hot dry summer and a little less in a cold spell (`src/render/regionlook.ts`).
 
