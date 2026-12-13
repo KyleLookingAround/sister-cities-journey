@@ -89,6 +89,7 @@ const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round 
 /** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
 const RAIL_PAD = 300;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
+const BASE_AGAIN = 30000;   // ms before a chunk given up is asked for again (not waited for meanwhile)
 /** The chunks of a set within `reach` m of (x, z). */
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
   const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * b.size, j * b.size, b.size) < reach;
@@ -340,18 +341,23 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // own ranked first (where two sets have a tile, its stays)
   const streamed = whole ? [] : [region, ...sets].filter((x): x is string => !!x && BASES.has(x));
   const want = new Map<string, number>();   // "set|chunk" asked for: the rank it goes in at
+  // a chunk given up (its tries all failed: retrying) isn't waited for again, so a ride offline isn't held for good on
+  // chunks that aren't coming (flat by rule there); it's asked for again once BASE_AGAIN ms have passed, unwaited
+  const gaveUp = new Map<string, number>();   // "set|chunk": when it was last given up
   const addPart = (set: string, key: string, rank: number) => {
-    const id = `${set}|${key}`; if (want.has(id)) return; want.set(id, rank);
-    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); } else want.delete(id); });
+    const id = `${set}|${key}`; if (want.has(id)) return;
+    const g = gaveUp.get(id); if (g !== undefined && performance.now() - g < BASE_AGAIN) return;
+    want.set(id, rank);
+    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); gaveUp.delete(id); } else { want.delete(id); gaveUp.set(id, performance.now()); } });
   };
-  const inBase = new Set<string>();
+  const inBase = new Set<string>(), settled = (id: string) => inBase.has(id) || gaveUp.has(id);
   streamed.forEach((set, rank) => { for (const k of PARTS.get(set)?.keys() ?? []) addPart(set, k, rank); });
   /** The chunks round (x, z) asked for; whether all within `hold` m are in. */
   const baseNear = (x: number, z: number, reach: number, hold: number): boolean => {
     let all = true;
     streamed.forEach((set, rank) => {
       const b = BASES.get(set)!;
-      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
+      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!settled(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
     });
     return all;
   };
@@ -532,7 +538,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         for (const k of Object.keys(b.chunks)) {
           const [i, j] = k.split('_').map(Number) as [number, number];
           if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
-          addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
+          addPart(set, k, rank); if (!settled(`${set}|${k}`)) all = false;
         }
       });
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
