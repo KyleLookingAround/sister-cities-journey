@@ -51,8 +51,8 @@ export default async function ({ open, ok, side }) {
       if (s?.countries) ok(`europe: ${from} to ${to} loads the lines of ${ccs.join(', ')} only`, JSON.stringify(s.countries) === JSON.stringify(ccs), JSON.stringify(s.countries));
       // what it fetched of the skeleton: the chunks made from its JSON (the index, lines and region files)
       let raw = 0, gz = 0; const names = [];
-      // (each a data file under assets/d/network/skeleton/, src/app/data.ts)
-      for (const [u, b] of got) { const n = u.split('/d/network/skeleton/').pop(); if (!u.includes('/d/network/skeleton/')) continue; raw += b.length; gz += gzipSync(b).length; names.push(n); }
+      // (data files under assets/d/network/skeleton/, src/app/data.ts: the index, lines/ and regions/, not the transit runs)
+      for (const [u, b] of got) { const m = /\/d\/network\/skeleton\/((?:index-|lines\/|regions\/).*)$/.exec(u); if (!m) continue; const n = m[1]; raw += b.length; gz += gzipSync(b).length; names.push(n); }
       ok(`europe: ${from} to ${to} fetches ${(gz / 1024).toFixed(0)} KB of the skeleton gzipped (${(raw / 1024).toFixed(0)} KB), within ${BUDGET_KB} KB`, gz / 1024 <= BUDGET_KB, names.join(' '));
       if (s && rails.length) {
         // ride it end to end: each step in turn, then to the arrival
