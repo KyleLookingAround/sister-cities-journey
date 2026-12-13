@@ -508,8 +508,8 @@ function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.
 }
 
 /** A grid mesh: n by n vertices `step` samples apart from a grid's samples, with each quad left out where `skip` says. */
-function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Color, dy = 0, skip?: (a: number, b: number) => boolean): THREE.BufferGeometry {
-  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step, r = Math.max(1, Math.round(SLOPE_BASE / 2 / cell));
+function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Color, dy = 0, skip?: (a: number, b: number) => boolean, hAt?: (x: number, z: number) => number): THREE.BufferGeometry {
+  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), dim = new Uint8Array(m * m), c = COL, cell = g.cell * step, r = Math.max(1, Math.round(SLOPE_BASE / 2 / cell));
   const at = (a: number, b: number) => g.v[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]!;
   for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
     const k = b * m + a, y = at(a, b);
@@ -522,6 +522,7 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
     // the sea beyond the world squares: the cover's water colour, which the ground's shader takes as water
     if (g.sea?.[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]) c.copy(seaColour());
     col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
+    if (hAt) dim[k] = Math.round(255 * (1 - skyOpen(hAt, pos[k * 3]!, y, pos[k * 3 + 2]!)));
   }
   const idx: number[] = [];
   for (let b = 0; b < m - 1; b++) for (let a = 0; a < m - 1; a++) {
@@ -531,11 +532,45 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  if (hAt) geo.setAttribute('aDim', new THREE.BufferAttribute(dim, 1, true));
   geo.setIndex(m * m > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   geo.computeVertexNormals(); geo.computeBoundingSphere();
   return geo;
 }
 const COL = new THREE.Color();
+/** How open a point of the ground is to the sky, 0 to 1 (docs/ART.md, Light): the highest horizon along eight
+ *  directions out to 200 m, from the heights everywhere (so neighbouring blocks agree at their edges), as the share of
+ *  the sky's light that still reaches it; a gorge's floor about a third, a flat field 1. */
+const SKY_DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)] as const), SKY_DIST = [25, 70, 200];
+function skyOpen(hAt: (x: number, z: number) => number, x: number, y: number, z: number): number {
+  let sum = 0;
+  for (const [dx, dz] of SKY_DIRS) {
+    let t = 0;
+    for (const d of SKY_DIST) t = Math.max(t, (hAt(x + dx * d, z + dz * d) - y) / d);
+    sum += 1 - t / Math.sqrt(1 + t * t);
+  }
+  return sum / SKY_DIRS.length;
+}
+/** Valleys darker where little sky reaches (gridGeometry's aDim, baked from the heights): the ground's colour taken down
+ *  by up to a third at the bottom of a gorge. Last, over the cover and the rock. A mesh without the attribute reads 0
+ *  and is left as it is. */
+function skyShade(mat: THREE.MeshLambertMaterial): void {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    s.vertexShader = 'attribute float aDim; varying float vDim;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDim = aDim;');
+    Object.assign(s.uniforms, { uHaze: SURFACE.haze, uHazeBlue: { value: mapColor('haze-blue', '#8ea5c2') } });
+    s.fragmentShader = 'varying float vDim; uniform float uHaze; uniform vec3 uHazeBlue;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', 'diffuseColor.rgb *= 1.0 - 0.5 * vDim;\n#include <normal_fragment_begin>')
+      // the far hills bluer through the air on a clear day (aerial perspective): the fog's colour leant towards the haze's
+      // blue most in the middle distance, where the hills are part air and part land
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+  float hzF = smoothstep(fogNear, fogFar, vFogDepth);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uHazeBlue * dot(fogColor, vec3(0.3, 0.5, 0.2)) / max(0.01, dot(uHazeBlue, vec3(0.3, 0.5, 0.2))), 0.55 * uHaze * (1.0 - smoothstep(0.75, 1.0, hzF))), hzF);
+#endif`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|sky2';
+  mat.needsUpdate = true;
+}
 let SEA: THREE.Color | null = null;
 const seaColour = () => SEA ??= mapColor('cover-water', '#3c5464');
 
@@ -608,32 +643,76 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   mat.customProgramCacheKey = () => 'ground';
 }
 
-/** Crags, by rule everywhere: ground steeper than about 50 degrees (a gorge's walls carved to a viaduct's height, an
- *  Alpine face, a sea cliff, the steepest cut) is bare rock, not grass: the cover is painted from above, so on a face
- *  that steep it would be stretched into streaks. Grey-brown rock in strata along the face, with darker cracks, over
- *  the cover and under the snow (which can't lie there). A few instructions a pixel on the ground, no texture, no draw;
- *  the world normal and position are weathered()'s varyings. */
+/** Crags and scree, by rule everywhere (docs/ART.md, Ground): ground steeper than about 45 degrees (a gorge's walls, an
+ *  Alpine face, a sea cliff, the steepest cut) is bare rock, and between about 35 and 45 degrees the grass thins into
+ *  scree and earth: the cover is painted from above, so on a face that steep it would be stretched into streaks. The
+ *  rock is projected from all three sides and blended by the face's direction (triplanar), so it never stretches
+ *  whichever way a face turns: broad blocks and faint, nearly straight strata, darker streaks running down where water
+ *  goes, lighter and greyer patches of lichen; a bump from the same pattern breaks a long flat facet of the 30 m model
+ *  into ledges and gullies, eased out with distance before it can shimmer. Over the cover and under the snow (which
+ *  can't lie on the rock). A few noise lookups a pixel on the steep ground only, no texture, no draw; the world normal
+ *  and position are weathered()'s varyings. */
 function crags(mat: THREE.MeshLambertMaterial): void {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   groundDefaults();
   // the region's stone, eased as the train moves (src/render/regionlook.ts)
-  const uniforms = { uCrag: GROUND.uRock };
+  const uniforms = { uCrag: GROUND.uRock, uScree: { value: mapColor('scree', '#8a8576') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
-    s.fragmentShader = 'uniform vec3 uCrag;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
-{
-  float st = smoothstep(0.3, 0.48, 1.0 - normalize(vWxN).y) * (1.0 - clamp(gWater, 0.0, 1.0));
-  if (st > 0.0) {
-    vec2 fh = normalize(vec2(-vWxN.z, vWxN.x) + vec2(1e-4, 0.0)); vec2 sp = vec2(dot(vWxP.xz, fh), vWxP.y);
-    float band = wxNoise(vec2(sp.x / 23.0, sp.y / 1.3)), grain = wxNoise(sp / vec2(1.6, 0.7));
-    vec3 rock = uCrag * (0.8 + 0.3 * band + 0.14 * (grain - 0.5));
-    rock *= 1.0 - 0.35 * smoothstep(0.8, 0.92, wxNoise(sp / vec2(2.5, 0.35)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, rock, st);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uCrag; uniform vec3 uScree;
+float gCragSt = 0.0; float gCragH = 0.0;
+// the rock's pattern on one plane: broad blocks, faint strata along the face, a fine grain close up
+float cragPlane(vec2 q, float fw) {
+  // (strata nearly straight and quiet: warped bands a few pixels tall read as the rings of a cut log)
+  float warp = wxNoise(q / 60.0) * 2.5;
+  float band = mix(wxNoise(vec2(q.x / 40.0, (q.y + warp) / 7.0)), 0.5, smoothstep(0.5, 1.4, fw));
+  float block = wxNoise(q / 17.0) * 0.65 + mix(wxNoise(q / 6.0 + 5.0), 0.5, smoothstep(0.6, 1.5, fw)) * 0.35;
+  // (the fine grain only close up: further off a busy fine noise reads as the rings of a cut log)
+  float grain = mix(wxNoise(q / 1.3), 0.5, smoothstep(0.08, 0.26, fw));
+  return band * 0.15 + block * 0.7 + grain * 0.15;
+}
+void main() {`).replace('#include <normal_fragment_begin>', `{
+  // (after the grass's detail, the moor and the weather, all drawn at the specular map's include: their patterns are
+  // painted from above, so on a face they'd stretch over the rock)
+  vec3 n = normalize(vWxN);
+  float steep = 1.0 - n.y, wet = clamp(gWater, 0.0, 1.0);
+  float rockT = smoothstep(0.26, 0.42, steep) * (1.0 - wet), screeT = smoothstep(0.18, 0.3, steep) * (1.0 - wet);
+  if (screeT > 0.0) {
+    float fw = length(fwidth(vWxP));
+    // triplanar: the pattern on each plane, weighted by how squarely the face looks along its axis
+    vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+    float hx = cragPlane(vWxP.zy, fw), hz = cragPlane(vWxP.xy, fw), hy = cragPlane(vWxP.xz, fw);
+    float h = hx * w.x + hz * w.z + hy * w.y;
+    // streaks running down where water goes (along the fall of the face), and lichen
+    // (on the two side planes, like the rest: a coordinate along the face taken from the normal times the world
+    // position swings through many cells as the normal bends, and draws the rings of a cut log)
+    float sw = w.x / max(1e-4, w.x + w.z);
+    float streak = smoothstep(0.45, 0.9, mix(wxNoise(vec2(vWxP.x / 6.0, vWxP.y / 45.0)), wxNoise(vec2(vWxP.z / 6.0, vWxP.y / 45.0)), sw)) * (1.0 - smoothstep(1.0, 3.0, fw));
+    float lichen = smoothstep(0.55, 0.8, wxNoise(vWxP.xz / 13.0 + vWxP.y / 17.0));
+    vec3 rock = uCrag * (0.84 + 0.3 * h) * (1.0 - 0.2 * streak);
+    rock = mix(rock, mix(rock, vec3(dot(rock, vec3(0.33))) * 1.15, 0.6), lichen * 0.45);
+    // scree: broken stone and earth, paler and finer, the grass thinning through it
+    float bits = mix(wxNoise(vWxP.xz / 0.9), 0.5, smoothstep(0.25, 0.7, fw));
+    vec3 scree = mix(diffuseColor.rgb * 0.85, uScree * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb, scree, screeT * (1.0 - rockT));
+    diffuseColor.rgb = mix(diffuseColor.rgb, rock, rockT);
+    gCragSt = max(rockT, screeT * 0.5) * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition)));
+    gCragH = h * (0.6 + 1.4 * rockT);
   }
+}
+#include <normal_fragment_begin>`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+// the ledges and gullies: a bump from the rock's own pattern (its screen-space slope tilts the normal), near only
+if (gCragSt > 0.01) {
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+  float hdx = dFdx(gCragH), hdy = dFdy(gCragH);
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (hdx * r1 + hdy * r2) * 0.6 * gCragSt;
+  normal = normalize(abs(det) * normal - grad);
 }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|crags';
+  mat.customProgramCacheKey = () => prevKey() + '|crags2';
   mat.needsUpdate = true;
 }
 
@@ -682,10 +761,12 @@ export class TerrainLayer {
   private groupMeshes = new Map<string, THREE.Mesh>();
   private farMeshes = new Map<string, THREE.Mesh>();
   private farDirty = new Set<string>();
+  /** The heights the sky's openness is baked from (gridGeometry). */
+  private skyAt = (x: number, z: number) => this.h.heightAt(x, z);
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true }); crags(this.material);
+    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true }); crags(this.material); skyShade(this.material);
     this.addBlocks([...h.near.keys()]);
     h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
   }
@@ -723,14 +804,14 @@ export class TerrainLayer {
   private buildFar(key: string, g: Grid): void {
     const h = this.h, d = h.data, per = h.farSize / h.nearSize, cellsPerBlock = h.nearSize / d.farCell;
     const ti = Math.round(g.x0 / h.farSize), tj = Math.round(g.z0 / h.farSize);
-    const geo = gridGeometry(g, 1, this.grass, this.bank, -FAR_DROP, (a, b) => this.blocks.has(`${ti * per + Math.floor(a / cellsPerBlock)},${tj * per + Math.floor(b / cellsPerBlock)}`));
+    const geo = gridGeometry(g, 1, this.grass, this.bank, -FAR_DROP, (a, b) => this.blocks.has(`${ti * per + Math.floor(a / cellsPerBlock)},${tj * per + Math.floor(b / cellsPerBlock)}`), this.skyAt);
     const was = this.farMeshes.get(key); if (was) { this.group.remove(was); was.geometry.dispose(); }
     const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-far'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     this.group.add(mesh); this.farMeshes.set(key, mesh);
   }
   /** A group of blocks merged into one mesh (fewer draw calls); each remembers where its vertices start. */
   private buildGroup(gk: string, keys: string[]): void {
-    const h = this.h, list = keys.map(key => { const [i, j] = key.split(',').map(Number) as [number, number]; return [key, i, j, gridGeometry(h.carvedBlock(h.near.get(key)!), 1, this.grass, this.bank)] as const; });
+    const h = this.h, list = keys.map(key => { const [i, j] = key.split(',').map(Number) as [number, number]; return [key, i, j, gridGeometry(h.carvedBlock(h.near.get(key)!), 1, this.grass, this.bank, 0, undefined, this.skyAt)] as const; });
     const geo = mergeGeometries(list.map(l => l[3])) ?? list[0]![3];
     if (list.length > 1) for (const l of list) l[3].dispose();
     geo.computeBoundingSphere();
@@ -769,7 +850,7 @@ export class TerrainLayer {
     if (g.n < this.h.fineN) step = Math.max(1, Math.round(step * (g.n - 1) / (this.h.fineN - 1)));
     const was = this.fineMeshes.get(key);
     if (was && this.fineSteps.get(key) === step && !again) return;
-    const mesh = new THREE.Mesh(gridGeometry(g, step, this.grass, this.bank), this.material);
+    const mesh = new THREE.Mesh(gridGeometry(g, step, this.grass, this.bank, 0, undefined, this.skyAt), this.material);
     mesh.name = 'ground-fine'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     if (was) { this.group.remove(was); was.geometry.dispose(); }
     this.group.add(mesh); this.fineMeshes.set(key, mesh); this.fineSteps.set(key, step);

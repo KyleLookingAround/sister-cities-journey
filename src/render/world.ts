@@ -13,6 +13,8 @@ import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
 import { deviceFine } from './device/fine.ts';
+import { deviceSquares, trackDistance, type SquarePack } from './device/square.ts';
+import { OvertureSource } from './device/overture.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, SQUARE, type WorldSquare } from './buildings.ts';
 import { runJob } from '../workers/pool.ts';
@@ -119,7 +121,16 @@ export interface TileManifest { url?: string; fine: string[]; world: string[]; w
   fineSource?: 'device';
   /** Once its hosted fine tiles were removed where the device makes them (tools/line/retire-fine.mjs): the keys still
    *  hosted, where the device has nothing that fine. */
-  fineHosted?: string[] }
+  fineHosted?: string[];
+  /** 'device': its world squares made on the device (src/render/device/square.ts, stage E) from the open map and its
+   *  detail pack (tools/line/detail-pack.mjs, at `url`/detail/<key>.json), the hosted square where the map fails. */
+  worldSource?: 'device' }
+/** The sets whose world squares are made on the device on this page whatever their manifests say (a proof's switch,
+ *  `globalThis.__deviceSquares`: a list of sets, or true for every set). */
+const deviceSquaresFor = (set: string, m?: TileManifest): boolean => {
+  const f = (globalThis as { __deviceSquares?: boolean | string[] }).__deviceSquares;
+  return m?.worldSource === 'device' || f === true || (Array.isArray(f) && f.includes(set));
+};
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
@@ -184,11 +195,43 @@ export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lo
    *  world made at a seam starts where the journey goes on, not at the route's start; else the route's first rail leg. */
   start?: string }
 
+/** A built leg's track out in the open, as x, z lines: its tunnels cut out (what's above one is built on and grows). */
+function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number; z: number }[][] {
+  const tunnels = l.features.filter(f => f.kind === 'tunnel' && f.to > f.from), out: { x: number; z: number }[][] = [];
+  let run: { x: number; z: number }[] = [], s = 0, prev: { x: number; z: number } | null = null;
+  for (const p of l.track) {
+    const q = toXZ(p[0], p[1], o); if (prev) s += Math.hypot(q.x - prev.x, q.z - prev.z); prev = q;
+    if (tunnels.some(f => s > f.from && s < f.to)) { if (run.length > 1) out.push(run); run = []; } else run.push(q);
+  }
+  if (run.length > 1) out.push(run);
+  return out;
+}
+/** Whether skeleton lines read Overture's archives (off until it settles as fast as the checks ask: `globalThis.__overture = true` on a page). */
+/** m from a square's middle to the track within which Overture's buildings (zoom 14) are read, and its base theme (zoom 13:
+ *  walls, hedges, trees, car parks; its tiles are the bigger, and what they add is seen near the line). */
+const OVERTURE_NEAR = 1000, OVERTURE_BASE = 700;
+/** Fewer of the map's buildings than this in a square and Overture's are read for it. */
+const OSM_FEW = 30;
+const overtureOn = () => (globalThis as { __overture?: boolean }).__overture === true;
+/** Whether a built line's gaps are drawn on the device (on unless the page says not). */
+const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
+/** The squares within GAP m of these tracks that have no world square: where a built line would run through a gap. */
+const GAP = 300;
+function gapSquares(tracks: { x: number; z: number }[][], have: Map<string, unknown>): string[] {
+  const out = new Set<string>();
+  for (const t of tracks) for (const p of t) for (let i = Math.floor((p.x - GAP) / SQUARE); i <= Math.floor((p.x + GAP) / SQUARE); i++) for (let j = Math.floor((p.z - GAP) / SQUARE); j <= Math.floor((p.z + GAP) / SQUARE); j++) {
+    const k = `${i}_${j}`; if (!have.has(k) && boxDist(p.x, p.z, i * SQUARE, j * SQUARE, SQUARE) <= GAP) out.add(k);
+  }
+  return [...out];
+}
+
 /** The rail legs drawn by rule: every one on a skeleton route, else those over skeleton lines (tier 0). */
 export const ruleLegs = (route: RouteDef): RailLegDef[] => route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && (route.tier === 0 || !!route.bare || l.tier === 0));
 
 export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const ruleMade = new Set<string>();
+  // the squares filling a built line's gaps (no skyline of their own), and the skylines not read from the squares' tiles
+  const gaps = new Set<string>(), skylineUrls: Source<WorldSquare> = new Map();
   let dead = false;   // disposed: answers still on their way are dropped
   // a skeleton route is drawn by rule throughout; a journey from tiled lines onto skeleton ones has each leg by its tier:
   // the tiles where they are, the rule-made ground and world round the skeleton legs beyond them
@@ -216,6 +259,28 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
     }
     fineUrls = fetched(fu); worldUrls = fetched(wu);
+    // the sets whose world squares the device makes from the open map plus the set's detail pack (the hosted square if
+    // the map fails), and the squares near a built line that no set has (over a tunnel a set left out): the open map's
+    // alone, so a line never runs through a gap (`globalThis.__deviceGaps = false` turns it off)
+    const drawn = [region, ...sets].filter((s): s is string => !!s && deviceSquaresFor(s, REGION_TILES[`../data/regions/${s}/tiles.json`]));
+    if ((drawn.length || gapsOn()) && opts.styleAt && opts.osm !== false && typeof fetch !== 'undefined') {
+      const st = opts.styleAt, rails = route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && l.tier !== 0);
+      const open = rails.flatMap(l => openTrack(l, o)), all = rails.map(l => l.track.map(p => toXZ(p[0], p[1], o)));
+      const packOf = new Map<string, string>();
+      const dev = deviceSquares({
+        origin: o, track: trackDistance(open), near: trackDistance(all), station: stationBuildings(route),
+        styleAt: (x, z) => { const p = toLatLon(x, z, o); return st(p.lat, p.lon); },
+        pack: async key => { const set = packOf.get(key), u = set && REGION_TILES[`../data/regions/${set}/tiles.json`]?.url; if (!u) return null; const t = await fetchText(`${u.replace(/\/$/, '')}/detail/${key}.json`); return t ? JSON.parse(t) as SquarePack : null; },
+      });
+      for (const set of drawn) for (const k of REGION_TILES[`../data/regions/${set}/tiles.json`]?.world ?? []) {
+        if (packOf.has(k)) continue; packOf.set(k, set);
+        const hosted = worldUrls.get(k);
+        worldUrls.set(k, () => dev.square(k).then(sq => sq ?? hosted?.() ?? null));
+        skylineUrls.set(k, () => dev.skyline(k));
+      }
+      if (drawn.length) info += '+device-squares';
+      if (gapsOn()) for (const k of gapSquares(all, worldUrls)) { worldUrls.set(k, () => dev.square(k)); gaps.add(k); }
+    }
     // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
     if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
   } else { fineUrls = new Map(); worldUrls = new Map(); }
@@ -239,12 +304,29 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
     const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, station: stationBuildings(route), styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
+    // Overture's buildings and base theme round the skeleton legs, where the page reads the map at all
+    const ov = src && overtureOn() ? new OvertureSource(o, styleAt, g.trackDistance) : null; if (ov) info += '+overture';
+    // (only the squares near the track: beyond, its detail is under a pixel and a city's tiles are hundreds of KB, so
+    // the open map's alone)
+    const lineDist = ov ? trackDistance(legs0.map(l => l.track.map(p => toXZ(p[0], p[1], o))), OVERTURE_NEAR) : null;
+    const lineFrom = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return lineDist?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE) ?? Infinity; };
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     for (const k of g.squares) if (!worldUrls.has(k)) {
-      worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(real => sceneryFor(k, ctx, real)) : () => soon(() => sceneryFor(k, ctx)));
+      worldUrls.set(k, src ? () => { if (ov && lineFrom(k) < OVERTURE_BASE) ov.prefetch(k); return src.square(k).catch(() => null).then(async real => {
+        // Overture's buildings only where the map has few (where OpenStreetMap lacks them, as across much of America and
+        // Australia: elsewhere Overture's are the same map's again), its base theme for the squares the line crosses
+        const d = ov ? lineFrom(k) : Infinity, few = !real || real.buildings < OSM_FEW;
+        const extra = ov && d < OVERTURE_NEAR && (few || d < OVERTURE_BASE) ? await ov.square(k, d < OVERTURE_BASE, few).catch(() => null) : null;
+        return [real, extra] as const;
+      }).then(([real, extra]) => {
+        // Overture's share where it answered: its buildings for the map's, its car parks, and its boundaries, gates and
+        // mapped trees (src/render/device/overture.ts)
+        if (real && extra) { if (extra.pieces) { real.pieces = extra.pieces; real.buildings = extra.pieces.length; } real.cover.push(...extra.parking); }
+        return sceneryFor(k, ctx, real, real && extra ? { trees: extra.trees, bounds: extra.bounds, hedges: extra.hedges, gates: extra.gates, band: 0, ruleHedges: extra.ruleHedges } : undefined);
+      }); } : () => soon(() => sceneryFor(k, ctx)));
       ruleMade.add(k);
     }
   }
@@ -344,7 +426,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     const key = skyQueue.find(k => !buildings.hasSkyline(k) && sqDist(k) < SKY_REACH); if (!key) return;
     skyBusy = true;
-    void worldUrls.get(key)!().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } void (typeof t === 'string' ? runJob('decodeWorld', { key, text: t }) : Promise.resolve(t)).then(sq => { if (!dead) buildings.addSkyline(key, sq); }); });
+    void (skylineUrls.get(key) ?? worldUrls.get(key)!)().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } void (typeof t === 'string' ? runJob('decodeWorld', { key, text: t }) : Promise.resolve(t)).then(sq => { if (!dead) buildings.addSkyline(key, sq); }); });
   };
 
   // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
@@ -419,7 +501,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const ready = Promise.all([...startFine.map(k => counted(loadFine(k))), ...startSquares.map(k => counted(loadSquare(k)))]).then(() => {
     for (const k of startFine) { const [i, j] = k.split('_').map(Number) as [number, number], dc = boxDist(cam.x, cam.z, i * F, j * F, F), s = dc < R.fine2m ? 1 : dc < R.fine4m ? 2 : 4; fineStep.set(k, s); terrain.showFine(k, s); }
     buildings.near(cam.x, cam.z, R.near, 64);
-    skyQueue = squareKeys.filter(k => !ruleMade.has(k)).sort((a, b) => {
+    skyQueue = squareKeys.filter(k => !ruleMade.has(k) && !gaps.has(k)).sort((a, b) => {
       const d = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - s0.x, (j + 0.5) * SQUARE - s0.z); };
       return d(a) - d(b);
     });

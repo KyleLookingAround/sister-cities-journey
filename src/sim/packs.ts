@@ -16,7 +16,6 @@
 
 import type { MetroStyle } from './types.ts';
 
-import type { LandStyle } from './land.ts';
 
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
@@ -88,6 +87,17 @@ export interface PackDef {
  *  storeys, how many roofs are hipped, and the countryside's hedges, woods and hedgerow trees. */
 /** What a bridge is built of. */
 export type BridgeMat = 'brick' | 'stone' | 'concrete' | 'steel';
+/** The grass's palette (the --map-grass-<palette>-* tokens): Atlantic (Britain, Ireland, the Low Countries, Brittany),
+ *  continental (northern France to Bavaria), Mediterranean (the Languedoc, Italy's coasts), Alpine (the mountains). */
+export type GrassPalette = 'atlantic' | 'continental' | 'mediterranean' | 'alpine';
+export interface LandStyle {
+  /** Shares of the open farmland: arable (the calendar's crops), vines, orchards and hay meadow; pasture takes the rest. */
+  arable?: number; vines?: number; orchards?: number; meadow?: number;
+  grass?: GrassPalette;
+  /** The soil's token (--map-<name>) where it isn't the brown everywhere else has: South Devon's red (pack
+   *  `build.stone.soil`). */
+  soil?: string;
+}
 export interface BuildStyle {
   homes?: { terrace: number; semi: number; detached: number };
   /** Walls by kind (home, shop, flats, church, shed, farm): letter to weight. */
