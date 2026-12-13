@@ -38,16 +38,20 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 - The owner's open questions live in `docs/ROADMAP.md` with a default each; only the ideas stream edits it. Send every answer to the ideas stream to record, with the date and who gave it.
 - Before answering for the owner (when they've said the coordinator may), read the terms of any outside service yourself, and write the conditions into the answer.
 - **On hold whoever asks** (`docs/ROADMAP.md`, On hold): funding, and the parts of marketing that touch the outside world. Only the owner, in person, lifts these.
+- **Improve anything** (the owner, 13 December 2026: "also refactor, change, delete, improve anything to make it better"): refactoring, changing and deleting code, tools, checks and docs is approved for every stream in its own area, without asking (docs/STREAM-BRIEF.md, Make it better as you go). It covers the repository, not stored data: deletions in the bucket or the database still go to the owner.
 - **Ask the owner first**: a new dependency beyond Three.js and the dev tools, a new hosted service, deleting stored data, going round a provider's limit, passing a storage budget.
 - A stream may refuse an approval passed on by the coordinator when its own brief from the owner says otherwise. Don't work round that: ask the owner to tell that session directly.
 
 ## Sessions
 
 - Start few and restart as others finish (the owner).
-- **Rotation, three at a time** (the owner, 13 December 2026: "pick 3 to restart and rotate through the sessions"): exactly three streams run at once, to make the weekly allowance last. Each gets its next jobs and is told to report and stop when they're done. When one stops, start the next in the queue below; a stream with nothing left goes to the back, and one blocked on the owner is skipped. Area-review and ideas are also woken out of turn for one short job when something lands that they rate or fold in. If the allowance runs out, everything stops; on the reset, carry on from where the queue was. Keep the queue true here.
-  - Running: junctions, world-on-device, pipeline and the raw store (from 13 December, 09:00 UTC).
-  - Next, in order: skeleton-europe, slice-polish, trams, art-direction, sound, canopy, area-review, ideas, cities (Paddington–Bristol's second terminus path in the builder), artwork.
-  - Skipped while blocked on the owner: online. A stream whose brief is done either takes an area nobody owns or ends.
+- **Rotation, four at a time** (the owner, 13 December 2026: "pick 3 to restart and rotate through the sessions", then "fourth" the same day): four streams run at once, to make the weekly allowance last. Each gets its next jobs and is told to report and stop when they're done. When one stops, start the next in the queue below; a stream with nothing left goes to the back, and one blocked on the owner is skipped. Area-review and ideas are also woken out of turn for one short job when something lands that they rate or fold in. If the allowance runs out, everything stops; on the reset, carry on from where the queue was. Keep the queue true here.
+  - Order the queue by reach first (the owner, 13 December: "remember the goal is to scale to as much of the world as we can"): work that brings more of the world in, or detail to more of it by rule, comes before polish on one place.
+  - Running: junctions, world-on-device, pipeline and the raw store, art-direction (from 13 December, 09:40 UTC), and architecture as a fifth (the owner, 13 December, "start the architecture stream now"); back to four when the next one stops.
+  - Next, in order: cities (trains that look like the real ones, built in Blender: the owner, 13 December, "and trains that look like the real ones. remember you have tools like blender"; headless Blender is `pip install bpy` (5.3.1, Python 3.13), about 1.1 GB, exporting glTF; the Paddington–Bristol path after), skeleton-europe, slice-polish, trams, sound, canopy, area-review, ideas, artwork.
+  - When a stream starts, its brief includes its section of docs/reviews/audit-2026-12-13.md (the owner's "improve anything", 13 December); the running five have theirs.
+  - Skipped while blocked on the owner: online (its Supabase local stack question). When it next runs, it removes the switched-off account path, audit section online item 2 (the owner, 13 December, "yes"): repository code, and the deployed signup and where functions, never an auth setting or an existing auth user. A stream whose brief is done either takes an area nobody owns or ends.
+- The architecture review (the owner, 13 December 2026, "go ahead with all"): the architecture stream takes the start-up file, schemas, workers, late loading and the renderer in systems; world-on-device takes one world builder for hosted and device squares; pipeline and the raw store takes the big data out of the code bundles and git. Ideas keeps the card on the roadmap.
 - A new stream gets: the project notes, `docs/STREAM-BRIEF.md`, its area's row in `docs/OWNERS.md`, its branch `stream/<name>`, and its first three jobs in order.
 - The sessions are written down here (the owner, 7 December 2026) so a new coordinator can reach them with send_message. An id only works from the owner's own account. Keep the table true when a session starts, ends or changes its area.
 
@@ -66,6 +70,7 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 | sound (was process) | `stream/process` | `session_01T2czAKZqaz43A9MAG3nHSU` |
 | pipeline and the raw store (was data-cache) | `stream/streaming` | `session_01T2czAGmTz4Pe1jc8bGtmV6` |
 | world-on-device | `stream/tier0-scenery` | `session_01T2czAKaq77cjFu9vs2BUZL` |
+| architecture (from 13 December 2026) | `stream/architecture` | `session_01T2czAJwmfNZ8DLFcuPsgva` |
 | online (reports in the game, playing with others; from 7 December 2026) | `stream/online` | `session_01T2czAJkL5thosEbiFoYDMh` |
 
 ## Keeping this true
