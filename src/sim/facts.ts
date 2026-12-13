@@ -13,6 +13,7 @@ import { utcOffset, countryName, clockKey, hoursWords } from './zones.ts';
 const countryWord = (cc: string): string => countryName(cc);
 import { hash, matchFor, snippetsFor, type Context, type Packs } from './packs.ts';
 import { waysOf } from './connections.ts';
+import { countryOfLang } from './borders.ts';
 import type { FeatureDef, LatLon, RailLegDef, RouteDef } from './types.ts';
 
 /** What the facts need to know about a place: its name, where it is, its language tag, and its note and secrets. */
@@ -32,8 +33,6 @@ export interface JourneySummary {
 /** One thing worth knowing, for the loading screen: a short heading and a line, how interesting it is, and where it's from. */
 export interface Fact { kind: 'side' | 'sight' | 'structure' | 'highest' | 'place' | 'length' | 'speed' | 'train' | 'sun' | 'weather' | 'culture' | 'border'; name: string; text: string; weight: number; source: string }
 
-/** A place's country (ISO code) from its language tag (en-GB is GB): the network keeps no other. */
-export const countryOfLang = (lang?: string): string => (lang ?? 'en-GB').split('-')[1] ?? 'GB';
 const minutesOf = (hm?: string): number | null => { if (!hm) return null; const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 60 + m + s / 60; };
 const GENERIC_RIVER = /^an? (river|stream|burn|brook|canal|drain|ditch)$/i;
 const CODE = /^([A-Z]{1,3} ?\d{0,3}|[IVXLC]+|\d+)$/;
@@ -101,7 +100,7 @@ export function summarise(route: RouteDef, places: Record<string, FactPlace>, pr
     profile = { points: pts, source: profileSource };
     highest = pts.reduce((m, q) => (q[1] > m[1] ? q : m)); lowest = pts.reduce((m, q) => (q[1] < m[1] ? q : m));
   }
-  const fc = callsOf(first), lc = callsOf(last), a = place(fc[0]!.place), b = place(lc[lc.length - 1]!.place), cc = countryOfLang(a.lang);
+  const fc = callsOf(first), lc = callsOf(last), a = place(fc[0]!.place), b = place(lc[lc.length - 1]!.place), cc = countryOfLang(a.lang ?? 'en-GB');
   // (the sun by the start's clock, the route's: its zone in a country on several)
   const sun = sunnySide(legs, route.date, route.base ?? clockKey(cc, a.region), a, b);
   const startClock = minutesOf(fc[0]?.dep);
@@ -180,7 +179,7 @@ export function factsOf(sum: JourneySummary, places: Record<string, FactPlace>, 
   // clocks), the longest run without a stop, and which way it heads
   for (let i = 1; i < sum.stops.length; i++) {
     const a = places[sum.stops[i - 1]!.id], b = places[sum.stops[i]!.id]; if (!a || !b) continue;
-    const ca = countryOfLang(a.lang), cb = countryOfLang(b.lang), ka = clockKey(ca, a.region), kb = clockKey(cb, b.region);
+    const ca = countryOfLang(a.lang ?? 'en-GB'), cb = countryOfLang(b.lang ?? 'en-GB'), ka = clockKey(ca, a.region), kb = clockKey(cb, b.region);
     if (ka === kb && ca === cb) continue;
     // (the clocks on the day, forward or back: across a border, or between zones inside one country, Chicago to Denver)
     const shift = (utcOffset(kb, sum.date) - utcOffset(ka, sum.date)) / 3600, clocks = shift ? `the clocks go ${shift > 0 ? 'forward' : 'back'} ${hoursWords(shift).replace(/^one hour$/, 'an hour')}` : '';
