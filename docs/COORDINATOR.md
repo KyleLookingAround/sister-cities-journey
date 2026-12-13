@@ -45,8 +45,8 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 
 - Start few and restart as others finish (the owner).
 - **Rotation, three at a time** (the owner, 13 December 2026: "pick 3 to restart and rotate through the sessions"): exactly three streams run at once, to make the weekly allowance last. Each gets its next jobs and is told to report and stop when they're done. When one stops, start the next in the queue below; a stream with nothing left goes to the back, and one blocked on the owner is skipped. Area-review and ideas are also woken out of turn for one short job when something lands that they rate or fold in. If the allowance runs out, everything stops; on the reset, carry on from where the queue was. Keep the queue true here.
-  - Running: artwork, cities, junctions.
-  - Next, in order: world-on-device (R13, the world built on the device: the owner, 13 December, "do the world built on your phone next"), pipeline and the raw store (the start screen to Inverness on Fast 3G, near its budget), skeleton-europe, slice-polish, trams, art-direction, sound, canopy, area-review, ideas.
+  - Running: artwork, junctions, world-on-device (from 13 December, 08:30 UTC).
+  - Next, in order: pipeline and the raw store (the start screen to Inverness on Fast 3G, near its budget), skeleton-europe, slice-polish, trams, art-direction, sound, canopy, area-review, ideas, cities (Paddington–Bristol's second terminus path in the builder).
   - Skipped while blocked on the owner: online. A stream whose brief is done either takes an area nobody owns or ends.
 - A new stream gets: the project notes, `docs/STREAM-BRIEF.md`, its area's row in `docs/OWNERS.md`, its branch `stream/<name>`, and its first three jobs in order.
 - The sessions are written down here (the owner, 7 December 2026) so a new coordinator can reach them with send_message. An id only works from the owner's own account. Keep the table true when a session starts, ends or changes its area.
