@@ -204,6 +204,8 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
   if (run.length > 1) out.push(run);
   return out;
 }
+/** Whether a built line's gaps are drawn on the device (on unless the page says not). */
+const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
 /** The squares within GAP m of these tracks that have no world square: where a built line would run through a gap. */
 const GAP = 300;
 function gapSquares(tracks: { x: number; z: number }[][], have: Map<string, unknown>): string[] {
@@ -250,9 +252,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     fineUrls = fetched(fu); worldUrls = fetched(wu);
     // the sets whose world squares the device makes from the open map plus the set's detail pack (the hosted square if
     // the map fails), and the squares near a built line that no set has (over a tunnel a set left out): the open map's
-    // alone, so a line never runs through a gap (on a page's switch, `globalThis.__deviceGaps`, until proved)
+    // alone, so a line never runs through a gap (`globalThis.__deviceGaps = false` turns it off)
     const drawn = [region, ...sets].filter((s): s is string => !!s && deviceSquaresFor(s, REGION_TILES[`../data/regions/${s}/tiles.json`]));
-    if ((drawn.length || (globalThis as { __deviceGaps?: boolean }).__deviceGaps) && opts.styleAt && opts.osm !== false && typeof fetch !== 'undefined') {
+    if ((drawn.length || gapsOn()) && opts.styleAt && opts.osm !== false && typeof fetch !== 'undefined') {
       const st = opts.styleAt, rails = route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && l.tier !== 0);
       const open = rails.flatMap(l => openTrack(l, o)), all = rails.map(l => l.track.map(p => toXZ(p[0], p[1], o)));
       const packOf = new Map<string, string>();
@@ -268,7 +270,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         skylineUrls.set(k, () => dev.skyline(k));
       }
       if (drawn.length) info += '+device-squares';
-      if ((globalThis as { __deviceGaps?: boolean }).__deviceGaps) for (const k of gapSquares(all, worldUrls)) { worldUrls.set(k, () => dev.square(k)); gaps.add(k); }
+      if (gapsOn()) for (const k of gapSquares(all, worldUrls)) { worldUrls.set(k, () => dev.square(k)); gaps.add(k); }
     }
     // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
     if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
