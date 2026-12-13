@@ -4,15 +4,25 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Status
 
-- Job 1 under way: `src/main.ts` 1,305 → 1,119 lines; the check hooks moved to `src/page/hooks.ts`, behind the page's shared state (`src/page/page.ts`, docs/decisions/ADR-2026-12-13-architecture.md).
+- Job 1, the start-up file split: `src/main.ts` 1,305 → 555 lines, into 15 modules in `src/page/` behind the page's shared state (`src/page/page.ts`): the check hooks, the ride loop, the HUD's words, the start screen, the settings, the onward card, the line, the movers, the visit's settings, the report's moment, the walk-in floor, the carriage's papers and the start's helpers (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
+- Job 2, schemas: `src/data/schema/` (ajv) for the network, corridors, places, packs, ratings and the iconic list, with the cross-references, in `tools/schemas.mjs` (0.5 s, every file passes; `test/schemas.test.ts`). Hooking it into `npm run rules`: asked pipeline.
+- Job 5 begun: `tools/boundaries.mjs` (madge) checks the module boundaries and the import cycles; hooking into the rules asked of pipeline with the schemas.
+- Import cycles in `src/sim`: 3 → 1 (the journey's two, both type-only, broken; packs > land > season sent to art-direction and artwork).
 
 ## Next
 
-1. Go on splitting `src/main.ts`: the start-up settings (visit), the report's moment, the walk-in deck, the onward card, the settings wiring, the HUD's words, the sound per frame, the ride loop.
-2. Schemas (ajv) in `src/data/schema/`, checked by `npm run rules` (agree the runner with pipeline).
+1. Hook the schemas and the boundaries into `npm run rules` once pipeline agrees.
+2. Go on with `src/main.ts`: the world and frame seams (remakeWorld, swapFrame), the sky's choices (setSky, makeEnv), the scene's set-up, the trip (choose, makeTrip, enterStep, advance).
 3. Workers for tile decoding and mesh building (agree with junctions, world-on-device, streaming; measure on the 4x CPU phone).
 4. Load the heavy view parts late (agree with streaming).
-5. The renderer in system folders, boundaries checked by madge.
+5. The renderer in system folders, its boundaries in `tools/boundaries.mjs`.
+
+## Found
+
+- `src/sim/facts.ts:36` `countryOfLang` differs from `src/sim/borders.ts:12` and `src/sim/units.ts:295` (case and default): sent to artwork, 13 December.
+- `src/sim/packs.ts > land.ts > season.ts`: a type-only cycle: sent to art-direction and artwork.
+- `src/render/device/square.ts` unused (knip): sent to world-on-device.
+- `package.json` (no owner): chrome-launcher and esbuild used but not listed; @gltf-transform/cli, axe-core, flag-icons, gltfpack, proj4, schema-dts and svgo reported unused by knip: sent to pipeline, for the coordinator.
 
 ## Brief
 
