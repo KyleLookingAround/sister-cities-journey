@@ -31,7 +31,8 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
 2. Soft edges between surfaces: landed (the cover's edges ragged by a metre, by rule).
 3. Light and air: landed (valleys darker where little sky reaches, baked; the near ground mipmapped and filtered;
    far hills blue on a clear day).
-4. Varied trees: shapes and sizes in clumps, fading in. Proposed to canopy (13 December), whose trees they are.
+4. Varied trees: done in this push, agreed with canopy (sizes in clumps by rule only, crowns varied, far trees dissolving
+   in). Still a swap at the trees' near reach (the far crown for the lobed one); a cross-fade there would draw both.
 5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
