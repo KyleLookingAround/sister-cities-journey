@@ -18,7 +18,7 @@ export interface SquarePack extends CanopyPack { v: 1; square: string; src: stri
 /** m from the line within which the pack's trees are the surveyed ones (tools/line/pack-canopy.mjs's band). */
 const BAND = 300;
 /** The roof shapes the pack's letters name, as the building generator's (src/render/world/tiles.ts, Roof). */
-const ROOFS: Record<string, Roof> = { f: 'f', g: 'p', h: 'h', p: 'y', s: 'p', a: 'h', m: 'p', n: 'h', b: 'p', d: 'y', o: 'y', r: 'p' };
+export const ROOFS: Record<string, Roof> = { f: 'f', g: 'p', h: 'h', p: 'y', s: 'p', a: 'h', m: 'p', n: 'h', b: 'p', d: 'y', o: 'y', r: 'p' };
 
 /** A built line's squares from the device: the map's tiles (one source for the journey), the pack's buildings, the
  *  rules' trees. `pack(key)` gives a square's pack or null; `track` how far a point is from the nearest track out in

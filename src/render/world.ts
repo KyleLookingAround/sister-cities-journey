@@ -14,6 +14,7 @@ import { toLatLon, toXZ } from '../sim/geo.ts';
 import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
 import { deviceFine } from './device/fine.ts';
 import { deviceSquares, trackDistance, type SquarePack } from './device/square.ts';
+import { OvertureSource } from './device/overture.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
 import type { BuildStyle } from '../sim/packs.ts';
@@ -204,6 +205,8 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
   if (run.length > 1) out.push(run);
   return out;
 }
+/** Whether skeleton lines read Overture's archives (off until proved; `globalThis.__overture = true` on a page). */
+const overtureOn = () => (globalThis as { __overture?: boolean }).__overture === true;
 /** Whether a built line's gaps are drawn on the device (on unless the page says not). */
 const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
 /** The squares within GAP m of these tracks that have no world square: where a built line would run through a gap. */
@@ -295,12 +298,19 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
     const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, station: stationBuildings(route), styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
+    // Overture's buildings and base theme round the skeleton legs, where the page reads the map at all
+    const ov = src && overtureOn() ? new OvertureSource(o, styleAt, g.trackDistance) : null; if (ov) info += '+overture';
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     for (const k of g.squares) if (!worldUrls.has(k)) {
-      worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(real => sceneryFor(k, ctx, real)) : () => soon(() => sceneryFor(k, ctx)));
+      worldUrls.set(k, src ? () => Promise.all([src.square(k).catch(() => null), ov?.square(k).catch(() => null) ?? null]).then(([real, extra]) => {
+        // Overture's share where it answered: its buildings for the map's, its car parks, and its boundaries, gates and
+        // mapped trees (src/render/device/overture.ts)
+        if (real && extra) { if (extra.pieces) { real.pieces = extra.pieces; real.buildings = extra.pieces.length; } real.cover.push(...extra.parking); }
+        return sceneryFor(k, ctx, real, real && extra ? { trees: extra.trees, bounds: extra.bounds, hedges: extra.hedges, gates: extra.gates, band: 0, ruleHedges: extra.ruleHedges } : undefined);
+      }) : () => soon(() => sceneryFor(k, ctx)));
       ruleMade.add(k);
     }
   }

@@ -59,10 +59,11 @@ function urbanFor(t: Town, x: number, z: number): number {
 }
 export function urbanAt(towns: Town[], x: number, z: number): number { let u = 0; for (const t of towns) u = Math.max(u, urbanFor(t, x, z)); return u; }
 
-/** What a built line's detail pack gives a square drawn on the device (src/render/canopy-pack.ts): its surveyed trees
- *  within `band` m of the line, its walls, fences, hedges and gates. The rules then make no trees within `band` m of the
- *  line (nor the railway's belt) and no hedges. */
-export interface Surveyed { trees: Float32Array; bounds: Bound[]; hedges: Hedge[]; gates: Gate[]; band: number; /** m from any track, tunnels too (the band's measure), else ctx.track */ near?(x: number, z: number): number }
+/** What a square drawn on the device has mapped or surveyed: from a built line's detail pack (src/render/canopy-pack.ts)
+ *  its surveyed trees within `band` m of the line, or from Overture (src/render/device/overture.ts) its mapped trees
+ *  (band 0); its walls, fences, hedges and gates. The rules then make no trees within `band` m of the line (nor, with a
+ *  band, the railway's belt) and no hedges unless `ruleHedges`. */
+export interface Surveyed { trees: Float32Array; bounds: Bound[]; hedges: Hedge[]; gates: Gate[]; band: number; /** m from any track, tunnels too (the band's measure), else ctx.track */ near?(x: number, z: number): number; /** its field hedges by rule as well (where the map has few) */ ruleHedges?: boolean }
 
 /** A square's world by rule (above), with what a detail pack surveyed where it has one. */
 export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | null, surveyed?: Surveyed): WorldSquare {
@@ -243,12 +244,12 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // the trees and hedges of the map's areas and the rule-made fields, by the one rule (src/render/canopy-rule.ts): woods,
   // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
   const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real ? pieces : [], clear: (x, z) => (inWater(x, z) ? 0 : ctx.track(x, z)), style: F,
-    ...(surveyed ? { skipTreesNear: { dist: surveyed.near ?? ctx.track, band: surveyed.band }, noHedges: true } : {}) });
+    ...(surveyed ? { ...(surveyed.band > 0 ? { skipTreesNear: { dist: surveyed.near ?? ctx.track, band: surveyed.band } } : {}), noHedges: !surveyed.ruleHedges } : {}) });
   if (surveyed) { for (let k = 0; k < surveyed.trees.length; k++) trees.push(surveyed.trees[k]!); for (const h of surveyed.hedges) hedges.push(h); }
   for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
   for (const h of canopy.hedges) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
-  if (!surveyed) for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
+  if (!surveyed?.band) for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
     if (d < 11 || d > 21 || ctx.road?.(qx, qz) || inWater(qx, qz)) continue;
     const r = hash(Math.round(qx), Math.round(qz), 53), u = urbanAt(towns, qx, qz);

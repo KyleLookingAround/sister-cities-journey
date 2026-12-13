@@ -29,11 +29,11 @@ export async function gunzip(b: Uint8Array): Promise<Uint8Array> {
 }
 
 /** An archive at `url`: tile(z, x, y) gives its bytes (as stored: gzipped if the archive's tiles are), null where it
- *  has none; null too where the archive can't be read (the caller falls back). */
+ *  has none; it throws where the archive or the tile can't be read (the caller falls back). */
 export class RemoteArchive {
   private head: Promise<{ dir: Dir; leafOff: number; dataOff: number; gz: boolean } | null> | null = null;
-  private leaves = new Map<number, Promise<Dir | null>>();
-  constructor(readonly url: string, private get: (url: string, from: number, to: number) => Promise<Uint8Array | null> = rangeGet) {}
+  private leaves = new Map<number, Promise<Dir>>();
+  constructor(readonly url: string, private get: (url: string, from: number, to: number) => Promise<Uint8Array> = rangeGet) {}
   private header() {
     return this.head ??= this.get(this.url, 0, 16383).then(async b => {
       if (!b || b.length < 127 || String.fromCharCode(...b.subarray(0, 7)) !== 'PMTiles' || b[7] !== 3) return null;
@@ -41,10 +41,10 @@ export class RemoteArchive {
       const rootOff = u64(8), rootLen = u64(16), gz = b[97] === 2;
       const raw = b.subarray(rootOff, rootOff + rootLen);
       return { dir: directory(gz ? await gunzip(raw) : raw), leafOff: u64(40), dataOff: u64(56), gz };
-    }).catch(() => null);
+    }).catch(() => { this.head = null; return null; });
   }
   async tile(z: number, x: number, y: number): Promise<Uint8Array | null> {
-    const h = await this.header(); if (!h) return null;
+    const h = await this.header(); if (!h) throw new Error(`${this.url}: no header`);
     const id = tileId(z, x, y); let d: Dir | null = h.dir;
     for (let depth = 0; depth < 4 && d; depth++) {
       let lo = 0, hi = d.ids.length - 1, at = -1;
@@ -53,14 +53,33 @@ export class RemoteArchive {
       if (d.run[at]! > 0) { if (id >= d.ids[at]! + d.run[at]!) return null; const o = h.dataOff + d.off[at]!; return this.get(this.url, o, o + d.len[at]! - 1); }
       const lo2: number = h.leafOff + d.off[at]!, ln: number = d.len[at]!;
       let leaf = this.leaves.get(lo2);
-      if (!leaf) { leaf = this.get(this.url, lo2, lo2 + ln - 1).then(async b => (b ? directory(h.gz ? await gunzip(b) : b) : null)).catch(() => null); this.leaves.set(lo2, leaf); }
+      if (!leaf) { leaf = this.get(this.url, lo2, lo2 + ln - 1).then(async b => directory(h.gz ? await gunzip(b) : b)); leaf.catch(() => this.leaves.delete(lo2)); this.leaves.set(lo2, leaf); }
       d = await leaf;
     }
     return null;
   }
 }
-/** A byte range of `url` (inclusive), or null. */
-async function rangeGet(url: string, from: number, to: number): Promise<Uint8Array | null> {
-  const r = await fetch(url, { headers: { range: `bytes=${from}-${to}` } }).catch(() => null);
-  return r && (r.status === 206 || r.status === 200) ? new Uint8Array(await r.arrayBuffer()) : null;
+/** A byte range of `url` (inclusive); throws where it can't be had. */
+export async function rangeGet(url: string, from: number, to: number): Promise<Uint8Array> {
+  const r = await fetch(url, { headers: { range: `bytes=${from}-${to}` } });
+  if (r.status !== 206 && r.status !== 200) throw new Error(`${url}: ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+/** rangeGet, the ranges kept in the device's cache `name` (each range a stored response of its own, under its url and
+ *  range), at most `max` of them (the oldest dropped first); the caches of other names starting `prefix` (an older
+ *  release's) deleted once. Where there's no cache (a test, a private window) it's rangeGet. */
+export function cachedRange(prefix: string, name: string, max = 3000): (url: string, from: number, to: number) => Promise<Uint8Array> {
+  const store = typeof caches === 'undefined' ? Promise.resolve(null) : caches.keys().then(async ks => { for (const k of ks) if (k.startsWith(prefix) && k !== name) await caches.delete(k); return caches.open(name); }).catch(() => null);
+  let puts = 0;
+  return async (url, from, to) => {
+    const c = await store, key = `${url}?range=${from}-${to}`;
+    const hit = await c?.match(key).catch(() => undefined);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const b = await rangeGet(url, from, to);
+    if (c) {
+      void c.put(key, new Response(b as BlobPart)).catch(() => undefined);
+      if (++puts % 100 === 0) void c.keys().then(ks => { for (const k of ks.slice(0, Math.max(0, ks.length - max))) void c.delete(k); }).catch(() => undefined);
+    }
+    return b;
+  };
 }
