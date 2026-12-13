@@ -67,9 +67,9 @@ beyond the approved list (ajv, madge).
 - Beyond the four layers the rules already hold: the page's entry (`src/boot.ts`) is imported by nothing and the
   start-up file (`src/main.ts`) by the entry alone; `src/page/` is wired by `src/main.ts` alone; a worker
   (`src/workers/`) is loaded as a worker, never imported, and imports nothing of the view's; and there are no import
-  cycles but the known ones listed with their owner (each dropped from the list when broken, and the check says when
-  one has gone). Today one is listed: `sim/packs.ts > sim/land.ts > sim/season.ts` (type-only; art-direction and
-  artwork). The two in the journey (`day > journey`, `journey > crowd > walk`, both type-only) were broken by moving
+  cycles but the known ones listed with their owner (each dropped from the list when broken; the check notes, without failing, when one has gone, as the fix and the
+  list land on different branches). Today one is listed: `sim/packs.ts > sim/land.ts > sim/season.ts` (type-only; broken by art-direction in
+  c9742700, landing). The two in the journey (`day > journey`, `journey > crowd > walk`, both type-only) were broken by moving
   `RunState` and `Known` into `src/sim/journey.ts` and `Pax` into `src/sim/walk.ts`, each re-exported where it was.
 - The render systems' boundaries (job 5's folders) are added here as the folders are made, with their owners.
 
