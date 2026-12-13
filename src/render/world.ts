@@ -205,9 +205,9 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
   if (run.length > 1) out.push(run);
   return out;
 }
-/** Whether skeleton lines read Overture's archives (off until proved; `globalThis.__overture = true` on a page). */
+/** Whether skeleton lines read Overture's archives (on unless the page says not: `globalThis.__overture = false`). */
 const OVERTURE_NEAR = 800;
-const overtureOn = () => (globalThis as { __overture?: boolean }).__overture === true;
+const overtureOn = () => (globalThis as { __overture?: boolean }).__overture !== false;
 /** Whether a built line's gaps are drawn on the device (on unless the page says not). */
 const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
 /** The squares within GAP m of these tracks that have no world square: where a built line would run through a gap. */
