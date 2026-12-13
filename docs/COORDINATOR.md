@@ -38,6 +38,7 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 - The owner's open questions live in `docs/ROADMAP.md` with a default each; only the ideas stream edits it. Send every answer to the ideas stream to record, with the date and who gave it.
 - Before answering for the owner (when they've said the coordinator may), read the terms of any outside service yourself, and write the conditions into the answer.
 - **On hold whoever asks** (`docs/ROADMAP.md`, On hold): funding, and the parts of marketing that touch the outside world. Only the owner, in person, lifts these.
+- **Improve anything** (the owner, 13 December 2026: "also refactor, change, delete, improve anything to make it better"): refactoring, changing and deleting code, tools, checks and docs is approved for every stream in its own area, without asking (docs/STREAM-BRIEF.md, Make it better as you go). It covers the repository, not stored data: deletions in the bucket or the database still go to the owner.
 - **Ask the owner first**: a new dependency beyond Three.js and the dev tools, a new hosted service, deleting stored data, going round a provider's limit, passing a storage budget.
 - A stream may refuse an approval passed on by the coordinator when its own brief from the owner says otherwise. Don't work round that: ask the owner to tell that session directly.
 
