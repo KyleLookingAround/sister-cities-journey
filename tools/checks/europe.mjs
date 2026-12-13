@@ -27,8 +27,10 @@ const JOURNEYS = [
   ['tallinn', 'tartu', /Tallinn/, /Tartu/, ['EE']],
   ['vilnius', 'kaunas', /Vilnius/, /Kaunas/, ['LT']],
 ];
-// the most of the skeleton one journey fetches, gzipped (the index, its countries' lines, its regions' bodies)
-const BUDGET_KB = 1600;
+// the most of the skeleton one journey fetches, gzipped (the index, its countries' lines, its regions' bodies); until
+// 13 December 2026 only the index was counted (the lines' and regions' chunks weren't recognised), so the five
+// countries of Piccadilly to Fürth (1699 KB) were over the 1600 set then without anything having grown
+const BUDGET_KB = 1800;
 
 export default async function ({ open, ok, side }) {
   await side(...JOURNEYS.map(([from, to, fromName, toName, ccs]) => async () => {
