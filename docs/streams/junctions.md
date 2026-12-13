@@ -48,11 +48,15 @@ For the repository map (area-review): which tool writes each line letter of the 
 
 ## Next
 
+- The audit's junctions items (docs/reviews/audit-2026-12-13.md), in its order: (1) stop rebuilding the mips of every far cover layer on each paint (src/render/buildings.ts), then the arrays sized by quality; (2) one set of geometry helpers in src/sim/geo.ts; (3) one terrain-text codec; (4) no silent catch-alls; (5) one map projection for the tools; (6) BuildingsLayer split along its seams, agreed with architecture first; (7) Heilbronn folded into the line pipeline.
+- Roads, next: junctions and roundabouts as one surface; grass verges as geometry in the country.
 - Artwork's finds (7 December): Carlisle to Skipton about 31.6 km from Carlisle, by St Peter on the right, the roads drawn on a sunken plane below the ground round them; Bradford Interchange to Halifax about 6.7 km, by St Mary the Virgin on the left, a large bare grey patch beside the line (Outside high view, Low quality). Reproduce with tools/linestrip.mjs.
 - London–Paris into `world-coast/`, then the old folders can go: `world/` for Exeter–Plymouth and Victoria–Brighton, `world-junctions/` for Preston–Blackpool, the Blackpool tram and London–Paris.
 - Frame seams stage 3: the other views with the swap (decals, roads' tracks, crowd, legs view places, weather), then frames on by default; then seams in long tunnels (stage 4).
 
 ## Found
+
+- The fetch group's tier 0 settle ratio tips when the built tiles get lighter (Hope Valley built 6 s on this branch, 9–10 s before the gates uploads; tier 0 9 s either way, idle on the main thread, waiting on Mapterhorn's heights): it's a comparison, so a faster built set fails it with tier 0 unchanged.
 
 - OSM's sea is only ever its coastline (land on the left of each way), never an area; closing it against each square's edge is cheap (no draws, a few hundred bytes a square) and works for every coast.
 - Simplifying a closed ring with the line simplifier keeps only its two ends (they're the same point): beaches and closed islands were dropped until rings were simplified open (`simplifyAny`).
@@ -61,3 +65,7 @@ For the repository map (area-review): which tool writes each line letter of the 
 ## Suggestions
 
 - A world-square check for every hosted coastal line that the sea is where OSM's coastline says (the junctions group checks Dawlish, the sea wall before Teignmouth and Blackpool).
+
+## Ideas
+
+- "Approaching a level crossing": the crossing features the junctions pass already finds could drive a short horn and a driver's-cab announcement where the operator makes one.
