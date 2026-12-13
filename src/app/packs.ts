@@ -8,9 +8,10 @@ import { contextAt, matchFor, packsMeeting, type Context, type PackIndexEntry, t
 import type { RouteDef } from '../sim/types.ts';
 import { NET } from './network.ts';
 import { retrying } from './retry.ts';
+import { dataFiles } from './data.ts';
 import INDEX from '../data/packs-index.json';
 
-const FILES = import.meta.glob('../data/packs/**/*.json', { import: 'default' }) as Record<string, () => Promise<unknown>>;
+const FILES = dataFiles<unknown>('packs/**');
 const IDX = INDEX as unknown as { packs: Record<string, PackIndexEntry>; spots: string[] };
 export const PACKS: Packs = {};
 const SPOTS: Record<string, Spot[]> = {};

@@ -34,7 +34,7 @@ export default async function ({ open, ok, side }) {
   await side(...JOURNEYS.map(([from, to, fromName, toName, ccs]) => async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     const got = new Map();
-    page.on('response', async r => { const u = r.url(); if (/\/assets\/.*\.js$/.test(u)) { try { got.set(u, await r.body()); } catch { /* gone */ } } });
+    page.on('response', async r => { const u = r.url(); if (/\/assets\/.*\.(js|json)$/.test(u)) { try { got.set(u, await r.body()); } catch { /* gone */ } } });
     try {
       await ctx.addInitScript(([f, t]) => { window.__from = f; window.__to = t; }, [from, to]);
       got.clear();
@@ -51,8 +51,8 @@ export default async function ({ open, ok, side }) {
       if (s?.countries) ok(`europe: ${from} to ${to} loads the lines of ${ccs.join(', ')} only`, JSON.stringify(s.countries) === JSON.stringify(ccs), JSON.stringify(s.countries));
       // what it fetched of the skeleton: the chunks made from its JSON (the index, lines and region files)
       let raw = 0, gz = 0; const names = [];
-      // (a lines or region file's chunk opens with its country or region, the index's is named after its folder)
-      for (const [u, b] of got) { const n = u.split('/').pop(), t = b.toString('utf8', 0, 300); if (!/^skeleton-/.test(n) && !/^const \w+="[^"]+",\w+=\{/.test(t)) continue; raw += b.length; gz += gzipSync(b).length; names.push(n); }
+      // (each a data file under assets/d/network/skeleton/, src/app/data.ts)
+      for (const [u, b] of got) { const n = u.split('/d/network/skeleton/').pop(); if (!u.includes('/d/network/skeleton/')) continue; raw += b.length; gz += gzipSync(b).length; names.push(n); }
       ok(`europe: ${from} to ${to} fetches ${(gz / 1024).toFixed(0)} KB of the skeleton gzipped (${(raw / 1024).toFixed(0)} KB), within ${BUDGET_KB} KB`, gz / 1024 <= BUDGET_KB, names.join(' '));
       if (s && rails.length) {
         // ride it end to end: each step in turn, then to the arrival
