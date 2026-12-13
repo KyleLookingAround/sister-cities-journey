@@ -103,7 +103,7 @@ let folding: Promise<void> = Promise.resolve();
  *  destinations made again once at the end. */
 function foldTransit(keys: string[]): Promise<void> {
   const fresh1 = keys.filter(k => !transitIn.has(k));
-  for (const k of fresh1) transitIn.set(k, retrying(TRANSIT[k]!).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; }));
+  for (const k of fresh1) transitIn.set(k, retrying(TRANSIT[k]!, 4, 800, `transit ${k}`).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; }));
   folding = folding.then(async () => {
     for (const k of fresh1) try { const ti = await transitIn.get(k); if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
     if (fresh1.length) fresh();
@@ -149,7 +149,7 @@ const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
 const regionFile = (r: string, body?: string): Promise<SkeletonRegionDef | undefined> => {
   const key = `${body ?? 'regions'}/${r}`;
   let p = regionFiles.get(key);
-  if (!p) { const f = body ? TRANSIT_REGIONS[`../data/network/skeleton/${key}.json`] : SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? retrying(f).then(v => v ?? undefined) : Promise.resolve(undefined); regionFiles.set(key, p); }
+  if (!p) { const f = body ? TRANSIT_REGIONS[`../data/network/skeleton/${key}.json`] : SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? retrying(f, 4, 800, `skeleton ${key}`).then(v => v ?? undefined) : Promise.resolve(undefined); regionFiles.set(key, p); }
   return p;
 };
 
@@ -245,7 +245,7 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
   const total = Math.max(1, n.places.length + n.corridors.length * 2 + n.links.length); let done = 0;
   if (!n.places.length && !n.corridors.length && !n.links.length) { onProgress?.(1, 1); return; }
   const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => {
-    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await retrying(f) ?? undefined : undefined;
+    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await retrying(f, 4, 800, `${dir}/${id}`) ?? undefined : undefined;
     onProgress?.(++done, total); return r;
   };
   await Promise.all([

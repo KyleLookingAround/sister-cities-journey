@@ -77,7 +77,7 @@ function basePart(set: string, key: string): Promise<BasePart | null> {
   let p = m.get(key);
   if (!p) {
     const c = BASES.get(set)?.chunks[key];
-    p = c ? retrying(() => (typeof c === 'string' ? fetchJson<BasePart>(c) : c())) : Promise.resolve(null);
+    p = c ? retrying(() => (typeof c === 'string' ? fetchJson<BasePart>(c) : c()), 4, 800, `terrain ${set} ${key}`) : Promise.resolve(null);
     m.set(key, p); void p.then(v => { if (!v) m!.delete(key); });
   }
   return p;

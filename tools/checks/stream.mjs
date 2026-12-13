@@ -87,8 +87,9 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine,
         // which open's page already allows for, tools/check.mjs scale stretching every wait by the machine's slowness)
         await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 240000, polling: 500 }).catch(() => {});
-        const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world }));
+        const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world, gaveUp: window.__gaveUp() }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
+        ok('stream: and what was given up is listed, by name', st.gaveUp.length > 0 && st.gaveUp.every(g => g.what && g.tries > 0), JSON.stringify(st.gaveUp.slice(0, 3)));
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },

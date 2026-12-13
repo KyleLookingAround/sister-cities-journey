@@ -10,6 +10,7 @@ import { WHENS } from './sim/timeofday.ts';
 import { loadMode } from './app/online.ts';
 import { loading } from './ui/loading.ts';
 import { loadPrefs, savePrefs } from './app/prefs.ts';
+import { givenUp } from './app/retry.ts';
 
 const p = loadPrefs(), screen = loading();
 // the loading screen is up from the first frame (index.html) until the start screen is ready (src/main.ts hides it)
@@ -31,6 +32,8 @@ const offerOut = (failed: boolean): void => {
   else screen.offerOut(failed ? 'This journey couldn\'t be loaded.' : 'This journey is taking a while to load.', 'Pick another journey', back);
 };
 const SLOW = 12000;   // ms before the way out is offered
+// the files given up after their tries (src/app/retry.ts), for the checks
+(window as { __gaveUp?: typeof givenUp }).__gaveUp = givenUp;
 setTimeout(() => offerOut(false), (window as { __slowLoad?: number }).__slowLoad ?? SLOW);
 addEventListener('unhandledrejection', () => offerOut(true));
 addEventListener('error', () => offerOut(true));

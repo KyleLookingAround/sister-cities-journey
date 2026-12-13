@@ -19,7 +19,7 @@ export async function hostedText(url: string, get: (url: string) => Promise<Resp
     if (res.ok) return await res.text();
     if (absentStatus(res.status)) { ABSENT.add(url); return null; }
     throw new Error(`${res.status} ${url}`);
-  }, tries, wait);
+  }, tries, wait, url);
 }
 
 /** Forget what was found absent (the checks, and a manifest changed under a running page). */
