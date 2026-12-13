@@ -57,6 +57,7 @@
 //    is from the LIDAR (OSM has no building there), 16 and 32 the front's side; 1 and 2 together: newer than the LIDAR (OSM has
 //    the building, the surface model shows none: its height is from its levels or by what it is). Kind v is a roof on posts
 //    (building=roof or canopy), top g a green roof (a roof garden over 15 per cent of it).
+import { rulesVersion } from './world-rules.mjs';
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -65,6 +66,8 @@ import { prepareSquares, pullSquare, readSquare } from './osm-extract.mjs';
 import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
 import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
 import { squareJunctions, bridgeLine, waterwayLine, oneWay, signalNode } from './line/junctions.mjs';
+/** The world's rules version (tools/world-rules.mjs), in each square's head, for tools/world-stale.mjs. */
+const RULES = rulesVersion();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1118,7 +1121,7 @@ for (const key of [...squares].sort()) {
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 3, square: key, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
+  const head = { v: 3, square: key, rules: RULES, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)

@@ -193,6 +193,8 @@ The owner approved one builder for every world square (the architecture review, 
 - **Stale squares.** Each hosted square's head carries `rules: <hash>`. A check group, `world-stale`, lists each line's stale squares and fails once the lines are rebuilt. A rebuild is then a tools run.
 - **The worker boundary** (to agree with the architecture stream): features in, `WorldSquare` out. The geometry is typed arrays, so it transfers without a copy.
 
+**Step 1 is built (13 December).** `node tools/world-rules.mjs` prints the rules version (a hash of the rule files and the style packs), and tools/osm-to-world.mjs writes it into each square's head as `rules`. `node tools/world-stale.mjs [set ...] [--sample N]` reads the hosted squares' heads by range and counts per set the current ones, those built under other rules and those with none recorded; it also writes build/world-stale.json. Every hosted square predates it (214 of 214 sampled across all sets have none), so it reports only, until the lines are rebuilt.
+
 **Steps, each landing green.**
 1. The hash and the stale check, report only. No square changes.
 2. One rules module for the shared tables: barrierKind, barrier heights, the cover table, street widths. The page and the tools both import it. The page's look may move slightly where its tables change; I'll say which golden views and why.
