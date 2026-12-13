@@ -10,7 +10,7 @@ import './ui/styles/ride.css';
 import * as THREE from 'three';
 import type { FrameDef, RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
-import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
+import { planDay, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
 import type { SeatPref } from './sim/units.ts';
 import { Clock } from './app/clock.ts';
@@ -37,7 +37,7 @@ import { buildWhatsNew } from './ui/whatsnew.ts';
 import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildChrome } from './ui/chrome.ts';
-import { buildBoard, calling } from './ui/board.ts';
+import { buildBoard } from './ui/board.ts';
 import { CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
@@ -49,7 +49,7 @@ import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip, framesOf } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
-import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { buildWays, wayInfo, connectionBoard } from './ui/legs.ts';
 import { cultureLines } from './app/facts.ts';
 import { shareUrl, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
@@ -88,6 +88,7 @@ import { walkInFloor } from './page/walk-in.ts';
 import { carriageThings } from './page/carriage.ts';
 import { onwardOf } from './page/onward.ts';
 import { rideLoop } from './page/loop.ts';
+import { hudWords } from './page/hud-words.ts';
 import { visit } from './page/visit.ts';
 import { afterFrames, compiled, oneSetOfStations, prefetchOthers, startMarks } from './page/startup.ts';
 
@@ -115,7 +116,7 @@ const page: Page = {
   get sayDay() { return sayDay; }, get nextDay() { return nextDay; }, set nextDay(v) { nextDay = v; }, get origin() { return origin; },
   advance, skipSays, lastStep, keepPrefs: () => keepPrefs(), lineTick, draw, mark: k => mark(k), firstFrame: () => firstFrame(), weatherAt: (c, at) => weatherAt(c, at), cloudOf: () => cloudOf(),
   persist, localDay: () => localDay(), walkDeckFor: jj => walkDeckFor(jj), walkInGround: jj => walkInGround(jj), showOverShell,
-  begin, choose, refreshStart, skip, jumpTo, onRail, tick, setOutside: on => setOutside(on), makeTrip, enterStep, remakeWorld,
+  begin, choose, refreshStart, skip, jumpTo, onRail, tick: () => tick(), setOutside: on => setOutside(on), makeTrip, enterStep, remakeWorld,
 };
 const { walkInGround, walkDeckFor } = walkInFloor(page);
 const { placePapers, heardOn } = carriageThings(page);
@@ -666,69 +667,10 @@ function persist(): void { if (started && !together && !moment) save(SAVE_KEY, {
 
 // ---- the HUD's words ----
 const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
-function tick(): void {
-  if (!onRail()) { tickLegs(); return; }
-  const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
-  const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
-  const here = onPlatform ? clockOfPlace(first.id) : snap.phase === 'seated' ? j.clockAt(snap.s) : clockOfPlace(j.stops[j.stops.length - 1]!.id);
-  info.shift = shiftAt(here);
-  // a tram's or metro's words (cars, not coaches), and where the passenger's stop isn't the end of the line, theirs
-  const vehicle = j.leg.mode === 'tram' ? 'tram' : 'train', cars = j.leg.mode ? 'cars' : 'coaches';
-  const ends = j.stops[j.stops.length - 1]!.name === svc.headsign, endWords = ends ? `This ${vehicle} terminates here` : 'Your stop';
-  if (onPlatform) {
-    info.line1 = `${shiftHm(st.dep, info.shift)} ${svc.headsign}`;
-    info.line2 = `${j.leg.mode ? '' : `Plat ${first.platform ?? '–'} · `}${j.unit.cars} ${cars} · ${calling(plan)}`;
-    info.status = boardStatus(st, clockNow);
-  } else if (snap.phase === 'seated') {
-    const nx = j.stops[snap.next] ?? j.stops[j.stops.length - 1]!, rest = j.stops.slice(snap.next + 1).map(s => s.name);
-    info.line1 = snap.at >= 0 ? nx.name : `Next: ${nx.name}`;
-    info.line2 = rest.length ? `Then ${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0]}` : endWords;
-    const exp = j.start + nx.arr;
-    info.status = snap.delay >= 60 ? { text: `Exp ${localAt(exp, nx.id)}`, late: true } : { text: 'On time', late: false };
-  } else {
-    const end = j.stops[j.stops.length - 1]!;
-    info.line1 = end.name; info.line2 = snap.phase === 'arrived' ? endWords : 'Please take all your belongings'; info.status = null;
-  }
-  const alt = j.alteration;
-  info.notice = alt && T >= alt.t && T < first.arr ? `<b>Platform alteration</b> · now platform ${alt.to}` : j.hold && T >= j.hold.from && T < j.hold.to + 5 ? `Held at a red signal outside ${j.stops[j.stops.length - 1]!.name}` : '';
-  if (stepI === 0 && j.walkIn && T < j.tReady && !info.notice) info.notice = `${j.walkTarget} · ${Math.max(1, Math.ceil((j.tReady - T) / 60))} min walk`;
-  if (stepI > 0) { const w = connectionWords(trip, snap, onPlatform); if (w.line1) { info.line1 = w.line1; info.line2 = w.line2 ?? ''; info.status = w.status ?? null; } if (w.notice) info.notice = w.notice; }
-  info.skip = aboard.skipStop(T, stepSkip(T))?.name ?? null;
-  info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
-  if (loop.heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + loop.heldRate + '× soon';
-  info.rate = clock.rate; info.board = onPlatform || !!onward.at; info.boardOpen = showBoard || !!onward.at;
-  if (onward.at) onward.refresh(clockNow);
-  hud.update(info);
-  if (onPlatform && stepI === 0) mini.update(clockNow, plan.state.id);
-  if (onPlatform && stepI > 0) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
-  if (snap.phase === 'arrived' && !arrivedShown && T > j.tArrived + 1.5 && lastStep()) {
-    arrivedShown = true;
-    const end = j.stops[j.stops.length - 1]!, mins = Math.round((j.start + end.arr - trip.startClock) / 60), late = Math.round((end.arr - end.ttArr) / 60);
-    const from = fromName;
-    onward.show(end.id, end.name, localAt(j.start + end.arr, end.id), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`, j.start + T);
-  }
-}
-function tickLegs(): void {
-  const st = trip.steps[stepI]!, clockNow = st.start + T;
-  const w = st.kind === 'walk' ? walkWords(trip, stepI, T) : busWords(trip, stepI, legs.bus);
-  snap.clock = clockNow;
-  info.shift = shiftAt(clockOfPlace(st.leg.from));
-  info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
-  info.skip = stepSkip(T)?.name ?? null;
-  info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
-  if (loop.heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + loop.heldRate + '× soon';
-  info.rate = clock.rate; info.board = w.board || !!onward.at; info.boardOpen = showBoard || !!onward.at;
-  if (onward.at) onward.refresh(clockNow);
-  hud.update(info);
-  if (w.board && !onward.at) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
-  if (st.kind === 'bus' && lastStep() && legs.bus.phase === 'arrived' && !arrivedShown && T > st.end + 1.5) {
-    arrivedShown = true;
-    const mins = Math.round((st.start + st.end - trip.startClock) / 60), r = st.ride;
-    onward.show(st.leg.to, r.stops[r.to]!.name, shiftHm(hhmm(st.start + r.stops[r.to]!.arr), info.shift ?? 0), `${mins} minutes from ${fromName} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`, clockNow);
-  }
-}
-
-// ---- the loop ----
+const { tick } = hudWords(page, {
+  clockOfPlace, shiftAt, localAt, stepSkip, onward, get showBoard() { return showBoard; }, get mini() { return mini; }, connBoard,
+  get arrivedShown() { return arrivedShown; }, set arrivedShown(v) { arrivedShown = v; }, fromName, get heldRate() { return loop.heldRate; },
+});
 const loop = rideLoop(page);
 requestAnimationFrame(loop.frame);
 addEventListener('pagehide', persist);
