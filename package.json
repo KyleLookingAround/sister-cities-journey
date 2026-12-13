@@ -14,7 +14,8 @@
     "coverage": "node tools/coverage.mjs",
     "generate": "node tools/generate.mjs",
     "check": "node tools/rules.mjs && npm test && node tools/build.mjs && node tools/check.mjs",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "data": "node tools/data.mjs fetch"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.86.0",

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
+import { compactLines } from './src/sim/compact.ts';
 
 // The data's notes (`note`, `sourceNote` and the like) say where a number came from, for whoever edits the data; the
 // page never reads them, so they're left out of what it loads. The tests, checks and tools read the files themselves.
@@ -22,6 +23,7 @@ function dropNotes(): Plugin {
 // only) the same way: one chunk per TRACK_CELL degrees of latitude and longitude (about 9 km), each piece in every
 // chunk it crosses and each switch in the one it's in. Done here, by rule, for every region and line, so the data
 // tools write one file as before.
+const quantise = (o: unknown): unknown => typeof o === 'number' ? Math.round(o * 1e6) / 1e6 : Array.isArray(o) ? o.map(quantise) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, quantise(v)])) : o;
 const CHUNK = 8192, TRACK_CELL: [number, number] = [0.08, 0.12];
 type Tracks = { pieces: { points: [number, number][] }[]; nodes: { at: [number, number] }[]; [k: string]: unknown };
 const trackKey = (lat: number, lon: number) => `${Math.floor(lat / TRACK_CELL[0])}_${Math.floor(lon / TRACK_CELL[1])}`;
@@ -79,7 +81,9 @@ function chunkedBases(): Plugin {
       const strip = (o: unknown): unknown => Array.isArray(o) ? o.map(strip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !notes(k)).map(([k, v]) => [k, strip(v)])) : o;
       const list = [...chunks.entries()].map(([k, c]) => {
         if (serve) return `${JSON.stringify(k)}: () => import(${JSON.stringify(PREFIX + file + '|' + k)}).then(m => m.default)`;
-        const ref = this.emitFile({ type: 'asset', name: (tracks ? 'tracks-' : 'terrain-') + k + '.json', source: JSON.stringify(strip(c)) });
+        // (a track's points to 1e-6 degrees, a tenth of a metre: drawn only, never read by the sim; then compact, as dataFiles)
+        const source = tracks ? JSON.stringify(compactLines(quantise(strip(c)))) : JSON.stringify(strip(c));
+        const ref = this.emitFile({ type: 'asset', name: (tracks ? 'tracks-' : 'terrain-') + k + '.json', source });
         return `${JSON.stringify(k)}: import.meta.ROLLUP_FILE_URL_${ref}`;
       }).join(',\n');
       return `export default { meta: { ...${JSON.stringify(meta)}, ...${JSON.stringify(empty)} }, size: ${JSON.stringify(tracks ? TRACK_CELL : CHUNK)}, chunks: {\n${list}\n} };`;
@@ -112,7 +116,8 @@ function dataFiles(): Plugin {
         const cut = rel.lastIndexOf('/'), dir = rel.slice(0, cut), name = rel.slice(cut + 1, -5);
         let hash = '';
         if (!serve) {
-          const source = JSON.stringify(strip(JSON.parse(readFileSync(root + rel, 'utf8'))));
+          // (its exact lines as compact polylines, src/sim/compact.ts: lossless, expanded on load)
+          const source = JSON.stringify(compactLines(strip(JSON.parse(readFileSync(root + rel, 'utf8')))));
           hash = createHash('sha256').update(source).digest('base64url').slice(0, 10);
           this.emitFile({ type: 'asset', fileName: `assets/d/${dir}/${name}-${hash}.json`, source });
         }
