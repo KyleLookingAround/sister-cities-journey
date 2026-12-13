@@ -340,13 +340,13 @@
   "regions": {},
   "journeys": {
     "stockport>piccadilly": {
-      "score": 4,
-      "iconic": false,
+      "score": 4.5,
+      "iconic": true,
       "round": 24,
       "date": "2026-12-08",
       "why": [
         "the viaduct from the seat and its hero views (stk-viaduct-seat, -side, -high); Stockport and Piccadilly built; day, dusk, night and rain views all right",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "page: its published page carries the ride picture at its hero (facts.json picture.sight), checked 13 December",
         "sound: Northern's announcements in English, See it. Say it. Sorted., the change for Metrolink",
         "ridden: end to end on the phone profile, 763 samples, no line section or heights ever waiting, at most 17 tiles pending (stutter not judged: software rendering, not a real device)"
       ],
@@ -360,17 +360,17 @@
         "ridden": true,
         "lights": true,
         "sound": true,
-        "page": false
+        "page": true
       }
     },
     "thusis>st-moritz": {
-      "score": 4,
-      "iconic": false,
+      "score": 4.5,
+      "iconic": true,
       "round": 24,
       "date": "2026-12-08",
       "why": [
         "the Landwasser Viaduct's hero views from the seat, alongside and high, and the spirals; snow in January",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "page: its published page carries the ride picture at its hero (facts.json picture.sight), checked 13 December",
         "sound: the announcements in Swiss German, the names as RhB writes them (Bergün/Bravuogn, Celerina/Schlarigna); the train called IR38 where RhB runs a RegioExpress",
         "ridden: end to end on the phone profile, 4,110 samples, behind only in the first second at Thusis, at most 20 tiles pending (stutter not judged: software rendering, not a real device)",
         "lights: day, January snow, dusk, night and rain at the Landwasser (albula-landwasser-seat, -dusk, -night, -rain, albula-winter-*); the gorge's rock face near black after sunset"
@@ -385,7 +385,7 @@
         "ridden": true,
         "lights": true,
         "sound": true,
-        "page": false
+        "page": true
       }
     },
     "beziers>agde": {
@@ -438,13 +438,13 @@
       }
     },
     "london-st-pancras-international>paris-gare-du-nord": {
-      "score": 4,
-      "iconic": false,
+      "score": 4.5,
+      "iconic": true,
       "round": 24,
       "date": "2026-12-08",
       "why": [
         "the tunnel's mouth and Paris at night have hero views; both ends built",
-        "page: no ride picture on its page yet (the pages stream's, from its next build)",
+        "page: its published page carries the ride picture at its hero (facts.json picture.sight), checked 13 December",
         "lights: day (channel-portal, channel-portal-seat), dusk (channel-portal-dusk), night (channel-paris-night) and rain (channel-kent-rain) all right",
         "sound: English at St Pancras, French and English past the tunnel and into Gare du Nord, the clock change in both",
         "ridden: end to end on the phone profile, 2,922 samples; the world empty for a moment twice, in the tunnel at the frame change (unseen) and once in Kent away from the sights (stutter not judged: software rendering, not a real device)"
@@ -459,7 +459,7 @@
         "ridden": true,
         "lights": true,
         "sound": true,
-        "page": false
+        "page": true
       }
     },
     "settle>carlisle": {
