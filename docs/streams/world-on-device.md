@@ -128,6 +128,54 @@ In order (the coordinator, 8 December):
 3. The rest of the built lines onto device terrain, by the same proof.
 4. Later: Planetiler (our own tiles), Black Marble (night lights, with art-direction).
 
+## One world builder (map and proposal, 13 December 2026)
+
+The owner approved one builder for every world square (the architecture review, 13 December). This is the map of today's paths, then the proposed shape. Building waits for the coordinator's word on the plan.
+
+**Today there are four makers.**
+1. Hosted squares, built in Node. `tools/osm-to-world.mjs` is one script: arguments, fs, fetch and the LIDAR all run at module level, and nothing is exported. Passes then re-make lines of its text: canopy.mjs (trees), bounds.mjs (walls, fences, gates, hedges where there's no LIDAR) and junctions.mjs (bridges, streets, sea).
+2. Skeleton squares on the page: `src/render/tier0/osm.ts` (OpenFreeMap) and `scenery.ts` with `canopy-rule.ts`.
+3. Device squares on the page: `src/render/device/square.ts` (the detail pack) and `device/overture.ts`.
+4. Rules every square gets at draw time, inside Three.js layers: `buildings.ts` (fences and walls of no stated kind resolved by place, gate gaps, `ruleBounds`, the palette) and `roads.ts` (`parkingOf`).
+
+**Where they differ** (the Hope Valley's six changed views come from these):
+- Ground cover. The tool's AREA table has grassland as f, farmyard as f and depot as y, and no wetland, quarry, sand or rock. The page's tables have grass as p, farmyard as y, wetland s, quarry b, sand n and rock.
+- Street widths. The tool's widths are by OSM highway and it draws no service roads or tracks; the page's are by OpenMapTiles class. One-way and bridge widths have their own tables too.
+- Buildings. The tool decides kind by tags (`kindOf`); the page by area. A storey is 3 m against 2.9. Roofs come from three tables. Colours come from palettes written into the tool on one side and the style packs' weights on the other.
+- Barriers. `barrierKind` is copied twice. The heights are KIND_H against BOUND_H (hedge 2 m against 1.8). Gates differ.
+- Trees and hedges by rule. Woods are on a 14 m grid in the tool against 9 m on the page. Hedges are 70% of field edges against the pack's share.
+- Car parks: c areas in the tool, P aisles from OpenFreeMap, c areas from Overture.
+- Rules version: none. A hosted square's head has a format version and prose, nothing the page or a check can compare.
+
+**Proposed shape.**
+- **One pure builder**, `src/world/build/` (no DOM, no Three.js, no fetch, so it runs on the page, in a worker and in the tools through tsx). Its call is `buildSquare(key, input, rules) → WorldSquare`. Stages:
+  - buildings: one rule for kind, height, roof and colour, from OSM-style tags and the style pack;
+  - ground cover: one tag table;
+  - trees: surveyed where given, else by rule;
+  - barriers and gates;
+  - car parks;
+  - fields and hedges by rule;
+  - level crossings.
+  The draw-time rules that decide what is there (g/w resolution, `ruleBounds`, gate gaps, parking bays) move into it. Colour from wall letters stays at draw.
+- **One input shape.** Normalised features in the square's metres, with OSM-style tags: buildings, areas, lines, points. Optional rasters sit alongside: ground and surface heights, canopy heights. Adapters fill it:
+  - an OSM extract (the tools' query, what osm-to-world fetches today);
+  - OpenFreeMap tiles (OpenMapTiles classes turned into OSM tags);
+  - Overture (its `source_tags`);
+  - a built line's detail pack;
+  - LIDAR, the canopy map or Mapterhorn for the rasters.
+  The adapters do the fetching, the builder never does.
+- **The rules as data.** The tag tables, widths, heights and grids go into `src/data/world-rules.json` beside the style packs. `RULES_VERSION` is a hash of that file plus the builder's source, made by `tools/generate.mjs`.
+- **Stale squares.** Each hosted square's head carries `rules: <hash>`. A check group, `world-stale`, lists each line's stale squares and fails once the lines are rebuilt. A rebuild is then a tools run.
+- **The worker boundary** (to agree with the architecture stream): features in, `WorldSquare` out. The geometry is typed arrays, so it transfers without a copy.
+
+**Steps, each landing green.**
+1. The hash and the stale check, report only. No square changes.
+2. One rules module for the shared tables: barrierKind, barrier heights, the cover table, street widths. The page and the tools both import it. The page's look may move slightly where its tables change; I'll say which golden views and why.
+3. One building rule: kind, height, roof, colour.
+4. osm-to-world becomes an OSM adapter plus the builder, and its passes fold in.
+5. The page's paths call the builder: skeleton squares, device squares, gaps, and Overture.
+6. Rebuild the hosted lines one at a time. Their golden views change where a square was stale; I'll name each line, its views and its MB first.
+
 ## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
 
 Data-cache's question: can built lines take their terrain from the device and host only what Mapterhorn can't give? **Yes, in the countries with a national survey in Mapterhorn; keep hosting it where there's none.**
