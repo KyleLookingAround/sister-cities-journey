@@ -431,6 +431,24 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 19. The `json-by-id` merge driver set to a path that exists, or falling back to a plain merge (artwork). *data-cache.*
 20. Card status from the notes by the digest; ideas as a structured list; the owner's asks batched once a round (ideas). *data-cache for the first, ideas for the rest.*
 
+### R25. Architecture: faster on phones, fewer clashes, one world
+
+- **Why**: the owner approved the architecture review on 13 December 2026 (relayed): "go ahead with all". A start-up that loads less, work off the main thread, fewer edits colliding in shared files, data checked by schema, and one way of building the world's squares.
+- **Owner**: architecture (steps 1 to 5), with the owners named below; pipeline and the raw store (6); world-on-device (7).
+- **Status**: approved 13 December; not started. In Process, beside R15, so it doesn't take a place in Now or Next.
+- **Steps**:
+  1. **Split `src/main.ts`** (1,305 lines and 88 imports, edited by every stream) into a small start-up file plus feature modules. Owner: architecture.
+  2. **JSON schemas** (ajv) for the network, packs, ratings and the iconic list, checked by the rules. Owner: architecture, with pipeline for the rules runner.
+  3. **Background workers** for decoding tiles and building meshes (there are none today). Owner: architecture, agreeing the boundaries with junctions, world-on-device and streaming.
+  4. **Heavy view parts loaded late**: the coverage map, recorded sound, Europe's corridors. Owner: architecture, with streaming.
+  5. **The renderer in system folders** (18,400 lines in 48 loose files), each system with one interface (start, update, tidy up, budget) and its boundaries checked with madge. Owner: architecture, moving files only with each owner's agreement.
+  6. **Big data out of the code bundles and, from now on, out of git** (149 MB in `src/data`, JS chunks of about 2.2 MB): fetched, content-hashed assets, generated where they can be. Owner: pipeline and the raw store.
+  7. **One world builder and one set of look rules** for hosted, device-built and device-drawn squares, with a check for stale squares (in the Hope Valley proof, 6 of 8 golden views had drifted). Owner: world-on-device.
+- **Order**: 1 and 2, then 3 and 4, then 5; 6 and 7 alongside.
+- **Kept**: nothing players see changes, and no dependency is added (ajv and madge are approved tools).
+- **Tools**: ajv, madge, the bundle size watch.
+- **Done when**: `src/main.ts` is a small start-up file; the schemas run in the rules; tiles decode in a worker; the first load is smaller by the bundle watch; the renderer's systems pass madge's boundary check; and the world's squares come from one builder, with the stale-square check in CI.
+
 ## Tools
 
 Approved by the owner on 8 December 2026 in three batches (the Owner's decisions); the npm ones are in `package.json`. Each is a build-time tool, a check or open data, with no runtime dependency beyond Three.js. The owner's words: "also link them to things on the roadmap or find tools for those".
@@ -608,6 +626,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **The architecture review** (13 December, relayed): "go ahead with all" to seven steps (R25).
 - **Trains like the real ones, and more tools** (13 December, relayed): "and trains that look like the real ones. remember you have tools like blender" (R24, step 5, cities), then "approve all" to Blender widened beyond the trial (landmarks, station parts, carriage interiors, trees with distance stand-ins, vehicles and people, baked shading, hand-made textures), ESA WorldCover, the Meta and WRI canopy height maps, Poly Haven and ambientCG, glTF-Transform (added as a dev dependency), Wikimedia Commons as reference only, and Natural Earth (the Tools section).
 - **A beautiful world, not jagged** (13 December, relayed): "how do we make the world beautiful and not jagged", then "yes add them all" to twelve steps, then "and roads that look like roads" as a thirteenth (R24, in Now after R1).
 - **Overture read on the device** (13 December, relayed): yes to devices reading Overture's buildings and base archives at run time, with credit (R13).
