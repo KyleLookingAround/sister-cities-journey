@@ -13,7 +13,7 @@ export const TERRAIN_CREDIT = [SRC.credit, ...(BACK ? [BACK.credit] : [])].join(
 const NEAR = 1600, FAR = 10000;   // m from the track: the near zoom within NEAR (the blocks' reach), the far zoom within FAR (the far ground's
 // reach, src/render/tier0/ground.ts: its 4 km tiles within 6 km of the line, so the hills across a loch aren't cut off
 // where the heights stop; a far tile is about 20 km across, so this is a few tiles a line)
-const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 4;
+const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 8;
 const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
 // zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
