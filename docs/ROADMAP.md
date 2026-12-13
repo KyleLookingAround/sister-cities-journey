@@ -49,7 +49,7 @@ In order of value; each card names the area that owns it.
 ### R24. A beautiful world, not jagged
 
 - **Why**: the owner, 13 December 2026 (relayed): "how do we make the world beautiful and not jagged", then "yes add them all". Placed in Now after R1 on the owner's word, making five in Now for now.
-- **Owner**: art-direction, with junctions for terrain and roads.
+- **Owner**: art-direction, with junctions for terrain and roads, and cities for trains.
 - **Status**: not started; agreed 13 December.
 - **Kept**: everything by rule, everywhere, within the phone budgets; each step shown in golden views before and after.
 - **Steps, in order**:
@@ -57,16 +57,17 @@ In order of value; each card names the area that owns it.
   2. **Rock on cliffs and grass on gentle slopes**: a rock texture on cliffs that doesn't stretch, with scree and grass by slope.
   3. **Soft edges between surfaces**: verges into roads, a shallow band from sand into water, hedges along field edges; no hard polygon lines.
   4. **Roads that look like roads** (junctions; the owner, 13 December: "and roads that look like roads"): roads at their real width by class, with smooth curves rather than polygon kinks, and an asphalt surface with markings by the country's rules; kerbs and pavements in towns, verges in the country; junctions and roundabouts that join cleanly; cars and street furniture by rule.
-  5. **Light and air**: valleys darker where little light reaches, and blue haze on far hills.
-  6. **Varied trees**: shapes and sizes in clumps, fading in rather than popping.
-  7. **Sharp ground textures at a distance**, so far fields don't shimmer.
-  8. **Light that moves**: cloud shadows drifting over hills; golden hour with long shadows and sunbeams; lit windows and street lamps after dark.
-  9. **Water**: sky and hills reflected, rivers that flow, a shallow band and gentle surf at the shore.
-  10. **Weather you can see**: a wet sheen and puddles after rain; snow that settles on flat ground and roofs but not on cliffs; rain streaks on the window at speed.
-  11. **Life**: trees and grass in the wind, chimney smoke in winter, birds, wildflowers on embankments in spring.
-  12. **Detail where the eye looks**: ballast, cables, fences and signals near the track; faint reflections on the window; a slight blur on the nearest things at speed.
-  13. **The far horizon**: real mountain outlines from height data beyond the fog.
-- **Tools**: Mapterhorn and Copernicus GLO-30 (terrain and the far horizon), KTX2/Basis (sharp textures), GHSL and NASA Black Marble (lit windows after dark), GBIF (birds).
+  5. **Trains that look like the real ones** (cities; the owner, 13 December: "and trains that look like the real ones. remember you have tools like blender"): each unit family modelled as itself in headless Blender (`bpy`, exporting glTF), compressed for phones with lower-detail versions, each country's real trains and liveries by rule; the Northern units first.
+  6. **Light and air**: valleys darker where little light reaches, and blue haze on far hills.
+  7. **Varied trees**: shapes and sizes in clumps, fading in rather than popping.
+  8. **Sharp ground textures at a distance**, so far fields don't shimmer.
+  9. **Light that moves**: cloud shadows drifting over hills; golden hour with long shadows and sunbeams; lit windows and street lamps after dark.
+  10. **Water**: sky and hills reflected, rivers that flow, a shallow band and gentle surf at the shore.
+  11. **Weather you can see**: a wet sheen and puddles after rain; snow that settles on flat ground and roofs but not on cliffs; rain streaks on the window at speed.
+  12. **Life**: trees and grass in the wind, chimney smoke in winter, birds, wildflowers on embankments in spring.
+  13. **Detail where the eye looks**: ballast, cables, fences and signals near the track; faint reflections on the window; a slight blur on the nearest things at speed.
+  14. **The far horizon**: real mountain outlines from height data beyond the fog.
+- **Tools**: Blender, gltfpack and glTF-Transform (trains, station parts, trees, textures), ESA WorldCover and the canopy height maps (ground cover and trees), Poly Haven and ambientCG (textures and skies), Mapterhorn and Copernicus GLO-30 (terrain and the far horizon), KTX2/Basis (sharp textures), GHSL and NASA Black Marble (lit windows after dark), GBIF (birds).
 - **Done when**: each step's golden views show it before and after on the slice and a tier-0 line, within the perf budgets on a phone.
 - **Links**: `docs/ART.md`; `docs/IDEAS.md`, Better artwork and more colour; The world alive.
 
@@ -436,7 +437,7 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 
 | Tool | What for | Owner | Items |
 | --- | --- | --- | --- |
-| Blender | Models of trains and named landmarks, exported as glTF (trial first) | cities | R1, R6, R21 |
+| Blender (headless `bpy`) | Trains as their real unit families; landmarks; station parts used by rule (canopies, footbridges, signal boxes, benches, lamps); carriage interiors by operator; tree species with baked distance stand-ins; cars, buses, trams, ferries and people; baked shading and normal maps; hand-made rock, grass and asphalt textures. Widened beyond the trial on 13 December | cities | R1, R6, R7, R8, R21, R24 |
 | gltfpack (meshoptimizer) | Compressed models and lower-detail versions | cities | R1, R6, R7, R13 |
 | KTX2/Basis | Compressed textures | cities | R1, R6, R13 |
 | Panoramax | Street-level photos as reference only, never shown | cities | R1, R2, R7 |
@@ -459,7 +460,12 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 | NASA Black Marble | How lit each town is at night | world-on-device | R8 |
 | OS OpenMap Local (OGL) | Britain's buildings where OSM lacks them | junctions | R7 |
 | PDAL | LIDAR point clouds to building heights | junctions | R7 |
-| Natural Earth | The logbook's map and borders, offline | slice-polish | R14, R20, R22 |
+| Natural Earth (public domain) | Coastlines and borders; the logbook's map, offline | slice-polish | R14, R20, R22, R24 |
+| glTF-Transform (dev dependency) | Processing and optimising models | cities | R1, R6, R24 |
+| ESA WorldCover (CC BY 4.0) | 10 m land cover worldwide | art-direction, world-on-device | R13, R24 |
+| Meta and WRI canopy height maps (CC BY 4.0) | Tree heights everywhere | canopy, art-direction | R13, R24 |
+| Poly Haven, ambientCG (CC0) | Textures and sky images | art-direction | R24 |
+| Wikimedia Commons | Reference photos only, nothing copied in | cities | R1, R6, R24 |
 | svgo | Small stamp SVGs | slice-polish | R20 |
 | flag-icons (as assets) | Flags for the strip and the stamps | slice-polish | R20, R22 |
 | GeoNames cities15000 (CC BY 4.0) | The next nearest city, offline | skeleton-europe | R18 |
@@ -602,6 +608,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Trains like the real ones, and more tools** (13 December, relayed): "and trains that look like the real ones. remember you have tools like blender" (R24, step 5, cities), then "approve all" to Blender widened beyond the trial (landmarks, station parts, carriage interiors, trees with distance stand-ins, vehicles and people, baked shading, hand-made textures), ESA WorldCover, the Meta and WRI canopy height maps, Poly Haven and ambientCG, glTF-Transform (added as a dev dependency), Wikimedia Commons as reference only, and Natural Earth (the Tools section).
 - **A beautiful world, not jagged** (13 December, relayed): "how do we make the world beautiful and not jagged", then "yes add them all" to twelve steps, then "and roads that look like roads" as a thirteenth (R24, in Now after R1).
 - **Overture read on the device** (13 December, relayed): yes to devices reading Overture's buildings and base archives at run time, with credit (R13).
 - **Recorded sound** (12 December, relayed in the commit that made it the default): the owner heard the recorded beds and liked them. Question 40 answered.
