@@ -781,3 +781,9 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 
 - **Merged:** only the revert of the gate's land (the gate itself is back on this branch). Nothing changes how a region looks, so every region is skipped.
 - **CI:** with the gate back (caa06735), the Inverness start passed (94.1 s within 125 s). One stream ride check failed, twice: with the downloads failing, the ride moved 136 s and 146 s against the 150 s needed in a fixed 240 s wait, on a slow runner. Its wait now stretches with the run's slowness, as the check's other budgets do (one line in `tools/checks/stream.mjs`; streaming told).
+
+## Round 28 (13 December, 09:00): the first iconic journeys
+
+- **Check (g), the page:** artwork's ride pictures are published (1a78e20c). Each of the three nearest journeys' facts.json carries a `picture` whose `sight` is its hero. I looked at the three pictures: the train on Stockport Viaduct, on the Landwasserviadukt in snow, and at the Channel Tunnel's mouth. All pass.
+- **Iconic: 3 of 20.** Over Stockport Viaduct, the Albula line and London to Paris are now 4.5 with every check true. The Iconic tab and the Daily card come back with them.
+- **Heroes set from artwork's list,** for the next pictures run: Settle to Carlisle (Ribblehead Viaduct), London to Brighton (Ouse Valley Viaduct), Brunel's line to Bristol (Box Tunnel), the Hope Valley line (Totley Tunnel).
