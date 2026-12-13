@@ -10,3 +10,4 @@ src/data/coverage/
 # generated at build time (tools/generate.mjs)
 src/data/coverage.json
 src/data/whats-new.json
+src/data/packs-index.json

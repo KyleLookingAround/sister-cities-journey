@@ -110,6 +110,15 @@ more has piers every 4.5 m, a plinth, a coping and, close up, brick courses. A c
 keeps a stanchion every seventh rib, a brick dado and an eaves band once its ribs are too fine to draw. All in the façade shader: no geometry, no
 texture, each detail gone before it's under a pixel.
 
+## Trees
+
+A stand isn't one size: trees placed by rule (tier 0, OSM's woods, the canopy rule) are sized in clumps, about a fifth
+taller or shorter in patches some 60 m across (`clump` in `src/render/buildings.ts`); measured trees (the LIDAR's, an
+nDOM's or a canopy height map's) keep their height, their spread a little more or less. Each crown leans a little and
+is a little taller or squatter than the next, alike near and far, a hedgerow standard's still clear of its hedge. Far
+trees never pop in: each dissolves in (a screen-door dither, no blending) over the last fifth of its distance band, its
+band by its crown's radius (`fadeCrowns`), so a tree arrives already faded out.
+
 ## Coherence
 
 One grade for everything (`setSun`), nudged per region by data; no post pass. Edges are soft: where the cover is read from wanders by a metre or

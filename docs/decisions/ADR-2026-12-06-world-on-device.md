@@ -13,6 +13,8 @@ The gap was measured (docs/streams/world-on-device.md, 6 December): 14 golden vi
 - **No open tiled source** has the LIDAR's building heights and roof shapes, its trees (40% of a world square's bytes), walls and hedges, or groynes and sea walls.
 - **Tier 0's streaming is the blocker**: it fetched 5 to 13 MB per journey against 0.6 to 2.2 MB of built tiles for the same views, and no tier-0 view settled within the golden tool's limit (about 100 s) where the built ones took 7 to 22 s.
 
+**Overture on devices (13 December 2026).** The owner said yes, through the coordinator, to players' devices reading Overture's public buildings and base archives at run time, with the credit on the page. This came after the Hope Valley's proof (docs/proofs/hope-valley-squares/): a detail pack built and hosted per line came to 81% of the line's hosted squares before the open map's tiles, so it saves nothing on a built line and doesn't scale to unbuilt ones. The device reads Overture where nothing is hosted: round every skeleton line by rule, the release pinned as data (`src/data/sources/overture.json`), only the squares near the train, cached on the device, with the open map alone where Overture doesn't answer. A built line's squares stay hosted. Its gaps (squares no set has) are drawn on the device from the open map.
+
 ## Decision
 
 The world is built on the device from open tiled sources, in stages, each shippable alone; a line's hosted tiles are retired only once its golden views prove the device draws it as well, as quickly and for no more bytes. What has no open source travels in a small per-line **detail pack**, and a line with no pack (any skeleton line: the scale case) gets the same world with rules in its place.

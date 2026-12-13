@@ -452,8 +452,23 @@ const linksFor = (net: NetworkDef, ways: Way[]): string[] => {
   }
   return [...out];
 };
+/** The region whose frame a journey's route is drawn in: the start's; but where the way starts on foot to another
+ *  station, the first train's, so a walk from Euston to St Pancras rides the Eurostar in its own frame, not Manchester's
+ *  300 km away. */
+function frameRegion(net: NetworkDef, ways: Way[], from: string): string | undefined {
+  const r0 = ways[0]?.rides[0], walkFirst = !!r0 && r0.from !== from, frameOf = walkFirst ? net.corridors[r0.corridor]?.region : undefined;
+  return frameOf && net.regions[frameOf] ? frameOf : net.places[from]?.region;
+}
 export function needs(net: NetworkDef, ways: Way[]): Needs {
-  const corridors = corridorsFor(net, ways), links = linksFor(net, ways);
+  // (a built line round the journey, not ridden, in another region's frame is left out of the route (routeFor), so its
+  // files aren't fetched: a skeleton line the length of the country touches dozens of them)
+  const ridden = new Set(ways.flatMap(w => w.rides.flatMap(r => corridorsOf(r.corridor)))), from = ways[0]?.from;
+  const fr = from ? frameRegion(net, ways, from) : undefined, o = fr ? net.regions[fr]?.origin : undefined;
+  const inFrame = (id: string): boolean => {
+    const c = net.corridors[id], co = c ? net.regions[c.region]?.origin : undefined;
+    return !o || !c || ridden.has(id) || c.tier === 0 || !co || (co.lat === o.lat && co.lon === o.lon);
+  };
+  const corridors = corridorsFor(net, ways).filter(inFrame), links = linksFor(net, ways);
   const places = new Set(corridors.flatMap(c => Object.values(net.corridors[c]!.paths).flatMap(p => p.stations)));
   for (const l of links) { const k = net.links[l]; if (k) { places.add(k.from); places.add(k.to); } }
   return { places: Object.keys(net.places).filter(p => places.has(p)), corridors, links };
@@ -522,23 +537,34 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
  *  and the HUD always name a platform where the map has them. */
 function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
   const R = 6371000, rad = Math.PI / 180;
+  // (each place's platform worked out once a track: a leg's trains mostly share its track, and a skeleton leg's runs the
+  // length of the country with hundreds of calls)
+  const memo = new Map<[number, number][], Map<string, string | null>>();
   const fill = (calls: CallDef[] | undefined, track: [number, number][]) => {
+    let known = memo.get(track); if (!known) memo.set(track, known = new Map());
     for (const c of calls ?? []) {
       if (c.platform) continue;
-      const pl = places[c.place]; if (!pl?.platforms?.length) continue;
-      const k = Math.cos(pl.lat * rad) * R * rad, xy = (q: [number, number]): [number, number] => [(q[1] - pl.lon) * k, (q[0] - pl.lat) * R * rad];
-      const near = track.map(xy).filter(([x, y]) => Math.hypot(x, y) < 500);
-      if (near.length < 2) continue;
-      let best: string | null = null, bd = 6;
-      for (const p of pl.platforms) for (const q of p.outline ?? p.edge ?? []) {
-        const [x, y] = xy(q);
-        for (let i = 1; i < near.length; i++) {
-          const [ax, ay] = near[i - 1]!, [bx, by] = near[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
-          const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p.id; }
-        }
-      }
-      if (best) c.platform = best;
+      const had = known.get(c.place); if (had !== undefined) { if (had) c.platform = had; continue; }
+      const got = platformOn(c.place, track); known.set(c.place, got);
+      if (got) c.platform = got;
     }
+  };
+  const platformOn = (place: string, track: [number, number][]): string | null => {
+    const pl = places[place]; if (!pl?.platforms?.length) return null;
+    const k = Math.cos(pl.lat * rad) * R * rad, xy = (q: [number, number]): [number, number] => [(q[1] - pl.lon) * k, (q[0] - pl.lat) * R * rad];
+    // (the points within a box round the place first, then those within 500 m of it)
+    const dLat = 600 / (R * rad), dLon = 600 / (k || 1);
+    const near = track.filter(q => Math.abs(q[0] - pl.lat) < dLat && Math.abs(q[1] - pl.lon) < dLon).map(xy).filter(([x, y]) => Math.hypot(x, y) < 500);
+    if (near.length < 2) return null;
+    let best: string | null = null, bd = 6;
+    for (const p of pl.platforms) for (const q of p.outline ?? p.edge ?? []) {
+      const [x, y] = xy(q);
+      for (let i = 1; i < near.length; i++) {
+        const [ax, ay] = near[i - 1]!, [bx, by] = near[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
+        const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p.id; }
+      }
+    }
+    return best;
   };
   fill(leg.calls, leg.track);
   for (const sv of leg.services ?? []) fill(sv.calls, (sv.track ?? leg.track) as [number, number][]);
@@ -559,10 +585,21 @@ function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
   const xy = (q: [number, number]): [number, number] => [(q[1] - leg.track[0]![1]) * k, (q[0] - lat0) * R * rad];
   const T = leg.track.map(xy), S: number[] = [0];
   for (let i = 1; i < T.length; i++) S.push(S[i - 1]! + Math.hypot(T[i]![0] - T[i - 1]![0], T[i]![1] - T[i - 1]![1]));
+  // (the segments by the 200 m cells their bounds cross: a point looks only at those in its cell and the eight round it,
+  // in order, which hold every segment within 60 m of it; a skeleton leg runs the length of the country)
+  const C = 200, cells = new Map<number, number[]>(), key = (i: number, j: number) => i * 1_000_003 + j;
+  for (let i = 1; i < T.length; i++) {
+    const [ax, ay] = T[i - 1]!, [bx, by] = T[i]!;
+    for (let ci = Math.floor(Math.min(ax, bx) / C); ci <= Math.floor(Math.max(ax, bx) / C); ci++) for (let cj = Math.floor(Math.min(ay, by) / C); cj <= Math.floor(Math.max(ay, by) / C); cj++) {
+      const l = cells.get(key(ci, cj)); if (l) l.push(i); else cells.set(key(ci, cj), [i]);
+    }
+  }
   // where a point is along the track, if within 60 m of it
   const along = (q: [number, number]): number | null => {
     const [x, y] = xy(q); let best: number | null = null, bd = 60;
-    for (let i = 1; i < T.length; i++) {
+    const ci = Math.floor(x / C), cj = Math.floor(y / C), near = new Set<number>();
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of cells.get(key(ci + a, cj + b)) ?? []) near.add(i);
+    for (const i of [...near].sort((m, n) => m - n)) {
       const [ax, ay] = T[i - 1]!, [bx, by] = T[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
       const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = S[i - 1]! + Math.sqrt(L2) * t; }
     }
@@ -623,10 +660,8 @@ export interface RouteOptions { from: string; to: string; clock: number; seed?: 
  *  parked ways from the start. The route's frame is the start's region's. */
 export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: RouteOptions): RouteDef {
   const p0 = net.places[opts.from]; if (!p0) throw new Error(`no place ${opts.from}`);
-  // (the frame: the start's region; but where the way starts on foot to another station, the first train's, so a walk from
-  // Euston to St Pancras rides the Eurostar in its own frame, not Manchester's 300 km away)
-  const r0 = ways[0]?.rides[0], walkFirst = !!r0 && r0.from !== opts.from, frameOf = walkFirst ? net.corridors[r0.corridor]?.region : undefined;
-  const regionId = frameOf && net.regions[frameOf] ? frameOf : p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
+  // (the frame: frameRegion)
+  const regionId = frameRegion(net, ways, opts.from) ?? p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
   // (a built line from a region in another frame, measured in this one's and drawn by rule: Stockport to Paris rides the
   // Eurostar, built in the Channel's frame, in Manchester's; src/sim/skeleton.ts, reframe)
   // (only those ridden: a line from another frame that would only be drawn round the journey is left out, as its tiles

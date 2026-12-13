@@ -1,0 +1,8 @@
+{
+  "note": "Overture Maps' open archives, read on the device near the train (src/render/device/overture.ts; the owner's yes, 13 December 2026, docs/decisions/ADR-2026-12-06-world-on-device.md): PMTiles by range requests, one release pinned here so a square looks the same every journey. Changing the release is a change here alone. Each archive's zoom is the one its tiles carry the detail at: the buildings at 14, the base theme (barriers, trees, car parks) at 13.",
+  "release": "2026-11-18.0",
+  "buildings": { "url": "https://tiles.overturemaps.org/{release}/buildings.pmtiles", "z": 14 },
+  "base": { "url": "https://tiles.overturemaps.org/{release}/base.pmtiles", "z": 13 },
+  "credit": "Buildings, walls, hedges, mapped trees and car parks round skeleton lines: Overture Maps Foundation (release {release}), its OpenStreetMap part © OpenStreetMap contributors (ODbL), the rest under CDLA Permissive 2.0.",
+  "licence": "ODbL 1.0 for the parts from OpenStreetMap, CDLA Permissive 2.0 for the rest (overturemaps.org/attribution); the archives are public, served with CORS open to any page."
+}

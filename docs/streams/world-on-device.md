@@ -17,6 +17,21 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Device detail for every skeleton line, from Overture (13 December).** The owner said yes to devices reading Overture's buildings and base archives. Round skeleton lines the device now reads, by range and only near the train:
+- the base theme's walls, fences, hedges, gates and stiles, mapped trees and car parks, for the squares the line crosses;
+- Overture's buildings where the open map has fewer than 30 in a square.
+
+It is cached on the device, with the open map alone where Overture doesn't answer (`src/render/device/overture.ts`, `pmtiles.ts`, `src/data/sources/overture.json`).
+- Coverage: all 240 stations sampled across the skeleton's 33 countries have Overture buildings under them.
+- Phone budgets: every spread view settled (Looe, the Albula, the Cinque Terre, Sydney, San Diego). Draw calls rose by at most 4 and triangles hardly moved.
+- Bytes: within the fetch check's three-times gate after the rule above (the Hope Valley 2.60, Dawlish 2.77).
+- Settle time: in CI, Dawlish settles in 1.29 to 1.34 times the built line's time, against 1.25 allowed. So it's held off by default (`globalThis.__overture = true` turns it on) until that's settled with the coordinator.
+
+**A built line's gaps drawn on the device (13 December, on by default).** The squares within 300 m of a built line's track that no set has are made from the open map by the tier-0 rules. Métro 6's tunnel at Kléber now has the city over it; nothing is fetched from the host.
+
+**The Hope Valley's squares from the device don't pay (13 December, docs/proofs/hope-valley-squares/).** The detail pack is 81% of the hosted squares before the open map's tiles, so built lines keep hosting theirs.
+
+
 **GHSL round the skeleton's stations (8 December).** `tools/line/ghsl.mjs --country <cc>` writes `src/data/builtup/<cc>.json`: each station's built-up share in four rings (to 300, 700, 1,200 and 2,000 m) and its buildings' mean height within 700 m, from GHSL's 100 m layers, a country's tiles fetched, read block by block and deleted. Croatia: 687 stations, 2 tiles (about 6 MB fetched), 22 KB; Split 23% built within 300 m with buildings of 10.5 m on average, a halt in the fields 0%. Next: the tier-0 towns' reach, density and storeys from it (the towns are skeleton-europe's `townsOf`, the storeys my scenery's), agreed with skeleton-europe; then the other countries, one at a time.
 
 
@@ -120,13 +135,71 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 **How long.** The built views settled in 7 to 22 s each (9 views of Stockport in 2.5 minutes, software WebGL at Low); every tier-0 view hit the golden tool's settle limit (about 100 s) without settling, 25 minutes for the 14. Tier 0's streaming has to settle within the built tiles' time for golden views to be the proof of retiring them.
 
+## Ideas
+
+- Walk the field path from the window: the gates and stiles Overture maps on footpaths beside the line let a player see where a path meets the railway, from the base theme's barrier points, for the seat's "what's out there" card.
+
 ## Next
+
+1. Overture's settle time on Dawlish (see Found), then on by default.
+2. One world builder, after the coordinator's word on the plan below.
+3. The audit's world-on-device items: the unused exports, square.ts folded into the builder, knip on exports.
+
+Earlier (8 December):
 
 In order (the coordinator, 8 December):
 1. Stage E with Overture buildings: `tools/line/detail-pack.mjs` cuts Overture's buildings archive (`tiles.overturemaps.org/<release>/buildings.pmtiles`, range reads for the corridor only, the PMTiles parts shared with cities' `tools/line/mapterhorn.mjs`, asked) to a line set's world squares, and writes its detail pack (about 25 KB/km with canopy's trees and walls): each building's footprint, its height (Overture's, else its floors by rule, else the LIDAR's from the build where the line has it) and roof shape where given; the device draws the line's squares from OpenFreeMap plus the pack (the tier-0 path, src/render/tier0/osm.ts, with the pack's footprints and heights in place of OFM's merged outlines). First proof: the Hope Valley against its world squares, golden views and bytes. Credit Overture (ODbL for its OSM part, CDLA Permissive 2.0 for the rest) in docs/DATA.md.
 2. GHSL (built-up density and height, 100 m) for tier-0 towns: its tiles a country at a time, cropped to the skeleton's station areas into small per-station grids, each country's raw tiles deleted before the next (nothing raw kept or hosted).
 3. The rest of the built lines onto device terrain, by the same proof.
 4. Later: Planetiler (our own tiles), Black Marble (night lights, with art-direction).
+
+## One world builder (map and proposal, 13 December 2026)
+
+The owner approved one builder for every world square (the architecture review, 13 December). This is the map of today's paths, then the proposed shape. Building waits for the coordinator's word on the plan.
+
+**Today there are four makers.**
+1. Hosted squares, built in Node. `tools/osm-to-world.mjs` is one script: arguments, fs, fetch and the LIDAR all run at module level, and nothing is exported. Passes then re-make lines of its text: canopy.mjs (trees), bounds.mjs (walls, fences, gates, hedges where there's no LIDAR) and junctions.mjs (bridges, streets, sea).
+2. Skeleton squares on the page: `src/render/tier0/osm.ts` (OpenFreeMap) and `scenery.ts` with `canopy-rule.ts`.
+3. Device squares on the page: `src/render/device/square.ts` (the detail pack) and `device/overture.ts`.
+4. Rules every square gets at draw time, inside Three.js layers: `buildings.ts` (fences and walls of no stated kind resolved by place, gate gaps, `ruleBounds`, the palette) and `roads.ts` (`parkingOf`).
+
+**Where they differ** (the Hope Valley's six changed views come from these):
+- Ground cover. The tool's AREA table has grassland as f, farmyard as f and depot as y, and no wetland, quarry, sand or rock. The page's tables have grass as p, farmyard as y, wetland s, quarry b, sand n and rock.
+- Street widths. The tool's widths are by OSM highway and it draws no service roads or tracks; the page's are by OpenMapTiles class. One-way and bridge widths have their own tables too.
+- Buildings. The tool decides kind by tags (`kindOf`); the page by area. A storey is 3 m against 2.9. Roofs come from three tables. Colours come from palettes written into the tool on one side and the style packs' weights on the other.
+- Barriers. `barrierKind` is copied twice. The heights are KIND_H against BOUND_H (hedge 2 m against 1.8). Gates differ.
+- Trees and hedges by rule. Woods are on a 14 m grid in the tool against 9 m on the page. Hedges are 70% of field edges against the pack's share.
+- Car parks: c areas in the tool, P aisles from OpenFreeMap, c areas from Overture.
+- Rules version: none. A hosted square's head has a format version and prose, nothing the page or a check can compare.
+
+**Proposed shape.**
+- **One pure builder**, `src/world/build/` (no DOM, no Three.js, no fetch, so it runs on the page, in a worker and in the tools through tsx). Its call is `buildSquare(key, input, rules) → WorldSquare`. Stages:
+  - buildings: one rule for kind, height, roof and colour, from OSM-style tags and the style pack;
+  - ground cover: one tag table;
+  - trees: surveyed where given, else by rule;
+  - barriers and gates;
+  - car parks;
+  - fields and hedges by rule;
+  - level crossings.
+  The draw-time rules that decide what is there (g/w resolution, `ruleBounds`, gate gaps, parking bays) move into it. Colour from wall letters stays at draw.
+- **One input shape.** Normalised features in the square's metres, with OSM-style tags: buildings, areas, lines, points. Optional rasters sit alongside: ground and surface heights, canopy heights. Adapters fill it:
+  - an OSM extract (the tools' query, what osm-to-world fetches today);
+  - OpenFreeMap tiles (OpenMapTiles classes turned into OSM tags);
+  - Overture (its `source_tags`);
+  - a built line's detail pack;
+  - LIDAR, the canopy map or Mapterhorn for the rasters.
+  The adapters do the fetching, the builder never does.
+- **The rules as data.** The tag tables, widths, heights and grids go into `src/data/world-rules.json` beside the style packs. `RULES_VERSION` is a hash of that file plus the builder's source, made by `tools/generate.mjs`.
+- **Stale squares.** Each hosted square's head carries `rules: <hash>`. A check group, `world-stale`, lists each line's stale squares and fails once the lines are rebuilt. A rebuild is then a tools run.
+- **The worker boundary** (to agree with the architecture stream): features in, `WorldSquare` out. The geometry is typed arrays, so it transfers without a copy.
+
+**Steps, each landing green.**
+1. The hash and the stale check, report only. No square changes.
+2. One rules module for the shared tables: barrierKind, barrier heights, the cover table, street widths. The page and the tools both import it. The page's look may move slightly where its tables change; I'll say which golden views and why.
+3. One building rule: kind, height, roof, colour.
+4. osm-to-world becomes an OSM adapter plus the builder, and its passes fold in.
+5. The page's paths call the builder: skeleton squares, device squares, gaps, and Overture.
+6. Rebuild the hosted lines one at a time. Their golden views change where a square was stale; I'll name each line, its views and its MB first.
 
 ## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
 
