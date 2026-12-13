@@ -608,32 +608,76 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   mat.customProgramCacheKey = () => 'ground';
 }
 
-/** Crags, by rule everywhere: ground steeper than about 50 degrees (a gorge's walls carved to a viaduct's height, an
- *  Alpine face, a sea cliff, the steepest cut) is bare rock, not grass: the cover is painted from above, so on a face
- *  that steep it would be stretched into streaks. Grey-brown rock in strata along the face, with darker cracks, over
- *  the cover and under the snow (which can't lie there). A few instructions a pixel on the ground, no texture, no draw;
- *  the world normal and position are weathered()'s varyings. */
+/** Crags and scree, by rule everywhere (docs/ART.md, Ground): ground steeper than about 45 degrees (a gorge's walls, an
+ *  Alpine face, a sea cliff, the steepest cut) is bare rock, and between about 35 and 45 degrees the grass thins into
+ *  scree and earth: the cover is painted from above, so on a face that steep it would be stretched into streaks. The
+ *  rock is projected from all three sides and blended by the face's direction (triplanar), so it never stretches
+ *  whichever way a face turns: broad blocks and faint, nearly straight strata, darker streaks running down where water
+ *  goes, lighter and greyer patches of lichen; a bump from the same pattern breaks a long flat facet of the 30 m model
+ *  into ledges and gullies, eased out with distance before it can shimmer. Over the cover and under the snow (which
+ *  can't lie on the rock). A few noise lookups a pixel on the steep ground only, no texture, no draw; the world normal
+ *  and position are weathered()'s varyings. */
 function crags(mat: THREE.MeshLambertMaterial): void {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   groundDefaults();
   // the region's stone, eased as the train moves (src/render/regionlook.ts)
-  const uniforms = { uCrag: GROUND.uRock };
+  const uniforms = { uCrag: GROUND.uRock, uScree: { value: mapColor('scree', '#8a8576') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
-    s.fragmentShader = 'uniform vec3 uCrag;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
-{
-  float st = smoothstep(0.3, 0.48, 1.0 - normalize(vWxN).y) * (1.0 - clamp(gWater, 0.0, 1.0));
-  if (st > 0.0) {
-    vec2 fh = normalize(vec2(-vWxN.z, vWxN.x) + vec2(1e-4, 0.0)); vec2 sp = vec2(dot(vWxP.xz, fh), vWxP.y);
-    float band = wxNoise(vec2(sp.x / 23.0, sp.y / 1.3)), grain = wxNoise(sp / vec2(1.6, 0.7));
-    vec3 rock = uCrag * (0.8 + 0.3 * band + 0.14 * (grain - 0.5));
-    rock *= 1.0 - 0.35 * smoothstep(0.8, 0.92, wxNoise(sp / vec2(2.5, 0.35)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, rock, st);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uCrag; uniform vec3 uScree;
+float gCragSt = 0.0; float gCragH = 0.0;
+// the rock's pattern on one plane: broad blocks, faint strata along the face, a fine grain close up
+float cragPlane(vec2 q, float fw) {
+  // (strata nearly straight and quiet: warped bands a few pixels tall read as the rings of a cut log)
+  float warp = wxNoise(q / 60.0) * 2.5;
+  float band = mix(wxNoise(vec2(q.x / 40.0, (q.y + warp) / 7.0)), 0.5, smoothstep(0.5, 1.4, fw));
+  float block = wxNoise(q / 17.0) * 0.65 + mix(wxNoise(q / 6.0 + 5.0), 0.5, smoothstep(0.6, 1.5, fw)) * 0.35;
+  // (the fine grain only close up: further off a busy fine noise reads as the rings of a cut log)
+  float grain = mix(wxNoise(q / 1.3), 0.5, smoothstep(0.08, 0.26, fw));
+  return band * 0.15 + block * 0.7 + grain * 0.15;
+}
+void main() {`).replace('#include <normal_fragment_begin>', `{
+  // (after the grass's detail, the moor and the weather, all drawn at the specular map's include: their patterns are
+  // painted from above, so on a face they'd stretch over the rock)
+  vec3 n = normalize(vWxN);
+  float steep = 1.0 - n.y, wet = clamp(gWater, 0.0, 1.0);
+  float rockT = smoothstep(0.26, 0.42, steep) * (1.0 - wet), screeT = smoothstep(0.18, 0.3, steep) * (1.0 - wet);
+  if (screeT > 0.0) {
+    float fw = length(fwidth(vWxP));
+    // triplanar: the pattern on each plane, weighted by how squarely the face looks along its axis
+    vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+    float hx = cragPlane(vWxP.zy, fw), hz = cragPlane(vWxP.xy, fw), hy = cragPlane(vWxP.xz, fw);
+    float h = hx * w.x + hz * w.z + hy * w.y;
+    // streaks running down where water goes (along the fall of the face), and lichen
+    // (on the two side planes, like the rest: a coordinate along the face taken from the normal times the world
+    // position swings through many cells as the normal bends, and draws the rings of a cut log)
+    float sw = w.x / max(1e-4, w.x + w.z);
+    float streak = smoothstep(0.45, 0.9, mix(wxNoise(vec2(vWxP.x / 6.0, vWxP.y / 45.0)), wxNoise(vec2(vWxP.z / 6.0, vWxP.y / 45.0)), sw)) * (1.0 - smoothstep(1.0, 3.0, fw));
+    float lichen = smoothstep(0.55, 0.8, wxNoise(vWxP.xz / 13.0 + vWxP.y / 17.0));
+    vec3 rock = uCrag * (0.84 + 0.3 * h) * (1.0 - 0.2 * streak);
+    rock = mix(rock, mix(rock, vec3(dot(rock, vec3(0.33))) * 1.15, 0.6), lichen * 0.45);
+    // scree: broken stone and earth, paler and finer, the grass thinning through it
+    float bits = mix(wxNoise(vWxP.xz / 0.9), 0.5, smoothstep(0.25, 0.7, fw));
+    vec3 scree = mix(diffuseColor.rgb * 0.85, uScree * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb, scree, screeT * (1.0 - rockT));
+    diffuseColor.rgb = mix(diffuseColor.rgb, rock, rockT);
+    gCragSt = max(rockT, screeT * 0.5) * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition)));
+    gCragH = h * (0.6 + 1.4 * rockT);
   }
+}
+#include <normal_fragment_begin>`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+// the ledges and gullies: a bump from the rock's own pattern (its screen-space slope tilts the normal), near only
+if (gCragSt > 0.01) {
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+  float hdx = dFdx(gCragH), hdy = dFdy(gCragH);
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (hdx * r1 + hdy * r2) * 0.6 * gCragSt;
+  normal = normalize(abs(det) * normal - grad);
 }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|crags';
+  mat.customProgramCacheKey = () => prevKey() + '|crags2';
   mat.needsUpdate = true;
 }
 
