@@ -57,7 +57,7 @@ function urbanFor(t: Town, x: number, z: number): number {
   const rag = (noise(x / 260, z / 260, 7) - 0.5) * 0.5;
   return Math.max(0, Math.min(1, 1 - Math.pow(d, 1.6) + rag * Math.min(1, d * 1.5)));
 }
-export function urbanAt(towns: Town[], x: number, z: number): number { let u = 0; for (const t of towns) u = Math.max(u, urbanFor(t, x, z)); return u; }
+function urbanAt(towns: Town[], x: number, z: number): number { let u = 0; for (const t of towns) u = Math.max(u, urbanFor(t, x, z)); return u; }
 
 /** What a square drawn on the device has mapped or surveyed: from a built line's detail pack (src/render/canopy-pack.ts)
  *  its surveyed trees within `band` m of the line, or from Overture (src/render/device/overture.ts) its mapped trees

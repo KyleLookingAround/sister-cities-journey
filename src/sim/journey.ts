@@ -162,11 +162,6 @@ export function departures(route: RouteDef): { id: string; leg: RailLegDef; dep:
     .sort((a, b) => secs(a.dep || '0') - secs(b.dep || '0'));
 }
 
-/** Which side of the track a platform is on, for a train whose middle stands at `at` (src/sim/platform.ts): from the
- *  platform's outline in the map against the train's own track, else the data's side, its edge, or the left. */
-export function platformSide(route: RouteDef, place: string, platform: string | null | undefined, track: Track, at?: number, length?: number): Side {
-  return platformFit(route, place, platform, track, at, length).side;
-}
 
 /** A point in a platform frame to game metres. */
 export function frameXZ(f: PlatformFrame, u: number, v: number): { x: number; z: number; dx: number; dz: number } {

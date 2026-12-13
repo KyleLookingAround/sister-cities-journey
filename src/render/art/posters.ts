@@ -11,8 +11,6 @@ import { family } from './fonts.ts';
 import { drawMotif, hasMotif } from './motifs.ts';
 
 type G = CanvasRenderingContext2D;
-/** The variants a poster can be painted in: age (0 fresh, 1 weathered, 2 old) plus 3 when pasted over older bills. */
-export const POSTER_VARIANTS = 6;
 /** A poster slot's variant, from its key and the week: most are fresh or weathered, some old; hoardings layer. */
 export function posterVariant(key: string, layered: boolean): number {
   const r = unit(key + ':age'), age = r < 0.5 ? 0 : r < 0.85 ? 1 : 2;

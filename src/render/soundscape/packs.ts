@@ -69,5 +69,3 @@ export function birdsOf(where: string, habitat: Habitat, station: boolean): Bird
   return [...out];
 }
 
-/** The siren's style (a hook for the street's sounds): wail, two-tone or yelp. */
-export function sirenOf(where: string): string { return pick(where, 'siren', [])?.style ?? 'wail'; }

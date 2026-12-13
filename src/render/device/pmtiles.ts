@@ -60,7 +60,7 @@ export class RemoteArchive {
   }
 }
 /** A byte range of `url` (inclusive); throws where it can't be had. */
-export async function rangeGet(url: string, from: number, to: number): Promise<Uint8Array> {
+async function rangeGet(url: string, from: number, to: number): Promise<Uint8Array> {
   const r = await fetch(url, { headers: { range: `bytes=${from}-${to}` } });
   if (r.status !== 206 && r.status !== 200) throw new Error(`${url}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());

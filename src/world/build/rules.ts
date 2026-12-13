@@ -60,7 +60,6 @@ export const OSM_AREA: [(t: Record<string, string | undefined>) => boolean, stri
   [t => ['park', 'garden', 'recreation_ground', 'golf_course', 'common', 'nature_reserve', 'playground'].includes(t.leisure ?? '') || ['grass', 'village_green', 'recreation_ground'].includes(t.landuse ?? '') || t.natural === 'grassland', 'p'],
   [t => ['industrial', 'commercial', 'retail', 'garages', 'farmyard', 'depot'].includes(t.landuse ?? ''), 'y'],
 ];
-export const osmArea = (t: Record<string, string | undefined>): string | null => OSM_AREA.find(([f]) => f(t))?.[1] ?? null;
 /** OpenMapTiles' landcover subclasses and classes (the subclass first, where it says what a field holds). */
 export const OMT_LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'n', beach: 'n', shingle: 'n', rock: 'rock', bare_rock: 'rock', scree: 'rock', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
 /** OpenMapTiles' landuse classes (landuse=railway left out: its strip along a line is the lineside's ground). */

@@ -246,8 +246,6 @@ export function countriesBetween(idx: SkeletonIndexDef, a: string, b: string): s
   return Object.keys(C).filter(c => da.get(c) !== undefined && db.get(c) !== undefined && da.get(c)! + db.get(c)! === L).sort();
 }
 
-/** The skeleton stations a network has as the built ones (skeleton id to built id). */
-export const aliases = (net: NetworkDef): ReadonlyMap<string, string> => ALIAS.get(net) ?? new Map();
 
 /** A line's body the other way round (a line OSM maps one way only): its track reversed, and everything measured along
  *  it from the other end. */
@@ -374,5 +372,3 @@ export function stationParts(idx: SkeletonIndexDef, file: SkeletonPlatformsDef, 
   return out;
 }
 
-/** Whether a corridor is a skeleton line. */
-export const isSkeleton = (net: NetworkDef, id: string): boolean => net.corridors[id]?.tier === 0;

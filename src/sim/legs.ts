@@ -245,8 +245,6 @@ export class Trip {
 
 export function blankPax(): Pax { return { where: 'world', frame: 0, u: 0, v: 0, h: 1.6, yaw: 0, walking: false, seated: false, fade: 0 }; }
 
-/** The first rail leg's departures (for a way's description): the route's trains, as now. */
-export function firstTrainLeg(route: RouteDef): RailLegDef { return railLeg(route); }
 
 /** The frames a route's rail legs are measured in, each once in the order first ridden (routeFor's `frames`): what the
  *  page builds a world, lanes and places for, one at a time (docs/decisions/ADR-2026-12-06-frame-seams.md). */

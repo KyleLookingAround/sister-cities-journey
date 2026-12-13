@@ -15,7 +15,6 @@ import { lineInRing } from '../canopy-rule.ts';
  *  gate, g a fence of the region's usual kind; '-' none. */
 export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 't' | 'y' | 'v' | 'g';
 /** Each kind's usual height, m (src/world/build/rules.ts; a front wall is lower: FRONT_H). */
-export { BOUND_H } from '../../world/build/rules.ts';
 import { BOUND_H } from '../../world/build/rules.ts';
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
 

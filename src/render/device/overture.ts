@@ -19,7 +19,7 @@ export const OVERTURE_CREDIT = url(SRC.credit);
 const get = cachedRange('overture-', `overture-${SRC.release}`);
 const BUILDINGS = new RemoteArchive(url(SRC.buildings.url), get), BASE = new RemoteArchive(url(SRC.base.url), get);
 /** What was read (for the checks): tiles, failures, squares made. */
-export const overtureCounts = { tiles: 0, failed: 0, squares: 0 };
+const overtureCounts = { tiles: 0, failed: 0, squares: 0 };
 
 /** Overture's roof shapes as the pack's letters (src/render/device/square.ts, ROOFS). */
 const ROOF: Record<string, string> = { flat: 'f', gabled: 'g', hipped: 'h', pyramidal: 'p', skillion: 's', dome: 'd', round: 'r', gambrel: 'm', mansard: 'n', onion: 'o', saltbox: 'b', half_hipped: 'a' };

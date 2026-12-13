@@ -15,7 +15,7 @@ import {
   KEEPALIVE, PHRASES, TOKEN, carChannel, catchable, channelName, copyFull, encodePresence, hopBack, joinSlot, lerpSpot, matchSlot, nameOk, party, partyChannel,
   partyTime, presenceDue, seatsTaken, sharedClock, slot as slotOf, slotAt, type PartyClock, type Presence, type Slot, type Spot,
 } from './sim/shared.ts';
-import { Online, dropRide, loadMode, loadRide, othersOffered, saveGuest, saveMode, saveRide, loadOpen, saveOpen, type Mode, type Whereabouts } from './app/online.ts';
+import { Online, dropRide, loadMode, loadRide, othersOffered, saveGuest, saveRide, loadOpen, type Whereabouts } from './app/online.ts';
 import { load, save, drop } from './app/storage.ts';
 import { OtherPlayers, type OtherView } from './render/others.ts';
 import type { TrainView, Ground } from './render/train.ts';
@@ -72,30 +72,6 @@ export function inviteLink(href: string, journey: { from: string; to: string }, 
 /** The panels as they were with accounts and public departures (kept while friends by a link replaces them). */
 function buildAccount0(): AccountUi {
   return buildAccount({ mode: 'solo', name: null, setMode: () => {}, signIn: async () => null, signUp: async () => null, signOut: async () => {}, say: () => {}, open: true, setOpen: () => {}, join: async () => null, leaveParty: () => {}, setPrivate: () => {} });
-}
-/** (The accounts' panels: unused while riding with others is friends only.) */
-export function buildAccountUi(t: Together | null, ui: HTMLElement): AccountUi {
-  const mode = loadMode();
-  const leave = async (m: Mode) => {
-    saveMode(m);
-    if (t) await Promise.race([Promise.all([t.online.clearWhere(), t.online.leave()]), new Promise(r => setTimeout(r, 1500))]);
-    location.reload();
-  };
-  const acct = buildAccount({
-    mode, name: t?.online.name ?? null,
-    setMode: m => { void leave(m); },
-    signIn: async (n, p) => { const e = t ? await t.online.signIn(n, p) : 'Choose With others first.'; if (!e) t?.signedIn(); return e; },
-    signUp: async (n, p) => { const e = t ? await t.online.signUp(n, p) : 'Choose With others first.'; if (!e) t?.signedIn(); return e; },
-    signOut: async () => { if (t) { await t.online.signOut(); t.signedOut(); } },
-    say: i => t?.say(i),
-    open: loadOpen(), setOpen: v => { saveOpen(v); t?.whereNow(); },
-    join: async n => (t ? t.jumpTo(n) : 'Choose With others first.'),
-    leaveParty: () => t?.leaveParty(),
-    setPrivate: v => t?.setPrivate(v),
-  });
-  ui.append(acct.sheet.el, acct.pill);
-  if (t) t.attach(acct);
-  return acct;
 }
 
 export class Together {
