@@ -26,6 +26,8 @@ const CROSS = 10;
 const STEP = 3;
 /** m from the line every street is drawn as itself; m between its samples there (coarser: there are many more). */
 const NEAR = 130, NEAR_STEP = 5;
+/** m at most between a near street's samples where it runs straight and level. */
+const THIN_MAX = 20;
 /** km of street in a square's km² above which it's a town (pavements and kerbs). */
 const TOWN_KM = 6;
 
@@ -71,7 +73,7 @@ function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S
   // (passing under the line: the fine steps; else NEAR_STEP)
   const sm = smooth(c.pts), coarse = resample(sm, NEAR_STEP); let crosses = false;
   for (let i = 0; i < coarse.length / 2 && !crosses; i++) { const x = coarse[i * 2]!, z = coarse[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && below(x, z); }
-  const pts = crosses ? resample(sm, STEP) : coarse, n = pts.length / 2; if (n < 2) return;
+  const pts = crosses ? resample(sm, STEP) : thin(coarse, h), n = pts.length / 2; if (n < 2) return;
   const keep = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (under(pts[i * 2]!, pts[i * 2 + 1]!)) for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) keep[k] = 1;
   const w = Math.max(4, c.w), half = w / 2, wide = w >= 13, kerb = 0.12, pave = wide || !style.town ? 0 : 2, [dm, dg] = style.centre;
@@ -168,6 +170,25 @@ function inside(pts: Float32Array, x: number, z: number): boolean {
   return c;
 }
 /** A line's points every `step` m. */
+/** A near street's samples where it runs straight and level: a point kept only where the line between the kept ones
+ *  would stray from those between (0.3 m across, 0.25 m in the ground's height), or THIN_MAX m on; a third of the
+ *  triangles on a straight road, the same on a bend. */
+function thin(p: Float32Array, h: Ground): Float32Array {
+  const n = p.length / 2; if (n < 3) return p;
+  const y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = h.heightAt(p[i * 2]!, p[i * 2 + 1]!);
+  const out: number[] = [p[0]!, p[1]!]; let a = 0;
+  for (let j = 2; j < n; j++) {
+    const ax = p[a * 2]!, az = p[a * 2 + 1]!, bx = p[j * 2]!, bz = p[j * 2 + 1]!, L = Math.hypot(bx - ax, bz - az) || 1;
+    let ok = L <= THIN_MAX;
+    for (let k = a + 1; k < j && ok; k++) {
+      const t = ((p[k * 2]! - ax) * (bx - ax) + (p[k * 2 + 1]! - az) * (bz - az)) / (L * L);
+      ok = Math.abs(((p[k * 2]! - ax) * (bz - az) - (p[k * 2 + 1]! - az) * (bx - ax)) / L) < 0.3 && Math.abs(y[a]! + (y[j]! - y[a]!) * t - y[k]!) < 0.25;
+    }
+    if (!ok) { a = j - 1; out.push(p[a * 2]!, p[a * 2 + 1]!); }
+  }
+  out.push(p[(n - 1) * 2]!, p[(n - 1) * 2 + 1]!);
+  return new Float32Array(out);
+}
 function resample(p: Float32Array, step: number): Float32Array {
   const out: number[] = [p[0]!, p[1]!];
   for (let q = 2; q < p.length; q += 2) {
