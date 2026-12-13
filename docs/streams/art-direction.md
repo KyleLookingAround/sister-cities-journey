@@ -27,12 +27,17 @@ rains where November stays mild, and each region's warmth halved in midwinter (t
 
 The owner's card (13 December): make the world beautiful, not jagged; by rule, in order.
 
-1. Rock on cliffs and grass on gentle slopes: done in this push (triplanar rock, scree by slope, a near bump).
-2. Soft edges between surfaces: done in this push (the cover's edges ragged by a metre, by rule).
-3. Light and air: valleys darker where little sky reaches (baked) and the near ground mipmapped and filtered: done in
-   this push. Bluer haze on far hills too.
-4. Varied trees: shapes and sizes in clumps, fading in.
+1. Rock on cliffs and grass on gentle slopes: landed (triplanar rock, scree by slope, a near bump).
+2. Soft edges between surfaces: landed (the cover's edges ragged by a metre, by rule).
+3. Light and air: landed (valleys darker where little sky reaches, baked; the near ground mipmapped and filtered;
+   far hills blue on a clear day).
+4. Varied trees: done in this push, agreed with canopy (sizes in clumps by rule only, crowns varied, far trees dissolving
+   in). Still a swap at the trees' near reach (the far crown for the lobed one); a cross-fade there would draw both.
 5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
+
+Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
+src/render/lit.ts). The journey's region of map spots went to the pipeline stream (data plan step 1); my version is
+b0410392, reverted, for them to take or leave.
 
 Later: night ground (once junctions lowers the formation under sidings), the star sky (Bright Star Catalogue).
 
