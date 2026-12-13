@@ -19,7 +19,13 @@ git config merge.golden-ours.driver true
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then exit 0; fi
 
-npm install --no-audit --no-fund
+# the packages only when node_modules doesn't match the lockfile (a stamp of its hash, written after a good install):
+# a resumed session skips the 30 to 60 s
+stamp=node_modules/.lock-stamp
+want=$(sha256sum package-lock.json | cut -d' ' -f1)
+if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
+  npm install --no-audit --no-fund && echo "$want" > "$stamp"
+fi
 
 # Playwright is pinned to the version whose Chromium the web image already has. If the image moves on, point the
 # checks at whichever Chromium it has rather than downloading one.
