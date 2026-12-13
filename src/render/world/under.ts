@@ -137,11 +137,16 @@ function water(c: Cover, under: (x: number, z: number) => boolean, h: Ground, W:
   const pts = c.pts, n = pts.length / 2; if (n < 3) return;
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let q = 0; q < n; q++) { x0 = Math.min(x0, pts[q * 2]!); x1 = Math.max(x1, pts[q * 2]!); z0 = Math.min(z0, pts[q * 2 + 1]!); z1 = Math.max(z1, pts[q * 2 + 1]!); }
-  const C = 3, cells: [number, number][] = [];
-  for (let z = Math.floor(z0 / C) * C; z < z1; z += C) for (let x = Math.floor(x0 / C) * C; x < x1; x += C) {
-    const cx = x + C / 2, cz = z + C / 2;
-    if (h.rail.distance(cx, cz) > REACH + 30 || !inside(pts, cx, cz)) continue;
-    cells.push([x, z]);
+  const C = 3, B = 30, cells: [number, number][] = [];
+  // (a lake's or the sea's box is mostly out of reach: its 30 m blocks out of it are passed over in one distance read)
+  if (h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2) > REACH + 30 + Math.hypot(x1 - x0, z1 - z0) / 2) return;
+  for (let bz = Math.floor(z0 / B) * B; bz < z1; bz += B) for (let bx = Math.floor(x0 / B) * B; bx < x1; bx += B) {
+    if (h.rail.distance(bx + B / 2, bz + B / 2) > REACH + 30 + B * 0.75) continue;
+    for (let z = Math.max(bz, Math.floor(z0 / C) * C); z < Math.min(bz + B, z1); z += C) for (let x = Math.max(bx, Math.floor(x0 / C) * C); x < Math.min(bx + B, x1); x += C) {
+      const cx = x + C / 2, cz = z + C / 2;
+      if (h.rail.distance(cx, cz) > REACH + 30 || !inside(pts, cx, cz)) continue;
+      cells.push([x, z]);
+    }
   }
   if (!cells.length || !cells.some(([x, z]) => h.rail.distance(x + C / 2, z + C / 2) < CROSS && under(x + C / 2, z + C / 2))) return;
   // the bank level: the ground on the outline's points near each cell
