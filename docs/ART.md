@@ -108,7 +108,9 @@ texture, each detail gone before it's under a pixel.
 
 ## Coherence
 
-One grade for everything (`setSun`), nudged per region by data; no post pass. Buildings sit in the ground: the cover
+One grade for everything (`setSun`), nudged per region by data; no post pass. Edges are soft: where the cover is read from wanders by a metre or
+so (two noise lookups), so a verge into a road, a field into the next and sand into the sea are ragged as the real ones
+are, never a ruled polygon line; eased out far off, where a texel is a pixel. Buildings sit in the ground: the cover
 paints a soft dark band a metre or two round every footprint (contact shade, free: it's in the cover texture) and the
 façades darken towards their feet.
 

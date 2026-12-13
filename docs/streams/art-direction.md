@@ -28,7 +28,7 @@ rains where November stays mild, and each region's warmth halved in midwinter (t
 The owner's card (13 December): make the world beautiful, not jagged; by rule, in order.
 
 1. Rock on cliffs and grass on gentle slopes: done in this push (triplanar rock, scree by slope, a near bump).
-2. Soft edges between surfaces: verges into roads, sand into water, field edges.
+2. Soft edges between surfaces: done in this push (the cover's edges ragged by a metre, by rule).
 3. Light and air: valleys darker where little light reaches (baked from the heights), blue haze on far hills, ground
    textures sharp far off (anisotropic filtering and mipmaps).
 4. Varied trees: shapes and sizes in clumps, fading in.
@@ -115,3 +115,7 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 What I'd want the repository map to answer: who owns a path and which session to message; which golden views show a
 region, a token (`--map-*`) or a pack (so a colour change knows which references to look at); which check groups and
 tests cover a file.
+
+## Ideas
+
+- Wet rock after rain: crags and scree darker and shining for a few hours after a shower (the weather's `wet`, the crag shader), for the beautiful-world card.

@@ -1215,6 +1215,12 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     vec4 at = texture2D(uCoverIdx, (sq + 0.5) / uCoverGrid.zw);
     if (at.b > 0.5) {
       vec2 uv = fract(vCoverXZ / ${SQUARE.toFixed(1)});
+      // soft edges (docs/ART.md, Coherence): where the cover is read from wanders by a metre or so, so every edge it
+      // paints (a verge into a road, a field's into the next, sand into the sea) is ragged as the real one is, not a
+      // ruled line; eased out far off, where a texel is a pixel or less, and kept inside the square
+      { float cfw = length(fwidth(vCoverXZ));
+        vec2 wob = (vec2(cNoise(vCoverXZ / 3.3), cNoise(vCoverXZ / 3.1 + 7.7)) - 0.5) * 2.2 + (vec2(cNoise(vCoverXZ / 0.9 + 3.1), cNoise(vCoverXZ / 0.8 + 9.3)) - 0.5) * 0.7 * (1.0 - smoothstep(0.15, 0.4, cfw));
+        uv = clamp(uv + wob * (1.0 - smoothstep(0.6, 1.6, cfw)) / ${SQUARE.toFixed(1)}, ${(0.5 / COVER_PX).toFixed(5)}, ${(1 - 0.5 / COVER_PX).toFixed(5)}); }
       vec4 cov = at.a > 0.5 ? texture(uCover, vec3(uv, floor(at.r * 255.0 + 0.5))) : texture(uCoverFar, vec3(uv, floor(at.g * 255.0 + 0.5)));
       // close up a texel is many pixels: sharpen the cover's edge against the grass there (a kerb, a field's edge)
       // instead of a metre-wide blur, eased back to the texture's own softness once a texel is under a pixel
