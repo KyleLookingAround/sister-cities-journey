@@ -4,7 +4,15 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Status
 
-- Not started yet: next in the coordinator's queue (docs/COORDINATOR.md, Sessions).
+- Job 1 under way: `src/main.ts` 1,305 → 1,119 lines; the check hooks moved to `src/page/hooks.ts`, behind the page's shared state (`src/page/page.ts`, docs/decisions/ADR-2026-12-13-architecture.md).
+
+## Next
+
+1. Go on splitting `src/main.ts`: the start-up settings (visit), the report's moment, the walk-in deck, the onward card, the settings wiring, the HUD's words, the sound per frame, the ride loop.
+2. Schemas (ajv) in `src/data/schema/`, checked by `npm run rules` (agree the runner with pipeline).
+3. Workers for tile decoding and mesh building (agree with junctions, world-on-device, streaming; measure on the 4x CPU phone).
+4. Load the heavy view parts late (agree with streaming).
+5. The renderer in system folders, boundaries checked by madge.
 
 ## Brief
 

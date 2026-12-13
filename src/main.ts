@@ -31,7 +31,7 @@ import { createWorld, loadTerrain, prefetchTerrain, type World } from './render/
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
-import { SHELL_LAYER, insideUnderpass, underpassClearance, underpassShells, walkDeck } from './render/underpass.ts';
+import { SHELL_LAYER, insideUnderpass, walkDeck } from './render/underpass.ts';
 import { PLATFORM } from './sim/units.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
@@ -61,7 +61,7 @@ import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
-import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
+import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
 import { TramHold } from './render/tram-hold.ts';
 import { Track } from './sim/route.ts';
@@ -71,11 +71,10 @@ import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
-import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, spotsFor, withMatch } from './app/packs.ts';
 import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
-import { updateCrossings, crossingsInScene } from './render/junctions.ts';
+import { updateCrossings } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
 import { bestWords } from './sim/units.ts';
@@ -85,13 +84,15 @@ import { RoadTraffic } from './render/roads.ts';
 import { DecalAtlas, WorldDecals, paperSheet, shelterAdverts, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
-import { GROUND, landLookup } from './render/land.ts';
+import { landLookup } from './render/land.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
 import type { Sheet } from './ui/sheet.ts';
 import { beat, watchErrors } from './app/vitals.ts';
 import { momentLink, readMoment, type Moment } from './app/moment.ts';
+import type { Page } from './page/page.ts';
+import { installHooks } from './page/hooks.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string; __walkIn?: boolean }
@@ -1091,208 +1092,21 @@ requestAnimationFrame(frame);
 addEventListener('pagehide', persist);
 addEventListener('resize', () => parts.resize());
 
-// ---- for the checks and shots ----
-window.__journey = {
-  get started() { return started; },
-  get t() { return T; }, get phase() { return snap.phase; }, get seed() { return seed; }, get run() { return plan.state.id; }, get rate() { return clock.rate; },
-  get duration() { return j.tArrived; }, get alteration() { return j.alteration; }, get unit() { return j.unit.name; },
-  /** The walk in through the station (src/sim/walkin.ts): where from and how, when it reaches the platform and when they stand there. */
-  walkIn: () => (j.walkIn ? { from: j.walkIn.from, by: j.walkIn.by, kinds: j.walkIn.kinds, length: j.walkIn.walk?.length ?? 0, tPlatform: j.tPlatform, tReady: j.tReady, platform: j.walkTarget } : null),
-  snapshot: () => ({ ...snap, pax: { ...snap.pax } }),
-  events: () => j.events.map(e => ({ ...e })),
-  runs: () => plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),
-  stops: () => j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
-  begin: (withSound = false) => begin(withSound),
-  choose: (id: string) => { choose(id); refreshStart(); },
-  skip, jumpTo: (t: number) => { jumpTo(t); if (onRail()) j.at(T, snap); tick(); },
-  /** Jump to a few seconds before an event (by id or name), or `offset` seconds from it. */
-  jumpToEvent: (key: string, offset?: number) => { const e = j.events.find(e => e.id === key || e.name === key); if (e) jumpTo(offset === undefined ? e.land : e.t + offset); return !!e; },
-  /** The journey's time when the train is nearest a point (lat, lon), plus `offset` seconds (the shots of a place by the line). */
-  timeNear: (lat: number, lon: number, offset = 0) => { const p = toXZ(lat, lon, route.origin); return j.timeAt(j.track.nearest(p.x, p.z).s) + offset; },
-  setRate: (r: Rate) => { clock.rate = r; },
-  pause: (v = true) => { clock.paused = v; },
-  outside: (on: boolean, preset?: string, dist?: number) => { setOutside(on); if (preset) outside.preset(preset as Preset); if (dist) { outside.train = dist; outside.walk = dist; } },
-  look: (yawDeg: number, pitchDeg = 0) => rig.setLook(yawDeg * DEG, pitchDeg * DEG),
-  eyes: {
-    look: () => ({ yaw: rig.look.yaw / DEG, pitch: rig.look.pitch / DEG }), fov: () => camera.fov, moves: () => rig.moves, seen: () => ({ ...rig.seen }),
-    zoom: () => rig.zoomNow, zoomWanted: () => rig.zoomWanted, gliding: () => rig.glidingNow, limits: () => { const l = rig.limitsNow(); return { yawMin: l.yawMin / DEG, yawMax: l.yawMax / DEG, pitchMin: l.pitchMin / DEG, pitchMax: l.pitchMax / DEG }; },
-    orbit: () => ({ on: outside.on, free: outside.free, rel: outside.rel / DEG, pitch: outside.pitch / DEG, dist: outside.dist, focus: outside.focus.toArray() }),
-    tilt: (a: number, b: number, g: number) => { rig.gyro = true; rig.tilt(a, b, g); },
-    aim: () => rig.forward.toArray(), prefs: () => ({ sens: rig.prefs.sens, invert: rig.prefs.invert, gyro: rig.gyro }),
-    preset: (k: 'window' | 'forward') => rig.to(k), nearer: () => rig.nearer(), scroll: () => ({ x: scrollX, y: scrollY, h: document.documentElement.scrollHeight - innerHeight }),
-  },
-  hud: () => ({ ...info, snap: undefined }),
-  /** The train's shorter journey (src/sim/condense.ts): its seams, and how much it hurries at a chainage. */
-  condensed: () => (j.condensed ? { seams: j.condensed.seams.map(m => ({ ...m })), hurry: (s: number) => j.condensed!.hurry(s) } : null),
-  announcements: () => j.announcements.map(a => ({ t: a.t, lang: a.lang, text: a.text, where: a.where })),
-  aboard: aboard.debug,
-  // the trip's legs (src/sim/legs.ts)
-  get way() { return wayId; }, get step() { return stepI; },
-  steps: () => trip.steps.map(s => ({ kind: s.kind, leg: s.leg.id, start: s.start, end: s.end, ...(s.kind === 'bus' ? { events: s.ride.events.map(e => ({ ...e })), cut: s.ride.cut } : {}) })),
-  connection: () => (trip.connection ? { ...trip.connection, departures: undefined } : null),
-  blocked: () => ({ ...trip.blocked }),
-  chooseWay: (id: string) => { wayId = id; makeTrip(); refreshStart(); },
-  /** Jump to step i at t (from its start; a negative t counts back from its end). */
-  jumpToStep: (i: number, t = 0) => { enterStep(i); jumpTo(t < 0 ? trip.steps[stepI]!.end + t : t); if (onRail()) j.at(T, snap); tick(); },
-  legs: () => ({ bus: { ...legs.bus, pax: { ...legs.bus.pax } }, pax: { ...legs.pax }, fade: legs.fade, caption: legs.caption }),
+// ---- for the checks and shots (src/page/hooks.ts) ----
+/** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
+const page: Page = {
+  get started() { return started; }, get T() { return T; }, snap, get seed() { return seed; }, get plan() { return plan; }, get plans() { return plans; },
+  get j() { return j; }, get trip() { return trip; }, get stepI() { return stepI; },
+  get wayId() { return wayId; }, set wayId(v) { wayId = v; },
+  get route() { return route; }, prefs, get weather() { return weather; }, lanes, get trains() { return trains; }, clock,
+  parts, scene, camera, renderer, ground, get world() { return world; }, get train() { return train; }, get people() { return people; }, avatar,
+  get tunnels() { return tunnels; }, legs, roads, get tramHold() { return tramHold; }, traffic, weatherView, sound, rig, outside, info, aboard,
+  lineReady, get lineRoot() { return lineRoot; }, get frameNow() { return frameNow; }, get swapping() { return swapping; }, get heldRate() { return heldRate; },
+  get overShown() { return overShown; }, trainAt,
+  get pose() { return pose; }, set pose(v) { pose = v; },
+  begin, choose, refreshStart, skip, jumpTo, onRail, tick, setOutside, makeTrip, enterStep, remakeWorld,
 };
-window.__view = {
-  // (the road traffic drawn now: src/render/roads.ts)
-  roads: () => roads.drawn,
-  /** (how many of them stand where the passenger's train is: none, they wait behind it) */
-  roadClash: () => roads.clashes(),
-  /** (the level crossings down near the camera, each with the vehicles queued on either side of the line) */
-  roadQueues: () => roads.queues().map(q => ({ ...q, ...toLatLon(q.x, q.z, route.origin) })),
-  /** (the parked cars drawn now: in the car parks and at the kerbs) */
-  parked: () => roads.parkedDrawn,
-  /** (the parked cars in car parks and at kerbs, and any on a track: none) */
-  parkedStats: () => roads.parkedStats(),
-  oneWay: () => roads.oneWay(),
-  roadJunctions: () => roads.junctions(),
-  streetsNear: (lat: number, lon: number, r?: number) => { const p = toXZ(lat, lon, route.origin); return roads.streetsNear(p.x, p.z, r); },
-  tramLights: () => ({ ...roads.tramHeld(), waits: j.signalWaits.length, first: j.signalWaits[0] ? { from: j.signalWaits[0].from, to: j.signalWaits[0].to } : null }),
-  tramHold: () => tramHold ? { ...tramHold.last, lights: roads.lightsAlong(j.track).lights.length } : null,
-  ready: lineReady,
-  /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
-  land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
-  /** The player's own figure and whether it was drawn (for the checks). */
-  avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
-  /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
-  tunnel: () => ({ drawn: !!tunnels && onRail() && tunnels.inside(snap.s) && scene.getObjectByName('tunnel') !== undefined, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) * (1 - outside.blend) : 0, world: world?.group.visible ?? null }),
-  /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
-  streaming: () => ({ behind: world?.behind() ?? false, held: heldRate }),
-  /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
-  camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z, ground: ground.heightAt(camera.position.x, camera.position.z), rail: ground.railLevel(camera.position.x, camera.position.z) }),
-  /** The renderer's live geometries and textures and the last frame's draw calls (the seams check's baseline). */
-  memory: () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, programs: renderer.info.programs?.length ?? 0 }),
-  /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
-  remakeWorld: () => remakeWorld(route),
-  /** The frame drawn now (with ?frames=1), and whether a seam's world is still loading. */
-  frame: () => ({ id: frameNow, origin: { ...route.origin }, swapping: !!swapping, lineBuilt: !!lineRoot }),
-  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
-  /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
-  perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
-  /** What each of the scene's groups costs to draw on its own (calls, triangles), for finding what's over the budget. */
-  costs: () => {
-    const kids = [...scene.children], was = kids.map(k => k.visible), out: Record<string, { calls: number; triangles: number }> = {};
-    kids.forEach((k, i) => {
-      if (!was[i]) return;
-      kids.forEach((o, n) => { o.visible = n === i; });
-      renderer.render(scene, camera);
-      out[`${i}:${k.name || k.type}`] = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
-      // the line by leg and stations
-      if (k.name === 'line') { const sub = [...k.children], sw = sub.map(c => c.visible); sub.forEach((c, n) => { sub.forEach((o, m) => { o.visible = m === n; }); renderer.render(scene, camera); out[`${i}.${n}:${c.name}`] = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; }); sub.forEach((c, n) => { c.visible = sw[n]!; }); }
-    });
-    kids.forEach((k, i) => { k.visible = was[i]!; });
-    return out;
-  },
-  weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when, surface: SURFACE.snow.value, wetness: SURFACE.wet.value }),
-  /** The other trains passing the passenger's, from boarding to arrival: when (journey t), where (s), and which. */
-  meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
-  trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
-  heard: () => ({ ...sound.heard }),
-  /** The ground and the rail level under the camera (m above the datum), for the checks. */
-  ground: () => { const c = camera.position; return { x: c.x, y: c.y, z: c.z, ground: world?.heightAt(c.x, c.z) ?? null, rail: world?.railLevel(c.x, c.z) ?? null }; },
-  /** The trains on the board the passenger didn't choose, and when each is in sight at the platform (journey t, from seen to taken away). */
-  others: () => { const stand = planStand(plans); return plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + stand(p) - j.start })); },
-  crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
-  /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
-  pose: (at: [number, number, number] | null, look?: [number, number, number]) => {
-    if (!at || !look) { pose = null; return; }
-    const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
-    pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
-  },
-  /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
-  poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { pose = at && look ? [...at, ...look] : null; },
-  /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
-   *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
-  /** Hold the camera over the train's own track `ahead` m beyond its front (negative: that far behind its tail, looking
-   *  back), `up` m over the rail, looking along the track to `far` m further (the checks: tools/checks/track.mjs). */
-  poseAhead: (ahead: number, up: number, far: number) => {
-    // (negative: behind the train's tail, looking back along the track it has come by, which is all there; ahead the
-    // track held can end a couple of hundred metres on)
-    const back = ahead < 0, s0 = back ? Math.max(0, snap.s - j.length / 2 + ahead) : Math.min(j.track.length, snap.s + j.length / 2 + ahead);
-    const a = j.track.at(s0), b = j.track.at(back ? Math.max(0, s0 - far) : Math.min(j.track.length, s0 + far));
-    // (aimed at the rail's level under the camera, not the far point's: at tier 0 that can be a stand-in level)
-    const y = ground.railLevel(a.x, a.z); pose = [a.x, y + up, a.z, b.x, y, b.z];
-  },
-  poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {
-    // (NaN for lat: where the train is now)
-    const q = Number.isFinite(lat) ? toXZ(lat, lon, route.origin) : { x: trainAt.x, z: trainAt.z }, s = j.track.nearest(q.x, q.z).s, p = j.track.at(s);
-    const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
-    const lx = p.x - p.dz * lookAcross, lz = p.z + p.dx * lookAcross;
-    pose = [ex, ground.railLevel(ex, ez) + up, ez, lx, ground.railLevel(p.x, p.z) + lookUp, lz];
-  },
-  /** For tools/linestrip.mjs, the whole line read in one go: the rail leg's chainages from the first call to the last,
-   *  its stations and named features by chainage, the time the train's middle reaches a chainage, and a fixed camera
-   *  beside the track at a chainage, `across` m to one side ('left' or 'right' of the way of travel), `up` m over the
-   *  rail, looking square out from the line. */
-  strip: {
-    // from the timeline (where the train's middle is at each stop's time, the last a second before it arrives, when the
-    // train is still on the line), which holds on every tier
-    range: () => { const first = j.stops[0], last = j.stops[j.stops.length - 1], sAt = (t: number) => j.at(t).s; return first && last ? [sAt(Number.isFinite(first.dep) ? first.dep : first.arr), sAt(last.arr - 1)] : [0, j.track.length]; },
-    marks: () => [...j.stops.map((st, i) => ({ s: j.at((Number.isFinite(st.arr) ? st.arr : st.dep) - (i === j.stops.length - 1 ? 1 : 0)).s, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind, from: f.from, to: f.to }))].sort((a, b) => a.s - b.s),
-    // the time the train's middle reaches s, by halving between the first departure and the last arrival on the
-    // timeline itself (Journey.timeAt reads a table a skeleton line's condensed run doesn't fill)
-    timeAt: (s: number) => {
-      const first = j.stops[0], last = j.stops[j.stops.length - 1]; if (!first || !last) return j.timeAt(s);
-      let lo = Number.isFinite(first.dep) ? first.dep : first.arr, hi = last.arr - 1;
-      for (let k = 0; k < 40 && hi - lo > 0.2; k++) { const mid = (lo + hi) / 2; if (j.at(mid).s < s) lo = mid; else hi = mid; }
-      return hi;
-    },
-    pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
-      const p = j.track.at(Math.max(0, Math.min(j.track.length, s))), k = side === 'right' ? 1 : -1;
-      const ex = p.x - p.dz * across * k, ez = p.z + p.dx * across * k, lx = p.x - p.dz * out * k, lz = p.z + p.dx * out * k;
-      const ry = ground.railLevel(p.x, p.z);
-      pose = [ex, ry + up, ez, lx, ry + up - 3, lz];
-    },
-  },
-  /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
-  /** The scene, for the checks that look at what's drawn (read only). */
-  scene: () => scene,
-  /** Points on the line's track (the train's own, clear of the train) at about each distance from the camera, on
-   *  screen, in CSS pixels (for the checks: the track's colour near and far, tools/checks/track.mjs). */
-  trackOnScreen: (dists: number[]) => {
-    // every point of the train's own track (clear of the train) within 15% of each distance, on screen; the check
-    // keeps those that read near grey and takes their median, so a bridge over the line or a crest in the way doesn't
-    // decide it
-    const v = new THREE.Vector3(), w = new THREE.Vector3(), half = j.length / 2 + 10, L = j.track.length;
-    return dists.map(want => {
-      const pts: { d: number; x: number; y: number; r: number }[] = [];
-      for (let s = 0; s <= L; s += 3) {
-        if (Math.abs(s - snap.s) < half) continue;
-        const p = j.track.at(s); v.set(p.x, ground.railLevel(p.x, p.z) - 0.2, p.z);
-        const d = v.distanceTo(camera.position); if (Math.abs(d - want) > want * 0.15) continue;
-        w.copy(v).project(camera); if (w.z > 1 || Math.abs(w.x) > 0.97 || Math.abs(w.y) > 0.97) continue;
-        // (and how many pixels 1.2 m of track covers there, so each sample spans a sleeper and the ballast between)
-        pts.push({ d, x: (w.x + 1) / 2 * innerWidth, y: (1 - w.y) / 2 * innerHeight, r: Math.max(1, Math.round(1.2 * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) / d / 2)) });
-      }
-      return pts;
-    });
-  },
-  /** Inside a station's subway (src/render/underpass.ts): whether the camera is, and the shells drawn. */
-  subway: () => ({ inside: insideUnderpass(camera.position.x, camera.position.y, camera.position.z), clear: underpassClearance(camera.position.x, camera.position.y, camera.position.z), world: world?.group.visible ?? null, over: overShown, shells: underpassShells() }),
-  /** The named landmarks drawn on the journey's legs (src/render/landmarks.ts), by feature id. */
-  landmarks: () => { const out: string[] = []; scene.traverse(o => { if (o.name === 'landmarks' && Array.isArray(o.userData.drawn)) out.push(...(o.userData.drawn as string[])); }); return [...new Set(out)]; },
-  crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),
-  /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */
-  boardPose: (dist = 4.5) => {
-    let best: number[] | null = null, bd = Infinity;
-    scene.traverse(o => {
-      const m = o as THREE.Mesh; if (o.name !== 'departure-board' || !m.geometry) return;
-      const P = m.geometry.getAttribute('position'), N = m.geometry.getAttribute('normal');
-      for (let k = 0; k + 3 < P.count; k += 4) {
-        const x = (P.getX(k) + P.getX(k + 2)) / 2, y = (P.getY(k) + P.getY(k + 2)) / 2, z = (P.getZ(k) + P.getZ(k + 2)) / 2, d = Math.hypot(x - camera.position.x, z - camera.position.z);
-        if (d < bd) { bd = d; best = [x, y, z, N.getX(k), N.getZ(k)]; }
-      }
-    });
-    if (!best) return false;
-    const [x, y, z, nx, nz] = best as [number, number, number, number, number];
-    pose = [x + nx * dist, y - 0.5, z + nz * dist, x, y, z];
-    return true;
-  },
-  where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
-};
+installHooks(page);
 
 // a moment reopened from a report's link: the same train, step and time, looking the same way, held if it asks
 if (moment) {
