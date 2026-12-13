@@ -61,3 +61,14 @@ beyond the approved list (ajv, madge).
   one of its rules (the runner is pipeline's, agreed with them). `test/schemas.test.ts` proves a broken track, an unknown
   feature kind, a misspelt key, a place off the globe and a one-call pattern are caught.
 - The map's spots (`src/data/packs/spots/`) are a tool's output, not packs, and aren't checked as packs.
+
+### 5 (begun). Module boundaries, checked with madge (`tools/boundaries.mjs`)
+
+- Beyond the four layers the rules already hold: the page's entry (`src/boot.ts`) is imported by nothing and the
+  start-up file (`src/main.ts`) by the entry alone; `src/page/` is wired by `src/main.ts` alone; a worker
+  (`src/workers/`) is loaded as a worker, never imported, and imports nothing of the view's; and there are no import
+  cycles but the known ones listed with their owner (each dropped from the list when broken, and the check says when
+  one has gone). Today one is listed: `sim/packs.ts > sim/land.ts > sim/season.ts` (type-only; art-direction and
+  artwork). The two in the journey (`day > journey`, `journey > crowd > walk`, both type-only) were broken by moving
+  `RunState` and `Known` into `src/sim/journey.ts` and `Pax` into `src/sim/walk.ts`, each re-exported where it was.
+- The render systems' boundaries (job 5's folders) are added here as the folders are made, with their owners.
