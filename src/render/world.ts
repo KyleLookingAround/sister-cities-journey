@@ -207,13 +207,13 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
   if (run.length > 1) out.push(run);
   return out;
 }
-/** Whether skeleton lines read Overture's archives (off until it settles as fast as the checks ask: `globalThis.__overture = true` on a page). */
+/** Whether skeleton lines read Overture's archives (on unless the page says not: `globalThis.__overture = false`). */
 /** m from a square's middle to the track within which Overture's buildings (zoom 14) are read, and its base theme (zoom 13:
  *  walls, hedges, trees, car parks; its tiles are the bigger, and what they add is seen near the line). */
 const OVERTURE_NEAR = 1000, OVERTURE_BASE = 700;
 /** Fewer of the map's buildings than this in a square and Overture's are read for it. */
 const OSM_FEW = 30;
-const overtureOn = () => (globalThis as { __overture?: boolean }).__overture === true;
+const overtureOn = () => (globalThis as { __overture?: boolean }).__overture !== false;
 /** Whether a built line's gaps are drawn on the device (off until proved with the downloads failing:
  *  `globalThis.__deviceGaps = true` on a page). */
 const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps === true;
