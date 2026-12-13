@@ -6,7 +6,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 - **Paused**: every stream stopped on 8 December when the week's usage ran out, and restarted on 12 December with three at once (ideas, area-review, canopy).
 
-- **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, data-cache).
+- **Now**, in order (reordered 13 December): the default journey made perfect both ways (R1, slice-polish), a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), and what looks wrong fixed everywhere (R2, each area). Next leads with the world on the device (R13) and the release (R10).
 - **Just landed** (8 December, before the pause): Australia, the USA and Canada on the skeleton, with journeys over several days (R6); the detail pack of Overture buildings and a built line drawn from the open map on the device, as a local proof (R13); GHSL sizing tier-0 towns; recorded sound beds behind a setting, levelled to one loudness (R4); the pages' structured data, HTML and link checks, Lighthouse, AVIF and WebP pictures and Wikidata facts (R19); axe, the first-load weigh and weekly dependency updates in the Checks (R10); vineyards and orchards in rows, tree species from forest inventories, autumn cereal in thin rows; the tram's lights held red while it waits.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions** (8 December): the logbook (R20, with R14); themed journeys, neon nights among them, parked and reusable as data (R21); a growing, curated list of iconic journeys, each passing area-review's rating before it shows. 7 December: reports (R16), a better multiplayer mode (R17), start near me (R18), a page for every journey and station (R19), the name kept, a supporter slot, Mapterhorn in the build tools.
@@ -48,7 +48,7 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 
 ### R24. A beautiful world, not jagged
 
-- **Why**: the owner, 13 December 2026 (relayed): "how do we make the world beautiful and not jagged", then "yes add them all". Placed in Now after R1 on the owner's word, making five in Now for now.
+- **Why**: the owner, 13 December 2026 (relayed): "how do we make the world beautiful and not jagged", then "yes add them all". Placed in Now after R1 on the owner's word.
 - **Owner**: art-direction, with junctions for terrain and roads, and cities for trains.
 - **Status**: not started; agreed 13 December.
 - **Kept**: everything by rule, everywhere, within the phone budgets; each step shown in golden views before and after.
@@ -75,7 +75,7 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 
 - **Why**: the owner approved the architecture review on 13 December 2026 (relayed): "go ahead with all". A start-up that loads less, work off the main thread, fewer edits colliding in shared files, data checked by schema, and one way of building the world's squares.
 - **Owner**: architecture (steps 1 to 5), with the owners named below; pipeline and the raw store (6); world-on-device (7).
-- **Status**: approved 13 December; not started. In Process, beside R15, so it doesn't take a place in Now or Next.
+- **Status**: approved 13 December; not started. Moved into Now on 13 December: splitting the shared start-up file and checking data by schema first cuts the clashes every other card pays for, and workers and late loading make the phone faster.
 - **Steps**:
   1. **Split `src/main.ts`** (1,305 lines and 88 imports, edited by every stream) into a small start-up file plus feature modules. Owner: architecture.
   2. **JSON schemas** (ajv) for the network, packs, ratings and the iconic list, checked by the rules. Owner: architecture, with pipeline for the rules runner.
@@ -232,6 +232,7 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 
 - **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
 - **Owner**: sound (`stream/sound`, since 7 December; `src/render/soundscape/`).
+- **Placement**: moved from Now to Next on 13 December: the main complaint is fixed (Calm, Speaker, recorded beds by default, which the owner liked); what's left is the speech trial and birds.
 - **Status**: in progress, 7 December. Built: Calm as the default (10 to 16 dB quieter, what grated cut back), Speaker or Headphones (Speaker drops the lows on phones), the annoyance budget in the sound check, ears that adapt (a steady layer eases about 3 dB over three minutes), Full's station murmur no longer like static, and the listening page (`node tools/listen.mjs`). Waiting on the owner's ear (question 40).
 - **Built 8 December**: recorded beds behind Settings, Sound, Recorded sound (off while tried): a carriage, rain on a roof and a station's hall from CC0 recordings, 434 KB, fetched only when on, each levelled to -20 LUFS and held there by the check.
 - **Recorded by default** (12 December): the owner heard the recorded beds and liked them, so they play by default (a player who turned them off keeps it off).
@@ -245,6 +246,7 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 
 - **Why**: the Daily journey is where most players meet; it should be right when they ride it.
 - **Owner**: data-cache (the pipeline), after its five pipeline jobs.
+- **Placement**: moved from Now to Next on 13 December: the Daily card stays empty until an iconic journey clears its rating, so this starts once the first ones pass.
 - **Status**: not started.
 - **Next**: pick tomorrow's journey a day ahead, build and fetch its lines, and review its golden view and strip.
 - **Tools**: fast-check (planning the day's journey).
@@ -275,6 +277,7 @@ Roughly in order; R22 is first in line for Next.
 
 - **Why**: everywhere the train passes should feel lived in, by rule from the data, the time and the weather, within the budgets (the owner: it mustn't hurt performance).
 - **Owner**: trams (crowds' movement and traffic), artwork, art-direction, canopy; the culture packs need an owner for sound and buildings.
+- **Placement**: moved from Next to Later on 13 December: light that moves, weather you can see and life in the scene are now steps of R24; what stays here is the busy world, faces you know and match day.
 - **Status**: in progress (the culture packs' first slice, posters, graffiti, road traffic, colour and stone are in; 8 December: vineyards and orchards in rows, tree species from Britain's and Germany's forest inventories, autumn-sown cereal in thin rows, and the road's lights held red while the passenger's tram waits).
 - **Next**: **One busy world** (`docs/IDEAS.md`, Features, thought through): one curve of how busy a place is, by date and hour, read by the crowd, road traffic, lit windows and the soundscape, with bank holidays and school terms.
 - **Then**:
@@ -293,6 +296,7 @@ Roughly in order; R22 is first in line for Next.
 
 - **Why**: a built line should show its detail on a journey that starts in another region; today a long journey is drawn in one frame.
 - **Owner**: skeleton-europe with junctions.
+- **Placement**: moved from Next to Later on 13 December: it waits for one world builder (R25, step 7) and the world on the device (R13), which change how a seam is made.
 - **Status**: in progress. A route that asks for frames measures each line in its own region's frame, and with `?frames=1` the page draws one frame at a time, freeing and loading the world at a seam's step (the walk from Euston to St Pancras on Stockport to Paris), 7 December.
 - **Next**: seams in long tunnels (stage 4), then frames on by default.
 - **Tools**: fast-check (frames and seams), proj4 (tests).
@@ -628,6 +632,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Reorder the roadmap** (13 December, to the ideas stream): "you can reorder the roadmap". Now: R1, R24, R25, R2. Next: R13, R10 (with R16, R18, R19), R14 (with R20), R6, R4, R3. Later begins R22, R8, R5.
 - **The architecture review** (13 December, relayed): "go ahead with all" to seven steps (R25).
 - **Trains like the real ones, and more tools** (13 December, relayed): "and trains that look like the real ones. remember you have tools like blender" (R24, step 5, cities), then "approve all" to Blender widened beyond the trial (landmarks, station parts, carriage interiors, trees with distance stand-ins, vehicles and people, baked shading, hand-made textures), ESA WorldCover, the Meta and WRI canopy height maps, Poly Haven and ambientCG, glTF-Transform (added as a dev dependency), Wikimedia Commons as reference only, and Natural Earth (the Tools section).
 - **A beautiful world, not jagged** (13 December, relayed): "how do we make the world beautiful and not jagged", then "yes add them all" to twelve steps, then "and roads that look like roads" as a thirteenth (R24, in Now after R1).
