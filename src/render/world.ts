@@ -206,7 +206,9 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
   return out;
 }
 /** Whether skeleton lines read Overture's archives (on unless the page says not: `globalThis.__overture = false`). */
-const OVERTURE_NEAR = 800;
+/** m from a square's middle to the track within which Overture's buildings (zoom 14) are read, and its base theme (zoom 13:
+ *  walls, hedges, trees, car parks; its tiles are the bigger, and what they add is seen near the line). */
+const OVERTURE_NEAR = 1000, OVERTURE_BASE = 700;
 const overtureOn = () => (globalThis as { __overture?: boolean }).__overture !== false;
 /** Whether a built line's gaps are drawn on the device (on unless the page says not). */
 const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps !== false;
@@ -301,16 +303,16 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const st = stream, F0 = base.fineCell * base.tile;
     // Overture's buildings and base theme round the skeleton legs, where the page reads the map at all
     const ov = src && overtureOn() ? new OvertureSource(o, styleAt, g.trackDistance) : null; if (ov) info += '+overture';
-    // (only the squares whose middle is within OVERTURE_NEAR m of the track: beyond, its detail is under a pixel and a
-    // city's tiles are hundreds of KB, so the open map's alone)
+    // (only the squares near the track: beyond, its detail is under a pixel and a city's tiles are hundreds of KB, so
+    // the open map's alone)
     const lineDist = ov ? trackDistance(legs0.map(l => l.track.map(p => toXZ(p[0], p[1], o))), OVERTURE_NEAR) : null;
-    const nearLine = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return (lineDist?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE) ?? Infinity) < OVERTURE_NEAR; };
+    const lineFrom = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return lineDist?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE) ?? Infinity; };
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     for (const k of g.squares) if (!worldUrls.has(k)) {
-      worldUrls.set(k, src ? () => Promise.all([src.square(k).catch(() => null), (ov && nearLine(k) ? ov.square(k).catch(() => null) : null)]).then(([real, extra]) => {
+      worldUrls.set(k, src ? () => Promise.all([src.square(k).catch(() => null), (ov && lineFrom(k) < OVERTURE_NEAR ? ov.square(k, lineFrom(k) < OVERTURE_BASE).catch(() => null) : null)]).then(([real, extra]) => {
         // Overture's share where it answered: its buildings for the map's, its car parks, and its boundaries, gates and
         // mapped trees (src/render/device/overture.ts)
         if (real && extra) { if (extra.pieces) { real.pieces = extra.pieces; real.buildings = extra.pieces.length; } real.cover.push(...extra.parking); }

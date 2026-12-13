@@ -88,10 +88,11 @@ export class OvertureSource {
     return out;
   }
 
-  /** A square's share, or null where Overture can't be read now (the open map's alone). */
-  async square(key: string): Promise<OvertureSquare | null> {
+  /** A square's share, or null where Overture can't be read now (the open map's alone); without `base`, its buildings
+   *  only (no boundaries, mapped trees or car parks, and its field hedges by rule). */
+  async square(key: string, base = true): Promise<OvertureSquare | null> {
     const [i, j] = key.split('_').map(Number) as [number, number], S = this.size, X0 = i * S, Z0 = j * S, o = this.origin;
-    const bz = SRC.buildings.z, gz = SRC.base.z, bt = this.under(bz, X0, Z0), gt = this.under(gz, X0, Z0);
+    const bz = SRC.buildings.z, gz = SRC.base.z, bt = this.under(bz, X0, Z0), gt = base ? this.under(gz, X0, Z0) : [];
     let bl: (MvtLayer[] | null)[], gl: (MvtLayer[] | null)[];
     try { [bl, gl] = await Promise.all([Promise.all(bt.map(([x, y]) => this.tile(BUILDINGS, bz, x, y, ['building']))), Promise.all(gt.map(([x, y]) => this.tile(BASE, gz, x, y, ['infrastructure', 'land'])))]); }
     catch { return null; }
@@ -164,6 +165,6 @@ export class OvertureSource {
       }
       if (best < 4) gates.push({ kind, x, z, yaw });
     }
-    return { pieces: pieces.length ? pieces : null, bounds, hedges, gates, trees: Float32Array.from(trees), parking, ruleHedges: bounds.length + hedges.length < MAPPED_BOUNDS };
+    return { pieces: pieces.length ? pieces : null, bounds, hedges, gates, trees: Float32Array.from(trees), parking, ruleHedges: !base || bounds.length + hedges.length < MAPPED_BOUNDS };
   }
 }
