@@ -91,3 +91,28 @@ beyond the approved list (ajv, madge).
   the pixel ratio changes (not shadows: turning them off hitches once). Off in an automated browser (the checks, the
   golden views and the line strips are unchanged) unless `window.__governor = true`; `window.__governor = false` turns
   it off anywhere.
+
+### 3 (step 1). Background workers (`src/workers/`)
+
+- **One small pool** (`src/workers/pool.ts`): one or two workers by the device's cores, each running the named, pure
+  jobs of `src/workers/jobs.ts`. A job's input and output are plain data and typed arrays; the arrays' buffers are
+  transferred back, not copied (`src/workers/transfer.ts`). Each job stays its owner's code, only named in the jobs
+  file. Agreed with junctions, world-on-device and pipeline (streaming), 13 December.
+- **Inline until the start screen is up**, and wherever there are no workers (Node, the tests), when
+  `window.__workers = false`, or after a worker fails: the same function, the same result, so nothing about the
+  journey depends on where a job ran (`test/workers.test.ts`). The workers' chunk is a hashed asset under `assets/`,
+  which the service worker keeps, fetched only after `window-seat-started`.
+- **Step 1, the world's squares**: `decodeWorld` (junctions, `src/render/world/tiles.ts`), at its two call sites in
+  `src/render/world.ts` (the squares round the camera and the skyline's). Next, with their owners: the base and fine
+  tiles' `decodeGrid` and `seaRuns` (junctions; `Formation.cut` and `seaAt` stay on the main thread, and the decode
+  path stays re-entrant per key as `World.addTracks` re-fetches), then tier 0's `readTile` with `fetchWater` and
+  Overture's reader (world-on-device), and `deviceFine` handing `addFine` its Int32Array directly.
+- **Boundaries** (`tools/boundaries.mjs`): a `*.worker.ts` is never imported, and nothing a worker reaches imports
+  three or the panels or names the document.
+- **Measured** with `node tools/longtasks.mjs` (a 390×844 phone, the CPU 4x slower, riding at 8x for 40 s, the median
+  of three, software GL), workers off and on, on the same build, 13 December: off, 65 long tasks riding (39.3 s in all,
+  the longest 3.5 s), frame p95 2.55 s, 28 long tasks to the start screen; on, 63 (39.6 s, 3.6 s), p95 2.55 s, 29. **No
+  measurable change**: decoding the squares isn't what holds the thread; building their meshes and drawing are (the
+  buildings' Builder, the terrain's gridGeometry, the line's linekit). The pool stays as the way in for those, which
+  are the next steps with junctions, and the measure to judge them by; a job that doesn't move these numbers isn't
+  moved for its own sake.
