@@ -13,4 +13,7 @@ Serves: R4, R10
 ## Next
 ## Found
 ## Suggestions
+## Ideas
 ```
+
+`## Ideas` is where any stream adds ideas for the game, at least one a round when it has one: one line each, saying what a player gets, the data or rule it comes from, and the card it serves (docs/ROADMAP.md, way of working). The ideas stream folds them into `docs/IDEAS.md` each round, credited to the stream.
