@@ -450,10 +450,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       });
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
-      // and the world squares under it in, within the squares' reach (asked for if not): the lineside's rules read their cover (bareAt: no bushes on
+      // and the built world squares under it in, within the squares' reach (asked for if not; a rule-made square, tier 0's,
+      // is slow to make and its sea is the base's anyway, so not waited for): the lineside's rules read their cover (bareAt: no bushes on
       // a beach), and a section is built once, so on a jump it would otherwise read the base's coarser answer
       for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let j = Math.floor(z0 / SQUARE); j <= Math.floor(z1 / SQUARE); j++) {
-        const k = `${i}_${j}`; if (!worldUrls.has(k) || bare.has(k) || noSquare.has(k) || boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE) > R.squareLoad) continue;   // (beyond the squares' reach they'd be dropped as soon as made)
+        const k = `${i}_${j}`; if (!worldUrls.has(k) || ruleMade.has(k) || bare.has(k) || noSquare.has(k) || boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE) > R.squareLoad) continue;   // (beyond the squares' reach they'd be dropped as soon as made)
         void loadSquare(k); all = false;
       }
       return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
