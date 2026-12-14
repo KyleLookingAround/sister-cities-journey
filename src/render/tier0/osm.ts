@@ -59,13 +59,25 @@ export class OsmSource {
     return p;
   }
 
-  /** A square's buildings and cover from the map, or null if its tiles can't be had in time. */
-  async square(key: string): Promise<RealSquare | null> {
-    const [i, j] = key.split('_').map(Number) as [number, number], S = this.square0, X0 = i * S, Z0 = j * S, o = this.origin;
-    // the tiles under the square (its corners' lat and lon: the frame is near enough flat over a kilometre)
+  /** The tiles under a square (its corners' lat and lon: the frame is near enough flat over a kilometre). */
+  private under(i: number, j: number): [number, number][] {
+    const S = this.square0, X0 = i * S, Z0 = j * S, o = this.origin;
     const kLon = 111320 * Math.cos(o.lat * Math.PI / 180), lon0 = o.lon + X0 / kLon, lon1 = o.lon + (X0 + S) / kLon, lat0 = o.lat - (Z0 + S) / 111320, lat1 = o.lat - Z0 / 111320;
     const want: [number, number][] = [];
     for (let x = Math.floor(tileX(lon0)); x <= Math.floor(tileX(lon1)); x++) for (let y = Math.floor(tileY(lat1)); y <= Math.floor(tileY(lat0)); y++) want.push([x, y]);
+    return want;
+  }
+
+  /** Ask for a square's tiles ahead of making it (while the heights under it are still coming), so they're in by then. */
+  prefetch(key: string): void {
+    const [i, j] = key.split('_').map(Number) as [number, number];
+    for (const [x, y] of this.under(i, j)) void this.tile(x, y);
+  }
+
+  /** A square's buildings and cover from the map, or null if its tiles can't be had in time. */
+  async square(key: string): Promise<RealSquare | null> {
+    const [i, j] = key.split('_').map(Number) as [number, number], S = this.square0, X0 = i * S, Z0 = j * S, o = this.origin;
+    const want = this.under(i, j);
     // each tile waits its turn (AT_ONCE at a time), then has WAIT ms; a square with any tile missing is rule-made
     // (a tile that failed is asked once more after the shared wait, src/render/tier0/ofm.ts's AGAIN, before the square
     // is made by rule without it)
