@@ -1,5 +1,6 @@
 # The data bundle (docs/DATA.md, The data bundle; tools/data.mjs): when the generated data on the coordinator's branch
-# changes (or by hand), the folders the data tools write are packed into one deterministic tar.gz, published as the
+# changes, or a branch's staged data (data/incoming) lands there (started by Land, whose pushes start no workflow by
+# themselves; or by hand), the folders the data tools write are packed into one deterministic tar.gz, published as the
 # release asset data-<hash> (the owner's choice, 13 December 2026: release assets, not the bucket), and the new pin,
 # data/version.json, committed to stream/data on the coordinator's branch with its Check started; Land takes it from
 # there. Run by hand on a stream branch, it packs that branch's tree and commits the pin to that branch (a writer's
@@ -15,6 +16,7 @@ on:
       - 'src/data/network/tracks/**'
       - 'src/data/network/corridors/**'
       - 'src/data/regions/**'
+      - 'data/incoming/**'
       - 'tools/data.mjs'
       - '.github/workflows/data.yml'
   workflow_dispatch:
@@ -38,10 +40,12 @@ jobs:
         with: { ref: "${{ startsWith(github.ref, 'refs/heads/stream/') && github.ref || 'ccr-6f60bd2f-tyh2n9' }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # (once the folders have left git: the pin with the staged data applied, which is what's published)
+      - uses: ./.github/actions/data
       - id: check
         shell: bash
         run: |
-          if node tools/data.mjs check; then echo "same=1" >> "$GITHUB_OUTPUT"; echo "The tree matches the pinned bundle: nothing published." >> "$GITHUB_STEP_SUMMARY"; fi
+          if node tools/data.mjs check --pin; then echo "same=1" >> "$GITHUB_OUTPUT"; echo "The tree matches the pinned bundle: nothing published." >> "$GITHUB_STEP_SUMMARY"; fi
       - id: pack
         if: steps.check.outputs.same != '1'
         shell: bash
@@ -69,8 +73,10 @@ jobs:
           git config user.name KyleLookingAround
           git config user.email KyleMck10@hotmail.com
           node tools/data.mjs pin "build/data/$TAG.tar.gz" "https://github.com/${{ github.repository }}/releases/download/$TAG/$TAG.tar.gz"
+          # (the staged data is in the bundle now: it goes with the same commit as the pin and its manifest)
+          git rm -rq --ignore-unmatch data/incoming
           node tools/data.mjs check
           # (a stream branch's run pins on that branch; the coordinator's on stream/data)
-          if [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then BR="${GITHUB_REF#refs/heads/}"; git add data/version.json; git commit -m "Pin the data bundle $TAG" || exit 0; git push origin "HEAD:$BR"
-          else BR=stream/data; git checkout -B "$BR"; git add data/version.json; git commit -m "Pin the data bundle $TAG" || exit 0; git push -f origin "$BR"; fi
+          if [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then BR="${GITHUB_REF#refs/heads/}"; git add data/version.json data/manifest.txt; git commit -m "Pin the data bundle $TAG" || exit 0; git push origin "HEAD:$BR"
+          else BR=stream/data; git checkout -B "$BR"; git add data/version.json data/manifest.txt; git commit -m "Pin the data bundle $TAG" || exit 0; git push -f origin "$BR"; fi
           gh api -X POST repos/${{ github.repository }}/actions/workflows/check.yml/dispatches -f ref="$BR"

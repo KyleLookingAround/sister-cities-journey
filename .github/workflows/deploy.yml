@@ -39,6 +39,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/data
       - run: node tools/rules.mjs && npm test && node tools/build.mjs
         env:
           # the network's data is large now: the build needs more than Node's usual 2 GB heap
