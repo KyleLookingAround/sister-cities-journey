@@ -12,6 +12,8 @@
 //    node tools/data.mjs fetch            (npm run data) the pinned bundle into src/data, with data/incoming applied over
 //                                         it, when the tree differs from that; checked by sha256 and content; nothing
 //                                         while the folders are in git
+//    node tools/data.mjs here             exit 1 with one line if a bundled folder is missing or empty (rules, the tests and
+//                                         the build run it first: without the data they'd report a crowd of false faults)
 //    node tools/data.mjs stage            once they've left git: the files that differ from the pin (data/manifest.txt)
 //                                         into data/incoming/<same path>, removals in data/incoming/removed.txt, to commit
 //
@@ -120,6 +122,17 @@ export function pack(out, base = DATA, folders = BUNDLED) {
   return { ...contentHash(base, folders), sha256: sha(gz), size: gz.length };
 }
 
+/** The bundled folders missing or empty in `base` (none before anything's pinned): a clone that hasn't run npm run data. */
+export function missing(pin = readPin(), base = DATA) {
+  if (!pin) return [];
+  return (pin.folders ?? BUNDLED).filter(f => { try { return readdirSync(join(base, f)).length === 0; } catch { return true; } });
+}
+/** Stop with one line when the generated data isn't here (rules, the tests and the build call it before anything else). */
+export function needData() {
+  const gone = missing();
+  if (gone.length) { console.error(`the generated data isn't here (src/data/${gone[0]}${gone.length > 1 ? ` and ${gone.length - 1} more` : ''}): run npm run data`); process.exit(1); }
+}
+
 export const readPin = () => (existsSync(VERSION) ? JSON.parse(readFileSync(VERSION, 'utf8')) : null);
 
 /** Fetch the pinned bundle and unpack it into `base` (the tree's copies of the bundled folders are replaced). */
@@ -137,7 +150,8 @@ export async function fetchBundle(pin, base = DATA, get = u => fetch(u)) {
 
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
   const [cmd = 'check', a, b] = process.argv.slice(2), mb = n => `${(n / 1048576).toFixed(1)} MB`;
-  if (cmd === 'hash') { const h = contentHash(); console.log(`data: ${h.hash} (${h.files} files, ${mb(h.bytes)})`); }
+  if (cmd === 'here') { needData(); }
+  else if (cmd === 'hash') { const h = contentHash(); console.log(`data: ${h.hash} (${h.files} files, ${mb(h.bytes)})`); }
   else if (cmd === 'check') {
     const pin = readPin(), h = contentHash(DATA, pin?.folders);
     if (!pin) { console.log(`data: no pin (data/version.json); the tree is ${h.hash}`); process.exit(1); }

@@ -63,6 +63,7 @@ For the repository map (area-review): which tool writes each line letter of the 
 - OSM's sea is only ever its coastline (land on the left of each way), never an area; closing it against each square's edge is cheap (no draws, a few hundred bytes a square) and works for every coast.
 - Simplifying a closed ring with the line simplifier keeps only its two ends (they're the same point): beaches and closed islands were dropped until rings were simplified open (`simplifyAny`).
 - A comb of evenly spaced dark lines across far fields and water on the Exeter–Plymouth strips isn't lighting: it stays with every ground normal pointing straight up, with the far mesh dropped 4 m, with shadows off and on High; so it's in the colour (the cover's painting or a pattern in the ground's shader), still to be found.
+- The roads tier-0 one-way check's wait (14 December 2026, by pipeline as a harness fix while junctions is stopped, at the coordinator's request): it was the most frequent flake (13 December 14:00, 7999a164, fb31b96c), ending `done: false` at 113 to 116 of 120 frames. The clock counts at most 0.25 s a frame (src/app/clock.ts), so its 30 journey seconds need 120 frames on any machine, and a slow runner draws that street scene at under one a second, past the 240 s wait. It now waits while its frames keep coming, a minute at a time, up to eight minutes (stretched like any wait), and stops early only when no frame came in a minute. What it asserts is unchanged.
 
 ## Suggestions
 

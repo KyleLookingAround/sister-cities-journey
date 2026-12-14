@@ -337,15 +337,28 @@ function revertLanding(base, name, failed) {
   finally { tryGit('worktree', 'remove', '--force', wt); }
 }
 
-/** The newest finished full Check on the coordinator branch's own line: green closes the red issue; red opens or updates
- *  it, and reverts a clear culprit after an hour or reruns the failed groups once. Branches past MAX_BEHIND get an issue. */
+/** Which run on the coordinator branch's own line decides the red issue, from its Check runs (cancelled ones left out):
+ *  { kind: 'green', run } closes it, { kind: 'red', run } opens or updates it, null waits. The newest run decides when
+ *  it's finished. While it's going, the newest finished run still closes the issue if it's green and no red run newer
+ *  than it is being rerun (a rerun keeps its run's id and is unfinished while it goes): on a busy day a newer full Check
+ *  is always running at sweep time, and the issue would otherwise stay open hours after the branch went green. */
+export function redWatch(runs) {
+  const sorted = runs.filter(r => r.conclusion !== 'cancelled').sort((a, b) => b.id - a.id), newest = sorted[0];
+  if (!newest) return null;
+  if (newest.status === 'completed') return { kind: newest.conclusion === 'success' ? 'green' : 'red', run: newest };
+  const done = sorted.find(r => r.status === 'completed');
+  if (done?.conclusion !== 'success') return null;
+  return sorted.some(r => r.id > done.id && r.status !== 'completed' && r.run_attempt > 1) ? null : { kind: 'green', run: done };
+}
+
+/** The full Check on the coordinator branch's own line that decides (redWatch): green closes the red issue; red opens or
+ *  updates it, and reverts a clear culprit after an hour or reruns the failed groups once. */
 function watchRed(base) {
   const line = new Set(git('rev-list', '--first-parent', '--max-count=80', base).split('\n'));
-  // (the newest run on the line, finished or not: a rerun keeps its run's id and is unfinished while it goes)
-  const run = ghJson(`repos/${REPO}/actions/workflows/check.yml/runs?branch=${COORDINATOR}&per_page=30`).workflow_runs
-    .filter(r => line.has(r.head_sha) && r.conclusion !== 'cancelled').sort((a, b) => b.id - a.id)[0];
-  if (!run || run.status !== 'completed') return;
-  if (run.conclusion === 'success') { issueClose(RED_TITLE, `Green again: ${run.html_url}`); return; }
+  const pick = redWatch(ghJson(`repos/${REPO}/actions/workflows/check.yml/runs?branch=${COORDINATOR}&per_page=30`).workflow_runs.filter(r => line.has(r.head_sha)));
+  if (!pick) return;
+  const run = pick.run;
+  if (pick.kind === 'green') { issueClose(RED_TITLE, `Green again: ${run.html_url}`); return; }
   const d = redDetail(run.head_sha, String(run.id)), redSince = Date.parse(run.updated_at);
   const landedSince = git('log', '--first-parent', '--format=%s', `${run.head_sha}..${base}`).split('\n').map(l => l.match(/^Land (\S+) /)?.[1]).filter(Boolean);
   const act = redAction({ sus: d.sus, redSince, landedSince, attempt: run.run_attempt });
