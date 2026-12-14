@@ -4,7 +4,6 @@
 // and the HUD are told. The start screen sits over the live platform until Start. A reload carries on where it was
 // (twin-towns-save-v1). For the checks and shots: window.__seed seeds it, window.__alter (or ?alter=1) forces the
 // platform alteration, and window.__journey moves it about; data-sim="ready" goes on once the first frame is drawn.
-import { Clearance } from './render/clearance.ts';
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import type { FrameDef, RouteDef } from './sim/types.ts';
@@ -17,7 +16,8 @@ import { load, save, drop, SAVE_KEY } from './app/storage.ts';
 import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { skyOf } from './page/sky.ts';
-import { TrainView, type Ground } from './render/train.ts';
+import { dressingOf } from './page/dressing.ts';
+import { TrainView } from './render/train.ts';
 import { CrowdView } from './render/crowd.ts';
 import { Avatar } from './render/avatar.ts';
 import { packAvatar } from './sim/avatar.ts';
@@ -49,22 +49,20 @@ import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView } from './render/traffic.ts';
-import { Track } from './sim/route.ts';
-import { toXZ, toLatLon } from './sim/geo.ts';
+import { toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang, drivesLeft } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi } from './together.ts';
 import { Culler } from './render/cull.ts';
-import { PACKS, contextFor, spotsFor, withMatch } from './app/packs.ts';
+import { PACKS, contextFor, withMatch } from './app/packs.ts';
 import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { OVERTURE_CREDIT } from './render/device/overture.ts';
-import { RoadTraffic } from './render/roads.ts';
-import { DecalAtlas, WorldDecals, shelterAdverts, type Decor } from './render/decals.ts';
+import { shelterAdverts } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
 import { landLookup } from './render/land.ts';
@@ -213,32 +211,10 @@ const seams = seamsOf(page, {
 seams.first(scene); onTracks(p => seams.world?.addTracks(p));
 screen.progress('terrain', 1);
 if (seams.world) { const w = seams.world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
-const flat = 40;
 // small static things hidden far off (src/render/cull.ts)
 const culler = new Culler();
-const ground: Ground & { railIn(x0: number, z0: number, x1: number, z1: number): boolean; bare(x: number, z: number): boolean } = {
-  heightAt: (x, z) => (seams.world ? seams.world.heightAt(x, z) : flat),
-  railLevel: (x, z) => { const y = seams.world ? seams.world.railLevel(x, z) : flat; return Number.isFinite(y) ? y : flat; },
-  railIn: (x0, z0, x1, z1) => seams.world?.railIn(x0, z0, x1, z1) ?? true,
-  bare: (x, z) => seams.world?.bareAt(x, z) ?? false,
-};
-// local culture on the walls (src/render/decals.ts): the packs' posters, graffiti and murals along the line and on the
-// buildings by it, each from its place's context (its packs, the map round it, the date and the day's weather)
-const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => contextFor(route, p, { ...o, weather }), spots: spotsFor(route) };
-const atlas = new DecalAtlas(prefs.quality);
-const worldDecals = new WorldDecals(route, decor, atlas, ground);
-scene.add(worldDecals.group); seams.world?.dress(worldDecals);
-// the crowns and roofs the Outside camera keeps clear of (src/render/clearance.ts), from the same squares
-const clearance = new Clearance(); seams.world?.dress(clearance);
-// the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
-const roads = new RoadTraffic(ground, { left: drivesLeft(countryOfPlace(journey.from)), low: prefs.quality === 'low',
-  // (the tracks the parked cars keep clear of: each rail leg's, its services' and the running lines beside it)
-  rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))),
-  // (and a tram line's: the junctions it runs through have lights)
-  trams: route.legs.flatMap(l => l.kind === 'rail' && l.mode === 'tram' ? [l.track.map(p => toXZ(p[0], p[1], route.origin))] : []),
-  // (and the street's lights its trams wait at, where its legs carry them: the road's lights put there, so they agree)
-  tramLights: route.legs.flatMap(l => { if (l.kind !== 'rail' || l.mode !== 'tram' || !l.streetSignals?.length) return []; const tr = new Track(l.track, route.origin), p = { x: 0, z: 0, dx: 0, dz: 0 }; return l.streetSignals.map(s => { tr.at(s, p); return { x: p.x, z: p.z }; }); }) });
-scene.add(roads.group); seams.world?.dress(roads);
+// the ground, and what dresses the world's squares: the walls' decals, the clearance, the road traffic (src/page/dressing.ts)
+const { ground, decor, atlas, worldDecals, clearance, roads } = dressingOf(page, drivesLeft(countryOfPlace(journey.from)));
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const mark = startMarks();
 void seams.world?.ready.then(() => mark('ready'));
