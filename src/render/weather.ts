@@ -21,6 +21,9 @@ import type { RouteDef } from '../sim/types.ts';
 
 /** Snowfall against rain: how much brighter each flake is, and the share of the rain's count drawn as flakes. */
 const SNOW_ALPHA = 1.5, SNOW_SHARE = 0.45;
+/** How fast the clouds' shadows cross the land on a still day (m/s); the wind adds to it. */
+const CLOUD_DRIFT = 7;
+const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const BOX = 34;                        // m: the box of rain round the camera
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -208,6 +211,12 @@ export class WeatherView {
     // (a big change, as at the start or after a jump, at once)
     const ease = (v: { value: number }, to: number) => { v.value = Math.abs(to - v.value) > 0.3 ? to : v.value + (to - v.value) * Math.min(1, o.real * 0.5); };
     ease(SURFACE.snow, w.cover); ease(SURFACE.wet, wet); ease(SURFACE.frost, w.frost ? 1 : 0);
+    // the clouds' shadows drifting over the land (src/render/materials.ts weathered): only under broken cloud with the
+    // sun up (a clear sky has none to cast, an overcast one is all shadow), blown along with the wind
+    SURFACE.cloudCover.value = cloud;
+    SURFACE.cloudShade.value = w.kind === 'fog' ? 0 : smooth(0.15, 0.35, cloud) * (1 - smooth(0.75, 0.95, cloud)) * Math.min(1, dl * 2) * (1 - night);
+    const drift = (CLOUD_DRIFT + Math.abs(w.wind) * 1.5) * o.real;
+    SURFACE.cloudOff.value.x -= drift * 0.94; SURFACE.cloudOff.value.y -= drift * 0.34;
     // the far hills' blue haze: a clear day's, gone under cloud and after dark
     SURFACE.haze.value = (1 - cloud) * Math.min(1, dl * 1.4) * (1 - night);
     this.puddles.visible = wet > 0.3 && w.cover < 0.5; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);

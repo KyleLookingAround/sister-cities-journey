@@ -37,6 +37,10 @@ beyond the approved list (ajv, madge).
   | `src/page/start-screen.ts` | The start screen: its picker's data, another journey chosen, the board, the ways and the sky's choices | artwork (the start screen) |
   | `src/page/settings.ts` | The settings, Your look, what's new and the HUD's full screen and Hide buttons | artwork (menus) |
   | `src/page/line.ts` | The line: built, streamed round the camera, its shelters dressed, dropped at a seam | architecture |
+  | `src/page/dressing.ts` | The ground the views stand things on, and the world's dressers: the walls' decals, the Outside camera's clearance, the road traffic (14 December) | architecture |
+  | `src/page/trip.ts` | The day's trains and the other trains on the line, the train chosen and its view and crowd, and the trip through its steps (14 December) | architecture |
+  | `src/page/sky.ts` | The start screen's sky choices (time of day, weather, season) and the sky's reflection on the glass and paint (14 December) | architecture |
+  | `src/page/seams.ts` | The world, and made again in the next frame at a frame seam, the clock held meanwhile (14 December) | architecture |
   | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
 
 - `src/page/` is the view's side of the layers (it may import `src/render/`, `src/ui/` and `src/app/`); nothing in
@@ -134,6 +138,25 @@ beyond the approved list (ajv, madge).
   `src/render/world.ts` look). On the 4x CPU phone profile, the longest frame after a jump to the airport trip's
   concourse went from 5.2 s to 2.4 s (median of 3; unthrottled 2.3 s to 1.8 s), and the jump to its board from 6.9 s
   to 6.1 s. Then a square's buildings and its cover's painting went under the same budget once the start is shown
-  (queued, nearest first, counted as pending): 1.9 s and 4.9 s at 4x (unthrottled 1.6 s and 2.6–3.0 s). The rest of
-  that frame is the concourse's first-use shader compiles (about 1.5 s of the jump call). The heights in a worker come
-  after, only under the rule above.
+  (queued, nearest first, counted as pending): 1.9 s and 4.9 s at 4x (unthrottled 1.6 s and 2.6–3.0 s). The jump
+  itself (`enterStep`) takes about 1 ms; what's left is drawing in the frames after it (one new shader, about 60 ms).
+- **Step 2 not taken, 14 December**: measured over the airport trip's start, 15 s of riding, a jump and 15 s more
+  (unminified build, unthrottled, 35 s busy): `decodeGrid` 43 ms, `seaRuns` and `encodeGrid` under 1 ms in all, too
+  little for a worker's round trip. The ground's meshes cost 3.2 s, nearly all of it the sky's openness (`skyOpen`, 24
+  height reads a vertex), and a height read goes through every tier and the formation's carving (`cut`: `carve` 1.4 s,
+  the rail's level 1.2 s): a worker would need all of that state copied to it, so it stays on the main thread under
+  the budget. A height map now remembers the grid it was last asked for (`GridMap`, `src/render/terrain.ts`), the same
+  heights for less: `sample` 1.3 s → 0.46 s, `skyOpen` 3.3 s → 2.8 s; the golden views as before it. The one job that
+  would suit a worker is the cover's painting (`drawCover`, 1.9 s, on a canvas from a square's data alone), with
+  OffscreenCanvas.
+- **The cover painted in a worker, 14 December**: the painting is split in two. On the page, a plain `CoverPlan`
+  (the land's and the local stone's colours, each field's paint, the road markings, the footprints and hedges); the
+  canvas calls in `paintCover` (`src/render/world/cover-paint.ts`, nothing of three or the DOM), which paints on the
+  page's canvas or, as the job `paintCover`, on an OffscreenCanvas in a worker. Once the start is shown, and only
+  where OffscreenCanvas paints in 2D (a feature test, `offscreen2d`: not Safari before 16.4), a square's layers are
+  painted there, each kept for it meanwhile and used only if it's still that square's when it comes back; paints in
+  flight count in the world's pending. Before the start, and anywhere without it, they're painted on the page as
+  before. On the 4x CPU profile (the airport trip's jump to its concourse, median of 7): the world settled in 52.3 s
+  against 62.8 s, the longest frame 2.5 s against 3.0 s, long tasks 54.8 s against 64.8 s in all; the board the same
+  (4.9 s against 4.7 s, within the runs' spread). The golden views as before; crossing, stream, tier0, fetch and
+  slice pass.
