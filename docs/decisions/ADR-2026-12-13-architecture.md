@@ -37,6 +37,7 @@ beyond the approved list (ajv, madge).
   | `src/page/start-screen.ts` | The start screen: its picker's data, another journey chosen, the board, the ways and the sky's choices | artwork (the start screen) |
   | `src/page/settings.ts` | The settings, Your look, what's new and the HUD's full screen and Hide buttons | artwork (menus) |
   | `src/page/line.ts` | The line: built, streamed round the camera, its shelters dressed, dropped at a seam | architecture |
+  | `src/page/seams.ts` | The world, and made again in the next frame at a frame seam, the clock held meanwhile (14 December) | architecture |
   | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
 
 - `src/page/` is the view's side of the layers (it may import `src/render/`, `src/ui/` and `src/app/`); nothing in
@@ -134,6 +135,14 @@ beyond the approved list (ajv, madge).
   `src/render/world.ts` look). On the 4x CPU phone profile, the longest frame after a jump to the airport trip's
   concourse went from 5.2 s to 2.4 s (median of 3; unthrottled 2.3 s to 1.8 s), and the jump to its board from 6.9 s
   to 6.1 s. Then a square's buildings and its cover's painting went under the same budget once the start is shown
-  (queued, nearest first, counted as pending): 1.9 s and 4.9 s at 4x (unthrottled 1.6 s and 2.6–3.0 s). The rest of
-  that frame is the concourse's first-use shader compiles (about 1.5 s of the jump call). The heights in a worker come
-  after, only under the rule above.
+  (queued, nearest first, counted as pending): 1.9 s and 4.9 s at 4x (unthrottled 1.6 s and 2.6–3.0 s). The jump
+  itself (`enterStep`) takes about 1 ms; what's left is drawing in the frames after it (one new shader, about 60 ms).
+- **Step 2 not taken, 14 December**: measured over the airport trip's start, 15 s of riding, a jump and 15 s more
+  (unminified build, unthrottled, 35 s busy): `decodeGrid` 43 ms, `seaRuns` and `encodeGrid` under 1 ms in all, too
+  little for a worker's round trip. The ground's meshes cost 3.2 s, nearly all of it the sky's openness (`skyOpen`, 24
+  height reads a vertex), and a height read goes through every tier and the formation's carving (`cut`: `carve` 1.4 s,
+  the rail's level 1.2 s): a worker would need all of that state copied to it, so it stays on the main thread under
+  the budget. A height map now remembers the grid it was last asked for (`GridMap`, `src/render/terrain.ts`), the same
+  heights for less: `sample` 1.3 s → 0.46 s, `skyOpen` 3.3 s → 2.8 s; the golden views as before it. The one job that
+  would suit a worker is the cover's painting (`drawCover`, 1.9 s, on a canvas from a square's data alone), with
+  OffscreenCanvas.
