@@ -325,7 +325,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     const asked = new Set<string>();
-    if (ov) askEarly = k => { if (asked.has(k)) return; asked.add(k); const d = lineFrom(k); if (d < OVERTURE_NEAR) ov.prefetch(k, d < OVERTURE_BASE); };
+    // (and the open map's tiles under it: a square waited for the heights under it before it asked for its map, so the
+    // downloads ran one after the other; asked here they come while the heights do, 14 December. Only the skeleton
+    // legs' squares, ruleMade, and only the nearest EARLY: they go through the map's own queue, not FETCHES' slots, so
+    // a built line's squares aren't kept waiting)
+    if (src) askEarly = k => { if (asked.has(k) || !ruleMade.has(k)) return; asked.add(k); src.prefetch(k); const d = ov ? lineFrom(k) : Infinity; if (ov && d < OVERTURE_NEAR) ov.prefetch(k, d < OVERTURE_BASE); };
     for (const k of g.squares) if (!worldUrls.has(k)) {
       worldUrls.set(k, src ? () => { askEarly?.(k); return src.square(k).catch(() => null).then(async real => {
         // Overture's buildings only where the map has few (where OpenStreetMap lacks them, as across much of America and
@@ -507,7 +511,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       if (d < R.squareLoad) sqWant.push([key, d]); else if (d > R.squareDrop && squares.has(key)) dropSquare(key);
     }
     sqWant.sort((a, b) => a[1] - b[1]);
-    // (the nearest few still to come asked ahead: their Overture tiles on their way while the slots are busy)
+    // (the nearest few still to come asked ahead: their map's and Overture's tiles on their way while the slots are busy)
     if (askEarly) { let n = 0; for (const [key] of sqWant) if (!squares.has(key) && n++ < EARLY) askEarly(key); }
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
     // the squares come in, nearest first, at least one a look
