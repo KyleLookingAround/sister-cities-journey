@@ -537,7 +537,20 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
     // the sea beyond the world squares: the cover's water colour, which the ground's shader takes as water
     if (g.sea?.[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]) c.copy(seaColour());
     col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
-    if (hAt) dim[k] = Math.round(255 * (1 - skyOpen(hAt, pos[k * 3]!, y, pos[k * 3 + 2]!)));
+  }
+  // the sky's openness read every SKY_EVERY m and blended between, not at every vertex: it changes over tens of metres
+  // (its horizon is 25 to 200 m off), and 24 reads a vertex on the 2 m tiles was most of the ground's cost left (tier 0's
+  // settle, 14 December); a coarse block's vertices are SKY_EVERY or more apart, so read at each as before
+  if (hAt) {
+    const s = Math.max(1, Math.round(SKY_EVERY / cell)), n = Math.ceil((m - 1) / s) + 1, open = new Float32Array(n * n);
+    const lat = (q: number) => Math.min(m - 1, q * s);
+    for (let qb = 0; qb < n; qb++) for (let qa = 0; qa < n; qa++) { const k = lat(qb) * m + lat(qa); open[qb * n + qa] = skyOpen(hAt, pos[k * 3]!, pos[k * 3 + 1]! - dy, pos[k * 3 + 2]!); }
+    for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
+      const qa = Math.min(n - 2, Math.floor(a / s)), qb = Math.min(n - 2, Math.floor(b / s)), a0 = lat(qa), a1 = lat(qa + 1), b0 = lat(qb), b1 = lat(qb + 1);
+      const u = a1 > a0 ? (a - a0) / (a1 - a0) : 0, v = b1 > b0 ? (b - b0) / (b1 - b0) : 0, op = (x: number, y: number) => open[y * n + x]!;
+      const o = (op(qa, qb) * (1 - u) + op(qa + 1, qb) * u) * (1 - v) + (op(qa, qb + 1) * (1 - u) + op(qa + 1, qb + 1) * u) * v;
+      dim[b * m + a] = Math.round(255 * (1 - o));
+    }
   }
   const idx: number[] = [];
   for (let b = 0; b < m - 1; b++) for (let a = 0; a < m - 1; a++) {
@@ -556,6 +569,8 @@ const COL = new THREE.Color();
 /** How open a point of the ground is to the sky, 0 to 1 (docs/ART.md, Light): the highest horizon along eight
  *  directions out to 200 m, from the heights everywhere (so neighbouring blocks agree at their edges), as the share of
  *  the sky's light that still reaches it; a gorge's floor about a third, a flat field 1. */
+/** m between the points the sky's openness is read at (gridGeometry blends between them). */
+const SKY_EVERY = 8;
 const SKY_DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)] as const), SKY_DIST = [25, 70, 200];
 function skyOpen(hAt: (x: number, z: number) => number, x: number, y: number, z: number): number {
   let sum = 0;
