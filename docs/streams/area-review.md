@@ -29,7 +29,6 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (14 December) Albula in snow: the near roads draw as a wide brown band with no snow (golden albula-spirals-high, albula-winter-*). They should be a narrow ploughed strip, snow on the verges. For junctions.
 
 - (13 December) Paddington: the back of the new advert panel on the far platform is plain black (golden gwml-paddington-platform). It should be dark grey or the frame's colour. For decals.
 
