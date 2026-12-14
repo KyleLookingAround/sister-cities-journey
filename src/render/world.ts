@@ -414,13 +414,18 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
         if (dead || !squares.has(key)) return;
         if (t === null) { squares.delete(key); noSquare.add(key); return; }
-        const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
+        // (once the start is in, a square's buildings go up in the look, a few milliseconds a look: they still count as
+        // pending till then, buildings.has; before it, at once, for the first frame)
+        if (opened) { addQueue.set(key, t); last = -Infinity; } else addSquare(key, t);
       });
       squares.set(key, p);
     }
     return p;
   };
-  const dropSquare = (key: string) => { buildings.drop(key); squares.delete(key); for (const d of dressers) d.drop(key); };
+  const addSquare = (key: string, t: string | WorldSquare) => { const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq); };
+  const addQueue = new Map<string, string | WorldSquare>();
+  let opened = false;
+  const dropSquare = (key: string) => { addQueue.delete(key); buildings.drop(key); squares.delete(key); for (const d of dressers) d.drop(key); };
 
   // ---- the skyline, in the background ----
   let skyQueue: string[] | null = null, skyBusy = false;
@@ -496,10 +501,17 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     sqWant.sort((a, b) => a[1] - b[1]);
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
+    // the squares come in, nearest first, at least one a look
+    if (addQueue.size) {
+      const queued = [...addQueue.keys()].sort((a, b) => sqDist(a) - sqDist(b));
+      let added = 0;
+      for (const key of queued) { if (added > 0 && performance.now() > until) { more = true; break; } const t = addQueue.get(key)!; addQueue.delete(key); addSquare(key, t); added++; }
+    }
     // what's still wanted round here and not yet in (for the checks and tools: the world has settled at 0)
-    pending = inFlight + deferred + fineWant.filter(([k]) => !heights.fine.has(k)).length + sqWant.filter(([k]) => !buildings.has(k)).length;
+    const wanted = new Set(sqWant.map(([k]) => k));
+    pending = inFlight + deferred + fineWant.filter(([k]) => !heights.fine.has(k)).length + sqWant.filter(([k]) => !buildings.has(k)).length + [...addQueue.keys()].filter(k => !wanted.has(k)).length;
     if (more) last = -Infinity;
-    buildings.near(cam.x, cam.z, R.near);
+    buildings.near(cam.x, cam.z, R.near, 2, until);
     if (inFlight === 0) skyNext();
   };
 
@@ -519,6 +531,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const ready = Promise.all([...startFine.map(k => counted(loadFine(k))), ...startSquares.map(k => counted(loadSquare(k)))]).then(() => {
     for (const k of startFine) { const [i, j] = k.split('_').map(Number) as [number, number], dc = boxDist(cam.x, cam.z, i * F, j * F, F), s = dc < R.fine2m ? 1 : dc < R.fine4m ? 2 : 4; fineStep.set(k, s); terrain.showFine(k, s); }
     buildings.near(cam.x, cam.z, R.near, 64);
+    opened = true;
     skyQueue = squareKeys.filter(k => !ruleMade.has(k) && !gaps.has(k)).sort((a, b) => {
       const d = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - s0.x, (j + 0.5) * SQUARE - s0.z); };
       return d(a) - d(b);

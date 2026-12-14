@@ -368,7 +368,7 @@ export class BuildingsLayer {
   /** Each loaded chunk's buildings in full within `reach` m of (x, z), far off further; each cell's trees in full within
    * the trees' own (shorter) reach, the chunk's other trees in one plainer mesh, made again as cells come and go; at most
    * `budget` chunks or cells built a call. */
-  near(x: number, z: number, reach: number, budget = 2): void {
+  near(x: number, z: number, reach: number, budget = 2, until = Infinity): void {
     let built = 0;
     for (const sq of this.squares.values()) for (const c of sq.chunks) {
       const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7;
@@ -404,7 +404,7 @@ export class BuildingsLayer {
     }
     for (const sq of this.squares.values()) { this.farTrees(sq, x, z); this.farBuildings(sq); }
     this.drawFarTrees();
-    this.nearCover(x, z);
+    this.nearCover(x, z, 3, until);
     for (const sq of this.squares.values()) {
       const [i, j] = sq.key.split('_').map(Number) as [number, number];
       this.lamps.night(sq.lamps, Math.hypot(Math.max(i * SQUARE - x, 0, x - (i + 1) * SQUARE), Math.max(j * SQUARE - z, 0, z - (j + 1) * SQUARE)));
@@ -970,7 +970,7 @@ export class BuildingsLayer {
   }
   /** The squares nearest the train get a near layer, the farthest of those that have one giving it up; up to `budget`
    * painted a call. */
-  private nearCover(x: number, z: number, budget = 3): void {
+  private nearCover(x: number, z: number, budget = 3, until = Infinity): void {
     const C = this.cover; if (!C) return;
     this.coverAt = [x, z];
     const dist = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - x, (j + 0.5) * SQUARE - z); };
@@ -987,7 +987,8 @@ export class BuildingsLayer {
       }
       const big = this.drawCover(key, this.covers.get(key)!); if (!big) break;
       C.owner[layer] = key; C.nearOf.set(key, layer); this.toNear(key, layer, big);
-      if (--budget <= 0) break;
+      // (up to `budget` a call, and after the first only while there's time this frame, `until`)
+      if (--budget <= 0 || performance.now() > until) break;
     }
   }
   private toNear(key: string, layer: number, img: ImageData): void {
