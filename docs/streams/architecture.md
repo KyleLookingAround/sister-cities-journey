@@ -5,7 +5,7 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 ## Status
 
 - Started 13 December 2026 (the owner: "start the architecture stream now"). Green at 173f4d9 (Check run 49105109737).
-- Job 1, the start-up file split: `src/main.ts` 1,305 → 528 lines (88 → 82 imports), into 16 modules in `src/page/` behind the page's shared state (`src/page/page.ts`) (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
+- Job 1, the start-up file split: `src/main.ts` 1,305 → 485 lines (88 → 80 imports), into 18 modules in `src/page/` behind the page's shared state (`src/page/page.ts`) (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
 - Job 2, schemas: `src/data/schema/` (ajv) for the network, corridors, places, packs, ratings and the iconic list, with the cross-references, in `tools/schemas.mjs`, run by `npm run rules` (pipeline agreed).
 - Job 5 begun: `tools/boundaries.mjs` (madge) checks the module boundaries and the import cycles in `npm run rules`. Cycles in `src/sim`: 3 → 1, and 0 once art-direction's c9742700 is on the coordinator branch.
 - The audit: traffic and buses keep left in Britain, Ireland and the other left-hand countries (`drivesLeft` in `src/sim/borders.ts`, from `src/data/countries/borders.json`); about 20 frames a second under a sheet during the ride, once the world is in (the start screen back at full rate, 14 December: issue 21); one track lookup and no allocations a frame; a resolution governor that steps the pixel ratio down from measured fps (`src/app/governor.ts`).
@@ -14,9 +14,9 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Next
 
-1. Workers: step 2 measured and not taken (decoding the heights is 43 ms in all; the meshes' cost is the sky's openness over every height tier, docs/decisions/ADR-2026-12-13-architecture.md). The one candidate left is the cover's painting (`drawCover`) on an OffscreenCanvas, if the coordinator wants it.
+1. Workers: step 2 measured and not taken (decoding the heights is 43 ms in all; the meshes' cost is the sky's openness over every height tier, docs/decisions/ADR-2026-12-13-architecture.md). The cover's painting is in a worker on an OffscreenCanvas (feature-tested, painted on the page where there's none): at 4x CPU the world settles 17% sooner after a jump, the longest frame 3.0 → 2.5 s.
 2. Load the heavy view parts late (manualChunks for view code, with streaming).
-3. Go on with `src/main.ts`: the world and frame seams done (`src/page/seams.ts`); next the sky's choices, the scene's set-up, the trip.
+3. Go on with `src/main.ts`: the world and frame seams (`src/page/seams.ts`) the sky's choices (`src/page/sky.ts`) and the ground and the world's dressers (`src/page/dressing.ts`) done; next the trip.
 4. The renderer in system folders, starting with junctions' drawCover and BuildingsLayer split.
 
 ## Ideas

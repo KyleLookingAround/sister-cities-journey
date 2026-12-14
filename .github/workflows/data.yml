@@ -36,7 +36,7 @@ jobs:
       contents: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ startsWith(github.ref, 'refs/heads/stream/') && github.ref || 'ccr-6f60bd2f-tyh2n9' }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
