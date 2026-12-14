@@ -7,7 +7,6 @@
 import { Clearance } from './render/clearance.ts';
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
-import * as THREE from 'three';
 import type { FrameDef, RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, dayAnnouncements, type Plan } from './sim/day.ts';
@@ -17,6 +16,7 @@ import { loadPrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
 import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
+import { skyOf } from './page/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
 import { CrowdView } from './render/crowd.ts';
 import { Avatar } from './render/avatar.ts';
@@ -46,7 +46,7 @@ import { shareUrl, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
-import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
+import { drawWeather, weatherWords, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView } from './render/traffic.ts';
 import { Track } from './sim/route.ts';
@@ -192,15 +192,16 @@ const weatherAt = (clock: number, at: { lat: number; lon: number; height?: numbe
 let weather = weatherAt(secs(route.start));
 const cloudOf = () => (weather.kind === 'fog' ? 1 : weather.cloud);
 sky.setCloud(cloudOf()); sky.setClock(secs(route.start));
-// the sky's reflection, for the glass and the paint: the dome drawn once into an environment map
-function makeEnv(): THREE.Texture | null {
-  try {
-    const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon, utcOffset(baseOf(), route.date));
-    envSky.setClock(secs(route.start) + 600); envSky.setCloud(cloudOf()); envSky.update(new THREE.PerspectiveCamera(), 0);
-    const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(envScene, 0.02, 0.1, 6000).texture; pm.dispose(); return t;
-  } catch { return null; }
-}
-let env: THREE.Texture | null = makeEnv();
+// the sky's choices and its reflection on the glass and the paint (src/page/sky.ts)
+const skies = skyOf(page, {
+  origin, baseOf, prepared: h => preparedAt(h), prepare: h => prepare(chosenJourney(), [h]),
+  redate: h => {
+    ({ route, kit } = withMatch(routeAt(h), chosenJourney().to)); replan();
+    // a new date: the sun's day and the clocks' offset on it, and the start screen's date
+    sky.setDate(route.date, utcOffset(baseOf(), route.date)); start.setWhen(dateWords());
+  },
+  skyWords: () => skyWords(), showSky: words => start.setSky(words),
+});
 
 // the world, and made again at a frame seam (src/page/seams.ts)
 const seams = seamsOf(page, {
@@ -265,7 +266,7 @@ function draw(): boolean {
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
 void Promise.all([lineReady, framed]).then(() => compiled(renderer, scene, camera)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
-const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
+const legs = new LegsView(scene, route, skies.env, wantsShadows(prefs), ground);
 // adshel posters on the bus legs' shelters (src/render/decals.ts), in the decals' atlas
 legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } };
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
@@ -286,8 +287,8 @@ const LINGER = 8000;
 let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null;
 // the other trains on the line (src/sim/traffic.ts), and the weather and the night (src/render/weather.ts)
 const lanes = buildLanes(route);
-const traffic = new TrafficView(env); scene.add(traffic.group);
-const weatherView = new WeatherView(scene, parts, route, ground, weather, env, prefs.quality);
+const traffic = new TrafficView(skies.env); scene.add(traffic.group);
+const weatherView = new WeatherView(scene, parts, route, ground, weather, skies.env, prefs.quality);
 // colour by region (src/render/regionlook.ts): the façades' doors, shutters and window boxes, and the light's grade
 const xzStyle = (x: number, z: number) => { const p = toLatLon(x, z, route.origin); return buildStyleAt(PACKS, p); };
 const xzGrade = (x: number, z: number) => gradeAt(PACKS, toLatLon(x, z, route.origin));
@@ -307,7 +308,7 @@ function choose(id: string | undefined, pattern?: string | null): void {
   const pick = plans.find(p => p.state.id === id && p.journey) ?? plans.find(p => p.journey && p.journey.run.pattern === (pattern ?? id)) ?? plans.filter(p => p.journey).sort((a, b) => a.journey!.start - b.journey!.start)[0]!;
   plan = pick; j = pick.journey!;
   train?.dispose();
-  train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
+  train = new TrainView(j.unit, skies.env, wantsShadows(prefs)); scene.add(train.group);
   weatherView.hookTrain(train.glass, train.paint);
   placePapers();
   people?.dispose();
@@ -330,7 +331,7 @@ function makeTrip(): void {
 }
 /** A new view of the passenger's own train, for j: the weather's glass and paint hooked to it. */
 function useTrain(): void {
-  train?.dispose(); train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
+  train?.dispose(); train = new TrainView(j.unit, skies.env, wantsShadows(prefs)); scene.add(train.group);
   weatherView.hookTrain(train.glass, train.paint);
   placePapers();
 }
@@ -375,26 +376,6 @@ drawTrains();
 // everything moving but the passenger's own train (src/page/movers.ts)
 const movers = moversOf(page);
 function setMovers(): void { movers.set(); }
-/** A new time of day or weather from the start screen: the route's times, the day, the sky and its reflection. */
-function setSky(when: string, choice: string, season: string = prefs.season): void {
-  const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
-  const sn = SEASON_CHOICES.find(x => x[0] === season)?.[0] ?? prefs.season;
-  const moved = w !== prefs.when || sn !== prefs.season;
-  // another time of day whose files aren't in yet (they load after the start screen): those first
-  if (moved && !preparedAt(hoursOf(w))) { void prepare(chosenJourney(), [hoursOf(w)]).then(() => setSky(w, c, sn)); return; }
-  prefs.when = w; prefs.weather = c; prefs.season = sn; keepPrefs();
-  if (moved) {
-    ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan();
-    // a new date: the sun's day and the clocks' offset on it, and the start screen's date
-    sky.setDate(route.date, utcOffset(baseOf(), route.date)); start.setWhen(dateWords());
-  }
-  weather = weatherAt(j.start + T); weatherView.setWeather(weather);
-  sky.setCloud(cloudOf()); sky.setClock(j.start + T);
-  const old = env; env = makeEnv();
-  if (train) { train.glass.envMap = env; train.glass.needsUpdate = true; for (const m of train.paint) { m.envMap = env; m.needsUpdate = true; } }
-  traffic.setEnv(env); weatherView.setEnv(env); old?.dispose();
-  start.setSky(skyWords()); refreshStart();
-}
 /** The other trains on the start's board: the next few leaving in the quarter of an hour from the start. */
 const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
 const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
@@ -425,7 +406,7 @@ const fromName = NET.places[journey.from]!.name, toName = NET.places[journey.to]
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 // the start screen (src/page/start-screen.ts)
 const { start, refreshStart: refreshStartScreen, tripData } = startScreen(page, { screen, daily, ways, fromName, credits, replan, restart: () => restart(), openReport: () => openReport(),
-  setSky: (w, c, sn) => setSky(w, c, sn), localAt, skyWords, dateWords, others });
+  setSky: (w, c, sn) => skies.set(w, c, sn), localAt, skyWords, dateWords, others });
 function refreshStart(): void { refreshStartScreen(); }
 const connBoard = connectionBoard();
 const hud = buildHud({
