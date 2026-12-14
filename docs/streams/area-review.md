@@ -29,7 +29,6 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (14 December) Albula in snow: a wide brown band of rock and scree, with no snow, along the steep banks beside the line (golden albula-spirals-high, albula-winter-*). It comes from f130c198, the cliffs' rock and scree by slope (junctions traced it). Snow should lie on what faces the sky. For art-direction.
 
 - (13 December) Paddington: the back of the new advert panel on the far platform is plain black (golden gwml-paddington-platform). It should be dark grey or the frame's colour. For decals.
 
