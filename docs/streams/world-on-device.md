@@ -211,7 +211,7 @@ Unused export deleted for knip's exports check (14 December): the `riseOf` re-ex
 3. One building rule: kind, height, roof, colour.
 4. osm-to-world becomes an OSM adapter plus the builder, and its passes fold in.
 5. The page's paths call the builder: skeleton squares, device squares, gaps, and Overture.
-6. Rebuild the hosted lines one at a time. Their golden views change where a square was stale; I'll name each line, its views and its MB first.
+6. Rebuild the hosted lines one at a time. Their golden views change where a square was stale; I'll name each line, its views and its MB first. The coordinator's condition (14 December): Paris mustn't lose its slate and zinc, so before any rebuild that reaches the Paris basin, an Île-de-France pack (a regional pack from the map's tags: zinc roofs and slate mansards), or that rebuild leaves Paris's squares out until the pack exists; the ask sends line, views and MB with Manchester's before and after.
 
 ## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
 
