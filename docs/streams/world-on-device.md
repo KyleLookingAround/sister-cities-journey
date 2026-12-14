@@ -145,9 +145,9 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 ## Next
 
-1. Overture's settle time on Dawlish (see Found), then on by default.
-2. One world builder, after the coordinator's word on the plan below.
-3. The audit's world-on-device items: the unused exports, square.ts folded into the builder, knip on exports.
+1. One world builder, steps 4–6 (steps 1–3 built; step 6 waits on the line, its views and its MB going to the coordinator first).
+2. Boundary walls' material from the packs, as a rule (area review round 33: Aveiro's walls draw in red brick, where Portugal's are mostly rendered white or stone), after the builder.
+3. Overture on by default once its settle time on Dawlish holds.
 
 Earlier (8 December):
 
