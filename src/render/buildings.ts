@@ -31,6 +31,8 @@ import { fieldPaint, groundColours, landLookup } from './land.ts';
 import type { FieldKind } from '../sim/land.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
+import { offscreen2d, paintCover, type CoverPlan } from './world/cover-paint.ts';
+import { runJob } from '../workers/pool.ts';
 import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
@@ -141,6 +143,11 @@ export class BuildingsLayer {
   private skyline = new Map<string, THREE.Mesh | null>();
   private cover: Cover2 | null;
   private covers = new Map<string, Cover[]>();
+  /** Once the start is shown (the page sets it), the covers are painted in a background worker where OffscreenCanvas
+   *  paints in 2D (else on the page, at once, as before); `painting` is how many are being painted there (the world's
+   *  pending counts them). */
+  offThread = false; painting = 0;
+  private canOff = offscreen2d();
   /** Where the train was when the near cover was last chosen (a far layer is given up by the square farthest from it). */
   private coverAt: [number, number] = [0, 0];
   private hedgeLines = new Map<string, Hedge[]>();
@@ -961,12 +968,29 @@ export class BuildingsLayer {
     }
     // the far layer painted at its own size, its patterns judged at its own pixels (shrinking the near layer's fine
     // stripes to it made a moiré: a lattice of false lines across the far fields and water)
-    const small = this.drawCover(key, list, FAR_PX); if (!small) return;
-    (C.farTex.image.data as Uint8Array).set(small.data, far * FAR_PX * FAR_PX * 4);
-    // only this layer sent again (not the whole array)
-    C.farTex.addLayerUpdate(far); C.farTex.needsUpdate = true; C.mark(key, 'far', far);
+    const toFar = (small: Uint8ClampedArray) => {
+      (C.farTex.image.data as Uint8Array).set(small, far * FAR_PX * FAR_PX * 4);
+      // only this layer sent again (not the whole array)
+      C.farTex.addLayerUpdate(far); C.farTex.needsUpdate = true; C.mark(key, 'far', far);
+    };
     const near = C.nearOf.get(key);
-    if (near !== undefined) { const big = this.drawCover(key, list); if (big) this.toNear(key, near, big); }
+    if (this.away()) {
+      // (each painted in a worker; still this square's layer, and still this cover, when it comes back)
+      this.offPaint(key, list, FAR_PX, px => { if (C.far.get(key) === far && this.covers.get(key) === list) toFar(px); });
+      if (near !== undefined) this.offPaint(key, list, COVER_PX, px => { if (C.nearOf.get(key) === near && this.covers.get(key) === list) this.toNear(key, near, px); });
+      return;
+    }
+    const small = this.drawCover(key, list, FAR_PX); if (!small) return;
+    toFar(small.data);
+    if (near !== undefined) { const big = this.drawCover(key, list); if (big) this.toNear(key, near, big.data); }
+  }
+  /** Whether to paint in a worker now. */
+  private away(): boolean { return this.offThread && this.canOff; }
+  /** A square's cover painted in a worker, then `done` with its pixels (a failure leaves the layer unpainted, as a
+   *  canvas that couldn't paint did). */
+  private offPaint(key: string, list: Cover[], px: number, done: (px: Uint8ClampedArray) => void): void {
+    this.painting++;
+    void runJob('paintCover', this.coverPlan(key, list, px)).then(p => { if (this.cover) done(p); }, e => console.warn('the cover could not be painted', e)).finally(() => { this.painting--; });
   }
   /** The squares nearest the train get a near layer, the farthest of those that have one giving it up; up to `budget`
    * painted a call. */
@@ -985,28 +1009,36 @@ export class BuildingsLayer {
         if (worst < 0) break;
         const old = C.owner[worst]!; C.nearOf.delete(old); C.mark(old, 'near', -1); layer = worst;
       }
-      const big = this.drawCover(key, this.covers.get(key)!); if (!big) break;
-      C.owner[layer] = key; C.nearOf.set(key, layer); this.toNear(key, layer, big);
+      const list = this.covers.get(key)!;
+      if (this.away()) {
+        // (in a worker: the layer kept for it meanwhile; its far layer shows till it comes back)
+        if (this.painting >= 4) break;
+        const l = layer; C.owner[l] = key; C.nearOf.set(key, l);
+        this.offPaint(key, list, COVER_PX, px => { if (C.nearOf.get(key) === l && C.owner[l] === key && this.covers.get(key) === list) this.toNear(key, l, px); });
+        if (--budget <= 0) break;
+        continue;
+      }
+      const big = this.drawCover(key, list); if (!big) break;
+      C.owner[layer] = key; C.nearOf.set(key, layer); this.toNear(key, layer, big.data);
       // (up to `budget` a call, and after the first only while there's time this frame, `until`)
       if (--budget <= 0 || performance.now() > until) break;
     }
   }
-  private toNear(key: string, layer: number, img: ImageData): void {
-    const C = this.cover!;
-    (C.nearTex.image.data as Uint8Array).set(img.data, layer * COVER_PX * COVER_PX * 4);
+  private toNear(key: string, layer: number, px: Uint8ClampedArray): void {
+    const C = this.cover; if (!C) return;
+    (C.nearTex.image.data as Uint8Array).set(px, layer * COVER_PX * COVER_PX * 4);
     C.nearTex.addLayerUpdate(layer); C.nearTex.needsUpdate = true; C.mark(key, 'near', layer);
   }
-  /** A square's cover drawn at COVER_PX across: each area, then each street. */
+  /** A square's cover drawn at COVER_PX across (src/render/world/cover-paint.ts): each area, then each street. */
   private drawCover(key: string, list: Cover[], px = COVER_PX): ImageData | null {
     const C = this.cover!, g = (px === COVER_PX ? C.canvas : C.small).getContext('2d', { willReadFrequently: true }); if (!g) return null;
-    const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE, Z = j * SQUARE, k = px / SQUARE;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); g.setTransform(k, 0, 0, k, -X * k, -Z * k);
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    const trace = (pts: Float32Array) => { g.beginPath(); for (let q = 0; q < pts.length; q += 2) { const x = pts[q]!, z = pts[q + 1]!; if (q) g.lineTo(x, z); else g.moveTo(x, z); } };
-    const k2 = k;
-    // the areas, the big first; water with a bank of reeds and scrub round it, every area with a darker edge. Fields
-    // differ one from the next by a rule (a hash of where each is): a green ley, pale grazing, stubble or ploughland,
-    // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
+    paintCover(g, this.coverPlan(key, list, px));
+    return g.getImageData(0, 0, px, px);
+  }
+  /** What a square's cover painting needs from the page: the land's and the local stone's colours, each field's paint, the
+   *  country's road markings, the footprints and the hedges. */
+  private coverPlan(key: string, list: Cover[], px: number): CoverPlan {
+    const C = this.cover!, [i, j] = key.split('_').map(Number) as [number, number];
     // the land here (src/render/land.ts): the region's grass and what its fields hold this month
     // (at the square's own height: a valley 1,000 m up has its own climate, dormant after the frosts while the lowlands
     // are still green)
@@ -1016,172 +1048,23 @@ export class BuildingsLayer {
     const stone = this.styleAt?.(cx0, cz0).stone;
     const sandC = stone?.sand ? '#' + mapColor(stone.sand, C.colours.n!).getHexString() : C.colours.n!;
     const rockC = stone?.rock ? '#' + mapColor(stone.rock, C.colours.rock!).getHexString() : C.colours.rock!;
-    for (const c of list) {
-      if (c.cls === 'r') continue;
-      // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
-      // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
-      if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
-      // (the sea's edge carried 1.5 m landward, so no seam of bare ground opens between it and a beach drawn over it)
-      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = c.cls === 'n' ? sandC : C.colours.u!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
-      const colour = C.colours[c.cls]; if (!colour) continue;
-      trace(c.pts); g.closePath();
-      // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
-      // covers the inner half of each)
-      if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); g.strokeStyle = C.colours.shore!; g.lineWidth = 3; g.stroke(); }
-      const field = c.cls === 'f' || c.cls === 'e' || c.cls === 'V' || c.cls === 'O' || c.cls === 'M', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
-      // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
-      const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
-      g.fillStyle = paint ? paint.fill : colour; g.fill();
-      // a lake's or a river's shallows (docs/ART.md, Water): a band a few metres in from its edge in the water's key two
-      // levels greener (the shader keeps it water, paler by how far off the key), clipped to the water
-      if (c.cls === 'a') { g.save(); g.clip(); g.strokeStyle = C.colours.shallowLake!; g.lineWidth = 7; g.stroke(); g.restore(); trace(c.pts); g.closePath(); }
-      // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
-      if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
-      if (field || c.cls === 'p' || c.cls === 'h') {
-        g.save(); g.clip();
-        let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-        for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
-        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 2, a = h2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
-        // the drills, furrows, rows or mowing stripes across it at the field's own angle; never closer than 4 px (a pattern
-        // finer than that beats against the cover's pixels into broad false stripes, a moiré), so fine rows are drawn as
-        // every second or third row, the right number of them, and the rest left to the tone
-        const fine = paint ? paint.pitch : 9, pitch = fine * Math.ceil(4 / k2 / fine - 1e-6);
-        g.lineWidth = pitch * (paint ? paint.width : 0.5); g.strokeStyle = paint ? paint.ink : 'rgba(255,255,230,0.07)';
-        g.beginPath();
-        for (let o = -r; o <= r; o += pitch) { g.moveTo(cx + ca * -r - sa * o, cz + sa * -r + ca * o); g.lineTo(cx + ca * r - sa * o, cz + sa * r + ca * o); }
-        g.stroke();
-        // tramlines: the sprayer's wheel tracks, pairs of pale lines 24 m apart across a crop
-        if (paint?.tramlines) {
-          g.strokeStyle = 'rgba(120,100,60,0.22)'; g.lineWidth = Math.max(0.5, 0.9 / k2); g.beginPath();
-          for (let o = -r + h1 * 24; o <= r; o += 24) for (const d of [-0.9, 0.9]) { g.moveTo(cx + ca * -r - sa * (o + d), cz + sa * -r + ca * (o + d)); g.lineTo(cx + ca * r - sa * (o + d), cz + sa * r + ca * (o + d)); }
-          g.stroke();
-        }
-        // an orchard's trees in rows
-        if (paint?.dots && paint.dots.every * k2 >= 4) {
-          const e = paint.dots.every; g.fillStyle = paint.dots.ink; g.beginPath();
-          for (let o = -r; o <= r; o += e) for (let t = -r; t <= r; t += e) { const x = cx + ca * t - sa * o, z = cz + sa * t + ca * o; g.moveTo(x + paint.dots.r, z); g.arc(x, z, paint.dots.r, 0, Math.PI * 2); }
-          g.fill();
-        }
-        // a darker, rougher headland round a field's edge where the tractor turns
-        if (paint?.headland) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
-        g.restore();
-      }
-      // its edge: the outline traced again (the stripes above left their own lines as the canvas's path, and restore()
-      // doesn't put the path back, so stroking it unclipped drew every field's stripes across the whole square)
-      trace(c.pts); g.closePath();
-      g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
-    }
-    // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
-    const waters = list.filter(c => c.cls === '~');
-    for (const [style, extra] of [[C.colours.k!, 3], [C.colours.shore!, 1.2], [C.colours.a!, 0]] as const) {
-      g.strokeStyle = style;
-      for (const c of waters) { trace(c.pts); g.lineWidth = Math.max(1.5, c.w) + extra; g.stroke(); }
-    }
-    // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
-    for (const c of list) {
-      if (c.cls[0] !== 'K' || c.cls === 'Kp' || c.cls === 'Kq') continue;   // (piers are built, not painted)
-      trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? rockC : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
-    }
-    // the sea's edge (docs/ART.md, Water): shallow water a few metres out from the beaches and the sea walls, and a line
-    // of foam where the sea meets them, clipped to the sea so only its side is painted; the beaches painted again over
-    // it. The shallows are the water's own key colour a few levels greener (so the shader still takes them as water and
-    // tints them paler by how far off the key they are, src/render/buildings.ts coverPatch)
-    const seas = list.filter(c => c.cls === 'u'), shores = list.filter(c => c.cls === 'n' || c.cls === 'Kw' || c.cls === 'Kb');
-    if (seas.length && shores.length) {
-      g.save(); g.beginPath();
-      for (const c of seas) { for (let q = 0; q < c.pts.length; q += 2) { if (q) g.lineTo(c.pts[q]!, c.pts[q + 1]!); else g.moveTo(c.pts[q]!, c.pts[q + 1]!); } g.closePath(); }
-      g.clip();
-      for (const [style, wd] of [[C.colours.shallow!, 20], ['rgba(230,236,236,0.28)', 8], [C.colours.foam!, 3.6]] as const) {
-        g.strokeStyle = style;
-        for (const c of shores) { trace(c.pts); if (c.cls === 'n') g.closePath(); g.lineWidth = wd + (c.cls === 'n' ? 0 : Math.max(1.5, c.w)); g.stroke(); }
-      }
-      g.restore();
-      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = sandC; g.fill(); }
-      for (const c of shores) if (c.cls !== 'n') { trace(c.pts); g.strokeStyle = C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke(); }
-    }
-    // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
-    // where the walls keep the sky's light off the ground, so a building sits in the ground instead of on it
-    const feet = this.footprints.get(key) ?? [];
-    for (const [alpha, wd] of [[0.1, 4.2], [0.13, 2.2]] as const) {
-      g.strokeStyle = `rgba(0,0,0,${alpha})`; g.lineWidth = wd; g.beginPath();
-      for (const cs of feet) { for (let q = 0; q < cs.length; q += 2) { if (q) g.lineTo(cs[q]!, cs[q + 1]!); else g.moveTo(cs[q]!, cs[q + 1]!); } g.closePath(); }
-      g.stroke();
-    }
-    // the hedgerows along field edges (OSM's barrier=hedge and the LIDAR's growth by fields, src/render/world/tiles.ts),
-    // painted so they read as lines across the far fields where no hedge is modelled: a soft shadow, then the hedge
-    const hedges = this.hedgeLines.get(key) ?? [];
-    for (const [style, extra] of [['rgba(0,0,0,0.18)', 2.2], [C.colours.hedgerow!, 0]] as const) {
-      g.strokeStyle = style;
-      for (const hd of hedges) { trace(hd.pts); g.lineWidth = 2.4 + Math.min(1.5, hd.h * 0.3) + extra; g.stroke(); }
-    }
-    // the streets, in layers so junctions join: a dark edge, the pavements (in a town; out of it a worn grass verge),
-    // the carriageways, then the markings. Each street's line smoothed first (the map's corners cut twice, Chaikin's
-    // way), so a bend reads as a curve, not a polygon's kinks
-    const streets = list.filter(c => c.cls === 'r').map(c => ({ ...c, pts: smoothLine(c.pts) }));
-    // a town where its streets are dense: more than TOWN_STREETS km of them in the square's km²
-    let len = 0; for (const c of streets) for (let q = 2; q < c.pts.length; q += 2) len += Math.hypot(c.pts[q]! - c.pts[q - 2]!, c.pts[q + 1]! - c.pts[q - 1]!);
-    const town = len / 1000 > TOWN_STREETS, rs = this.styleAt?.(X + SQUARE / 2, Z + SQUARE / 2)?.roads ?? ROADS_GB;
-    const layers: [string, number][] = [['rgba(0,0,0,0.16)', 4.3], [town ? C.colours.v! : 'rgba(120,112,90,0.55)', town ? 3.5 : 1.6], [C.colours.r!, 0]];
-    for (const [style, extra] of layers) {
-      g.strokeStyle = style;
-      for (const c of streets) { trace(c.pts); g.lineWidth = c.w + extra; g.stroke(); }
-    }
-    g.strokeStyle = C.colours.m!; g.lineWidth = Math.max(0.35, 0.7 / k2 / 2);
-    for (const c of streets) {
-      if (c.w >= 16) {
-        // a dual carriageway or motorway: edge lines, the lanes' dashes each side, the central reservation
-        g.setLineDash([]); g.globalAlpha = 0.85;
-        for (const o of [-(c.w / 2 - 0.9), c.w / 2 - 0.9]) { trace(offset(c.pts, o)); g.stroke(); }
-        g.setLineDash([3, 6]); g.globalAlpha = 0.7;
-        for (const o of [-c.w / 4 - 0.4, c.w / 4 + 0.4]) { trace(offset(c.pts, o)); g.stroke(); }
-        g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = C.colours.k!; const lw = g.lineWidth; g.lineWidth = 1.6; trace(c.pts); g.stroke(); g.lineWidth = lw; g.strokeStyle = C.colours.m!;
-      } else if (c.w >= 10 || (!town && c.w >= 8 && !c.ow)) {
-        // a two-way road's centre line by the country's dashes (a one-way street has none); out of town a main road's
-        // edges lined too
-        if (!c.ow) { g.setLineDash(rs.centre); g.globalAlpha = 0.75; trace(c.pts); g.stroke(); }
-        if (rs.edge && !town && c.w >= 10) { g.setLineDash([]); g.globalAlpha = 0.6; for (const o of [-(c.w / 2 - 0.5), c.w / 2 - 0.5]) { trace(offset(c.pts, o)); g.stroke(); } }
-      }
-    }
-    g.setLineDash([]); g.globalAlpha = 1;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    return g.getImageData(0, 0, px, px);
+    // each field's paint by a rule (a hash of where it is): a map's vineyard, orchard or meadow that; any other by the
+    // region's and the month's rule
+    const paints = list.map(c => {
+      const field = c.cls === 'f' || c.cls === 'e' || c.cls === 'V' || c.cls === 'O' || c.cls === 'M'; if (!field) return null;
+      const h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
+      return fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]);
+    });
+    const roads = this.styleAt?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE)?.roads ?? ROADS_GB;
+    return { key, px, list, colours: C.colours, sandC, rockC, paints, roads, feet: this.footprints.get(key) ?? [], hedges: this.hedgeLines.get(key) ?? [] };
   }
 
   /** Every placed piece in the loaded squares (the checks and tests). */
   placed(): Placed[] { return [...this.squares.values()].flatMap(s => s.chunks.flatMap(c => c.list)); }
 }
 
-/** A line cut at its corners twice (Chaikin): each segment's quarter points in place of its corners, the ends kept, so
- *  the map's few points on a bend draw as a curve. */
-function smoothLine(pts: Float32Array, times = 2): Float32Array {
-  let p = pts;
-  for (let t = 0; t < times && p.length >= 6; t++) {
-    const n = p.length / 2, out = new Float32Array((n - 2) * 4 + 4);
-    out[0] = p[0]!; out[1] = p[1]!; let o = 2;
-    for (let q = 0; q < n - 1; q++) {
-      const ax = p[q * 2]!, az = p[q * 2 + 1]!, bx = p[q * 2 + 2]!, bz = p[q * 2 + 3]!;
-      if (q > 0) { out[o++] = ax * 0.75 + bx * 0.25; out[o++] = az * 0.75 + bz * 0.25; }
-      if (q < n - 2) { out[o++] = ax * 0.25 + bx * 0.75; out[o++] = az * 0.25 + bz * 0.75; }
-    }
-    out[o++] = p[(n - 1) * 2]!; out[o++] = p[(n - 1) * 2 + 1]!;
-    p = out.subarray(0, o);
-  }
-  return p;
-}
-/** km of streets in a square's km² above which it's a town (pavements; below, grass verges): a suburb has 15 to 20. */
-const TOWN_STREETS = 6;
 /** Britain's road markings, where no pack says (BuildStyle.roads). */
 const ROADS_GB = { centre: [4, 8] as [number, number], edge: true };
-/** A line of x, z pairs moved o m to its right (each point along the average of its segments' normals). */
-function offset(pts: Float32Array, o: number): Float32Array {
-  const n = pts.length / 2, out = new Float32Array(pts.length);
-  for (let q = 0; q < n; q++) {
-    const a = Math.max(0, q - 1), b = Math.min(n - 1, q + 1), dx = pts[b * 2]! - pts[a * 2]!, dz = pts[b * 2 + 1]! - pts[a * 2 + 1]!, L = Math.hypot(dx, dz) || 1;
-    out[q * 2] = pts[q * 2]! - dz / L * o; out[q * 2 + 1] = pts[q * 2 + 1]! + dx / L * o;
-  }
-  return out;
-}
-
 /** Whether (x, z) is inside a ring of x, z pairs. */
 function inRing(cs: number[], x: number, z: number): boolean {
   let k = false;
