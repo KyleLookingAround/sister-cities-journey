@@ -164,6 +164,11 @@ jobs:
           name: check-build
           path: build/check
           if-no-files-found: ignore
+      # an unused export fails the build, and so the Check (the rest of knip's findings above stay warnings); last, so the
+      # build's artifacts and its summary are there either way
+      - name: Unused exports
+        timeout-minutes: 5
+        run: npx knip --include exports --reporter compact
 
   browser:
     needs: [plan, build]
