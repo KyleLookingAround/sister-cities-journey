@@ -14,7 +14,7 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Next
 
-1. Workers: step 2 measured and not taken (decoding the heights is 43 ms in all; the meshes' cost is the sky's openness over every height tier, docs/decisions/ADR-2026-12-13-architecture.md). The one candidate left is the cover's painting (`drawCover`) on an OffscreenCanvas, if the coordinator wants it.
+1. Workers: step 2 measured and not taken (decoding the heights is 43 ms in all; the meshes' cost is the sky's openness over every height tier, docs/decisions/ADR-2026-12-13-architecture.md). The cover's painting is in a worker on an OffscreenCanvas (feature-tested, painted on the page where there's none): at 4x CPU the world settles 17% sooner after a jump, the longest frame 3.0 → 2.5 s.
 2. Load the heavy view parts late (manualChunks for view code, with streaming).
 3. Go on with `src/main.ts`: the world and frame seams done (`src/page/seams.ts`); next the sky's choices, the scene's set-up, the trip.
 4. The renderer in system folders, starting with junctions' drawCover and BuildingsLayer split.

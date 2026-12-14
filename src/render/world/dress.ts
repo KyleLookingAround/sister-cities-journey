@@ -11,6 +11,7 @@ import { mapColor } from '../palette.ts';
 import { Builder, type WallFace } from './builder.ts';
 import { FACADE } from './facade.ts';
 import { riseOf, type Piece } from './tiles.ts';
+import { hash } from './hash.ts';
 
 /** A piece as drawn: on its ground (y0 the foot of its walls, below the lowest ground round it; base the ground it stands
  * on; y1 the top of its walls; near, whether it stands by the line). */
@@ -24,7 +25,7 @@ export function palette(): Palette {
     pot: mapColor('bld-pot', '#a5573b'), lead: mapColor('bld-lead', '#5d636b'), plant: mapColor('bld-plant', '#9a9a96'), render: mapColor('bld-render', '#e6dfcf'), under: mapColor('bld-spandrel', '#47525d'),
   };
 }
-export const hash = (a: number, b: number): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+export { hash };
 
 const HOUSE_W = 4.9;    // m: a Victorian terraced house's frontage
 const EAVE = 0.3;
