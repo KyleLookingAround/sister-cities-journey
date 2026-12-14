@@ -76,7 +76,7 @@ jobs:
       # which build this is, for the smoke check after the publish (tools/smoke.mjs)
       - run: echo "{\"commit\":\"$GITHUB_SHA\",\"built\":\"$(date -u +%Y-%m-%dT%H:%MZ)\"}" > dist/version.json
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -107,7 +107,7 @@ jobs:
           fi
       - id: deployment
         if: steps.newest.outputs.stale != 'true'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # the live site once it's published: this commit served, the page loads, the default journey starts and moves
   smoke:
