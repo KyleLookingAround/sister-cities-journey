@@ -14,7 +14,13 @@ const NEAR = 1600, FAR = 10000;   // m from the track: the near zoom within NEAR
 // reach, src/render/tier0/ground.ts: its 4 km tiles within 6 km of the line, so the hills across a loch aren't cut off
 // where the heights stop; a far tile is about 20 km across, so this is a few tiles a line)
 const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 8;
-const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
+// (START: m of track from the journey's start whose heights the start screen waits for, at most START_WAIT ms;
+// START_WATER: the same for the map's water, inside START; START_REACH: m round each of their points whose tiles it
+// waits for. The rest of the water, the next few km included, streams in with the ride. The water was waited for over
+// the whole 3 km until 14 December: its tiles were 0.8 MB of a phone's first visit to Plymouth to Inverness, with no time
+// to the start screen saved by waiting for them, tools/loadtime.mjs. The heights' 3 km kept: the ground near the start
+// is made from the same heights as before)
+const START = 3000, START_WATER = 800, START_WAIT = 6000, START_REACH = 600;
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
 // zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
 // degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which water each pixel is
@@ -108,7 +114,7 @@ export class DemStream implements Dem {
   private queue: Queued[] = [];
   private busy = 0; private stopped = false;
   /** Fetched only within `horizon` m of these points (lat, lon): the start, then the train and the way ahead. */
-  private focus: [number, number][] = []; private horizon = Infinity;
+  private focus: [number, number][] = []; private horizon = Infinity; private wetHorizon = Infinity;
   tiles = 0; failed = 0; /** tiles had from the fallback source (the first's failed or timed out) */ fellBack = 0;
   /** Tiles given up in a row since the last one came in. */
   private streak = 0;
@@ -128,9 +134,9 @@ export class DemStream implements Dem {
   /** Every tile not yet in, along the whole journey. */
   get queued(): number { return this.queue.length + this.busy; }
   /** Fetch those nearest these points (lat, lon pairs) next, and only those within `horizon` m of them. */
-  prioritise(pts: [number, number][], horizon = this.horizon): void {
+  prioritise(pts: [number, number][], horizon = this.horizon, wetHorizon = horizon): void {
     if (!pts.length) return;
-    this.focus = pts; this.horizon = horizon;
+    this.focus = pts; this.horizon = horizon; this.wetHorizon = Math.min(wetHorizon, horizon);
     if (this.queue.length > 1) this.queue.sort((a, b) => this.away(a) - this.away(b));
     this.run();
   }
@@ -139,8 +145,10 @@ export class DemStream implements Dem {
   /** Start (or carry on) fetching in the background (what's within the horizon). */
   run(): void {
     this.stopped = false;
-    while (this.busy < AT_ONCE && this.queue.length && (!this.focus.length || this.away(this.queue[0]!) <= this.horizon)) {
-      const q = this.queue.shift()!; this.busy++;
+    while (this.busy < AT_ONCE && this.queue.length) {
+      // (the nearest within its horizon: a water tile's can be nearer than the heights', START_WATER)
+      const i = !this.focus.length ? 0 : this.queue.findIndex(q => this.away(q) <= (q.key.startsWith('w') ? this.wetHorizon : this.horizon)); if (i < 0) break;
+      const q = this.queue.splice(i, 1)[0]!; this.busy++;
       const done = () => { this.busy--; this.settled.add(q.key); if (!this.stopped) this.run(); };
       if (q.key.startsWith('w')) void this.fetchWet(q.key).then(v => { if (v) this.wet.set(q.key, v); done(); });
       else void this.fetch(q.key).then(v => { if (v) { this.got.set(q.key, v); this.tiles++; this.streak = 0; } else { this.failed++; this.streak++; } done(); });
@@ -170,8 +178,8 @@ export class DemStream implements Dem {
   heightsIn(lat: number, lon: number): boolean { return keysNear(lat, lon).every(k => dist(extent(k), lat, lon) > 0 || this.got.has(k)); }
   /** Whether every tile round a point, those within `reach` m of it, is in or given up (the ground's stretches ask
    *  within the horizon their heights are fetched in: a tile beyond is never fetched for them). */
-  settledNear(lat: number, lon: number, reach = Infinity): boolean {
-    for (const k of this.keys(lat, lon)) if (!this.settled.has(k) && (reach === Infinity || dist(extent(k), lat, lon) <= reach)) return false;
+  settledNear(lat: number, lon: number, reach = Infinity, water = true): boolean {
+    for (const k of water ? this.keys(lat, lon) : keysNear(lat, lon)) if (!this.settled.has(k) && (reach === Infinity || dist(extent(k), lat, lon) <= reach)) return false;
     return true;
   }
   /** The map's water at a point: its level (the sea's 0; a loch's, a lake's or a river's the lowest of the heights
@@ -261,13 +269,14 @@ export async function loadDem(tracks: [number, number][][], from?: [number, numb
   loaded = d;
   (globalThis as { __dem0?: DemStream }).__dem0 = d;   // (for the checks: heightsIn)
   // (only round the start till the ride asks for more, so the start's tiles have the connection to themselves)
-  if (from) d.prioritise([from], START); else d.run();
+  if (from) d.prioritise([from], START, START_WATER); else d.run();
   const first = new Set<string>(); if (from) { const pts = tracks.flatMap(t => t.filter((_, k) => k % 20 === 0)).filter(([la, lo]) => Math.hypot((la - from[0]) * 111320, (lo - from[1]) * 111320 * Math.cos(la * Math.PI / 180)) < START); for (const [la, lo] of pts) first.add(`${la},${lo}`); }
   const pts = [...first].map(s => s.split(',').map(Number) as [number, number]);
+  const near = (la: number, lo: number): number => (from ? Math.hypot((la - from[0]) * 111320, (lo - from[1]) * 111320 * Math.cos(la * Math.PI / 180)) : 0);
   const t0 = performance.now();
   await new Promise<void>(res => {
     const poll = () => {
-      const done = pts.filter(([la, lo]) => d.settledNear(la, lo, START_REACH)).length;
+      const done = pts.filter(([la, lo]) => d.settledNear(la, lo, START_REACH, near(la, lo) < START_WATER)).length;
       onProgress?.(pts.length ? done / pts.length : 1);
       if (done === pts.length || d.offline || performance.now() - t0 > START_WAIT) res(); else setTimeout(poll, 100);   // cosmetic: when to look again
     };
