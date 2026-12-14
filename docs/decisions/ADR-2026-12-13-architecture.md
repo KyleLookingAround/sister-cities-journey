@@ -38,6 +38,7 @@ beyond the approved list (ajv, madge).
   | `src/page/settings.ts` | The settings, Your look, what's new and the HUD's full screen and Hide buttons | artwork (menus) |
   | `src/page/line.ts` | The line: built, streamed round the camera, its shelters dressed, dropped at a seam | architecture |
   | `src/page/dressing.ts` | The ground the views stand things on, and the world's dressers: the walls' decals, the Outside camera's clearance, the road traffic (14 December) | architecture |
+  | `src/page/trip.ts` | The day's trains and the other trains on the line, the train chosen and its view and crowd, and the trip through its steps (14 December) | architecture |
   | `src/page/sky.ts` | The start screen's sky choices (time of day, weather, season) and the sky's reflection on the glass and paint (14 December) | architecture |
   | `src/page/seams.ts` | The world, and made again in the next frame at a frame seam, the clock held meanwhile (14 December) | architecture |
   | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
