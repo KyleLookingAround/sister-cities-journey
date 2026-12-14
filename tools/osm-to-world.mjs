@@ -61,6 +61,8 @@ import { rulesVersion } from './world-rules.mjs';
 import { register } from 'tsx/esm/api';
 register();
 const RULES_T = await import('../src/world/build/rules.ts');
+// what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
+const BUILD = await import('../src/world/build/buildings.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -83,7 +85,7 @@ const WCS = {
   dtm: ['https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs', '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m'],
   lst: ['https://environment.data.gov.uk/spatialdata/lidar-composite-digital-surface-model-last-return-dsm-1m/wcs', '9ba4d5ac-d596-445a-9056-dae3ddec0178__Lidar_Composite_Elevation_LZ_DSM_1m'],
 };
-const STOREY = 3;
+const STOREY = BUILD.STOREY;
 // A line the route builder built (--line <id>, tools/build-line.mjs): its corridors' tracks in its region's frame, its
 // tiles a set of the region's (data/tiles/<line>/world/ to host, or src/data/regions/<line>/world/ bundled), the squares
 // the region's other sets already have left out; with the LIDAR in England, else by rule (--lidar none: heights from OSM
@@ -357,7 +359,6 @@ function simplify(pts, tol) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Buildings
-const HOUSE = new Set(['house', 'terrace', 'semidetached_house', 'detached', 'bungalow', 'residential', 'cottage', 'farm']);
 const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', 'collapsed', 'carport']);
 /** Roofs on posts (building=roof or canopy): drawn as a slab on columns, kind v, unless the route's station already draws it. */
 const CANOPY = t => t.building === 'roof' || t.building === 'canopy';
@@ -365,7 +366,7 @@ const routeDrawn = new Set(Object.values(route.places).flatMap(p => (p.structure
 // (a station's building or roof over its tracks, a structure of kind 'shed' by tools/line/core.mjs: the line draws it as a
 // glass arch, so the world leaves its outline out, whatever its tags)
 const routeShed = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).filter(st => st.kind === 'shed').map(st => st.osm)));
-const ROOF = { flat: 'f', gabled: 'p', 'half-hipped': 'h', hipped: 'h', side_hipped: 'h', 'gabled;hipped': 'h', 'hipped;gabled': 'h', pyramidal: 'y', mansard: 'h', gambrel: 'p', saltbox: 'p', skillion: 'f', dome: 'y', round: 'f', onion: 'y', cone: 'y', spire: 'y' };
+const ROOF = BUILD.ROOF_SHAPE;
 const hash = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 /** The outer rings of a multipolygon relation: its outer ways joined end to end by their shared nodes (a ring split over
@@ -458,28 +459,6 @@ function standing(ring) {
 }
 const pct = (v, p) => v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : NaN;
 
-/** A building's kind, for how it's drawn (src/render/world/): t a terrace, s a pair of semis, h a detached house, a flats,
- * m a mill or warehouse of several storeys, i a shed (industry, a warehouse of one), r a shop, c offices and commerce, o a
- * tower (35 m or more), w a church or chapel, x a station, p a public building (a school, a hospital, a college), g a
- * garage or shed, y anything else. Houses get theirs once they're joined into rows (rowKinds). */
-const MILLISH = /\b(mill|works|warehouse|foundry|brewery)\b/i;
-function kindOf(t, h, house, ar) {
-  const type = t.building, tall = h >= 32;
-  if (house) return type === 'terrace' ? 't' : type === 'semidetached_house' ? 's' : 'h';
-  if (['church', 'chapel', 'cathedral', 'mosque', 'synagogue', 'temple', 'religious'].includes(type) || t.amenity === 'place_of_worship') return 'w';
-  if (['train_station', 'transportation'].includes(type) || t.railway === 'station') return 'x';
-  if (['garage', 'garages', 'shed', 'container', 'carport', 'hut', 'kiosk', 'greenhouse', 'conservatory'].includes(type)) return 'g';
-  if (['industrial', 'warehouse', 'manufacture', 'mill', 'factory', 'storage'].includes(type) || MILLISH.test(t.name ?? '') || t.historic === 'mill' || t.man_made === 'works')
-    return h >= 9 && t['building:material'] !== 'metal' ? 'm' : 'i';
-  if (tall) return 'o';
-  if (['retail', 'supermarket', 'shop', 'kiosk'].includes(type)) return 'r';
-  if (['apartments', 'residential', 'dormitory', 'hotel', 'flats'].includes(type)) return 'a';
-  if (['office', 'commercial', 'bank'].includes(type)) return 'c';
-  if (['school', 'hospital', 'university', 'college', 'civic', 'public', 'kindergarten', 'fire_station', 'police', 'library', 'government', 'townhall', 'museum'].includes(type) || t.amenity === 'school') return 'p';
-  if (h < 9 && ar > 900) return 'i';
-  return 'y';
-}
-
 /** Buildings low or open by nature, whose surface sitting at the ground says nothing about the survey's date. */
 const NEWER_LOW = new Set(['garage', 'garages', 'shed', 'container', 'carport', 'hut', 'kiosk', 'greenhouse', 'conservatory', 'service', 'roof', 'canopy', 'ruins']);
 /** Storeys for a building newer than the LIDAR where OSM gives none, by what it is (a transport building is a concourse
@@ -496,7 +475,7 @@ function canopy(b, rect) {
  * level) and give its roof's height: `lift` and `rise`, in metres, 0 where the drawing's own rule holds. */
 function describe(b, palette) {
   const t = b.tags, rect = minRect(b.ring), ar = area(b.ring), fill = ar / (rect.w * rect.d), type = t.building;
-  const house = !b.part && (HOUSE.has(type) || (type === 'yes' && ar < 160));
+  const house = !b.part && BUILD.isHouse(t, ar, rect.d);
   let flags = 0, h, roof, rise = 0, lift = 0;
   const lv = parseFloat(t['building:levels']), st = b.part ? [] : standing(b.ring);
   const ht = parseFloat(t.height), roofHt = parseFloat(t['roof:height']);
@@ -513,9 +492,7 @@ function describe(b, palette) {
   else {
     flags |= 4;
     const levels = Number.isFinite(lv) ? lv : Number.isFinite(ht) ? ht / STOREY : newer ? guessLevels : st.length ? pct(st, 0.8) / STOREY : 2;
-    if (b.part) roof = 'f';
-    else if (house) roof = levels > 4 || rect.d > 30 ? 'f' : 'p';
-    else roof = flatTop || rect.d > 22 || levels > 4 ? 'f' : rect.d > 14 ? 'h' : 'p';
+    roof = b.part ? 'f' : BUILD.roofByRule(BUILD.buildingKind(t, Number.isFinite(ht) ? ht : levels * STOREY, ar, rect.w, rect.d), levels, rect.d, true, {}, b.id, !house && flatTop);   // (a house's narrow roof reads flat in the survey's 1 m cells: not a flat top)
   }
   // a point (a spire, a pyramid's cap): its rise as tagged, else a spire's two and a half times its width
   if (roof === 'y') rise = Number.isFinite(roofHt) ? roofHt : Math.min(rect.w, rect.d) * (/cone|spire/.test(t['roof:shape'] ?? '') ? 2.5 : 0.6);
@@ -528,9 +505,9 @@ function describe(b, palette) {
     // the roof's top from the LIDAR: the walls are the top less the roof's rise (a pitched roof's average is half of it)
     const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + drawnRise * 0.25;
     h = Math.max(2.5, Math.min(120, top - drawnRise)); flags |= 2;
-  } else { h = (lidarSq ? 2 : levelsByRule(t, ar, house)) * STOREY; flags |= 1; }
+  } else { h = (lidarSq ? 2 : BUILD.storeysByRule(t, ar, BUILD.buildingKind(t, NaN, ar, rect.w, rect.d))) * STOREY; flags |= 1; }
   if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f';
-  const kind = kindOf(t, h + lift, house, ar);
+  const kind = BUILD.buildingKind(t, h + lift, ar, rect.w, rect.d);
   let { wall, top } = palette(b, house, roof, h + lift, rect, kind);
   // a building of the last few years: render, cladding, concrete or glass, not the Victorian brick the palette leans to
   if (newer && !t['building:material'] && !t['building:colour']) { const r = hash(b.id, 5); wall = r < 0.4 ? 'c' : r < 0.7 ? 'r' : r < 0.9 ? 'm' : 'g'; top = roofColour({ id: b.id, tags: t }, roof, wall, kind); }
@@ -634,19 +611,6 @@ PACKS.DE = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inC
 // Austrian squares fell through to Britain's suburbs (red brick and slate)
 PACKS.CH = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 4); if (!b.tags['building:material'] && p.wall === 'b') p.wall = r < 0.7 ? 'r' : 'u'; if (p.top === 't' && hash(b.id, 3) < 0.4) p.top = 'l'; return p; };
 PACKS.AT = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.DE(inCity)(b, house, roof, h, rect, kind); if (!b.tags['building:material'] && p.wall === 'b' && hash(b.id, 4) < 0.7) p.wall = 'r'; return p; };
-/** Storeys for a building OSM gives no height or levels, by what it is and how big (no LIDAR to read it from). */
-function levelsByRule(t, ar, house) {
-  const type = t.building;
-  if (house || ['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'cottage'].includes(type)) return type === 'bungalow' ? 1 : 2;
-  if (['garage', 'garages', 'shed', 'hut', 'kiosk', 'carport', 'greenhouse', 'service', 'container'].includes(type)) return 1;
-  if (['industrial', 'warehouse', 'retail', 'supermarket', 'manufacture', 'storage', 'farm_auxiliary', 'barn'].includes(type)) return ar > 2000 ? 3 : 2.5;
-  if (['apartments', 'residential', 'flats', 'dormitory', 'hotel'].includes(type)) return ar > 800 ? 6 : ar > 300 ? 5 : 4;
-  if (['office', 'commercial', 'hospital', 'university', 'college', 'civic', 'public', 'government', 'school'].includes(type)) return ar > 1500 ? 4 : 3;
-  if (['church', 'cathedral', 'chapel'].includes(type) || t.amenity === 'place_of_worship') return 4;
-  if (['train_station', 'transportation'].includes(type)) return 2;
-  // building=yes: a town's dense blocks are taller than a suburb's
-  return ar > 600 ? 4 : ar > 200 ? 3 : 2;
-}
 /** Trees from OSM where there's no LIDAR to find them: its single trees (natural=tree, at their height if tagged), its
  *  tree rows every 8 m, and its woods and orchards as clumps on a jittered 14 m grid (parks sparser), clear of the
  *  buildings; heights and spreads by a hash, from memory of typical ones. */
