@@ -51,6 +51,8 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 
 ## Found
 
+- **Changed in your check by architecture, 14 December (the coordinator asked)**: crossing's tunnel test (tools/checks/crossing.mjs) holds the journey's clock after the jump past the Channel Tunnel's seam until the bore's section is attached, the dark is in and the world is put away, then lets it run and asserts the same three. Three seconds past the seam the train is about 240 m from the French portal (about 5 s of the ride), and on a slow machine the section often came in after it had left: the test failed or passed by that window, whatever the change. The line's sections, the dark and the world all follow the train's place on the real clock, so they come in while the clock is held.
+
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `aliases` and `isSkeleton` (src/sim/skeleton.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 
 - **Boundaries an extract can't close** lost their stations: Canada's and six of its provinces (Ontario, Quebec, BC among them: 128 stations found, 568 now), Tokyo (no station in central Tokyo), Kaohsiung, and five Ukrainian oblasts (Dnipropetrovsk, Zaporizhzhia, Kherson, Donetsk, Luhansk). Now fetched whole by id (closeBoundaries, docs/DATA.md), and Japan, Taiwan and Ukraine added again with it: Tokyo, Shinjuku, Shibuya, Ueno, Kaohsiung, Dnipro and Zaporizhzhia are in (711 stations). 426 ids in Japan and Taiwan that ended in a bare dash (a region named only in kanji or hanzi) now carry the region's id: tokyo-tokyo, chiayi-chiayi-county.

@@ -32,9 +32,14 @@ export default async function ({ open, ok, side }) {
         return { t: hi, out };
       }, channel);
       ok('crossing: the train is never between a seam\'s ends', across.out.every(x => x.s <= channel.from + 50 || x.s >= channel.to - 50), JSON.stringify(across.out));
-      await page.evaluate(t => { window.__journey.jumpTo(t + 3); window.__journey.pause(false); }, across.t);
-      // (the dark fades in over frames: wait for it, as long as a slow machine needs, rather than a fixed time)
-      await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.drawn && d.dark > 0.9 && d.world === false; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+      // (held after the jump until the bore's section is attached, then let run: three seconds past the seam the train is
+      // only about 240 m from the French portal, about five seconds of the ride, and on a slow machine the section came in
+      // after it had left; the line builds its sections and the dark and the world follow the train's place on the real
+      // clock, so they come in while the journey's clock is held. 14 December, the coordinator asking: the window was
+      // muddying every A/B on this path)
+      await page.evaluate(t => { window.__journey.jumpTo(t + 3); }, across.t);
+      await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.drawn && d.dark > 0.9 && d.world === false; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      await page.evaluate(() => { window.__journey.pause(false); });
       const dark = await page.evaluate(() => window.__view.tunnel());
       ok('crossing: in the tunnel the bore is drawn, it\'s dark and the world is put away', dark.drawn && dark.dark > 0.9 && dark.world === false, JSON.stringify(dark));
       // the welcome to France: French then English, once out of the tunnel
