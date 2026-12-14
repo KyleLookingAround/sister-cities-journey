@@ -129,3 +129,8 @@ beyond the approved list (ajv, madge).
   again in `src/render/world.ts`; the pool and its job stay for the mesh builders. **Rule**: a job on the path a
   section, a tile or the first frame waits for goes to a worker only when it's measured faster end to end there, and
   the crossing and stream groups pass with it.
+- **Before a worker, a budget** (14 December): the ground round the camera is built `LOOK_BUDGET` (8 ms) a look,
+  nearest first, at least one piece, the rest next frame and counted as pending (`TerrainLayer.update(x, z, until)`,
+  `src/render/world.ts` look). On the 4x CPU phone profile, the longest frame after a jump to the airport trip's
+  concourse went from 5.2 s to 2.4 s (median of 3; unthrottled 2.3 s to 1.8 s), and the jump to its board from 6.9 s
+  to 6.1 s. The heights in a worker come after, only under the rule above.
