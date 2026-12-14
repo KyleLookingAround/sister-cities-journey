@@ -17,6 +17,10 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Overture slowed the skeleton's settle, now asked ahead (14 December).** With Overture on, Dawlish's tier 0 took 100 s to settle on a slow CI runner (the fetch check's budget is 94 s; locally 42 s against 28 s without). Each square waited for the open map, then read the buildings archive's header, its directory and the tile one after another, while it held one of the three download slots. Now a square is asked ahead as soon as it's wanted (the nearest six): its base tiles and its building tiles' place in the archive (`OvertureSource.prefetch`, `RemoteArchive.where`). Locally Dawlish settled in 17.6 s with Overture, 19.6 s without.
+
+**The failing-downloads ride was held for good (13 December).** Built-set chunks given up were asked for again at once and counted as waiting, so the ride stayed at real time. A given-up chunk now counts as in for the hold and is asked again a minute later (streaming landed the same fix), and the heights' stream counts as offline once its last eight tiles have all failed.
+
 **Device detail for every skeleton line, from Overture (13 December).** The owner said yes to devices reading Overture's buildings and base archives. Round skeleton lines the device now reads, by range and only near the train:
 - the base theme's walls, fences, hedges, gates and stiles, mapped trees and car parks, for the squares the line crosses;
 - Overture's buildings where the open map has fewer than 30 in a square.

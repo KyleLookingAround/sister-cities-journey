@@ -63,11 +63,14 @@ export class OvertureSource {
     return out;
   }
 
-  /** Ask for a square's base tiles now (they don't hang on the map's answer, as its buildings do): square() then finds
-   *  them on their way. */
-  prefetch(key: string): void {
-    const [i, j] = key.split('_').map(Number) as [number, number], z = SRC.base.z;
-    for (const [x, y] of this.under(z, i * this.size, j * this.size)) this.tile(BASE, z, x, y, ['infrastructure', 'land']).catch(() => undefined);
+  /** Ask ahead for a square: its base tiles now with `base` (they don't hang on the map's answer, as its buildings do),
+   *  and where its building tiles are (the archive's header and directories, small), so that once the map's answer says
+   *  they're wanted they're one request away, not three in a row (on Dawlish's ride the buildings came 5 s later
+   *  without it, 14 December 2026). square() then finds them on their way. */
+  prefetch(key: string, base = true): void {
+    const [i, j] = key.split('_').map(Number) as [number, number], bz = SRC.buildings.z, gz = SRC.base.z;
+    if (base) for (const [x, y] of this.under(gz, i * this.size, j * this.size)) this.tile(BASE, gz, x, y, ['infrastructure', 'land']).catch(() => undefined);
+    for (const [x, y] of this.under(bz, i * this.size, j * this.size)) BUILDINGS.where(bz, x, y).catch(() => undefined);
   }
   /** A square's share, or null where Overture can't be read now (the open map's alone); without `base`, its buildings
    *  only (no boundaries, mapped trees or car parks, and its field hedges by rule); without `buildings`, none of its
