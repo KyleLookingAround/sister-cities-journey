@@ -91,13 +91,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
+      stale: ${{ steps.newest.outputs.stale }}
     steps:
+      # only the newest main is published: two publishes dispatched seconds apart wait in the `pages` group, and the older
+      # one could deploy last and leave the site behind main (14 December 2026, a2ebda1 served while main was 713e578);
+      # a run whose commit is no longer main's head skips, as the newer run publishes
+      - id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq .object.sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::not published: main is now ${head:0:7}, newer than ${GITHUB_SHA:0:7}; its own publish puts it live"
+          fi
       - id: deployment
+        if: steps.newest.outputs.stale != 'true'
         uses: actions/deploy-pages@v4
 
   # the live site once it's published: this commit served, the page loads, the default journey starts and moves
   smoke:
     needs: deploy
+    if: needs.deploy.outputs.stale != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
