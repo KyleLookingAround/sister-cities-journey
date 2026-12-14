@@ -1069,6 +1069,9 @@ On the roadmap as R22. A strip of the journey by country, with each border's con
 
 ## From what landed on 13 December
 
+- **The horn at a level crossing** (from junctions): the crossings the junctions pass already finds could sound a short horn as the train nears, and the cab announcement where the operator makes one. Serves R4.
+- **A steady picture on a slow phone** (from architecture): the resolution governor's measured frame rate could also thin the far scenery, one rule everywhere. Serves R25 and R24 step 13.
+- **Drive on the right side, in the sound too** (*suggested*): traffic now keeps left in left-hand countries; the road noise beside the window could pan with it, near side louder, from the same `drivesLeft` rule. Serves R4.
 - **What you'll see, on the start card** (from pipeline): the journey card names the places a player can see from the train, from the route's landmarks and their side. Serves the start card (R2).
 - **Where the field path meets the line** (from world-on-device): the gates and stiles Overture maps on footpaths beside the railway mark where a path crosses or meets the line, for the seat's "what's out there" card. Serves R13 and the exploring ideas.
 - **Hedgerow seasons** (*suggested*): the hedges and field edges now come from data on every skeleton line, so they can flower white with hawthorn in May and turn brown in winter by latitude, as the trees already do. Serves R24 step 9 and the seasons.
