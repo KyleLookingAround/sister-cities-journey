@@ -43,14 +43,17 @@ export class RemoteArchive {
       return { dir: directory(gz ? await gunzip(raw) : raw), leafOff: u64(40), dataOff: u64(56), gz };
     }).catch(() => { this.head = null; return null; });
   }
-  async tile(z: number, x: number, y: number): Promise<Uint8Array | null> {
+  /** Where a tile's bytes are, reading the header and the directories on the way (each once): null where the archive
+   *  has none; throws where the archive can't be read. Asked ahead (`where` alone), the tile's own read later is one
+   *  request, not three in a row. */
+  async where(z: number, x: number, y: number): Promise<{ from: number; to: number } | null> {
     const h = await this.header(); if (!h) throw new Error(`${this.url}: no header`);
     const id = tileId(z, x, y); let d: Dir | null = h.dir;
     for (let depth = 0; depth < 4 && d; depth++) {
       let lo = 0, hi = d.ids.length - 1, at = -1;
       while (lo <= hi) { const m = (lo + hi) >> 1; if (d.ids[m]! <= id) { at = m; lo = m + 1; } else hi = m - 1; }
       if (at < 0) return null;
-      if (d.run[at]! > 0) { if (id >= d.ids[at]! + d.run[at]!) return null; const o = h.dataOff + d.off[at]!; return this.get(this.url, o, o + d.len[at]! - 1); }
+      if (d.run[at]! > 0) { if (id >= d.ids[at]! + d.run[at]!) return null; const o = h.dataOff + d.off[at]!; return { from: o, to: o + d.len[at]! - 1 }; }
       const lo2: number = h.leafOff + d.off[at]!, ln: number = d.len[at]!;
       let leaf = this.leaves.get(lo2);
       if (!leaf) { leaf = this.get(this.url, lo2, lo2 + ln - 1).then(async b => directory(h.gz ? await gunzip(b) : b)); leaf.catch(() => this.leaves.delete(lo2)); this.leaves.set(lo2, leaf); }
@@ -58,9 +61,13 @@ export class RemoteArchive {
     }
     return null;
   }
+  async tile(z: number, x: number, y: number): Promise<Uint8Array | null> {
+    const at = await this.where(z, x, y);
+    return at ? this.get(this.url, at.from, at.to) : null;
+  }
 }
 /** A byte range of `url` (inclusive); throws where it can't be had. */
-export async function rangeGet(url: string, from: number, to: number): Promise<Uint8Array> {
+async function rangeGet(url: string, from: number, to: number): Promise<Uint8Array> {
   const r = await fetch(url, { headers: { range: `bytes=${from}-${to}` } });
   if (r.status !== 206 && r.status !== 200) throw new Error(`${url}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());

@@ -25,7 +25,7 @@ const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
 const FLAT = 40;                           // m above the datum: the rail with no heights and no profile
 const SLOPE = Math.tan(40 * Math.PI / 180);   // the formation's cut and fill faces at most this steep (40 degrees)
 const COVER = 9;                           // m over a tunnel's rail: its bore (6 m high, src/render/tunnels.ts) and some ground
-export const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
+const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
 
 // ---- the tiles' text encoding (decodeGrid in src/render/terrain.ts) ----
 const ALPHA: string[] = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));

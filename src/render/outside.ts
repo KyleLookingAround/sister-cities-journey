@@ -17,7 +17,6 @@ import type { OutsideLike } from './camera.ts';
 export interface Above { above(x: number, z: number, pad?: number): number }
 
 export type Preset = 'alongside' | 'high' | 'chase';
-export const PRESETS: [Preset, string][] = [['alongside', 'Alongside'], ['high', 'High'], ['chase', 'Behind']];
 const TRAIN_DIST: [number, number] = [15, 400], WALK_DIST: [number, number] = [4, 60];
 const CLEARANCE = 2.5, EASE = 1.2;
 // in a bore the train is under the hill: the view eases up to at least this pitch and distance, its target this far over

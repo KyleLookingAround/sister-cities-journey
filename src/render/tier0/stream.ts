@@ -90,8 +90,8 @@ export class Tier0Stream {
   get total(): number { return this.pieces.length; }
   /** How far (x, z) is from a stretch's box. */
   private dist(p: Piece, x: number, z: number): number { return Math.hypot(Math.max(p.x0 - x, 0, x - p.x1), Math.max(p.z0 - z, 0, z - p.z1)); }
-  /** Whether a stretch's heights are all in (or given up, or there are none to come). */
-  private ready(p: Piece): boolean { return !this.dem || p.pts.every(([la, lo]) => this.dem!.settledNear(la, lo, HORIZON)); }
+  /** Whether a stretch's heights are all in (or given up, or there are none to come, or none are coming: offline). */
+  private ready(p: Piece): boolean { return !this.dem || this.dem.offline || p.pts.every(([la, lo]) => this.dem!.settledNear(la, lo, HORIZON)); }
   /** Make a stretch's ground and add it to the heights. */
   make(i: number): Tier0Ground | null {
     const p = this.pieces[i]; if (!p) return null; if (p.made) return p.made;

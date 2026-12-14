@@ -14,12 +14,12 @@ import { encodeGrid } from '../tier0/ground.ts';
 import { decodeTime, fetchTile, type Tile } from '../tier0/dem.ts';
 import { fallbackSource, heightSource } from '../tier0/heights-source.ts';
 
-export const FINE_Z = 13;
+const FINE_Z = 13;
 const KEEP = 8, TIMEOUT = 12000;    // web tiles kept (about 1 MB each, decoded); ms one may take
 const SRC = heightSource(), BACK = fallbackSource();
 const tiles = new Map<string, Promise<Tile | null>>();
 /** What the reader fetched (for the checks): web tiles, from the fallback, failed. */
-export const fineCounts = { tiles: 0, fellBack: 0, failed: 0, /** web tiles the source has none of (404) */ none: 0, fine: 0, resampleMs: 0, decode: decodeTime };
+const fineCounts = { tiles: 0, fellBack: 0, failed: 0, /** web tiles the source has none of (404) */ none: 0, fine: 0, resampleMs: 0, decode: decodeTime };
 (globalThis as { __fine0?: typeof fineCounts }).__fine0 = fineCounts;   // (for the checks)
 
 function webTile(x: number, y: number): Promise<Tile | null> {

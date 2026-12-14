@@ -61,5 +61,3 @@ export function pages(): JournalPage[] { return book.pages.slice().reverse(); }
 /** Whether a page has anything on it besides the train (photos are the album's to say). */
 export const hasNews = (p: JournalPage): boolean => p.arrived !== null || p.found.length > 0 || p.ticket.checked || !!p.daily;
 
-/** Forget the journal (from the settings, or a check). */
-export function clearJournal(): void { book = { v: VERSION, pages: [] }; write(); }

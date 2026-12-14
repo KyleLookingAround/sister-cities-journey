@@ -20,8 +20,6 @@ function compile(it: PackItem): Motif {
 }
 /** Whether the library has a motif by this name. */
 export const hasMotif = (name: string | null | undefined) => !!name && LIB.has(name);
-/** Every motif's name (for a style that picks at random among them). */
-export const motifNames = () => [...LIB.keys()];
 
 /** Paint a motif into the box (x, y, w, h), keeping its shape, centred; colours [main, second, background]. */
 export function drawMotif(g: G, name: string, x: number, y: number, w: number, h: number, c: readonly string[], mono?: string): void {

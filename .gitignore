@@ -4,6 +4,7 @@ dist/
 *.log
 data/raw/
 build/
+!/src/world/build/
 .claude/worktrees/
 data/tiles/
 src/data/coverage/

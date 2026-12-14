@@ -9,7 +9,7 @@ import type { BuildStyle } from '../../sim/packs.ts';
 import { toXZ } from '../../sim/geo.ts';
 import { readTile, type MvtLayer } from '../tier0/mvt.ts';
 import { building, clip, clipLine } from '../tier0/osm.ts';
-import { BOUND_H } from '../world/bounds.ts';
+import { barrierHeight, barrierKind } from '../../world/build/rules.ts';
 import { cachedRange, gunzip, RemoteArchive } from './pmtiles.ts';
 import { ROOFS } from './square.ts';
 import SRC from '../../data/sources/overture.json';
@@ -19,35 +19,10 @@ export const OVERTURE_CREDIT = url(SRC.credit);
 const get = cachedRange('overture-', `overture-${SRC.release}`);
 const BUILDINGS = new RemoteArchive(url(SRC.buildings.url), get), BASE = new RemoteArchive(url(SRC.base.url), get);
 /** What was read (for the checks): tiles, failures, squares made. */
-export const overtureCounts = { tiles: 0, failed: 0, squares: 0 };
+const overtureCounts = { tiles: 0, failed: 0, squares: 0 };
 
 /** Overture's roof shapes as the pack's letters (src/render/device/square.ts, ROOFS). */
 const ROOF: Record<string, string> = { flat: 'f', gabled: 'g', hipped: 'h', pyramidal: 'p', skillion: 's', dome: 'd', round: 'r', gambrel: 'm', mansard: 'n', onion: 'o', saltbox: 'b', half_hipped: 'a' };
-/** A barrier's kind from OpenStreetMap's tags (as tools/line/barriers.mjs reads them for the built lines). */
-export function barrierKind(t: Record<string, string>): string | null {
-  const b = t.barrier, mat = t.material ?? '', ft = t.fence_type ?? '', wall = t.wall ?? '';
-  if (b === 'hedge') return 'h';
-  if (b === 'hedge_bank') return 'e';
-  if (b === 'retaining_wall') return 'r';
-  if (b === 'city_wall') return 's';
-  if (b === 'wall') {
-    if (wall === 'dry_stone' || /dry_?stone/.test(mat)) return 'd';
-    if (wall === 'brick' || mat === 'brick') return 'b';
-    if (['stone', 'flint', 'pebblestone', 'gabion', 'castle_wall'].includes(wall) || ['stone', 'sandstone', 'limestone', 'granite', 'flint'].includes(mat)) return 's';
-    if (['concrete', 'plaster', 'render'].includes(mat) || wall === 'concrete' || wall === 'jersey_barrier') return 'n';
-    return 'w';
-  }
-  if (b === 'fence') {
-    if (/wire|barbed|electric|pole|string/.test(ft)) return 'f';
-    if (/chain|mesh|metal$|security|netting|grid|welded/.test(ft) || (mat === 'metal' && !/bar|rail/.test(ft))) return 'c';
-    if (/railing|bars|metal_bars/.test(ft)) return 'i';
-    if (/split_rail|rail|paling|post_and_rail/.test(ft)) return 'l';
-    if (/board|panel|wood|privacy|close|palisade|hurdle|slat/.test(ft) || mat === 'wood') return 'p';
-    if (/picket|lattice/.test(ft)) return 'j';
-    return 'g';
-  }
-  return null;
-}
 /** A gate's letter (WorldSquare.gates): g a gate, w a swing gate, k a kissing gate, s a stile. */
 const GATE: Record<string, string> = { gate: 'g', lift_gate: 'g', swing_gate: 'w', kissing_gate: 'k', stile: 's' };
 /** Fewer mapped hedges, walls and fences than this in a square and its field hedges are by rule as well. */
@@ -88,11 +63,14 @@ export class OvertureSource {
     return out;
   }
 
-  /** Ask for a square's base tiles now (they don't hang on the map's answer, as its buildings do): square() then finds
-   *  them on their way. */
-  prefetch(key: string): void {
-    const [i, j] = key.split('_').map(Number) as [number, number], z = SRC.base.z;
-    for (const [x, y] of this.under(z, i * this.size, j * this.size)) this.tile(BASE, z, x, y, ['infrastructure', 'land']).catch(() => undefined);
+  /** Ask ahead for a square: its base tiles now with `base` (they don't hang on the map's answer, as its buildings do),
+   *  and where its building tiles are (the archive's header and directories, small), so that once the map's answer says
+   *  they're wanted they're one request away, not three in a row (on Dawlish's ride the buildings came 5 s later
+   *  without it, 14 December 2026). square() then finds them on their way. */
+  prefetch(key: string, base = true): void {
+    const [i, j] = key.split('_').map(Number) as [number, number], bz = SRC.buildings.z, gz = SRC.base.z;
+    if (base) for (const [x, y] of this.under(gz, i * this.size, j * this.size)) this.tile(BASE, gz, x, y, ['infrastructure', 'land']).catch(() => undefined);
+    for (const [x, y] of this.under(bz, i * this.size, j * this.size)) BUILDINGS.where(bz, x, y).catch(() => undefined);
   }
   /** A square's share, or null where Overture can't be read now (the open map's alone); without `base`, its buildings
    *  only (no boundaries, mapped trees or car parks, and its field hedges by rule); without `buildings`, none of its
@@ -138,7 +116,7 @@ export class OvertureSource {
           if (layer.name === 'infrastructure' && sub === 'barrier') {
             if (f.type === 2) {
               const st = tagsOf(t), kind = barrierKind({ ...st, barrier: st.barrier ?? cls }); if (!kind) continue;
-              const h = Number(st.height) > 0 && Number(st.height) < 6 ? Number(st.height) : BOUND_H[kind] ?? 1.5;
+              const h = barrierHeight(st, kind);
               for (const l of f.geom) for (const piece of clipLine(line(l), X0, Z0, S)) {
                 const k = `${kind}|${piece[0]!.toFixed(1)},${piece[1]!.toFixed(1)}`; if (seen.has(k)) continue; seen.add(k);   // (a line across two tiles comes in both)
                 if (kind === 'h') hedges.push({ h, pts: Float32Array.from(piece) }); else bounds.push({ kind, h, pts: Float32Array.from(piece) });
