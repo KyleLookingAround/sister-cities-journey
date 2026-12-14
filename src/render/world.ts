@@ -16,7 +16,8 @@ import { deviceFine } from './device/fine.ts';
 import { deviceSquares, trackDistance, type SquarePack } from './device/square.ts';
 import { OvertureSource } from './device/overture.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
-import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
+import { BuildingsLayer, SQUARE, type WorldSquare } from './buildings.ts';
+import { runJob } from '../workers/pool.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
@@ -89,6 +90,8 @@ const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round 
 /** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
 const RAIL_PAD = 300;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
+/** ms before a base chunk given up after its tries is asked for again. */
+const GIVEN_UP_RETRY = 60000;
 /** The chunks of a set within `reach` m of (x, z). */
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
   const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * b.size, j * b.size, b.size) < reach;
@@ -340,18 +343,23 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // own ranked first (where two sets have a tile, its stays)
   const streamed = whole ? [] : [region, ...sets].filter((x): x is string => !!x && BASES.has(x));
   const want = new Map<string, number>();   // "set|chunk" asked for: the rank it goes in at
+  // (a chunk given up after its tries, src/app/retry.ts, counts as settled for the hold, the ground there flat by rule,
+  // and is asked for again only after GIVEN_UP_RETRY ms: asked again at once it was never in, and with every download
+  // failing the ride was held at real time for good, 13 December 2026)
   const addPart = (set: string, key: string, rank: number) => {
-    const id = `${set}|${key}`; if (want.has(id)) return; want.set(id, rank);
-    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); } else want.delete(id); });
+    const id = `${set}|${key}`; if (want.has(id)) return;
+    const failed = gaveUp.get(id); if (failed !== undefined && performance.now() - failed < GIVEN_UP_RETRY) return;
+    want.set(id, rank);
+    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); gaveUp.delete(id); } else { want.delete(id); gaveUp.set(id, performance.now()); } });
   };
-  const inBase = new Set<string>();
+  const inBase = new Set<string>(), gaveUp = new Map<string, number>();
   streamed.forEach((set, rank) => { for (const k of PARTS.get(set)?.keys() ?? []) addPart(set, k, rank); });
   /** The chunks round (x, z) asked for; whether all within `hold` m are in. */
   const baseNear = (x: number, z: number, reach: number, hold: number): boolean => {
     let all = true;
     streamed.forEach((set, rank) => {
       const b = BASES.get(set)!;
-      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
+      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && !gaveUp.has(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
     });
     return all;
   };
@@ -394,7 +402,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // ---- squares ----
   const dressers: { add(key: string, sq: WorldSquare): void; drop(key: string): void }[] = [];
   // where nothing grows (bareAt): each loaded square's water, sea, beach and island areas (src/render/world/bare.ts)
-  const bare = new Map<string, BareIndex>();
+  const bare = new Map<string, BareIndex>(), noSquare = new Set<string>();   // (and the squares the set has none of after all)
   dressers.push({ add(key, sq) { bare.set(key, bareIndex(sq)); }, drop(key) { bare.delete(key); } });
   const squares = new Map<string, Promise<void>>();
   const loadSquare = (key: string): Promise<void> => {
@@ -403,9 +411,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
+      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!()))
+        // (a square's text decoded in a background worker once the start screen is up, src/workers/pool.ts)
+        .then(t => (typeof t === 'string' && !dead ? runJob('decodeWorld', { key, text: t }) : t)).then(t => {
         if (dead || !squares.has(key)) return;
-        if (t === null) { squares.delete(key); return; }
+        if (t === null) { squares.delete(key); noSquare.add(key); return; }
         const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
       });
       squares.set(key, p);
@@ -428,7 +438,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     const key = skyQueue.find(k => !buildings.hasSkyline(k) && sqDist(k) < SKY_REACH); if (!key) return;
     skyBusy = true;
-    void (skylineUrls.get(key) ?? worldUrls.get(key)!)().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
+    void (skylineUrls.get(key) ?? worldUrls.get(key)!)().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } void (typeof t === 'string' ? runJob('decodeWorld', { key, text: t }) : Promise.resolve(t)).then(sq => { if (!dead) buildings.addSkyline(key, sq); }); });
   };
 
   // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
@@ -537,6 +547,13 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       });
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
+      // and the built world squares under it in, within the squares' reach (asked for if not; a rule-made square, tier 0's,
+      // is slow to make and its sea is the base's anyway, so not waited for): the lineside's rules read their cover (bareAt: no bushes on
+      // a beach), and a section is built once, so on a jump it would otherwise read the base's coarser answer
+      for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let j = Math.floor(z0 / SQUARE); j <= Math.floor(z1 / SQUARE); j++) {
+        const k = `${i}_${j}`; if (!worldUrls.has(k) || ruleMade.has(k) || bare.has(k) || noSquare.has(k) || boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE) > R.squareLoad) continue;   // (beyond the squares' reach they'd be dropped as soon as made)
+        void loadSquare(k); all = false;
+      }
       return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
     addTracks(pieces) {

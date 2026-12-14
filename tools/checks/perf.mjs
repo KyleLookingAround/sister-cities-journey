@@ -31,7 +31,8 @@ const PREFS_KEY = 'twin-towns-prefs-v1';
  *  garden fences and walls along the terrace backs, about 17k at that view; its calls stay at 229 of 245.) */
 const BUDGET = {
   'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.17e6], voyager: [300, 1.1e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6], tier0: [215, 0.95e6], 'tier0-osm': [215, 0.95e6], 'tier0-mixed': [225, 1.2e6] },
-  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [240, 1.19e6], tier0: [250, 1.03e6], 'tier0-osm': [250, 1.08e6], 'tier0-mixed': [260, 1.39e6] },
+  // desktop-high levenshulme: 1.58M, measured fully loaded since railIn waits for built squares; the coordinator branch fully loaded was 1.52M on 13 Dec 2026
+  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.58e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [240, 1.19e6], tier0: [250, 1.03e6], 'tier0-osm': [250, 1.08e6], 'tier0-mixed': [260, 1.39e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],

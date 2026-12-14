@@ -49,6 +49,8 @@ interface Open { s: Sheet; closable: boolean; el: HTMLElement }
 /** The sheets on screen, the top one last (one shows at a time; those under it wait hidden). */
 const stack: Open[] = [];
 let wired = false, uid = 0;
+/** Whether any sheet is on screen (the page's loop draws fewer frames under one, src/page/loop.ts). */
+export const sheetsOpen = (): boolean => stack.length > 0;
 const FOCUSABLE = 'button:not([disabled]):not([hidden]), [href], input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
 
 function wire(): void {

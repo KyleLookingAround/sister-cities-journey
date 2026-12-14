@@ -1,0 +1,54 @@
+{
+  "$id": "pack",
+  "note": "A culture pack, src/data/packs/**.json (PackDef, src/sim/packs.ts; docs/decisions/ADR-2026-11-29-packs-and-tags.md): where it applies, its tags, and the tagged things on walls, hoardings and seats there.",
+  "type": "object",
+  "required": ["name", "where", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "lang": { "$ref": "defs#/definitions/lang" },
+    "where": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "places": { "$ref": "defs#/definitions/strings" },
+        "around": { "type": "array", "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": [{ "$ref": "defs#/definitions/lat" }, { "$ref": "defs#/definitions/lon" }, { "type": "number", "exclusiveMinimum": 0 }] } },
+        "box": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } },
+        "ring": { "type": "array", "minItems": 3, "items": { "$ref": "defs#/definitions/point" } }
+      }
+    },
+    "tags": { "$ref": "defs#/definitions/strings" },
+    "density": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+    "uses": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } } },
+    "densityBy": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+    "build": { "type": "object" },
+    "metro": { "type": "object" },
+    "grade": { "type": "object", "additionalProperties": false, "properties": { "warmth": { "type": "number", "minimum": -1, "maximum": 1 }, "colour": { "type": "number" }, "haze": { "type": "number", "exclusiveMinimum": 0 }, "sun": { "type": "number" }, "shadow": { "type": "number" } } },
+    "best": { "type": "object", "required": ["month", "why"], "properties": { "month": { "type": "integer", "minimum": 1, "maximum": 12 }, "why": { "type": "string" } } },
+    "icons": { "type": "array" },
+    "spots": { "type": "array" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string", "minLength": 1 },
+          "id": { "type": "string" },
+          "tags": { "$ref": "defs#/definitions/strings" },
+          "not": { "$ref": "defs#/definitions/strings" },
+          "weight": { "type": "number", "minimum": 0 },
+          "months": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+          "size": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
+          "lines": { "$ref": "defs#/definitions/strings" },
+          "headlines": { "$ref": "defs#/definitions/strings" },
+          "palette": { "$ref": "defs#/definitions/strings" },
+          "colours": { "$ref": "defs#/definitions/strings" },
+          "lang": { "$ref": "defs#/definitions/lang" }
+        }
+      }
+    },
+    "note": { "$ref": "defs#/definitions/note" }
+  }
+}

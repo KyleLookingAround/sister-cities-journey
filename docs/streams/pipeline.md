@@ -5,6 +5,7 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 ## Status
 
 13 December 2026:
+- **Data plan step 3 (compact lines):** exact lines as polylines at 1e-6 in the JSON, expanded on load (lossless, every corridor, link and place file checked); tracks rounded to 1e-6 first (drawn only). Corridors 47% and tracks 27% fewer bytes gz; before the start screen Stockport to Piccadilly 2188 → about 2060 KB, Plymouth to Inverness 4605 → about 4535 KB; Fast 3G times within the noise. The skeleton's own lines were already polylines.
 - **Data plan step 2 (data files and one manifest):** the network, skeleton, built-up land and packs as hashed JSON files (`assets/d/`), not JS chunks; the first script 200 → 193 KB gz, the first load 817 → 810 KB, the build 48 → 38 s, Fast 3G times unchanged (within the run's noise). The europe check now counts the skeleton's lines and regions too (it had seen only the index), so its budget is 1800 KB: Piccadilly to Fürth's five countries are 1699.
 - **Data plan step 1 (packs and spots by place):** the game's code 564 → 216 KB gz, first load 1138 → 817 KB; Fast 3G Stockport to Piccadilly 31.2 → 29.6 s (2480 → 2201 KB), Plymouth to Inverness 48.2 → 45.9 s (4.86 → 4.57 MB). The same packs at every point (test/packs-meeting.test.ts); golden views before and after differ only by the run's timing. The start budget is now 72 s (1.5 times 48), online's minutes 9. Takes art-direction's audit item 1 (spots by region).
 - **Plymouth to Inverness on Fast 3G reaches the start screen in about 48 s here, from about 118 s** (4.8 MB before it, from 6.3 MB; the budget unchanged at 92 s): the built lines in another frame no longer fetched (`needs`), only the journey's countries' transit runs before the start, and three whole-track scans in the route's build and the wall art replaced by grids (docs/DESIGN.md, Loading). The stream check's failed-download wait stretched once, not twice (open's pages already scale it).
@@ -22,6 +23,8 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 - **Flakes, the red culprit and the live site:** a failed group runs once more (green but named under Flaky, counted per check in the digest, `tools/flakes.mjs`); a red full Check's Land summary names the groups that failed and the most likely landing; after a publish, `tools/smoke.mjs` checks the live site serves the commit, loads and starts the default journey.
 
 ## Next
+
+- **The ride crawled when every download failed** (13 December 2026, from the coordinator branch's red run on 14473824): found and fixed. A terrain chunk given up was asked for again at once and never counted as in, so the fast-forward stayed at real time for good (150 s of the journey took 119 s of real time at 16x). A chunk given up now counts as settled, flat by rule, asked again after a minute: 27 s. The stream check now asserts the rate holds (under 120 s, scaled: 43 and 69 s in CI), and its wait is 150 s, scaled (from 240).
 
 1. Watch the first rounds once this reaches main: Land started by the coordinator branch's Check, on a push and on the quarter hour; a flaky group named; a red run's culprit; the smoke check after a publish.
 2. A weekly look back (`tools/retro.mjs`, the coordinator, 7 December): from main over 7 days, per stream and overall: commits, lines, the share that are fixes, hotspots, reverts and fixes within 48 hours of a landing, red full Checks and their causes, flaky checks, green-to-main time; and questions for the coordinator.
@@ -48,6 +51,22 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 **Needs the owner's word before step 4:** where the built bundle lives. The bucket's `raw/` prefix is for raw sources only; a `data/` prefix in the same public bucket (open-licensed data only) or GitHub release assets are the two options without a new service. Step 4 also changes how a fresh clone starts (one `npm run data`).
 
 **Agreed with others:** world-on-device for the squares' format and builder; architecture for when heavy view parts load. I'll message both before step 2.
+
+## Step 4c: the generated data leaves the tree (for the writers; waits for the coordinator's word)
+
+**What changes.** `src/data/network/skeleton`, `network/tracks`, `network/corridors` and `regions` (about 2,700 files, 126 MB) leave git (`git rm --cached`, added to .gitignore; old history stays). Their source becomes the bundle pinned by `data/version.json` (a release asset, `tools/data.mjs`, docs/DATA.md). Every other folder of `src/data` (places, links, packs, routes, terrain, world tiles under `src/data/world` and `terrain`) stays in git as now.
+
+**A fresh clone, a session, CI.** `npm ci && npm run data` (fetches 47 MB once, checks its sha256 and content, unpacks into `src/data`), then everything as before: the build, the tests and the checks read the files from disk. CI caches `src/data/<the four>` by the pin's hash (one download per new bundle) and runs `npm run data` before the build. The session-start hook runs it too, so a session never starts without the data. A tool run that finds the tree out of date says so (`tools/data.mjs check`).
+
+**How each writer's flow changes** (one rule for all: write as now, then publish instead of committing):
+- **skeleton-europe and the Countries workflow** (`network/skeleton`): Countries already builds on a runner. Instead of committing the skeleton to stream/skeleton-world, it runs `node tools/data.mjs pack`, publishes the release and pushes only the new `data/version.json` to stream/skeleton-world. A session building a country locally: `npm run data`, build as now, then run the Data workflow from its branch (`gh workflow run data.yml --ref <branch>`, which packs that branch's tree) and commit the pin it produces.
+- **cities** (`network/corridors`, `network/tracks`, built by `tools/build-line.mjs` and `routes-to-network.mjs`): the same. Build locally as now, run the Data workflow on the branch, commit the pin. A corridor that a reviewer wants to read stays readable: the release asset is a plain tar.gz.
+- **junctions** (`regions/*/terrain`, `regions/*/tiles.json`): the same.
+- **world-on-device** (the builder whose output is partly `regions/`): if hosted squares become a tools run keyed by a rules hash (the squares rebuilt by rule, in CI, whenever the rules change), the parts of `regions/` that builder makes are better treated that way than bundled: built from the rules and the raw store, keyed by the rules' hash, never written by hand. Then the bundle shrinks to what can't be rebuilt (the skeleton from the country extracts, the hand-checked corridors) and `regions/` leaves it. 4c should wait for that decision on `regions/`, or bundle it now and drop it when the builder lands.
+
+**Two writers on one bundle.** Two branches that both change bundled data each pin their own bundle; the second to land merges `data/version.json` by running the Data workflow again on the merged branch (it packs the merged tree). The pin is one small file, so the conflict is visible and the fix is one command.
+
+**The commands.** `npm run data` (fetch), `node tools/data.mjs check` (does my tree match the pin?), `node tools/data.mjs hash`, the Data workflow (publish and pin). The project notes' Build and test section and docs/DATA.md change in the switch's commit.
 
 ## Found
 

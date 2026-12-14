@@ -239,12 +239,12 @@ export class BusView {
   setStopping(on: boolean): void { if (this.stopOn) this.stopOn.visible = on; }
 
   /** Put the bus's middle at s along the road, its wheels on the road (roadY), and show its insides near the camera. */
-  place(road: Track, s: number, roadY: (s: number) => number, cam: THREE.Vector3): void {
+  place(road: Track, s: number, roadY: (s: number) => number, cam: THREE.Vector3, lane = LANE): void {
     const half = this.spec.length * 0.32, a = road.at(s + half, this.a), b = road.at(s - half, this.b);
     const ya = roadY(s + half), yb = roadY(s - half), dx = a.x - b.x, dz = a.z - b.z, len = Math.hypot(dx, dz) || 1;
-    // in its lane, left of the road's centre line
+    // in its lane, on its country's side of the road's centre line (lane: + to the left)
     const ux = dx / len, uz = dz / len;
-    this.body.position.set((a.x + b.x) / 2 + uz * LANE, (ya + yb) / 2, (a.z + b.z) / 2 - ux * LANE);
+    this.body.position.set((a.x + b.x) / 2 + uz * lane, (ya + yb) / 2, (a.z + b.z) / 2 - ux * lane);
     this.body.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(ya - yb, len), 'YZX');
     const near = this.body.position.distanceTo(cam) < 60;
     for (const o of this.inside) o.visible = near;

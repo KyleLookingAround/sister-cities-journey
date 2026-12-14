@@ -85,11 +85,17 @@ export default async function ({ open, ok, side, browser, url, slow, part = [1, 
         const calls = await page.evaluate(() => window.__journey.events().filter(e => e.kind === 'call').map(e => e.id));
         await page.evaluate(id => window.__journey.jumpToEvent(id, -120), calls[1] ?? calls[0]);
         const t0 = await page.evaluate(() => window.__journey.t);
-        // (held at real time while the heights are tried and given up, so it may take a while: longer on a slow machine,
-        // which open's page already allows for, tools/check.mjs scale stretching every wait by the machine's slowness)
-        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 240000, polling: 500 }).catch(() => {});
+        // (a failed chunk given up counts as settled, so the ride keeps its rate: 27 to 30 s here, 43 and 69 s in CI, 13
+        // December 2026; the wait is the rate check's limit and a margin. open's page already scales its waits by the
+        // machine's slowness, tools/check.mjs scale, and `* slow` stays: without it CI's runners once fell short)
+        const w0 = Date.now();
+        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: Math.round(150000 * slow), polling: 500 }).catch(() => {});
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world, gaveUp: window.__gaveUp() }));
-        ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
+        ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)} in ${((Date.now() - w0) / 1000).toFixed(0)} s, ${JSON.stringify(st.w?.stretches)}`);
+        // (at the rate chosen once the failed chunks are given up: held at real time for good, it took 119 s here, 27 s since,
+        // 69 s in CI; held, CI's runners took more than 150)
+        const took = (Date.now() - w0) / 1000;
+        ok('stream: and at the rate chosen, not held at real time', took < 120 * slow, `${took.toFixed(0)} s for 150 s of the journey at 16x, within ${Math.round(120 * slow)} s`);
         ok('stream: and what was given up is listed, by name', st.gaveUp.length > 0 && st.gaveUp.every(g => g.what && g.tries > 0), JSON.stringify(st.gaveUp.slice(0, 3)));
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }

@@ -28,7 +28,9 @@ export function verdict(sha) {
     ?? runs.find(r => r.conclusion !== 'cancelled') ?? runs[0];
   if (!run) return { state: 'none', run: null, line: `none: no Check run for ${short} yet (pushed? runs start a few seconds after a push)` };
   const where = `${run.head_branch} ${short}, ${run.html_url}`;
-  if (run.status !== 'completed') return { state: 'running', run, line: `running: Check on ${where}` };
+  // (the state stays 'running' for the callers; the line says whether it has started: a waiting run is replaced by the
+  // branch's next push, a running one isn't)
+  if (run.status !== 'completed') return { state: 'running', run, line: `${run.status === 'in_progress' ? 'running' : 'waiting'}: Check on ${where}` };
   if (run.conclusion === 'success') return { state: 'green', run, line: `green: Check on ${where}` };
   return { state: 'red', run, line: `${run.conclusion}: Check on ${where}` };
 }

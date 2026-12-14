@@ -687,8 +687,8 @@
  "sizes": {
   "fine": 447,
   "world": 163,
-  "bytes": 8185818,
-  "gzip": 3642917
+  "bytes": 8207148,
+  "gzip": 3654405
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/oxford-road-liverpool"
 }

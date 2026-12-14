@@ -4,7 +4,40 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Status
 
-- Started 13 December 2026 (the owner: "start the architecture stream now").
+- Started 13 December 2026 (the owner: "start the architecture stream now"). Green at 173f4d9 (Check run 49105109737).
+- Job 1, the start-up file split: `src/main.ts` 1,305 → 555 lines (88 → 81 imports), into 15 modules in `src/page/` behind the page's shared state (`src/page/page.ts`) (docs/decisions/ADR-2026-12-13-architecture.md, with each module's owner).
+- Job 2, schemas: `src/data/schema/` (ajv) for the network, corridors, places, packs, ratings and the iconic list, with the cross-references, in `tools/schemas.mjs`, run by `npm run rules` (pipeline agreed).
+- Job 5 begun: `tools/boundaries.mjs` (madge) checks the module boundaries and the import cycles in `npm run rules`. Cycles in `src/sim`: 3 → 1, and 0 once art-direction's c9742700 is on the coordinator branch.
+- The audit: traffic and buses keep left in Britain, Ireland and the other left-hand countries (`drivesLeft` in `src/sim/borders.ts`, from `src/data/countries/borders.json`); about 20 frames a second on the start screen and under a sheet; one track lookup and no allocations a frame; a resolution governor that steps the pixel ratio down from measured fps (`src/app/governor.ts`).
+- Job 3 step 1: the worker pool (`src/workers/`) decodes the world's squares off the main thread. Measured on the 4x CPU phone (`node tools/longtasks.mjs`, median of 3): no measurable change (ride long tasks 65 → 63, frame p95 2.55 s both); the cost is in mesh building, next.
+- First load 1,137 → 1,142 KB gzipped (the worker's chunk, 1.6 KB, loads after the start screen).
+
+## Next
+
+1. Workers step 2 with junctions: `decodeGrid` and `seaRuns`, `gridGeometry`'s array fill, `deviceFine` handing `addFine` an Int32Array; then the mesh builders, where the long tasks are.
+2. Load the heavy view parts late (manualChunks for view code, with streaming).
+3. Go on with `src/main.ts`: the world and frame seams, the sky's choices, the scene's set-up, the trip.
+4. The renderer in system folders, starting with junctions' drawCover and BuildingsLayer split.
+
+## Ideas
+
+- A player on a slow phone gets a steady picture instead of a stuttering one: the resolution governor's measured fps (`src/app/governor.ts`) could also thin the far scenery tier, the same rule everywhere. Serves the performance card.
+
+## Proposal: background workers (job 3), for junctions, world-on-device and streaming
+
+- **The problem, in the player's words**: on a phone, the view stutters as the world streams in ahead of a fast-forwarded train, and the start screen takes longer than it should, because every tile is decoded and every mesh filled on the one thread that also draws.
+- **What exists**: nothing runs off the main thread (no `new Worker`; one OffscreenCanvas, src/render/tier0/dem.ts:83). Several decoders are already pure, data in and typed arrays out: `decodeGrid`/`seaRuns` (src/render/terrain.ts), `decodeWorld` (src/render/world/tiles.ts:65), `readTile` (src/render/tier0/mvt.ts:58), the decoding half of `fetchTile` (dem.ts:77), `fetchWater`'s mask and distance transform (dem.ts:26), `deviceFine` (src/render/device/fine.ts:50).
+- **Two ways**: (a) one worker per kind of job, each owner's module; (b) **one small pool (`src/workers/pool.ts`, 1 to 2 workers by `navigator.hardwareConcurrency`) running named, pure jobs** that each owner registers from its own file (`src/workers/jobs/<owner area>.ts` re-exports the owner's pure function). (b) is the proposal: one protocol, one place to measure, and fewer threads on a phone. A job's input and output are plain data and transferable typed arrays; nothing of three or the DOM crosses (tools/boundaries.mjs refuses it). With no workers (a test, an old browser), the pool runs the same function inline, so the sim and the checks are unchanged.
+- **The order**: 1. the pool and `decodeWorld` (squares, the most bytes); 2. `readTile` with `fetchWater` (tier 0); 3. the fine tiles' `decodeGrid`, and `deviceFine` producing the Int32Array that `addFine` takes directly (no text round trip); 4. later, and only with each owner, the array-filling halves of `gridGeometry`, the buildings' Builder and the line's linekit (they need a heights snapshot or a split from THREE).
+- **What could fail, and how we'd know**: the order tiles arrive in changes, so a check that waits on a count could flake (they wait on `world.progress()`, which is unchanged); postMessage copies (jobs transfer their buffers); the first-load bytes grow by the worker's chunk (tools/bundle.mjs watches; it loads after the start screen). Golden views must not change.
+- **Done**: on the 4x CPU phone profile (`node tools/longtasks.mjs`), fewer and shorter long tasks while riding at 8x, frame p95 no worse, the golden views unchanged, and every check group green.
+
+## Found
+
+- `src/sim/facts.ts:36` `countryOfLang` differs from `src/sim/borders.ts:12` and `src/sim/units.ts:295` (case and default): sent to artwork, 13 December.
+- `src/sim/packs.ts > land.ts > season.ts`: a type-only cycle: sent to art-direction and artwork.
+- `src/render/device/square.ts` unused (knip): sent to world-on-device.
+- `package.json` (no owner): chrome-launcher and esbuild used but not listed; @gltf-transform/cli, axe-core, flag-icons, gltfpack, proj4, schema-dts and svgo reported unused by knip: sent to pipeline, for the coordinator.
 
 ## Brief
 

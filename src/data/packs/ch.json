@@ -195,7 +195,8 @@
       "lights": "twin",
       "cross": true
     },
-    "bounds": {
+    "roads": {"centre":  [3,  6],  "edge":  false},
+  "bounds": {
       "field": {
         "-": 4,
         "l": 3,

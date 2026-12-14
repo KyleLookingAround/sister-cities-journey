@@ -52,6 +52,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      # (the runner image's packages.microsoft.com source, which nothing here installs from, answered 403 and stopped apt-get
+      # update, 13 December 2026: it's dropped first; nothing fails where it isn't there)
+      - run: sudo grep -ls packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* | xargs -r sudo rm -f || true
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 10
         continue-on-error: true
@@ -110,6 +113,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      # (the runner image's packages.microsoft.com source, which nothing here installs from, answered 403 and stopped apt-get
+      # update, 13 December 2026: it's dropped first; nothing fails where it isn't there)
+      - run: sudo grep -ls packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* | xargs -r sudo rm -f || true
       - run: npx playwright install --with-deps chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
       - run: npx playwright install-deps chromium
