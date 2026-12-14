@@ -154,6 +154,8 @@ export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/sister-cities-journey/' : '/',
   build: {
     reportCompressedSize: false,
+    // (dist/.vite/manifest.json: each source's chunk and what it imports, for tools/bundle.mjs's first load)
+    manifest: true,
     target: 'es2020', sourcemap: false, chunkSizeWarningLimit: 800,
     // world and terrain tiles are fetched as the train comes near: never inline the small ones into the script
     assetsInlineLimit: file => (file.endsWith('.txt') ? false : undefined),
