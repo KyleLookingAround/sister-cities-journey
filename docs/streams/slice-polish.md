@@ -30,6 +30,8 @@ Not mine, noted: Levenshulme's Stockport Road stair is enclosed because OSM maps
 
 ## Found
 
+**Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used `bodyLength` (src/sim/units.ts). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
+
 - Victoria's platform canopy reads as brick underneath (victoria-platform): its OSM material is brick or the canopy takes the brick token; to look at in stations.ts.
 - Levenshulme's exits are named Albert Road because OSM puts both entrances there, 8 and 11 m away (Stockport Road is 52 m off).
 - A hidden mesh can't be found by setting `visible` while the distance culler runs, nor by a material shared with the buildings: compare shots with one thing changed at a time, and check the far versions.
