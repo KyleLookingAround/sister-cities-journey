@@ -31,6 +31,8 @@ Already in, switched off: the sea's rules (`beds()` in `mix.ts`: `bedSurf` by th
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `sirenOf` (src/render/soundscape/packs.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - Freesound's search wants short queries ("rain roof", not "rain on roof") and its previews (128 kbit/s MP3) are enough for 48 kbit/s mono beds. In ffmpeg, one input split into two trims came out empty; reading the file twice works.
 
 - Full's station scenes measured as static (flatness 0.57) because the murmur's formant bands were too broad (Q 2 to 3); narrower bands (Q 5 to 6) at the same level took them to 0.44 to 0.46, and Full's budget to 0.55. The voices under them weren't the cause.

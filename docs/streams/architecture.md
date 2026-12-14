@@ -34,6 +34,8 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `firstTrainLeg` (src/sim/legs.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - `src/sim/facts.ts:36` `countryOfLang` differs from `src/sim/borders.ts:12` and `src/sim/units.ts:295` (case and default): sent to artwork, 13 December.
 - `src/sim/packs.ts > land.ts > season.ts`: a type-only cycle: sent to art-direction and artwork.
 - `src/render/device/square.ts` unused (knip): sent to world-on-device.

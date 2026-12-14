@@ -24,6 +24,8 @@ Transit and road traffic: trams, metros, buses, ferries, the suspension railway,
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `countryPack` (src/sim/borders.ts; `drivesLeft` beside it stays), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - Working out the junctions when squares come or go takes up to about 50 ms at the viaduct (1,900 streets) on this machine; if it shows as a hitch on phones it can be done per square.
 - The built squares carry each street in every square it touches, so long streets were drawn once a square; they're now drawn once.
 - A route in one frame riding a line hundreds of kilometres off (Stockport to Paris: the Eurostar measured in Manchester's frame) still distorts that leg's length; it needs legs measured in their own frame.

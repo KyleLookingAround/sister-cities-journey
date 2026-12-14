@@ -51,6 +51,8 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `aliases` and `isSkeleton` (src/sim/skeleton.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - **Boundaries an extract can't close** lost their stations: Canada's and six of its provinces (Ontario, Quebec, BC among them: 128 stations found, 568 now), Tokyo (no station in central Tokyo), Kaohsiung, and five Ukrainian oblasts (Dnipropetrovsk, Zaporizhzhia, Kherson, Donetsk, Luhansk). Now fetched whole by id (closeBoundaries, docs/DATA.md), and Japan, Taiwan and Ukraine added again with it: Tokyo, Shinjuku, Shibuya, Ueno, Kaohsiung, Dnipro and Zaporizhzhia are in (711 stations). 426 ids in Japan and Taiwan that ended in a bare dash (a region named only in kanji or hanzi) now carry the region's id: tokyo-tokyo, chiayi-chiayi-county.
 - **India waits**: OSM has 256 route=train relations for it, so of its 2,303 stations only 36 per cent are called at (the mark is 40); Delhi to Mumbai, Bangalore and Surat plan and ride. Platforms 52 per cent. Left as OSM has it.
 - **New Zealand waits**: OpenStreetMap France has no extract of it, geo2day has none, and Geofabrik can't be reached from a session (as for Kosovo). Its rules are written.

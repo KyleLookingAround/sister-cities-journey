@@ -22,6 +22,7 @@ import type { BuildStyle } from '../../sim/packs.ts';
 import type { Town } from '../../sim/tier0.ts';
 import type { Bound, Cover, Gate, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
 import type { RealSquare } from './osm.ts';
+import { STOREY } from '../../world/build/buildings.ts';
 
 const SQ = 1000;
 const BLOCK_U = 92, BLOCK_V = 72;     // m: a town block along the line and across it
@@ -94,7 +95,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // ---- towns ----
   // with the map's buildings in (src/render/tier0/osm.ts) the towns are theirs: no rule-made ones
   const towns = real ? [] : ctx.towns.filter(t => t.x + t.reach * 1.3 > X0 && t.x - t.reach * 1.3 < X0 + SQ && t.z + t.reach * 1.3 > Z0 && t.z - t.reach * 1.3 < Z0 + SQ);
-  const homes = style.homes ?? { terrace: 0.3, semi: 0.3, detached: 0.4 }, storey = 2.9;
+  const homes = style.homes ?? { terrace: 0.3, semi: 0.3, detached: 0.4 }, storey = STOREY;
   const wallOf = (kind: string, r: number, f: string) => pick(style.walls?.[kind], r, f), roofOf = (kind: string, r: number) => pick(style.roofs?.[kind] ?? style.roofs?.home, r, 'l');
   for (const t of towns) {
     const ux = Math.cos(t.heading), uz = Math.sin(t.heading), vx = -uz, vz = ux, tid = Math.floor(t.x * 7 + t.z * 13);

@@ -11,7 +11,7 @@ import { readTile, type MvtLayer } from '../tier0/mvt.ts';
 import { building, clip, clipLine } from '../tier0/osm.ts';
 import { barrierHeight, barrierKind } from '../../world/build/rules.ts';
 import { cachedRange, gunzip, RemoteArchive } from './pmtiles.ts';
-import { ROOFS } from './square.ts';
+import { ROOF_SHAPE } from '../../world/build/buildings.ts';
 import SRC from '../../data/sources/overture.json';
 
 const url = (u: string) => u.replace('{release}', SRC.release);
@@ -21,8 +21,6 @@ const BUILDINGS = new RemoteArchive(url(SRC.buildings.url), get), BASE = new Rem
 /** What was read (for the checks): tiles, failures, squares made. */
 const overtureCounts = { tiles: 0, failed: 0, squares: 0 };
 
-/** Overture's roof shapes as the pack's letters (src/render/device/square.ts, ROOFS). */
-const ROOF: Record<string, string> = { flat: 'f', gabled: 'g', hipped: 'h', pyramidal: 'p', skillion: 's', dome: 'd', round: 'r', gambrel: 'm', mansard: 'n', onion: 'o', saltbox: 'b', half_hipped: 'a' };
 /** A gate's letter (WorldSquare.gates): g a gate, w a swing gate, k a kissing gate, s a stile. */
 const GATE: Record<string, string> = { gate: 'g', lift_gate: 'g', swing_gate: 'w', kissing_gate: 'k', stile: 's' };
 /** Fewer mapped hedges, walls and fences than this in a square and its field hedges are by rule as well. */
@@ -97,8 +95,8 @@ export class OvertureSource {
           const c = xz(cx, cy); if (!inSq(c.x, c.z)) continue;
           const pts: number[] = []; for (let k = 0; k + 1 < r.length - 2; k += 2) { const q = xz(r[k]!, r[k + 1]!); pts.push(q.x, q.z); }
           const h = Number(t.height), fl = Number(t.num_floors), lift = Number(t.min_height) || 0;
-          const p = building(pts, h > 0 ? h : fl > 0 ? fl * 3 + lift : 0, lift, style, Math.floor(c.x * 7 + c.z * 13)); if (!p) continue;
-          const roof = ROOFS[ROOF[String(t.roof_shape ?? '')] ?? '']; if (roof && !p.ring) p.roof = roof;
+          const p = building(pts, h > 0 ? h : fl > 0 ? fl * 3 + lift : 0, lift, style, Math.floor(c.x * 7 + c.z * 13), t.class ? { building: String(t.class) } : {}); if (!p) continue;
+          const roof = ROOF_SHAPE[String(t.roof_shape ?? '')]; if (roof && !p.ring) p.roof = roof;
           pieces.push(p);
         }
       }

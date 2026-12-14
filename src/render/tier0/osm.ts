@@ -14,6 +14,7 @@ import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 import { OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
+import { STOREY, buildingKind, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
 // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts); AGAIN_MS: just past ofm.ts's
@@ -158,8 +159,10 @@ export class OsmSource {
 }
 
 /** A building from its outline (x, z pairs): a rectangle where it nearly is one (most houses), its outline otherwise;
- *  its walls from the map's height, else by its size in the style pack's storeys; its kind and roof by its size. */
-export function building(pts: number[], h: number, lift: number, style: BuildStyle, seed: number): Piece | null {
+ *  its kind, storeys and roof by the one building rule (src/world/build/buildings.ts), from its tags where it has them
+ *  (Overture's class as OpenStreetMap's building type) and else its size and shape; its walls from the map's height, else
+ *  by that rule in the style pack's storeys. */
+export function building(pts: number[], h: number, lift: number, style: BuildStyle, seed: number, tags: Record<string, string | undefined> = {}): Piece | null {
   const area = Math.abs(ringArea([...pts, pts[0]!, pts[1]!])); if (area < 12) return null;
   // the smallest rectangle along one of its edges
   let best = { a: Infinity, x: 0, z: 0, w: 0, d: 0, yaw: 0 };
@@ -174,16 +177,12 @@ export function building(pts: number[], h: number, lift: number, style: BuildSty
   }
   if (best.w < best.d) best = { ...best, w: best.d, d: best.w, yaw: best.yaw + Math.PI / 2 };
   const rect = area / best.a > 0.82 && n <= 16, hash = (k: number) => { const s = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
-  const storey = 2.9, guessed = !(h > 0) || (h === 5 && lift === 0);
-  // what it is, by its size and shape
-  let kind: Kind, wallK: string;
-  if (area < 40) { kind = 'g'; wallK = 'home'; }
-  else if (area < 260 && best.d < 16) { kind = best.w > best.d * 2.4 && best.w > 18 ? 't' : best.w > 11 ? 's' : 'h'; wallK = 'home'; }
-  else if (area > 1400 && (guessed || h < 12)) { kind = 'i'; wallK = 'shed'; }
-  else { kind = guessed ? 'y' : h >= 10 ? 'a' : 'y'; wallK = h >= 10 ? 'flats' : 'shop'; }
-  const walls = guessed ? (kind === 'g' ? storey : kind === 'i' ? 7 : kind === 'y' ? (style.storeys?.shop ?? 3) * storey : (style.storeys?.home ?? 2) * storey) : Math.max(2.5, h - lift - (kind === 'h' || kind === 's' || kind === 't' ? 2.5 : 0));
-  const home = kind === 'h' || kind === 's' || kind === 't';
-  const roof: Roof = !rect ? 'f' : home ? (hash(1) < (style.hip ?? 0.2) && kind !== 't' ? 'h' : 'p') : kind === 'g' || kind === 'i' || walls > 12 ? 'f' : 'p';
+  const guessed = !(h > 0) || (h === 5 && lift === 0);
+  const kind: Kind = buildingKind(tags, guessed ? NaN : h, area, best.w, best.d), home = kind === 'h' || kind === 's' || kind === 't';
+  const walls = guessed ? storeysByRule(tags, area, kind, style) * STOREY : Math.max(2.5, h - lift - (home ? 2.5 : 0));
+  const roof: Roof = roofByRule(kind, walls / STOREY, best.d, rect, style, seed);
+  // the style pack's walls for its kind
+  const wallK = home || kind === 'g' ? 'home' : kind === 'i' || kind === 'm' ? 'shed' : kind === 'w' ? 'church' : kind === 'a' || kind === 'o' || walls >= 10 ? 'flats' : 'shop';
   const pickW = (set: Record<string, number> | undefined, r: number, f: string) => { if (!set) return f; const t = Object.values(set).reduce((s, v) => s + v, 0); let acc = 0; for (const [k, v] of Object.entries(set)) { acc += v / t; if (r < acc) return k; } return f; };
   const wall = pickW(style.walls?.[wallK], hash(2), kind === 'i' ? 'm' : 'b');
   const top = roof === 'f' ? (wall === 'm' ? 'm' : 'f') : pickW(style.roofs?.[home ? 'home' : 'shop'] ?? style.roofs?.home, hash(3), 'l');
