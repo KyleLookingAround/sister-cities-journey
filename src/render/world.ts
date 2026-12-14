@@ -46,7 +46,7 @@ export interface World {
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
-  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
+  stats(): { tiles: number; drawCalls: number; pending: number; waiting?: Record<string, number>; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
   dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
   /** Everything it made freed (geometries, materials, textures) and its fetches' answers ignored, for a world made again in
@@ -467,6 +467,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- looking round ----
   let last = -Infinity, inFlight = 0, pending = 0;
+  /** What `pending` is made of, for the checks and tools (stats().waiting). */
+  const waiting = { fetching: 0, deferred: 0, fine: 0, squares: 0, adding: 0, painting: 0 };
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
   const look = () => {
     streamAhead();
@@ -516,7 +518,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     // what's still wanted round here and not yet in (for the checks and tools: the world has settled at 0)
     const wanted = new Set(sqWant.map(([k]) => k));
-    pending = inFlight + deferred + fineWant.filter(([k]) => !heights.fine.has(k)).length + sqWant.filter(([k]) => !buildings.has(k)).length + [...addQueue.keys()].filter(k => !wanted.has(k)).length + buildings.painting;
+    waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
+    waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
+    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting;
     if (more) last = -Infinity;
     buildings.near(cam.x, cam.z, R.near, 2, until);
     if (inFlight === 0) skyNext();
@@ -623,7 +627,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
     },
   };
 }
