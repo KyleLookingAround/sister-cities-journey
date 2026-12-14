@@ -14,7 +14,7 @@ import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 import { OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
-import { STOREY, buildingKind, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
+import { ROOF_SHAPE, STOREY, buildingKind, colourByRule, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
 // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts); AGAIN_MS: just past ofm.ts's
@@ -59,13 +59,25 @@ export class OsmSource {
     return p;
   }
 
-  /** A square's buildings and cover from the map, or null if its tiles can't be had in time. */
-  async square(key: string): Promise<RealSquare | null> {
-    const [i, j] = key.split('_').map(Number) as [number, number], S = this.square0, X0 = i * S, Z0 = j * S, o = this.origin;
-    // the tiles under the square (its corners' lat and lon: the frame is near enough flat over a kilometre)
+  /** The tiles under a square (its corners' lat and lon: the frame is near enough flat over a kilometre). */
+  private under(i: number, j: number): [number, number][] {
+    const S = this.square0, X0 = i * S, Z0 = j * S, o = this.origin;
     const kLon = 111320 * Math.cos(o.lat * Math.PI / 180), lon0 = o.lon + X0 / kLon, lon1 = o.lon + (X0 + S) / kLon, lat0 = o.lat - (Z0 + S) / 111320, lat1 = o.lat - Z0 / 111320;
     const want: [number, number][] = [];
     for (let x = Math.floor(tileX(lon0)); x <= Math.floor(tileX(lon1)); x++) for (let y = Math.floor(tileY(lat1)); y <= Math.floor(tileY(lat0)); y++) want.push([x, y]);
+    return want;
+  }
+
+  /** Ask for a square's tiles ahead of making it (while the heights under it are still coming), so they're in by then. */
+  prefetch(key: string): void {
+    const [i, j] = key.split('_').map(Number) as [number, number];
+    for (const [x, y] of this.under(i, j)) void this.tile(x, y);
+  }
+
+  /** A square's buildings and cover from the map, or null if its tiles can't be had in time. */
+  async square(key: string): Promise<RealSquare | null> {
+    const [i, j] = key.split('_').map(Number) as [number, number], S = this.square0, X0 = i * S, Z0 = j * S, o = this.origin;
+    const want = this.under(i, j);
     // each tile waits its turn (AT_ONCE at a time), then has WAIT ms; a square with any tile missing is rule-made
     // (a tile that failed is asked once more after the shared wait, src/render/tier0/ofm.ts's AGAIN, before the square
     // is made by rule without it)
@@ -180,12 +192,8 @@ export function building(pts: number[], h: number, lift: number, style: BuildSty
   const guessed = !(h > 0) || (h === 5 && lift === 0);
   const kind: Kind = buildingKind(tags, guessed ? NaN : h, area, best.w, best.d), home = kind === 'h' || kind === 's' || kind === 't';
   const walls = guessed ? storeysByRule(tags, area, kind, style) * STOREY : Math.max(2.5, h - lift - (home ? 2.5 : 0));
-  const roof: Roof = roofByRule(kind, walls / STOREY, best.d, rect, style, seed);
-  // the style pack's walls for its kind
-  const wallK = home || kind === 'g' ? 'home' : kind === 'i' || kind === 'm' ? 'shed' : kind === 'w' ? 'church' : kind === 'a' || kind === 'o' || walls >= 10 ? 'flats' : 'shop';
-  const pickW = (set: Record<string, number> | undefined, r: number, f: string) => { if (!set) return f; const t = Object.values(set).reduce((s, v) => s + v, 0); let acc = 0; for (const [k, v] of Object.entries(set)) { acc += v / t; if (r < acc) return k; } return f; };
-  const wall = pickW(style.walls?.[wallK], hash(2), kind === 'i' ? 'm' : 'b');
-  const top = roof === 'f' ? (wall === 'm' ? 'm' : 'f') : pickW(style.roofs?.[home ? 'home' : 'shop'] ?? style.roofs?.home, hash(3), 'l');
+  const roof: Roof = (rect && ROOF_SHAPE[tags['roof:shape'] ?? '']) || roofByRule(kind, walls / STOREY, best.d, rect, style, seed);
+  const { wall, top } = colourByRule(tags, kind, roof, walls + lift, style, seed);
   const flags = (guessed ? 1 : 0) | (roof !== 'f' && guessed ? 4 : 0);
   if (rect) return { x: best.x, z: best.z, w: best.w, d: best.d, yaw: best.yaw, h: walls, roof, wall, top, flags, kind, lift: Math.max(0, lift), rise: 0, front: 0, ring: null };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]!); x1 = Math.max(x1, pts[k]!); z0 = Math.min(z0, pts[k + 1]!); z1 = Math.max(z1, pts[k + 1]!); }

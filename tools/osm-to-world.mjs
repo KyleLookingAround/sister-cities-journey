@@ -12,8 +12,7 @@
 //    node tools/osm-to-world.mjs --place piccadilly --radius 1500   (every square a place's circle touches)
 //    node tools/osm-to-world.mjs --square 3_-41 [--square ...]
 //    node tools/osm-to-world.mjs --all        (writes again every square already in src/data/world/)
-//    add --city <place> to set where the city's palette is used (within 1.6 km of it: the route's last stop by default),
-//    and --fresh to fetch again what's in data/raw/
+//    add --fresh to fetch again what's in data/raw/
 //    add --extract <file.osm.pbf> (once for each, a line across regions) to read OSM from bulk extracts instead of the
 //    API (tools/osm-extract.mjs, osmium-tool): cut a file a square into data/raw/osm-<region>-extract/, so a long line's
 //    hundreds of squares take minutes, not days of the API's polite rate
@@ -29,7 +28,8 @@
 //    as surveyed; fitted as an oriented rectangle where it nearly is one (most British houses), its outline otherwise.
 //    Its walls: `height`, else `building:levels` at 3 m a storey, else the DSM less the DTM over its footprint, else 2
 //    storeys. Its roof: `roof:shape`, else pitched for houses and terraces (flat over 4 storeys or 30 m across), else
-//    read from the DSM (a level top is flat). Its colours from the area's palette.
+//    read from the DSM (a level top is flat). Its colours: its tags', else
+//    the place's style pack's for what it is (src/world/build/buildings.ts colourByRule, the page's rule too).
 // 3. Terraces join into rows: rectangles sharing a wall (two nodes) with like heights and roofs become one block with one
 //    roof, while the row stays nearly a rectangle, so a straight street of 20 is one piece.
 // 4. Writes src/data/world/<i>_<j>.txt, a header line (JSON: what's in it, where it's from, what's filled in), then one
@@ -63,14 +63,16 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts');
+const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareSquares, pullSquare, readSquare } from './osm-extract.mjs';
-import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
-import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
-import { squareJunctions, bridgeLine, waterwayLine, oneWay, signalNode } from './line/junctions.mjs';
+import { canopyGrid, canopyTrees, blockedCells, crowns, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
+import { squareBarriers, canopyHedges } from './line/barriers.mjs';
+import { squareJunctions, oneWay, signalNode } from './line/junctions.mjs';
 /** The world's rules version (tools/world-rules.mjs), in each square's head, for tools/world-stale.mjs. */
 const RULES = rulesVersion();
 
@@ -89,7 +91,7 @@ const STOREY = BUILD.STOREY;
 // A line the route builder built (--line <id>, tools/build-line.mjs): its corridors' tracks in its region's frame, its
 // tiles a set of the region's (data/tiles/<line>/world/ to host, or src/data/regions/<line>/world/ bundled), the squares
 // the region's other sets already have left out; with the LIDAR in England, else by rule (--lidar none: heights from OSM
-// or by what each building is, trees from OSM's trees, tree rows and woods, the country's palette).
+// or by what each building is, trees from OSM's trees, tree rows and woods, the place's style pack).
 const lineId = opts('--line')[0];
 let route, outDir, rawOsm = join(root, 'data/raw/osm'), lidarOn = !args.includes('--lidar') || opts('--lidar')[0] !== 'none', pack = 'GB';
 const skipSquares = new Set();
@@ -154,7 +156,7 @@ if (lineId) {
     console.log(`LoD2: ${n} buildings loaded`);
   }
 }
-const inRing = (x, z, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const inRing = GEO.inRing;
 function lod2For(ring) {
   if (!lod2Grid.size) return null;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -233,7 +235,7 @@ const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Mat
 }
 for (const k of skipSquares) squares.delete(k);
 if (!squares.size && lineId) { console.log('every square is already in the region'); process.exit(0); }
-if (!squares.size) { console.error('usage: node tools/osm-to-world.mjs (--corridor <m> [--route <id>] [--extend <m>] | --place <id> [--radius <m>] | --square <i_j> | --all)... [--city <place>] [--fresh]'); process.exit(1); }
+if (!squares.size) { console.error('usage: node tools/osm-to-world.mjs (--corridor <m> [--route <id>] [--extend <m>] | --place <id> [--radius <m>] | --square <i_j> | --all)... [--fresh]'); process.exit(1); }
 console.log(`squares: ${[...squares].sort().join(' ')}`);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -316,46 +318,8 @@ function lidar(kind, x, z) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Geometry
-const area = pts => { let s = 0; for (let k = 0; k < pts.length; k++) { const [ax, az] = pts[k], [bx, bz] = pts[(k + 1) % pts.length]; s += ax * bz - bx * az; } return s / 2; };
-function hull(pts) {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-/** The smallest rectangle round the points, its long side along yaw (0..PI): {x, z, w (long), d, yaw}. */
-function minRect(pts, fixedYaw) {
-  const h = hull(pts); let best = null;
-  const yaws = fixedYaw !== undefined ? [fixedYaw] : h.map((a, k) => { const b = h[(k + 1) % h.length]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
-  for (const t of yaws) {
-    const ux = Math.cos(t), uz = Math.sin(t); let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-    for (const [x, z] of h) { const a = x * ux + z * uz, b = -x * uz + z * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
-    const ar = (a1 - a0) * (b1 - b0);
-    if (!best || ar < best.area) {
-      const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
-      best = { area: ar, x: am * ux - bm * uz, z: am * uz + bm * ux, w: a1 - a0, d: b1 - b0, yaw: t };
-    }
-  }
-  if (best.d > best.w) { const w = best.w; best.w = best.d; best.d = w; best.yaw += Math.PI / 2; }
-  best.yaw = ((best.yaw % Math.PI) + Math.PI) % Math.PI;
-  return best;
-}
-const inside = (x, z, pts) => { let k = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [ax, az] = pts[a], [bx, bz] = pts[b]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) k = !k; } return k; };
-/** Douglas-Peucker on a closed ring, to tol metres. */
-function simplify(pts, tol) {
-  if (pts.length <= 4) return pts;
-  const dp = (a, b, list) => {
-    let m = -1, at = -1; const [ax, az] = list[a], [bx, bz] = list[b], L = Math.hypot(bx - ax, bz - az) || 1e-9;
-    for (let k = a + 1; k < b; k++) { const [x, z] = list[k], d = Math.abs((bx - ax) * (az - z) - (ax - x) * (bz - az)) / L; if (d > m) { m = d; at = k; } }
-    return m > tol ? [...dp(a, at, list).slice(0, -1), ...dp(at, b, list)] : [list[a], list[b]];
-  };
-  // split at the point furthest from the first
-  let far = 0; for (let k = 1; k < pts.length; k++) if (Math.hypot(pts[k][0] - pts[0][0], pts[k][1] - pts[0][1]) > Math.hypot(pts[far][0] - pts[0][0], pts[far][1] - pts[0][1])) far = k;
-  const ring = [...pts, pts[0]];
-  return [...dp(0, far, ring).slice(0, -1), ...dp(far, ring.length - 1, ring).slice(0, -1)];
-}
+// Geometry: the builder's (src/world/build/geometry.ts)
+const area = GEO.ringArea, hull = GEO.hull, minRect = GEO.minRect, inside = GEO.inRing, simplify = GEO.simplifyRing, simplifyLine = GEO.simplify, clip = GEO.clipRing;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Buildings
@@ -473,7 +437,7 @@ function canopy(b, rect) {
 
 /** A building's shape, walls, roof and colours. A part (b.part) may start above the ground (min_height, or its first
  * level) and give its roof's height: `lift` and `rise`, in metres, 0 where the drawing's own rule holds. */
-function describe(b, palette) {
+function describe(b, style) {
   const t = b.tags, rect = minRect(b.ring), ar = area(b.ring), fill = ar / (rect.w * rect.d), type = t.building;
   const house = !b.part && BUILD.isHouse(t, ar, rect.d);
   let flags = 0, h, roof, rise = 0, lift = 0;
@@ -508,68 +472,17 @@ function describe(b, palette) {
   } else { h = (lidarSq ? 2 : BUILD.storeysByRule(t, ar, BUILD.buildingKind(t, NaN, ar, rect.w, rect.d))) * STOREY; flags |= 1; }
   if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f';
   const kind = BUILD.buildingKind(t, h + lift, ar, rect.w, rect.d);
-  let { wall, top } = palette(b, house, roof, h + lift, rect, kind);
-  // a building of the last few years: render, cladding, concrete or glass, not the Victorian brick the palette leans to
-  if (newer && !t['building:material'] && !t['building:colour']) { const r = hash(b.id, 5); wall = r < 0.4 ? 'c' : r < 0.7 ? 'r' : r < 0.9 ? 'm' : 'g'; top = roofColour({ id: b.id, tags: t }, roof, wall, kind); }
+  // its colours: its tags', else a newer building's mix, a tall block's or the style pack's for its kind (one rule with the page's)
+  const { wall, top } = BUILD.colourByRule(t, kind, roof, h + lift, style, b.id, newer);
   return { id: b.id, ring: b.ring, nodes: b.nodes, rect, fill, h, roof, wall, top, flags, house, kind, lift: Math.max(0, lift), rise: roof === 'f' ? 0 : rise, tags: t, part: !!b.part };
 }
 
-/** The suburbs' palette: red brick and slate, some render and buff, tiled 1930s hips; sheds and the bigger blocks plain.
- * (The city's palette is city() below.) Colours: wall b brick, d dark brick, u buff, r render, s stone, c concrete, g glass, m metal shed; top l slate,
- * t tile, f felt (a flat roof), m metal. */
-function suburb(b, house, roof, h, rect, kind) {
-  const t = b.tags, r = hash(b.id, 1), type = t.building;
-  const mat = t['building:material'] ?? '', col = t['building:colour'] ?? '';
-  let wall = mat === 'stone' || mat === 'sandstone' ? 's' : mat === 'concrete' ? 'c' : mat === 'glass' ? 'g' : mat === 'metal' ? 'm' : mat === 'brick' ? (r < 0.75 ? 'b' : 'd') : mat === 'plaster' || mat === 'render' || /white|cream/.test(col) ? 'r' : null;
-  if (!wall) {
-    if (kind === 'm') wall = r < 0.7 ? 'b' : 'd';
-    else if (kind === 'w') wall = r < 0.55 ? 's' : r < 0.85 ? 'd' : 'b';
-    else if (kind === 't') wall = r < 0.72 ? 'b' : r < 0.92 ? 'd' : 'r';
-    else if (kind === 'o') wall = r < 0.5 ? 'c' : r < 0.8 ? 'g' : 'u';
-    else if (['industrial', 'warehouse', 'hangar', 'storage_tank'].includes(type) || kind === 'i') wall = r < 0.7 ? 'm' : 'b';
-    else if (['retail', 'supermarket', 'service'].includes(type) || (!house && rect.d > 20 && h < 12)) wall = r < 0.4 ? 'b' : r < 0.65 ? 'u' : r < 0.85 ? 'r' : 'm';
-    else if (['church', 'chapel', 'cathedral'].includes(type) || t.amenity === 'place_of_worship') wall = r < 0.5 ? 's' : 'd';
-    else if (['office', 'commercial', 'hospital', 'university', 'college', 'apartments'].includes(type) && h > 12) wall = r < 0.5 ? 'c' : r < 0.8 ? 'u' : 'b';
-    else wall = r < 0.62 ? 'b' : r < 0.8 ? 'd' : r < 0.9 ? 'r' : 'u';
-  }
-  const top = roofColour(b, roof, wall, kind);
-  return { wall, top };
-}
-/** A roof's colour: felt or metal on a flat one; slate on terraces, churches and mills, red tile mostly on the 1930s
- * hips; OSM's roof:material or roof:colour where it has one. */
-function roofColour(b, roof, wall, kind) {
-  const t = b.tags, rm = t['roof:material'] ?? '', rc = t['roof:colour'] ?? '', r = hash(b.id, 2);
-  if (roof === 'f') return wall === 'm' || rm === 'metal' ? 'm' : 'f';
-  if (rm === 'slate' || /grey|gray|black|#[0-6]/.test(rc)) return 'l';
-  if (rm === 'roof_tiles' || rm === 'tile' || /red|brown|orange/.test(rc)) return 't';
-  if (rm === 'metal' || rm === 'copper') return 'm';
-  if (kind === 't' || kind === 'w' || kind === 'm' || kind === 'x') return r < 0.92 ? 'l' : 't';
-  if (kind === 's' || roof === 'h') return r < 0.7 ? 't' : 'l';
-  return r < 0.75 ? 'l' : 't';
-}
-
-/** The city's palette, towards Piccadilly: Victorian warehouses in red and dark brick, buff and stone, the newer blocks in
- * concrete and glass, the tall ones mostly glass; flat roofs in felt. */
-function city(b, house, roof, h, rect, kind) {
-  const t = b.tags, r = hash(b.id, 1), mat = t['building:material'] ?? '';
-  if (house) return suburb(b, house, roof, h, rect, kind);
-  let wall = mat === 'glass' ? 'g' : mat === 'concrete' ? 'c' : mat === 'stone' || mat === 'sandstone' ? 's' : mat === 'metal' ? 'm' : mat === 'brick' ? (r < 0.6 ? 'b' : 'd') : null;
-  if (!wall) {
-    if (kind === 'm') wall = r < 0.6 ? 'b' : 'd';
-    else if (kind === 'w') wall = r < 0.6 ? 's' : 'd';
-    else if (['industrial', 'warehouse', 'retail', 'supermarket', 'service'].includes(t.building) && h < 12) wall = r < 0.55 ? 'm' : 'b';
-    else if (h > 24) wall = r < 0.55 ? 'g' : r < 0.85 ? 'c' : 'u';
-    else wall = r < 0.38 ? 'b' : r < 0.58 ? 'd' : r < 0.72 ? 'c' : r < 0.84 ? 'u' : r < 0.93 ? 's' : 'g';
-  }
-  return { wall, top: roofColour(b, roof, wall, kind) };
-}
-/** Each square's palette: the city's within 1.6 km of the city's place (--city, else the route's last stop), the suburbs'
- * elsewhere. */
-const [picX, picZ] = placeAt(opts('--city')[0] ?? railLegs[railLegs.length - 1]?.to ?? Object.keys(route.places).pop());
-const paletteFor = key => { const [i, j] = key.split('_').map(Number), inCity = Math.hypot((i + 0.5) * SQ - picX, (j + 0.5) * SQ - picZ) < 1600, [lat] = toLatLon((i + 0.5) * SQ, (j + 0.5) * SQ), P = packFor(pack, lat); return PACKS[P] ? PACKS[P](inCity) : inCity ? city : suburb; };
-/** The palette's pack for a country at a latitude: France's north (and Belgium) brick, the Paris basin render and stone
- *  under slate and zinc, the south its own (from memory; regional packs as rules until they're data). */
-const packFor = (country, lat) => country === 'BE' || (country === 'FR' && lat >= 49.6) ? 'NORTH' : country === 'FR' && lat >= 46.5 ? 'BASIN' : country;
+/** The style packs (src/data/packs, the page's), and a square's style: buildStyleAt at its middle, the most specific
+ *  pack there winning field by field. */
+const STYLE_PACKS = (() => { const out = {}, dir = join(root, 'src/data/packs');
+  const walk = d => { for (const e of readdirSync(join(dir, d), { withFileTypes: true })) { const r = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) { if (e.name !== 'spots') walk(r); } else if (e.name.endsWith('.json')) out[r.slice(0, -5)] = JSON.parse(readFileSync(join(dir, r), 'utf8')); } };
+  walk(''); return out; })();
+const styleFor = key => { const [i, j] = key.split('_').map(Number), [lat, lon] = toLatLon((i + 0.5) * SQ, (j + 0.5) * SQ); return buildStyleAt(STYLE_PACKS, { lat, lon }); };
 const ENGLAND_SQ = (lat, lon) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);
 /** A square's country (its nearest station's) and whether the LIDAR covers it, for a line; the asked or default otherwise. */
 function setSquare(key) {
@@ -581,36 +494,8 @@ function setSquare(key) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// By rule where there's no LIDAR (a line's tiles outside England, --lidar none): the country's palette, storeys by what
-// a building is, and trees from OSM. Packs are by country for now (docs/decisions/ADR-2026-11-29-packs-and-tags.md):
-// France's south, from memory: rendered walls in cream, ochre and pale stone, some bare stone and brick, Roman tile roofs
-// in terracotta; flats and offices concrete and render.
-const PACKS = {
-  FR: inCity => (b, house, roof, h, rect, kind) => {
-    const t = b.tags, r = hash(b.id, 1), mat = t['building:material'] ?? '';
-    let wall = mat === 'stone' ? 's' : mat === 'concrete' ? 'c' : mat === 'glass' ? 'g' : mat === 'metal' ? 'm' : mat === 'brick' ? 'b' : mat === 'plaster' ? 'r' : null;
-    if (!wall) {
-      if (kind === 'w') wall = r < 0.8 ? 's' : 'u';
-      else if (kind === 'i' || kind === 'g') wall = r < 0.6 ? 'm' : 'c';
-      else if (kind === 'o' || (kind === 'a' && h > 15)) wall = r < 0.6 ? 'c' : r < 0.9 ? 'r' : 'g';
-      else if (kind === 'm') wall = r < 0.5 ? 's' : r < 0.8 ? 'u' : 'b';
-      else wall = r < (inCity ? 0.5 : 0.62) ? 'r' : r < 0.8 ? 'u' : r < 0.93 ? 's' : 'b';
-    }
-    const rm = t['roof:material'] ?? '';
-    const top = roof === 'f' ? (wall === 'm' ? 'm' : 'f') : rm === 'slate' ? 'l' : rm === 'metal' ? 'm' : hash(b.id, 2) < 0.95 ? 't' : 'l';
-    return { wall, top };
-  },
-};
-// France's north and Belgium: red and brown brick terraces and farms, slate and pantile roofs; the Paris basin: render
-// and pale stone under slate and zinc (from memory)
-PACKS.NORTH = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 4); if (!b.tags['building:material'] && (p.wall === 'r' || p.wall === 'u' || p.wall === 's')) p.wall = r < 0.72 ? 'b' : r < 0.9 ? 'r' : 'u'; if (p.top === 't' && hash(b.id, 5) < 0.45) p.top = 'l'; return p; };
-PACKS.BASIN = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 6); if (p.top === 't' && !b.tags['roof:material']) p.top = r < 0.6 ? 'l' : r < 0.75 ? 'm' : 't'; return p; };
-PACKS.DE = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind); if (p.top === 't' && hash(b.id, 3) < 0.25) p.top = 'l'; return p; };
-// Switzerland and Austria, from memory: rendered walls in white and pale colours, a little stone and timber-brown (buff),
-// almost no brick; tiled roofs, and in the Alps many grey slate and stone-slab ones. Until these were here, Swiss and
-// Austrian squares fell through to Britain's suburbs (red brick and slate)
-PACKS.CH = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 4); if (!b.tags['building:material'] && p.wall === 'b') p.wall = r < 0.7 ? 'r' : 'u'; if (p.top === 't' && hash(b.id, 3) < 0.4) p.top = 'l'; return p; };
-PACKS.AT = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.DE(inCity)(b, house, roof, h, rect, kind); if (!b.tags['building:material'] && p.wall === 'b' && hash(b.id, 4) < 0.7) p.wall = 'r'; return p; };
+// By rule where there's no LIDAR (a line's tiles outside England, --lidar none): the place's style pack (styleFor),
+// storeys by what a building is, and trees from OSM.
 /** Trees from OSM where there's no LIDAR to find them: its single trees (natural=tree, at their height if tagged), its
  *  tree rows every 8 m, and its woods and orchards as clumps on a jittered 14 m grid (parks sparser), clear of the
  *  buildings; heights and spreads by a hash, from memory of typical ones. */
@@ -770,7 +655,7 @@ function join_(list) {
  * otherwise), two a pair of semis (hipped, unless OSM says otherwise), one as tagged. And which long side is the front,
  * where a street runs along one side and not the other (flags 16: the side towards +across, (-sin yaw, cos yaw); 32:
  * the other), for the doors and bay windows. */
-function rowKinds(pieces, streets) {
+function rowKinds(pieces, streets, style) {
   const segs = []; for (const s of streets) for (let k = 1; k < s.pts.length; k++) segs.push([...s.pts[k - 1], ...s.pts[k]]);
   const dist = (x, z) => { let m = Infinity; for (const [ax, az, bx, bz] of segs) {
     if (Math.max(ax, bx) < x - 60 || Math.min(ax, bx) > x + 60 || Math.max(az, bz) < z - 60 || Math.min(az, bz) > z + 60) continue;
@@ -781,7 +666,7 @@ function rowKinds(pieces, streets) {
     if (!p.house || p.wing) continue;
     const n = p.joined ?? 1;
     if (n >= 3) p.kind = 't'; else if (n === 2 && p.kind !== 't') p.kind = 's';
-    if (p.flags & 4 && p.roof !== 'f') { p.roof = p.kind === 's' ? 'h' : p.kind === 't' ? 'p' : p.roof; p.top = roofColour({ id: p.id, tags: p.tags }, p.roof, p.wall, p.kind); }
+    if (p.flags & 4 && p.roof !== 'f') { p.roof = p.kind === 's' ? 'h' : p.kind === 't' ? 'p' : p.roof; p.top = BUILD.colourByRule(p.tags, p.kind, p.roof, p.h + p.lift, style, p.id).top; }
     if (p.fill < 0.8) continue;
     const r = p.rect, nx = -Math.sin(r.yaw), nz = Math.cos(r.yaw), a = dist(r.x + nx * r.d / 2, r.z + nz * r.d / 2), b = dist(r.x - nx * r.d / 2, r.z - nz * r.d / 2);
     if (Math.min(a, b) < 35 && Math.abs(a - b) > 1.5) p.flags |= a < b ? 16 : 32;
@@ -903,20 +788,6 @@ function lidarTrees(key, R, extra) {
 // O orchards, M hay meadows, H heath and moor; r streets.
 const AREA = RULES_T.OSM_AREA;   // (src/world/build/rules.ts, shared with the page)
 const STREET = RULES_T.STREET_OSM;
-/** A ring clipped to a box (Sutherland-Hodgman). */
-function clip(ring, x0, z0, x1, z1) {
-  let pts = ring;
-  for (const [axis, v, keep] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) {
-    const out = [];
-    for (let k = 0; k < pts.length; k++) {
-      const a = pts[k], b = pts[(k + 1) % pts.length], ina = (a[axis] - v) * keep >= 0, inb = (b[axis] - v) * keep >= 0;
-      if (ina) out.push(a);
-      if (ina !== inb) { const t = (v - a[axis]) / (b[axis] - a[axis]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-    }
-    pts = out; if (pts.length < 3) return [];
-  }
-  return pts;
-}
 function cover(key, els) {
   const [i, j] = key.split('_').map(Number), x0 = i * SQ - 20, z0 = j * SQ - 20, x1 = (i + 1) * SQ + 20, z1 = (j + 1) * SQ + 20;
   const nodes = new Map(), ways = new Map(); for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
@@ -1017,29 +888,6 @@ function hedges(key, els, R) {
   }
   return out;
 }
-/** Douglas-Peucker on an open line. */
-function simplifyLine(pts, tol) {
-  if (pts.length <= 2) return pts;
-  const [ax, az] = pts[0], [bx, bz] = pts[pts.length - 1], L = Math.hypot(bx - ax, bz - az) || 1e-9;
-  let m = -1, at = -1; for (let k = 1; k < pts.length - 1; k++) { const [x, z] = pts[k], d = Math.abs((bx - ax) * (az - z) - (ax - x) * (bz - az)) / L; if (d > m) { m = d; at = k; } }
-  return m > tol ? [...simplifyLine(pts.slice(0, at + 1), tol).slice(0, -1), ...simplifyLine(pts.slice(at), tol)] : [pts[0], pts[pts.length - 1]];
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// The encoding
-const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
-const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math.round(v))), s = ''; for (let k = 0; k < digits; k++) { s = ALPHA[n % 90] + s; n = Math.floor(n / 90); } return s; };
-function encode(key, pieces) {
-  const [i, j] = key.split('_').map(Number), X = i * SQ - 500, Z = j * SQ - 500;
-  const xz = (x, z) => num((x - X) * 4, 2) + num((z - Z) * 4, 2);
-  const rect = p => xz(p.rect.x, p.rect.z) + num(p.rect.w * 10, 2) + num(p.rect.d * 10, 2) + num(p.rect.yaw / Math.PI * 8100, 2) + num(p.h * 10, 2) + p.roof + p.wall + p.top + ALPHA[p.flags] + p.kind;
-  const plain = p => p.fill >= 0.8 && !p.lift && !p.rise, raised = p => p.fill >= 0.8 && !plain(p);
-  return ['R' + pieces.filter(plain).map(rect).join(''), 'U' + pieces.filter(raised).map(p => rect(p) + num(p.lift * 10, 2) + num(p.rise * 10, 2)).join(''), ...pieces.filter(p => p.fill < 0.8).map(p => {
-    const ring = simplify(p.ring, 0.4).slice(0, 89);
-    return 'P' + num(p.h * 10, 2) + num(p.lift * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' || p.top === 'g' ? p.top : 'f') + ALPHA[p.flags] + p.kind + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
-  })].join('\n');
-}
-
 // from bulk extracts: every square cut from them first (its box, as the API's map call is asked for it)
 if (extracts.length) await prepareSquares({ pbfs: extracts, squares, dir: extractDir, squareOf: (lat, lon) => { const [x, z] = toGame(lat, lon); return `${Math.floor(x / SQ)}_${Math.floor(z / SQ)}`; }, bbox: k => { const [i, j] = k.split('_').map(Number), [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ); return [w, s, e, n]; } });
 
@@ -1059,42 +907,32 @@ for (const key of [...squares].sort()) {
   const fromCanopy = !!grid;
   let trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : fromCanopy ? null : osmTrees(key, els, osm);
   if (++made % 10 === 0) process.stdout.write(` ${made}/${squares.size} `);
-  const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
+  const style = styleFor(key);
+  const described = raw.map(b => { const d = describe(b, style); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
   const stood = standOn(described), green = greenRoofs(described, [...allGardens.values()]);
   const split = described.flatMap(d => d.house && d.fill < 0.8 && area(d.ring) < 320 ? splitHouse(d) : [d]);
   const pieces = join_(split);
   const cov = cover(key, els);
-  rowKinds(pieces, cov.streets);
+  rowKinds(pieces, cov.streets, style);
   if (fromCanopy) { const [ci, cj] = key.split('_').map(Number); trees = canopyTrees(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), ci, cj); canopyUsed++; }
   const chimneys = chimneysOf(key, els);
   const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 3, square: key, rules: RULES, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
-  const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
-  // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
-  // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
-  const pts = list => { let out = '', px = 0, pz = 0; list.forEach(([x, z], k) => {
-    let qx = Math.round(x - TX), qz = Math.round(z - TZ);
-    if (k && Math.abs(qx - px) <= 44 && Math.abs(qz - pz) <= 44) out += ALPHA[qx - px + 44] + ALPHA[qz - pz + 44];
-    else {
-      // in full, and the steps after it from where it's read back (to the quarter metre)
-      const fx = Math.round((x - TX) * 4), fz = Math.round((z - TZ) * 4); out += (k ? '~' : '') + num(fx, 2) + num(fz, 2);
-      qx = Math.round(fx / 4); qz = Math.round(fz / 4);
-    }
-    px = qx; pz = qz;
-  }); return out; };
-  const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => (r.ow ? 'M' : 'L') + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts)),
-    ...(cov.signals.length ? ['S' + cov.signals.map(([x, z]) => num(Math.round((x - TX) * 4), 2) + num(Math.round((z - TZ) * 4), 2)).join('')] : [])];
+  const head = { v: 3, square: key, rules: RULES, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the style pack's colours)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
+  const [si, sj] = key.split('_').map(Number);
+  // the squares' lines are the builder's (src/world/build/format.ts)
+  const coverLines = [...cov.areas.map(a => FMT.areaLine(a.cls, a.ring, si, sj)), ...cov.streets.map(r => FMT.streetLine(r, si, sj)),
+    ...(cov.signals.length ? [FMT.signalLine(cov.signals, si, sj)] : [])];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
   // the roads on bridges (Q, each whole, where its middle is) and the waterways mapped as lines (W), by the rules
   // tools/line/junctions.mjs applies to squares already built
   { const [qi, qj] = key.split('_').map(Number), nodes = new Map(els.filter(e => e.type === 'node').map(e => [e.id, e]));
     const ways = els.filter(e => e.type === 'way' && e.tags).map(e => ({ tags: e.tags, pts: e.nodes.map(id => nodes.get(id)).filter(Boolean).map(nd => toGame(nd.lat, nd.lon)) })).filter(w => w.pts.length >= 2);
     const jx = squareJunctions(ways, qi, qj);
-    coverLines.push(...jx.bridges.map(b => bridgeLine(b, qi, qj)), ...jx.waters.map(w => waterwayLine(w, qi, qj)));
+    coverLines.push(...jx.bridges.map(b => FMT.bridgeLine(b, qi, qj)), ...jx.waters.map(w => FMT.waterwayLine(w, qi, qj)));
     n.bridges = jx.bridges.length; n.waterways = jx.waters.length; }
   // OSM's fences and walls (tools/line/barriers.mjs: B lines), and where the canopy map stands in for the LIDAR the hedges
   // it shows along field edges with OSM's own, in place of Britain's by rule
@@ -1118,14 +956,13 @@ for (const key of [...squares].sort()) {
     }
     n.hedgeTrees = trees.length - before; n.trees = trees.length;
   }
-  const hedgeLines = hedgeList.map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
+  const hedgeLines = hedgeList.map(d => FMT.hedgeLine(d, si, sj));
   n.hedges = hedgeLines.length;
   // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
-  const treeText = treeLine(trees, si, sj, SQ);
-  // a chimney: its place as a piece's, its height every 0.1 m and its foot's half width every 0.1 m
-  const chimneyLine = 'C' + chimneys.map(c => num((c.x - TX) * 4, 2) + num((c.z - TZ) * 4, 2) + num(c.h * 10, 2) + num(c.r * 10, 1)).join('');
-  const boundLines = barriers.bounds.map(b => boundLine(b, si, sj)); n.bounds = boundLines.length;
-  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + [...hedgeLines, ...boundLines].map(l => l + '\n').join('');
+  const treeText = FMT.treeLine(trees, si, sj);
+  const chimneyLine = FMT.chimneyLine(chimneys, si, sj);
+  const boundLines = barriers.bounds.map(b => FMT.boundLine(b, si, sj)); n.bounds = boundLines.length;
+  const text = JSON.stringify(head) + '\n' + FMT.piecesText(pieces, si, sj) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + [...hedgeLines, ...boundLines].map(l => l + '\n').join('');
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
 }

@@ -33,7 +33,9 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
    far hills blue on a clear day).
 4. Varied trees: done in this push, agreed with canopy (sizes in clumps by rule only, crowns varied, far trees dissolving
    in). Still a swap at the trees' near reach (the far crown for the lobed one); a cross-fade there would draw both.
-5. Then: light that moves, water, weather, life, detail near the track, the far horizon.
+5. Light that moves: cloud shadows drifting over the land under broken cloud (14 December). Still to do: golden hour's long
+   shadows and sunbeams; lit windows and street lamps after dark.
+6. Then: water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
 src/render/lit.ts). The journey's region of map spots went to the pipeline stream (data plan step 1); my version is

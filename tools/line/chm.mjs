@@ -15,6 +15,10 @@ import { mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { RAW, rawGet } from '../rawstore.mjs';
 import { gunzipSync, gzipSync, inflateSync } from 'node:zlib';
+import { register } from 'tsx/esm/api';
+register();
+// a T line is the builder's (src/world/build/format.ts)
+export const { treeLine } = await import('../../src/world/build/format.ts');
 
 export const CHM_BASE = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/';
 export const CHM_CREDIT = 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns).';
@@ -199,9 +203,6 @@ export function canopyTrees(grid, blocked, si, sj, SQ = 1000) {
 // The world squares' tree line (tools/osm-to-world.mjs's encoding, decodeWorld in src/render/world/tiles.ts): each
 // top's place every 1.25 m from 20 m before the square's corner, x and z in three characters together, its height every
 // 0.5 m and its spread every 0.2 m, in the terrain's base-90 alphabet.
-const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
-const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math.round(v))), s = ''; for (let k = 0; k < digits; k++) { s = ALPHA[n % 90] + s; n = Math.floor(n / 90); } return s; };
-export const treeLine = (trees, si, sj, SQ = 1000) => 'T' + trees.map(t => num(Math.round((t.x - si * SQ + 20) / 1.25) * 832 + Math.round((t.z - sj * SQ + 20) / 1.25), 3) + num(t.h * 2, 1) + num(t.r * 5, 1)).join('');
 
 /** Which cells of a square's grid (canopyGrid's, MARGIN m round it) a tree's trunk can't stand in: inside a building's
  *  footprint or within a metre of it (`rings`: flat x, z lists), or on a street (`streets`: { w, pts } with pts flat). */

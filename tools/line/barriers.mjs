@@ -10,55 +10,11 @@ import { register } from 'tsx/esm/api';
 register();
 const RULES_T = await import('../../src/world/build/rules.ts');
 export const barrierKind = RULES_T.barrierKind, barrierHeight = RULES_T.barrierHeight;
+// the geometry and the squares' lines are the builder's (src/world/build/geometry.ts, format.ts)
+const GEO = await import('../../src/world/build/geometry.ts'), FMT = await import('../../src/world/build/format.ts');
+export const { clipLine, simplify } = GEO;
+export const { pointsCode, boundLine, hedgeLine, gateLine } = FMT;
 
-/** The parts of a line (x, z pairs) inside the box [x0, x1) by [z0, z1), as lines. */
-export function clipLine(pts, x0, z0, x1, z1) {
-  const out = []; let cur = null;
-  for (let k = 1; k < pts.length; k++) {
-    let [ax, az] = pts[k - 1], [bx, bz] = pts[k], t0 = 0, t1 = 1;
-    const dx = bx - ax, dz = bz - az, edges = [[-dx, ax - x0], [dx, x1 - ax], [-dz, az - z0], [dz, z1 - az]];
-    let ok = true;
-    for (const [p, q] of edges) {
-      if (p === 0) { if (q < 0) { ok = false; break; } continue; }
-      const r = q / p; if (p < 0) { if (r > t1) { ok = false; break; } if (r > t0) t0 = r; } else { if (r < t0) { ok = false; break; } if (r < t1) t1 = r; }
-    }
-    if (!ok) { if (cur) { out.push(cur); cur = null; } continue; }
-    const a = [ax + dx * t0, az + dz * t0], b = [ax + dx * t1, az + dz * t1];
-    if (cur && t0 === 0) cur.push(b); else { if (cur) out.push(cur); cur = [a, b]; }
-    if (t1 < 1) { out.push(cur); cur = null; }
-  }
-  if (cur) out.push(cur);
-  return out.filter(l => l.length >= 2 && l.reduce((s, p, i) => i ? s + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0) >= 1.5);
-}
-
-/** A line's points (x, z pairs) with those that bend it less than `tol` m dropped. */
-export function simplify(pts, tol) {
-  if (pts.length <= 2) return pts;
-  const [ax, az] = pts[0], [bx, bz] = pts[pts.length - 1], L = Math.hypot(bx - ax, bz - az) || 1e-9;
-  let m = -1, at = -1; for (let k = 1; k < pts.length - 1; k++) { const [x, z] = pts[k], d = Math.abs((bx - ax) * (az - z) - (ax - x) * (bz - az)) / L; if (d > m) { m = d; at = k; } }
-  return m > tol ? [...simplify(pts.slice(0, at + 1), tol).slice(0, -1), ...simplify(pts.slice(at), tol)] : [pts[0], pts[pts.length - 1]];
-}
-
-// the squares' encoding (tools/osm-to-world.mjs): base-90 digits, a line's points the first every 0.25 m from the
-// square's corner less 500 m, then each the step from the last in whole metres ('~' and the point in full beyond 44 m)
-const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
-const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math.round(v))), s = ''; for (let k = 0; k < digits; k++) { s = ALPHA[n % 90] + s; n = Math.floor(n / 90); } return s; };
-export function pointsCode(list, si, sj, SQ = 1000) {
-  const TX = si * SQ - 500, TZ = sj * SQ - 500; let out = '', px = 0, pz = 0;
-  list.forEach(([x, z], k) => {
-    let qx = Math.round(x - TX), qz = Math.round(z - TZ);
-    if (k && Math.abs(qx - px) <= 44 && Math.abs(qz - pz) <= 44) out += ALPHA[qx - px + 44] + ALPHA[qz - pz + 44];
-    else { const fx = Math.round((x - TX) * 4), fz = Math.round((z - TZ) * 4); out += (k ? '~' : '') + num(fx, 2) + num(fz, 2); qx = Math.round(fx / 4); qz = Math.round(fz / 4); }
-    px = qx; pz = qz;
-  });
-  return out;
-}
-/** A boundary's B line, and a hedge's H line. */
-export const boundLine = (b, si, sj) => 'B' + b.kind + num(b.h * 10, 1) + num(Math.min(b.pts.length, 8099), 2) + pointsCode(b.pts.slice(0, 8099), si, sj);
-export const hedgeLine = (d, si, sj) => 'H' + num(d.h * 10, 1) + num(Math.min(d.pts.length, 8099), 2) + pointsCode(d.pts.slice(0, 8099), si, sj);
-
-/** A square's barriers from OSM ways (each `{ tags, pts }`, pts in the frame): the fences and walls, and the hedges
- *  apart (OSM's own, to stand with the canopy's where there's no LIDAR). */
 export function squareBarriers(ways, si, sj, SQ = 1000) {
   const x0 = si * SQ, z0 = sj * SQ, bounds = [], hedges = [];
   for (const w of ways) {
@@ -160,4 +116,3 @@ export function squareAccess(nodes, paths, lines, si, sj, SQ = 1000) {
   return { gates, mapped: mapped.length, crossings: gates.length - mapped.length };
 }
 /** A gate's G line: its kind, its boundary's direction in 2° steps (0 to 178: the same either way round), its place. */
-export const gateLine = (g, si, sj) => 'G' + g.kind + num((Math.round(((g.yaw % Math.PI) + Math.PI) % Math.PI / Math.PI * 90)) % 90, 1) + pointsCode([[g.x, g.z]], si, sj);

@@ -27,7 +27,7 @@ jobs:
     outputs:
       key: ${{ steps.key.outputs.key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -44,7 +44,7 @@ jobs:
         # is rendered again while the rest are kept; a key holding every line's hash would start the cache afresh at
         # any change to any line)
         run: echo "key=$(node -p "'pictures-v' + require('fs').readFileSync('tools/pages/pictures.mjs', 'utf8').match(/const VERSION = (\\d+)/)[1]")" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
@@ -59,7 +59,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -99,7 +99,7 @@ jobs:
           mkdir -p build/new
           ls build/pictures | grep -vxFf build/before.txt | while read -r f; do cp "build/pictures/$f" build/new/; done
           echo "shard ${{ matrix.shard }}: $(ls build/new | wc -l) new pictures" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pictures-${{ matrix.shard }}
           path: build/new

@@ -11,7 +11,6 @@ import { readTile, type MvtLayer } from '../tier0/mvt.ts';
 import { building, clip, clipLine } from '../tier0/osm.ts';
 import { barrierHeight, barrierKind } from '../../world/build/rules.ts';
 import { cachedRange, gunzip, RemoteArchive } from './pmtiles.ts';
-import { ROOF_SHAPE } from '../../world/build/buildings.ts';
 import SRC from '../../data/sources/overture.json';
 
 const url = (u: string) => u.replace('{release}', SRC.release);
@@ -95,8 +94,7 @@ export class OvertureSource {
           const c = xz(cx, cy); if (!inSq(c.x, c.z)) continue;
           const pts: number[] = []; for (let k = 0; k + 1 < r.length - 2; k += 2) { const q = xz(r[k]!, r[k + 1]!); pts.push(q.x, q.z); }
           const h = Number(t.height), fl = Number(t.num_floors), lift = Number(t.min_height) || 0;
-          const p = building(pts, h > 0 ? h : fl > 0 ? fl * 3 + lift : 0, lift, style, Math.floor(c.x * 7 + c.z * 13), t.class ? { building: String(t.class) } : {}); if (!p) continue;
-          const roof = ROOF_SHAPE[String(t.roof_shape ?? '')]; if (roof && !p.ring) p.roof = roof;
+          const p = building(pts, h > 0 ? h : fl > 0 ? fl * 3 + lift : 0, lift, style, Math.floor(c.x * 7 + c.z * 13), overtureTags(t)); if (!p) continue;
           pieces.push(p);
         }
       }
@@ -150,4 +148,11 @@ export class OvertureSource {
     }
     return { pieces: pieces.length ? pieces : null, bounds, hedges, gates, trees: Float32Array.from(trees), parking, ruleHedges: !base || bounds.length + hedges.length < MAPPED_BOUNDS };
   }
+}
+
+/** An Overture building's properties as the building rule reads them: its class as OpenStreetMap's building type, its
+ *  roof's shape, and its facade's and roof's materials and colours. */
+function overtureTags(t: Record<string, unknown>): Record<string, string | undefined> {
+  const s = (v: unknown) => v == null || v === '' ? undefined : String(v);
+  return { building: s(t.class), 'roof:shape': s(t.roof_shape), facade_material: s(t.facade_material), facade_color: s(t.facade_color), roof_material: s(t.roof_material), roof_color: s(t.roof_color) };
 }

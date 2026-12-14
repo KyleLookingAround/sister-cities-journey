@@ -56,3 +56,24 @@ test('staged generated data picks the groups its tree paths would', () => {
   assert.deepEqual([...plan.groupsFor(['data/incoming/regions/london-paris/tiles.json'], { always: false })].sort(), [...tree].sort());
   assert.ok(plan.groupsFor(['data/incoming/removed.txt'], { always: false, removed: ['regions/london-paris/world/1_2.txt'] }).has('crossing'));
 });
+
+test('a unit past its limit: slow if it finishes, stopped and failed at half as long again', async () => {
+  const roads1 = plan.limits('roads', 2, 1.23);
+  assert.equal(roads1.soft, Math.round(3 * plan.MINUTES.roads / 2 * 60000 * 1.23));
+  assert.equal(roads1.hard, Math.round(roads1.soft * 1.5));
+  assert.equal(plan.limits('crossing', 1, 1).soft, 600000, 'ten minutes at least');
+  const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+  assert.equal((await plan.bounded(() => wait(5), { soft: 200, hard: 300 })).late, false, 'in time');
+  const late = await plan.bounded(() => wait(60), { soft: 20, hard: 400 });
+  assert.ok(late.late && late.ms >= 60, 'past soft but finished: slow, not stopped');
+  await assert.rejects(plan.bounded(() => wait(400), { soft: 20, hard: 60 }), /took longer than/, 'past hard: stopped');
+  await assert.rejects(plan.bounded(async () => { throw new Error('boom'); }, { soft: 20, hard: 60 }), /boom/, 'a group that throws still fails');
+});
+
+test('the stretch: the larger of the start\'s timing and the latest, between 1 and 8', () => {
+  assert.equal(plan.stretch(1100, 1100, 900), 1100 / 900, 'one timing');
+  assert.equal(plan.stretch(1100, 2700, 900), 3, 'a runner that slows mid-run gets its stretch');
+  assert.equal(plan.stretch(2700, 1100, 900), 3, 'one that speeds up keeps its start\'s');
+  assert.equal(plan.stretch(500, 600, 900), 1, 'never under 1');
+  assert.equal(plan.stretch(900, 9000, 900), 8, 'nor over 8');
+});

@@ -32,7 +32,7 @@ jobs:
     outputs:
       all: ${{ steps.list.outputs.all }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # every country the skeleton holds and those asked for: the build reads them all
       # only the countries asked for: those already on the skeleton are never fetched again (tools/build-network.mjs --add)
       - id: list
@@ -57,7 +57,7 @@ jobs:
       matrix:
         cc: ${{ fromJson(needs.plan.outputs.all) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - id: cached
@@ -92,7 +92,7 @@ jobs:
         with:
           path: data/raw/skeleton/${{ matrix.cc }}/rail.pbf
           key: countries-rail-${{ matrix.cc }}-${{ steps.week.outputs.week }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rail-${{ matrix.cc }}
           path: data/raw/skeleton/${{ matrix.cc }}/rail.pbf
@@ -109,7 +109,7 @@ jobs:
     steps:
       # (the coordinator's branch, so the skeleton is built by the tools it lands beside; a stream branch's own when the run
       # was started there to try a change)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0, ref: "${{ startsWith(github.ref, 'refs/heads/stream/') && github.ref || 'ccr-6f60bd2f-tyh2n9' }}" }
       # (swap, so a spike in the build's memory is slow rather than the job killed with no report)
       - timeout-minutes: 3
@@ -146,7 +146,7 @@ jobs:
         env:
           ASKED: ${{ inputs.countries }}
         run: node tools/country-report.mjs "$ASKED" --json build/countries | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: reports, path: build/countries }
       # the countries that passed: a failed one is left out of the skeleton (built again without it) and waits, without

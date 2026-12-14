@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -89,7 +89,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -122,7 +122,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -153,17 +153,22 @@ jobs:
           art=$( [ -n "$id" ] && gh api "repos/${{ github.repository }}/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name=="check-build") | .id' || true)
           if [ -n "$art" ]; then gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > base.zip && unzip -o -q base.zip bundle.json -d base 2>/dev/null || true; fi
           node tools/bundle.mjs --json build/check/bundle.json --base base/bundle.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: check-build
           path: build/check
           if-no-files-found: ignore
+      # an unused export fails the build, and so the Check (the rest of knip's findings above stay warnings); last, so the
+      # build's artifacts and its summary are there either way
+      - name: Unused exports
+        timeout-minutes: 5
+        run: npx knip --include exports --reporter compact
 
   browser:
     needs: [plan, build]
@@ -176,7 +181,7 @@ jobs:
     # (a shard is about 8 reference minutes, about 40 on the slowest runner seen, x4.6; a hung one holds landing until this)
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -218,7 +223,7 @@ jobs:
           mkdir -p build/check
           set -o pipefail
           node tools/check.mjs --shard ${{ matrix.shard }}/${{ needs.plan.outputs.shards }} $GROUPS 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: check-${{ matrix.shard }}
@@ -231,7 +236,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: tools
       - uses: actions/download-artifact@v4
@@ -246,7 +251,7 @@ jobs:
           BROWSER: ${{ needs.browser.result }}
         run: node tools/check-summary.mjs build/check >> "$GITHUB_STEP_SUMMARY"
       # what was flaky in this run, for the daily digest's count per check (tools/digest.mjs)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flaky
           path: build/check/flaky.json

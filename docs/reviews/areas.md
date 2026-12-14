@@ -820,3 +820,17 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Merged:** art-direction's snow over scree and rock, squares decoded inline again, and the concourse board's wait. Only the snow changes how a region looks.
 - **Albula, the 11 golden views:** the brown band is gone. albula-spirals-high is white along the banks again, as its reference. The winter views look right (the viaducts' stone a shade lighter). The round 31 finding is confirmed fixed.
 - **Other regions:** nothing that changes their look since round 31, so all are skipped.
+
+## Round 33 (14 December, 12:00)
+
+- **Merged:** the generated data out of git (fetched from the pinned bundle, `npm run data`), one rule for a building's kind, storeys and roof (tools and page), the ground built a few milliseconds a look nearest first, Overture asked ahead, and the audit's unused exports gone.
+- **The golden views, all 74:** 50 changed, 18 slight, 6 same, none failed. Nothing is missing after the data left git.
+  - tier0-aveiro-station changed most. Low walls with a coping now stand in the town behind the station, as the map has them, and the streets have markings. Minor, for tier0-scenery: the walls are red brick, where Portugal's are mostly rendered white or stone. Portugal's pack could say so.
+  - rev-picc-platform: the brick a shade warmer. albula-landwasser-high, stk-concourse: light and ground only.
+- **Regions:** no new regions or skeleton lines.
+
+## Round 34 (14 December, 18:00)
+
+- **Merged:** the ground's cover painted in a background worker, cloud shadows drifting under broken cloud, and the start-up file split into page modules (sky, world, dressing, trip).
+- **Golden views, a third (--quick, 14):** 12 changed, 2 slight, none failed. The changes are the same size as round 33's against the same references (channel-portal 32.2, albula-landwasser-along 26), so the cover painted in the worker looks as it did. Nothing new to report.
+- **Regions:** no new regions or skeleton lines.

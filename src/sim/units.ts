@@ -20,7 +20,7 @@ export interface UnitSpec {
   /** A car's pitch along the train (its length over the couplers, middle to middle of the next car); the body's
    *  half-width outside and the lining's inside, m. */
   car: number; halfW: number; inW: number;
-  /** The gap between two cars' bodies over the coupler, bridged by the gangway's bellows, m (bodyLength: car - gap). */
+  /** The gap between two cars' bodies over the coupler, bridged by the gangway's bellows, m (a car's body: car - gap). */
   gap: number;
   /** The floor above rail, the ceiling above the floor, the windows' sill and head above the floor, m. */
   floor: number; ceiling: number; sill: number; head: number;
@@ -414,8 +414,6 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
-/** A car's body, end to end: its pitch less the gap over the coupler. */
-export const bodyLength = (spec: UnitSpec): number => spec.car - spec.gap;
 
 /** The seats of car k, in a fixed order: rows as the spec lists them, then across. A driving car loses those in its cab. */
 export function seatsOf(spec: UnitSpec, k: number): Seat[] {

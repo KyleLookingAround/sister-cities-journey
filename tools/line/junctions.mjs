@@ -24,7 +24,9 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { BUCKET, PUBLIC, put } from './storage.mjs';
-import { clipLine, simplify, pointsCode } from './barriers.mjs';
+import { clipLine, simplify } from './barriers.mjs';
+const FMT = await import('../../src/world/build/format.ts');
+export const { bridgeLine, otherLine, areaLine, coastLine, streetLine, signalLine, waterwayLine } = FMT;
 import { chains, chainsNear, clipRing, coastKind, coastQuery, inSea, maskRuns, pierQuery, seaAreas, seaMask, squarePiers } from './coast.mjs';
 import { decodeGrid, encodeGrid } from './grid.mjs';
 
@@ -57,23 +59,6 @@ export const oneWay = t => (t.oneway === '-1' ? -1 : ['yes', '1', 'true'].includ
 /** A traffic light on a street: highway=traffic_signals, or crossing=traffic_signals (a signalled crossing on it). */
 export const signalNode = t => t.highway === 'traffic_signals' || t.crossing === 'traffic_signals';
 const widthOf = (t, fallback) => { const v = parseFloat(t.width ?? t.est_width ?? ''); return v > 0.5 && v < 60 ? v : fallback; };
-// the squares' encoding (as tools/line/barriers.mjs's)
-const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
-const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math.round(v))), s = ''; for (let k = 0; k < digits; k++) { s = ALPHA[n % 90] + s; n = Math.floor(n / 90); } return s; };
-/** A bridged road's Q line: its width every 0.5 m, its layer (+10), and its whole line (not clipped: the page needs both ends). */
-export const bridgeLine = (b, si, sj) => 'Q' + num(b.w * 2, 1) + num(b.layer + 10, 1) + num(Math.min(b.pts.length, 8099), 2) + pointsCode(b.pts.slice(0, 8099), si, sj);
-/** Another bridge's J line: its kind (r a railway, w an aqueduct), width every 0.5 m, layer (+10) and whole line. */
-export const otherLine = (b, si, sj) => 'J' + b.kind + num(b.w * 2, 1) + num(b.layer + 10, 1) + num(Math.min(b.pts.length, 8099), 2) + pointsCode(b.pts.slice(0, 8099), si, sj);
-/** A waterway's W line: its kind, width every 0.5 m, and its line clipped to the square and 20 m round it. */
-/** A cover area's A line: its class and ring. */
-export const areaLine = (cls, ring, si, sj) => 'A' + cls + num(Math.min(ring.length, 8099), 2) + pointsCode(ring.slice(0, 8099), si, sj);
-/** A coast line's K line: its kind (w a sea wall, b a breakwater or groyne, c a cliff), width every 0.5 m, and its line
- *  clipped to the square and 20 m round it. */
-export const coastLine = (c, si, sj) => 'K' + c.kind + num(c.w * 2, 1) + num(Math.min(c.pts.length, 8099), 2) + pointsCode(c.pts.slice(0, 8099), si, sj);
-/** A street's cover line: L both ways, M one-way (its points running with the traffic); its width every 0.5 m, its line. */
-export const streetLine = (r, si, sj) => (r.ow ? 'M' : 'L') + num(r.w * 2, 1) + num(Math.min(r.pts.length, 8099), 2) + pointsCode(r.pts.slice(0, 8099), si, sj);
-/** A square's traffic lights' S line: each x, z every 0.25 m from the square's corner less 500 m (as the pieces). */
-export const signalLine = (pts, si, sj) => 'S' + pts.map(([x, z]) => num((x - si * SQ + 500) * 4, 2) + num((z - sj * SQ + 500) * 4, 2)).join('');
 /** A square's cover streets (each whole, where any point is within the square and 20 m round it; reversed where one-way
  *  against its points) and the traffic lights on them inside it, from ways `{ tags, pts, keys }` (keys: each point's
  *  latitude and longitude as text) and nodes `{ tags, p, key }`. */
@@ -88,7 +73,6 @@ export function squareStreets(ways, nodes, si, sj) {
   const signals = nodes.filter(n => signalNode(n.tags) && on.has(n.key) && n.p[0] >= si * SQ && n.p[0] < (si + 1) * SQ && n.p[1] >= sj * SQ && n.p[1] < (sj + 1) * SQ).map(n => n.p);
   return { streets, signals };
 }
-export const waterwayLine = (w, si, sj) => 'W' + w.kind + num(w.w * 2, 1) + num(Math.min(w.pts.length, 8099), 2) + pointsCode(w.pts.slice(0, 8099), si, sj);
 
 /** A square's bridged roads (each whole, in the square its middle is in) and waterways (clipped), from ways `{ tags, pts }`. */
 export function squareJunctions(ways, si, sj) {

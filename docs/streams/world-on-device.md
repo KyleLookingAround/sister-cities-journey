@@ -145,9 +145,9 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 ## Next
 
-1. Overture's settle time on Dawlish (see Found), then on by default.
-2. One world builder, after the coordinator's word on the plan below.
-3. The audit's world-on-device items: the unused exports, square.ts folded into the builder, knip on exports.
+1. One world builder, steps 4–6 (steps 1–3 built; step 6 waits on the line, its views and its MB going to the coordinator first).
+2. Boundary walls' material from the packs, as a rule (area review round 33: Aveiro's walls draw in red brick, where Portugal's are mostly rendered white or stone), after the builder.
+3. Overture on by default once its settle time on Dawlish holds.
 
 Earlier (8 December):
 
@@ -201,13 +201,19 @@ The owner approved one builder for every world square (the architecture review, 
 
 **Step 3, first part, is built (14 December).** One building rule, `src/world/build/buildings.ts`: `buildingKind` (by tag where a building has one, else by size and shape), `storeysByRule` (in the style pack's storeys), `roofByRule` (the pack's share of hips) and `ROOF_SHAPE`, with `STOREY` at 3 m for all. The tool (`describe` in tools/osm-to-world.mjs; its `kindOf`, `levelsByRule` and roof table gone) and the page (`building` in src/render/tier0/osm.ts, Overture's buildings now by their class and roof shape through it, the rule-made towns' storey) both read it. On the page: storeys 2.9 m become 3 m, an untyped big low block is a shed from 900 m² (was 1,400), a deep block is hipped rather than pitched, and Overture's buildings take their kind from their class (a church is a church). In the tool, on its next rebuild: houses get the pack's share of hips (they were all pitched), and a small untyped building is a garage under 40 m². Colours are the second part: the tool's palettes in code against the packs' weights.
 
+Unused export deleted for knip's exports check (14 December): the `riseOf` re-export from src/render/buildings.ts (junctions' file; `riseOf` itself stays in src/render/world/tiles.ts, where dress.ts imports it). Bring it back from git if it's wanted.
+
+**Step 3, second part, is built (14 December).** One colour rule, `colourByRule` in `src/world/build/buildings.ts`: a building's tags first (OSM's `building:material`, `building:colour`, `roof:material`, `roof:colour`; Overture's `facade_material`, `facade_color`, `roof_material`, `roof_color`, hex colours read warm as tile, grey as slate, pale walls as render), else a building newer than the LIDAR in render, cladding, concrete or glass, a block over 24 m in glass and concrete (the pack's `walls.tall` where it has one), else the pack's walls and roofs weights for its kind (`styleKey`: home, farm, church, shed, flats, shop); a flat roof felt, metal on metal. The tool's palettes in code are gone (`suburb`, `city`, `roofColour`, `PACKS` FR, NORTH, BASIN, DE, CH, AT, and `--city`): each square takes `buildStyleAt` over src/data/packs at its middle, as the page does, so a new country or region's look is a pack, not code. On the page: Overture's materials and colours now show, and a building's colours are seeded afresh (the same mix, different houses). In the tool, on its next rebuild: Manchester's centre loses its own brick-warehouse mix within 1.6 km of Piccadilly for the GB pack's (tall blocks still glass), terraces take the pack's slate share (72%, was 92%) and 1930s hips its tile share, and the Paris basin has no pack yet (its slate and zinc roofs were rules in code; a pack for Île-de-France would bring them back).
+
+**Step 4, first part, is built (14 December).** One writer for the squares' text, `src/world/build/format.ts` (`piecesText`, `pointsCode` and a function for every other line: T, C, A, L and M, S, H, B, G, Q, J, W, K), and the plane geometry beside it, `geometry.ts` (`minRect`, `hull`, `ringArea`, `inRing`, `simplify`, `simplifyRing`, `clipRing`, `clipLine`). The base-90 digits and the point code were written out four times (osm-to-world.mjs, chm.mjs, barriers.mjs, junctions.mjs) and the geometry twice; now each tool imports them, and test/world-format.test.ts writes every line and reads it back through the page's `decodeWorld`. No square changes, but that the tool's own cover and hedge lines now stop at 8,099 points as the passes' did (a longer one was misread). Next in step 4: the square's build (`describe`, the joins, cover, hedges) as a pure `buildSquare` over one input shape, with the tool reduced to fetching OSM, the LIDAR and the canopy map, and the passes calling the same stages.
+
 **Steps, each landing green.**
 1. The hash and the stale check, report only. No square changes.
 2. One rules module for the shared tables: barrierKind, barrier heights, the cover table, street widths. The page and the tools both import it. The page's look may move slightly where its tables change; I'll say which golden views and why.
 3. One building rule: kind, height, roof, colour.
 4. osm-to-world becomes an OSM adapter plus the builder, and its passes fold in.
 5. The page's paths call the builder: skeleton squares, device squares, gaps, and Overture.
-6. Rebuild the hosted lines one at a time. Their golden views change where a square was stale; I'll name each line, its views and its MB first.
+6. Rebuild the hosted lines one at a time. Their golden views change where a square was stale; I'll name each line, its views and its MB first. The coordinator's condition (14 December): Paris mustn't lose its slate and zinc, so before any rebuild that reaches the Paris basin, an Île-de-France pack (a regional pack from the map's tags: zinc roofs and slate mansards), or that rebuild leaves Paris's squares out until the pack exists; the ask sends line, views and MB with Manchester's before and after.
 
 ## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
 

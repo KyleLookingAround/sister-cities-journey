@@ -1,4 +1,4 @@
-// A world square's text, read back (the encoding is encode() and the main loop in tools/osm-to-world.mjs; its header
+// A world square's text, read back (written by src/world/build/format.ts; tools/osm-to-world.mjs's header
 // comment describes every line). Plain data: nothing here draws.
 
 /** The squares' size (the tool's). */

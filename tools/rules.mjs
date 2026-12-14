@@ -68,6 +68,7 @@ export async function boundarySlips() {
 export const problems = async () => [...randomSlips(), ...layerSlips(), ...headerSlips(), ...schemaSlips(), ...await boundarySlips()];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  (await import('./data.mjs')).needData();
   const bad = await problems(); for (const b of bad) console.log('FAIL  ' + b);
   console.log(bad.length ? `${bad.length} broken` : 'rules: every source file keeps them'); process.exit(bad.length ? 1 : 0);
 }

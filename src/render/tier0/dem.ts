@@ -72,7 +72,13 @@ export interface Dem { at(lat: number, lon: number): number; tiles: number; fail
 export interface WaterAt { level: number; d: number }
 
 const tileX = (lon: number, z: number) => (lon + 180) / 360 * 2 ** z;
-const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+// (the last latitude's row and its cosine remembered: the ground is read a row of the same latitude at a time, and the
+// log, tan and cos for every sample were a large share of a fine tile's cost, 14 December)
+let rowLat = NaN, rowMerc = 0, rowCos = 1;
+const merc = (lat: number): number => { if (lat !== rowLat) { const r = lat * Math.PI / 180; rowLat = lat; rowCos = Math.cos(r); rowMerc = (1 - Math.log(Math.tan(r) + 1 / rowCos) / Math.PI) / 2; } return rowMerc; };
+const tileY = (lat: number, z: number) => merc(lat) * 2 ** z;
+/** cos(lat) for the latitude last asked (merc's). */
+const cosLat = (lat: number) => { merc(lat); return rowCos; };
 
 /** A tile's heights (each pixel, row by row) and its size in pixels. */
 export interface Tile { v: Float32Array; t: number }
@@ -109,6 +115,10 @@ const TRIES = 3, FIRST_TRIES = 2, BACKOFF = 1500;   // a tile tried FIRST_TRIES 
 export class DemStream implements Dem {
   private got = new Map<string, Tile>();
   private wet = new Map<string, WaterTile>();
+  /** The last tile each zoom's sample and the water read (a fine tile's ground reads the same tile thousands of times
+   *  over: the key's string and the map's lookup each time were most of the cost; a tile once in stays in). */
+  private seen: ({ x: number; y: number; t: Tile } | undefined)[] = [];
+  private seenWet: { x: number; y: number; t: WaterTile } | undefined;
   private withWater = waterWanted();
   private settled = new Set<string>();
   private queue: Queued[] = [];
@@ -186,9 +196,11 @@ export class DemStream implements Dem {
    *  along its outline), and how far the point is from it (0 inside), within WATER_BANK m; NaN level for none. */
   water(lat: number, lon: number, out: WaterAt): WaterAt {
     out.level = NaN; out.d = 0;
-    const fx = tileX(lon, WZ), fy = tileY(lat, WZ), tx = Math.floor(fx), ty = Math.floor(fy), t = this.wet.get(`w${WZ}/${tx}/${ty}`); if (!t) return out;
+    const fx = tileX(lon, WZ), fy = tileY(lat, WZ), tx = Math.floor(fx), ty = Math.floor(fy), sw = this.seenWet;
+    const t = sw && sw.x === tx && sw.y === ty ? sw.t : this.wet.get(`w${WZ}/${tx}/${ty}`); if (!t) return out;
+    if (t !== sw?.t) this.seenWet = { x: tx, y: ty, t };
     const px = Math.min(255, Math.max(0, Math.floor((fx - tx) * 256))), py = Math.min(255, Math.max(0, Math.floor((fy - ty) * 256)));
-    const mpp = 40075016 * Math.cos(lat * Math.PI / 180) / 2 ** WZ / 256;
+    const mpp = 40075016 * cosLat(lat) / 2 ** WZ / 256;
     // the nearest water in this tile, or across its edge in a neighbour's (its distance there plus the way to its edge),
     // so a bank doesn't stop at a tile's edge and leave a step along it
     const k = py * 256 + px, R = WATER_BANK / mpp; let best = t.nid[k] ? t.dist[k]! : Infinity, bt = t, bid = t.nid[k]!;
@@ -213,7 +225,9 @@ export class DemStream implements Dem {
   /** The height at a point, m above the datum (NaN where no tile is in): the finer zoom where it's in. */
   at(lat: number, lon: number): number { for (const z of [ZN, ZF]) { const h = this.sample(lat, lon, z); if (h === h) return h; } return NaN; }
   private sample(lat: number, lon: number, z: number): number {
-    const fx = tileX(lon, z), fy = tileY(lat, z), tx = Math.floor(fx), ty = Math.floor(fy), tile = this.got.get(`${z}/${tx}/${ty}`); if (!tile) return NaN;
+    const fx = tileX(lon, z), fy = tileY(lat, z), tx = Math.floor(fx), ty = Math.floor(fy), m = this.seen[z];
+    const tile = m && m.x === tx && m.y === ty ? m.t : this.got.get(`${z}/${tx}/${ty}`); if (!tile) return NaN;
+    if (tile !== m?.t) this.seen[z] = { x: tx, y: ty, t: tile };
     const v = tile.v, T = tile.t;
     // pixel centres at half pixels; clamp at the tile's edge (a seam of half a pixel, under the metre)
     const px = Math.min(T - 1.001, Math.max(0, (fx - tx) * T - 0.5)), py = Math.min(T - 1.001, Math.max(0, (fy - ty) * T - 0.5));

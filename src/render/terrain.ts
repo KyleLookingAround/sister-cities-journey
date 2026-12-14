@@ -497,6 +497,10 @@ export class Heights {
     const b = this.baseAt(x, z);
     return this.formation ? this.formation.cut(x, z, b) : b;
   }
+  /** The ground at a point as the sky's openness reads it: the fine tiles, else the base, without the formation's cut. */
+  openAt(x: number, z: number): number {
+    const v = sample(this.fine, this.fineSize, '_', x, z); return v === v ? v : this.baseAt(x, z);
+  }
   /** The base's ground at a point, leaving out the fine tiles. */
   baseAt(x: number, z: number): number {
     const v = sample(this.near, this.nearSize, ',', x, z); return v === v ? v : this.farAt(x, z);
@@ -776,7 +780,10 @@ export class TerrainLayer {
   private farMeshes = new Map<string, THREE.Mesh>();
   private farDirty = new Set<string>();
   /** The heights the sky's openness is baked from (gridGeometry). */
-  private skyAt = (x: number, z: number) => this.h.heightAt(x, z);
+  // the sky's openness reads the ground without the track bed's carving (openAt): the bed is metres wide where the horizon
+  // is read 25 to 200 m off, and carving all 24 samples a vertex was most of the ground's cost (tier 0's settle, 14
+  // December); the rails, the lineside and the roads still read heightAt, the formation winning
+  private skyAt = (x: number, z: number) => this.h.openAt(x, z);
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';

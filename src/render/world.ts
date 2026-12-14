@@ -46,7 +46,7 @@ export interface World {
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
-  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
+  stats(): { tiles: number; drawCalls: number; pending: number; waiting?: Record<string, number>; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
   dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
   /** Everything it made freed (geometries, materials, textures) and its fetches' answers ignored, for a world made again in
@@ -340,7 +340,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
     const asked = new Set<string>();
-    if (ov) askEarly = k => { if (asked.has(k)) return; asked.add(k); const d = lineFrom(k); if (d < OVERTURE_NEAR) ov.prefetch(k, d < OVERTURE_BASE); };
+    // (and the open map's tiles under it: a square waited for the heights under it before it asked for its map, so the
+    // downloads ran one after the other; asked here they come while the heights do, 14 December. Only the skeleton
+    // legs' squares, ruleMade, and only the nearest EARLY: they go through the map's own queue, not FETCHES' slots, so
+    // a built line's squares aren't kept waiting)
+    if (src) askEarly = k => { if (asked.has(k) || !ruleMade.has(k)) return; asked.add(k); src.prefetch(k); const d = ov ? lineFrom(k) : Infinity; if (ov && d < OVERTURE_NEAR) ov.prefetch(k, d < OVERTURE_BASE); };
     for (const k of g.squares) if (!worldUrls.has(k)) {
       worldUrls.set(k, src ? () => { askEarly?.(k); return src.square(k).catch(() => null).then(async real => {
         // Overture's buildings only where the map has few (where OpenStreetMap lacks them, as across much of America and
@@ -482,6 +486,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- looking round ----
   let last = -Infinity, inFlight = 0, pending = 0;
+  /** What `pending` is made of, for the checks and tools (stats().waiting). */
+  const waiting = { fetching: 0, deferred: 0, fine: 0, squares: 0, adding: 0, painting: 0 };
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
   const look = () => {
     streamAhead();
@@ -520,7 +526,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       if (d < R.squareLoad) sqWant.push([key, d]); else if (d > R.squareDrop && squares.has(key)) dropSquare(key);
     }
     sqWant.sort((a, b) => a[1] - b[1]);
-    // (the nearest few still to come asked ahead: their Overture tiles on their way while the slots are busy)
+    // (the nearest few still to come asked ahead: their map's and Overture's tiles on their way while the slots are busy)
     if (askEarly) { let n = 0; for (const [key] of sqWant) if (!squares.has(key) && n++ < EARLY) askEarly(key); }
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
     // the squares come in, nearest first, at least one a look
@@ -531,7 +537,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     // what's still wanted round here and not yet in (for the checks and tools: the world has settled at 0)
     const wanted = new Set(sqWant.map(([k]) => k));
-    pending = inFlight + deferred + fineWant.filter(([k]) => !heights.fine.has(k)).length + sqWant.filter(([k]) => !buildings.has(k)).length + [...addQueue.keys()].filter(k => !wanted.has(k)).length + buildings.painting;
+    waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
+    waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
+    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting;
     if (more) last = -Infinity;
     buildings.near(cam.x, cam.z, R.near, 2, until);
     if (inFlight === 0) skyNext();
@@ -638,7 +646,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
     },
   };
 }

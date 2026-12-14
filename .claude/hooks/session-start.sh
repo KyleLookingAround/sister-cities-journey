@@ -20,11 +20,12 @@ git config merge.golden-ours.driver true
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then exit 0; fi
 
 # the packages only when node_modules doesn't match the lockfile (a stamp of its hash, written after a good install):
-# a resumed session skips the 30 to 60 s
+# a resumed session skips the install. `npm ci`, never `npm install`: this npm rewrites the lockfile without its `libc`
+# fields, and a docs-only push that carried that change ran every browser group (14 December 2026)
 stamp=node_modules/.lock-stamp
 want=$(sha256sum package-lock.json | cut -d' ' -f1)
 if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
-  npm install --no-audit --no-fund && echo "$want" > "$stamp"
+  npm ci --no-audit --no-fund && echo "$want" > "$stamp"
 fi
 
 # the generated data from the pinned bundle and data/incoming once it has left git (docs/DATA.md, The data bundle;
