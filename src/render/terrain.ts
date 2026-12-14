@@ -100,9 +100,17 @@ export class RailLine {
   /** a segment's index k joins point k to k + 1; a leg's last point starts no segment (`last`) */
   private last: Uint8Array;
   private cells = new Map<number, Int32Array>();
+  /** each cell's segments' distances from its centre, in the order its list holds them (nearest first) */
+  private cellD = new Map<number, Float64Array>();
   /** each filled cell's nearest distance from its centre (to know which a stretch added can change) */
   private near = new Map<number, number>();
   private static CELL = 200;
+  /** Each segment filed under the GRID m cells its box touches, so a cell's list looks only round it (list): every
+   *  segment of the line was measured for every cell asked for, most of the rail level's time (14 December). */
+  private grid = new Map<number, number[]>();
+  private static GRID = 1000;
+  /** list's marks of the segments it has measured for a cell (a stamp a cell), and their distances. */
+  private stamp = new Int32Array(0); private dist = new Float64Array(0); private stamped = 0;
   constructor(rail: TerrainData['rail']) {
     this.xs = new Float64Array(0); this.zs = new Float64Array(0); this.ys = new Float64Array(0); this.last = new Uint8Array(0);
     this.add(rail);
@@ -118,10 +126,19 @@ export class RailLine {
     // only the cells the new stretch can be nearer to than what they hold
     const C = RailLine.CELL, half = C * Math.SQRT1_2;
     for (const [key, m] of this.near) {
-      const i = Math.floor(key / 10000) - 5000, j = key % 10000 - 5000, cx = (i + 0.5) * C, cz = (j + 0.5) * C;
-      if (Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(z0 - cz, 0, cz - z1)) <= m + 2 * half) { this.cells.delete(key); this.near.delete(key); }
+      const i = Math.floor(key / 100000) - 50000, j = key % 100000 - 50000, cx = (i + 0.5) * C, cz = (j + 0.5) * C;
+      if (Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(z0 - cz, 0, cz - z1)) <= m + 2 * half) { this.cells.delete(key); this.cellD.delete(key); this.near.delete(key); }
     }
     this.box = [x0, z0, x1, z1];
+    // (the new segments filed: from the last point in before, which only joins them if it didn't end a leg)
+    const G = RailLine.GRID;
+    for (let s = Math.max(0, was - 1); s < n - 1; s++) {
+      if (this.last[s]) continue;
+      const ax = this.xs[s]!, az = this.zs[s]!, bx = this.xs[s + 1]!, bz = this.zs[s + 1]!;
+      for (let i = Math.floor(Math.min(ax, bx) / G); i <= Math.floor(Math.max(ax, bx) / G); i++) for (let j = Math.floor(Math.min(az, bz) / G); j <= Math.floor(Math.max(az, bz) / G); j++) {
+        const g = (i + 50000) * 100000 + (j + 50000); let l = this.grid.get(g); if (!l) { l = []; this.grid.set(g, l); } l.push(s);
+      }
+    }
   }
   /** The box (x0, z0, x1, z1) of the stretch added last. */
   box: [number, number, number, number] = [0, 0, 0, 0];
@@ -131,25 +148,57 @@ export class RailLine {
     T_OUT = t; return (ax + ex * t - x) ** 2 + (az + ez * t - z) ** 2;
   }
   private list(i: number, j: number): Int32Array {
-    const key = (i + 5000) * 10000 + (j + 5000); let l = this.cells.get(key); if (l) return l;
+    const key = (i + 50000) * 100000 + (j + 50000); let l = this.cells.get(key); if (l) return l;
     const C = RailLine.CELL, cx = (i + 0.5) * C, cz = (j + 0.5) * C, half = C * Math.SQRT1_2, n = this.xs.length;
-    let m = Infinity; const d = new Float64Array(n);
-    for (let k = 0; k < n - 1; k++) { if (this.last[k]) { d[k] = Infinity; continue; } d[k] = Math.sqrt(this.d2(k, cx, cz)); if (d[k]! < m) m = d[k]!; }
-    const out: number[] = []; for (let k = 0; k < n - 1; k++) if (d[k]! <= m + 2 * half) out.push(k);
-    l = Int32Array.from(out); this.cells.set(key, l); this.near.set(key, m); return l;
+    // the nearest segment to the cell's centre (m) and every segment within m + 2 half of it, in the line's order: looked
+    // for ring by ring of GRID cells out from the centre's, till a ring's nearest edge is further than m + 2 half (none
+    // beyond can count); every segment the whole line over, far from it (past RINGS: the rings cost more than the whole line there)
+    let m = Infinity; const found: number[] = [];
+    if (this.stamp.length < n) { this.stamp = new Int32Array(n); this.dist = new Float64Array(n); }
+    const stamp = ++this.stamped, G = RailLine.GRID, gi = Math.floor(cx / G), gj = Math.floor(cz / G), RINGS = 8;
+    let r = 0;
+    for (; r <= RINGS; r++) {
+      if (r > 0 && (r - 1) * G > m + 2 * half) break;
+      for (let a = gi - r; a <= gi + r; a++) for (let b = gj - r; b <= gj + r; b++) {
+        if (Math.max(Math.abs(a - gi), Math.abs(b - gj)) !== r) continue;
+        const g = this.grid.get((a + 50000) * 100000 + (b + 50000)); if (!g) continue;
+        for (const k of g) if (this.stamp[k] !== stamp) { this.stamp[k] = stamp; const dk = Math.sqrt(this.d2(k, cx, cz)); this.dist[k] = dk; found.push(k); if (dk < m) m = dk; }
+      }
+    }
+    let out: number[];
+    if (r > RINGS) {
+      m = Infinity; const d = new Float64Array(n);
+      for (let k = 0; k < n - 1; k++) { if (this.last[k]) { d[k] = Infinity; continue; } d[k] = Math.sqrt(this.d2(k, cx, cz)); if (d[k]! < m) m = d[k]!; }
+      out = []; for (let k = 0; k < n - 1; k++) if (d[k]! <= m + 2 * half) out.push(k);
+    } else out = found.filter(k => this.dist[k]! <= m + 2 * half);
+    // (nearest the centre first, so a look can stop once none left can be nearer: level, distance)
+    if (r > RINGS) for (const k of out) this.dist[k] = Math.sqrt(this.d2(k, cx, cz));
+    out.sort((p, q) => this.dist[p]! - this.dist[q]! || p - q);
+    l = Int32Array.from(out); this.cells.set(key, l); this.cellD.set(key, Float64Array.from(out, k => this.dist[k]!)); this.near.set(key, m); return l;
   }
-  /** The rail level (m above Ordnance Datum) nearest (x, z). */
+  /** A cell's list and its distances, for (x, z). */
+  private at(x: number, z: number): [Int32Array, Float64Array] {
+    const i = Math.floor(x / RailLine.CELL), j = Math.floor(z / RailLine.CELL), l = this.list(i, j);
+    return [l, this.cellD.get((i + 50000) * 100000 + (j + 50000))!];
+  }
+  /** The rail level (m above Ordnance Datum) nearest (x, z): of the nearest segments the first in the line's order. The
+   *  cell's segments are looked at nearest its centre first, and no further once one is too far from the centre to be
+   *  nearer than the best (x, z is within the cell's half diagonal of its centre; a centimetre spare). */
   level(x: number, z: number): number {
     if (this.xs.length < 2) return this.ys[0] ?? 0;
-    const l = this.list(Math.floor(x / RailLine.CELL), Math.floor(z / RailLine.CELL));
+    const [l, dc] = this.at(x, z), stop = RailLine.CELL * Math.SQRT1_2 + 0.01;
     let best = Infinity, bk = 0, bt = 0;
-    for (let q = 0; q < l.length; q++) { const k = l[q]!, d = this.d2(k, x, z); if (d < best) { best = d; bk = k; bt = T_OUT; } }
+    for (let q = 0; q < l.length; q++) {
+      if (dc[q]! - stop > Math.sqrt(best)) break;
+      const k = l[q]!, d = this.d2(k, x, z); if (d < best || (d === best && k < bk)) { best = d; bk = k; bt = T_OUT; }
+    }
     return this.ys[bk]! + (this.ys[bk + 1]! - this.ys[bk]!) * bt;
   }
   /** How far (x, z) is from the line, m. */
   distance(x: number, z: number): number {
-    const l = this.list(Math.floor(x / RailLine.CELL), Math.floor(z / RailLine.CELL));
-    let best = Infinity; for (let q = 0; q < l.length; q++) best = Math.min(best, this.d2(l[q]!, x, z));
+    const [l, dc] = this.at(x, z), stop = RailLine.CELL * Math.SQRT1_2 + 0.01;
+    let best = Infinity;
+    for (let q = 0; q < l.length; q++) { if (dc[q]! - stop > Math.sqrt(best)) break; best = Math.min(best, this.d2(l[q]!, x, z)); }
     return Math.sqrt(best);
   }
 }
