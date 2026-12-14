@@ -37,6 +37,7 @@ beyond the approved list (ajv, madge).
   | `src/page/start-screen.ts` | The start screen: its picker's data, another journey chosen, the board, the ways and the sky's choices | artwork (the start screen) |
   | `src/page/settings.ts` | The settings, Your look, what's new and the HUD's full screen and Hide buttons | artwork (menus) |
   | `src/page/line.ts` | The line: built, streamed round the camera, its shelters dressed, dropped at a seam | architecture |
+  | `src/page/sky.ts` | The start screen's sky choices (time of day, weather, season) and the sky's reflection on the glass and paint (14 December) | architecture |
   | `src/page/seams.ts` | The world, and made again in the next frame at a frame seam, the clock held meanwhile (14 December) | architecture |
   | `src/page/startup.ts` | The start's marks, the shaders compiled, one set of stations, the next journeys prefetched | architecture |
 
