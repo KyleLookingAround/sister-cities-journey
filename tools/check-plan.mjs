@@ -34,6 +34,10 @@ export const units = list => list.flatMap(g => PARTS[g] ? Array.from({ length: P
 /** A unit's group and part: `camera#2` → ['camera', 2, 2]; `rules` → ['rules', 1, 1]. */
 export const unitOf = u => { const [g, k] = u.split('#'); return [g, Number(k) || 1, k ? PARTS[g] ?? 1 : 1]; };
 export const unitMinutes = u => PART_MINUTES[u] ?? (([g, , n]) => minutes(g) / n)(unitOf(u));
+// The machine's slowness from the reference scene's time (ms) against the reference machine's (ref), never under 1 nor
+// over 8: timed at the start and again before each unit, the larger of the two, so a runner that slows mid-run is
+// stretched for it and one that speeds up keeps its start's stretch.
+export const stretch = (startMs, nowMs, ref) => Math.min(8, Math.max(1, startMs / ref, nowMs / ref));
 // A unit's time limits, stretched by the machine's slowness: three times its group's minutes over its parts (ten at
 // least) is what it should take at most; past that it's slow, and a unit that then finishes with every check it reported
 // passed is a pass with a warning on the summary, not a failure, and isn't run again. Half as long again, it's stopped

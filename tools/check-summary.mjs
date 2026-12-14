@@ -37,7 +37,7 @@ if (flaky.length) {
   writeFileSync(join(dir, 'flaky.json'), JSON.stringify({ sha: process.env.GITHUB_SHA ?? null, branch: process.env.GITHUB_REF_NAME ?? null, run: process.env.GITHUB_RUN_ID ?? null, at: new Date().toISOString(), flaky }, null, 1) + '\n');
 }
 // groups that ran past their time limit but finished with every check passed (tools/check.mjs, limits): green, a warning
-const late = runs.flatMap(r => (r.late ?? []).map(l => ({ ...l, shard: r.shard ?? '', slow: r.slow })));
+const late = runs.flatMap(r => (r.late ?? []).map(l => ({ slow: r.slow, ...l, shard: r.shard ?? '' })));
 if (late.length) {
   out.push('', '### Slow', '', 'Ran past their time limit but finished with every check passed (the run is still green; not run again):', '');
   for (const l of late) out.push(`- **${esc(l.group)}${l.part ? ` (part ${l.part})` : ''}**, shard ${l.shard}: ${l.minutes} min against ${l.limit} (machine x${l.slow}), ${l.checks} checks`);
@@ -90,14 +90,14 @@ if (groups.length) {
   out.push('', 'Machine speed per shard (timeouts stretched by): ' + runs.map(r => `${r.shard ?? 'all'} x${r.slow}${r.calibrationMs ? ` (${r.calibrationMs} ms)` : ''}`).join(' · '));
   // as measured, divided by the shard's speed, for MINUTES in tools/check-plan.mjs (a group's parts added up)
   const sums = new Map();
-  for (const g of groups) { const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1; sums.set(g.group, (sums.get(g.group) ?? 0) + g.minutes / slow); }
+  for (const g of groups) { const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1; sums.set(g.group, (sums.get(g.group) ?? 0) + g.minutes / (g.slow || slow)); }
   const per = Object.fromEntries([...sums].sort((a, b) => a[0].localeCompare(b[0])).map(([g, m]) => [g, Math.max(0.1, Math.round(m * 10) / 10)]));
   // groups with no minutes in tools/check-plan.mjs are balanced as a guess: add them
   let listed = null; try { listed = new Set([...(readFileSync(new URL('./check-plan.mjs', import.meta.url), 'utf8').match(/const MINUTES = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'?([\w-]+)'?:/g)].map(m => m[1])); } catch { /* not there */ }
   const unlisted = listed ? [...new Set(groups.map(g => g.group))].filter(g => !listed.has(g)) : [];
   if (unlisted.length) out.push('', `**Groups with no minutes in tools/check-plan.mjs** (balanced as a guess; add them from below): ${unlisted.join(', ')}`);
   // and a part's own, where a group ran in parts (PART_MINUTES)
-  const parts = Object.fromEntries(groups.filter(g => g.part).sort((a, b) => a.group.localeCompare(b.group) || a.part.localeCompare(b.part)).map(g => [`${g.group}#${g.part.split('/')[0]}`, Math.max(0.1, Math.round(g.minutes / (runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1) * 10) / 10)]));
+  const parts = Object.fromEntries(groups.filter(g => g.part).sort((a, b) => a.group.localeCompare(b.group) || a.part.localeCompare(b.part)).map(g => [`${g.group}#${g.part.split('/')[0]}`, Math.max(0.1, Math.round(g.minutes / (g.slow || runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1) * 10) / 10)]));
   out.push('', '<details><summary>MINUTES as measured (for tools/check-plan.mjs)</summary>', '', '```js', ...(Object.keys(parts).length ? [`const PART_MINUTES = ${JSON.stringify(parts).replace(/"([\w#-]+)":/g, "'$1': ").replace(/,/g, ', ')};`] : []), `const MINUTES = ${JSON.stringify(per).replace(/"(\w+)":/g, (_, k) => /^[a-z]\w*$/.test(k) ? `${k}: ` : `'${k}': `).replace(/"([\w-]+)":/g, "'$1': ").replace(/,/g, ', ')};`, '```', '', '</details>');
 }
 console.log(out.join('\n'));

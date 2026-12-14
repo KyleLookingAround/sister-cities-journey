@@ -69,3 +69,11 @@ test('a unit past its limit: slow if it finishes, stopped and failed at half as 
   await assert.rejects(plan.bounded(() => wait(400), { soft: 20, hard: 60 }), /took longer than/, 'past hard: stopped');
   await assert.rejects(plan.bounded(async () => { throw new Error('boom'); }, { soft: 20, hard: 60 }), /boom/, 'a group that throws still fails');
 });
+
+test('the stretch: the larger of the start\'s timing and the latest, between 1 and 8', () => {
+  assert.equal(plan.stretch(1100, 1100, 900), 1100 / 900, 'one timing');
+  assert.equal(plan.stretch(1100, 2700, 900), 3, 'a runner that slows mid-run gets its stretch');
+  assert.equal(plan.stretch(2700, 1100, 900), 3, 'one that speeds up keeps its start\'s');
+  assert.equal(plan.stretch(500, 600, 900), 1, 'never under 1');
+  assert.equal(plan.stretch(900, 9000, 900), 8, 'nor over 8');
+});
