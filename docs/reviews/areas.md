@@ -803,3 +803,13 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
   - victoria-platform changed only in who stands there: the parked train has gone and a passenger stands there instead.
 - **Found, minor (decals):** gwml-paddington-platform has a new advert panel on the far platform. Seen from behind it is plain black, a hole in the scene under the bright roof. The back of a panel should be dark grey, or the panel's frame colour. Logged for the owner, not fixed here.
 - **Regions:** no new regions or skeleton lines. The changed views cover every region with a golden view.
+
+## Round 31 (14 December, 00:00)
+
+- **Merged:** junctions' near roads (every street within 110 m drawn as a road, kerbed only in town, the country's markings), art-direction's tree clumps and far-tree dissolve, the workers that decode world squares, a line section held till its squares are in, the data bundle and compact track lines.
+- **The golden views, all 74:** 48 changed, 19 slight, 7 same, none failed.
+  - beziers-vineyards: a fan of about 25 tracks now lies beside the line. That's right: it is the Béziers yard. The track file has about 50 OSM pieces there (43.33, 3.24), and the reference was shot before the line's squares were in.
+  - tier0-crossing-traffic: the roads now have pavements and edges (good).
+  - Track ballast and soft cover as last round.
+- **Found (junctions):** albula-spirals-high and albula-winter-*. In January snow a brown band many metres wide follows the road beside the line, where the reference was white. The near roads are drawn without the snow (SURFACE.snow) and look wider than the road. A ploughed road should be a narrow grey strip with snow on its verges.
+- **Regions:** no new regions or skeleton lines.

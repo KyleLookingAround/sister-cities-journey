@@ -69,3 +69,4 @@ For the repository map (area-review): which tool writes each line letter of the 
 ## Ideas
 
 - "Approaching a level crossing": the crossing features the junctions pass already finds could drive a short horn and a driver's-cab announcement where the operator makes one.
+- Trim the street lamps and buildings at Levenshulme on desktop high (for their owners): fully loaded there, street lamps are 68k triangles and buildings 150k, and the whole view about 1.55M. A cheaper lamp model or instancing the lamp heads, and a nearer cut-off for building detail, would give the view room under its budget again (13 December 2026).

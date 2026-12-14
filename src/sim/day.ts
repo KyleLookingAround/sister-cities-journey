@@ -24,21 +24,10 @@ export interface Odds {
   headway: number;
 }
 
-/** What the board knows of a train at a clock time: its delay then (s). */
-export interface Known { clock: number; delay: number }
-
-/** One train's morning. */
-export interface RunState {
-  id: string; dep: string; operator: string; headsign: string; long: boolean;
-  status: 'on-time' | 'late' | 'cancelled';
-  /** The delay it finally leaves with (s), and what the board knows of it as the morning goes on (in clock order). */
-  delay: number; known: Known[];
-  cause: string | null;
-  /** Its cars, fewer than the timetable's when short-formed, and how full it'll be (0 empty to 1 packed). */
-  cars: number; short: boolean; crowd: number;
-  /** A platform alteration at the first station. */
-  alter: boolean;
-}
+// (a train's morning and what the board knows of it are the journey's types, src/sim/journey.ts, kept there so the two
+// files import each other one way only)
+export type { Known, RunState } from './journey.ts';
+import type { RunState } from './journey.ts';
 
 export interface DayState { seed: number; line: { cause: string; minutes: number } | null; runs: RunState[] }
 
@@ -54,7 +43,7 @@ function minutes(g: { rngState: number }, bands: [number, number, number][]): nu
 }
 
 /** The odds for a route: its own `disruption` block where it has one, else the default. */
-export function oddsFor(route: RouteDef): Odds {
+function oddsFor(route: RouteDef): Odds {
   return ((route as unknown as { disruption?: Odds }).disruption ?? (defaultOdds as unknown as Odds));
 }
 

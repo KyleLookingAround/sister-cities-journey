@@ -1,0 +1,29 @@
+{
+  "$id": "iconic",
+  "note": "The iconic journeys, src/data/iconic.json (docs/DESIGN.md, Choosing a journey): the picker's curated set, each from and to as place ids, a name, why, its country and tags.",
+  "type": "object",
+  "required": ["journeys"],
+  "additionalProperties": false,
+  "properties": {
+    "note": { "type": "string" },
+    "curation": { "type": "string" },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "name", "why", "country"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "type": "string", "minLength": 1 },
+          "to": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "why": { "type": "string", "minLength": 1 },
+          "country": { "$ref": "defs#/definitions/country" },
+          "hero": { "type": "string" },
+          "tags": { "$ref": "defs#/definitions/strings" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}
