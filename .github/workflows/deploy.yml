@@ -107,7 +107,7 @@ jobs:
           fi
       - id: deployment
         if: steps.newest.outputs.stale != 'true'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # the live site once it's published: this commit served, the page loads, the default journey starts and moves
   smoke:
