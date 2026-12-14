@@ -22,7 +22,6 @@ const AUTH_KEY = 'twin-towns-auth';
 const WHERE = `${SUPABASE_URL}/functions/v1/twin-towns-where`;
 
 export type Mode = 'solo' | 'shared';
-export const MODE_KEY = 'twin-towns-mode-v1';
 /** Riding with others is switched off for players for now (the owner, 7 December 2026: "turn multiplayer off for now
  *  till we're happy with it"). This is the one setting: false hides it everywhere (the switch on the start screen and
  *  in the settings, the account, the Daily journey's count, joining by name) and every device rides Solo, whatever it
@@ -70,12 +69,10 @@ export const saveGuest = (n: string): void => save(GUEST_KEY, n);
  *  topic; `send` tells the others on it; `leave` stops hearing. */
 export interface StandIn { join(topic: string, hear: (event: string, payload: unknown) => void): void; send(topic: string, event: string, payload: unknown): void; leave(topic: string): void }
 declare global { interface Window { __standIn?: StandIn } }
-export const saveMode = (m: Mode): void => save(MODE_KEY, m);
 
 /** "Others can join me": Anyone (the default) or No one. Kept on the device, sent with where this player rides. */
 export const OPEN_KEY = 'twin-towns-joinable-v1';
 export const loadOpen = (): boolean => load<boolean>(OPEN_KEY) !== false;
-export const saveOpen = (v: boolean): void => save(OPEN_KEY, v);
 
 /** Where a player rides, as the where function keeps it: route, departure (slot index), train, seat, the copy of the
  *  departure's train, and their party's own-clock token (or null). */

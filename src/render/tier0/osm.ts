@@ -14,7 +14,7 @@ import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 import { OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
-import { STOREY, buildingKind, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
+import { ROOF_SHAPE, STOREY, buildingKind, colourByRule, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
 // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts); AGAIN_MS: just past ofm.ts's
@@ -180,12 +180,8 @@ export function building(pts: number[], h: number, lift: number, style: BuildSty
   const guessed = !(h > 0) || (h === 5 && lift === 0);
   const kind: Kind = buildingKind(tags, guessed ? NaN : h, area, best.w, best.d), home = kind === 'h' || kind === 's' || kind === 't';
   const walls = guessed ? storeysByRule(tags, area, kind, style) * STOREY : Math.max(2.5, h - lift - (home ? 2.5 : 0));
-  const roof: Roof = roofByRule(kind, walls / STOREY, best.d, rect, style, seed);
-  // the style pack's walls for its kind
-  const wallK = home || kind === 'g' ? 'home' : kind === 'i' || kind === 'm' ? 'shed' : kind === 'w' ? 'church' : kind === 'a' || kind === 'o' || walls >= 10 ? 'flats' : 'shop';
-  const pickW = (set: Record<string, number> | undefined, r: number, f: string) => { if (!set) return f; const t = Object.values(set).reduce((s, v) => s + v, 0); let acc = 0; for (const [k, v] of Object.entries(set)) { acc += v / t; if (r < acc) return k; } return f; };
-  const wall = pickW(style.walls?.[wallK], hash(2), kind === 'i' ? 'm' : 'b');
-  const top = roof === 'f' ? (wall === 'm' ? 'm' : 'f') : pickW(style.roofs?.[home ? 'home' : 'shop'] ?? style.roofs?.home, hash(3), 'l');
+  const roof: Roof = (rect && ROOF_SHAPE[tags['roof:shape'] ?? '']) || roofByRule(kind, walls / STOREY, best.d, rect, style, seed);
+  const { wall, top } = colourByRule(tags, kind, roof, walls + lift, style, seed);
   const flags = (guessed ? 1 : 0) | (roof !== 'f' && guessed ? 4 : 0);
   if (rect) return { x: best.x, z: best.z, w: best.w, d: best.d, yaw: best.yaw, h: walls, roof, wall, top, flags, kind, lift: Math.max(0, lift), rise: 0, front: 0, ring: null };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]!); x1 = Math.max(x1, pts[k]!); z0 = Math.min(z0, pts[k + 1]!); z1 = Math.max(z1, pts[k + 1]!); }
