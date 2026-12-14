@@ -18,7 +18,7 @@
     "data": "node tools/data.mjs fetch"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.86.0",
+    "@supabase/supabase-js": "2.120.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
