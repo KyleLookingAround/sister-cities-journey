@@ -15,7 +15,7 @@ import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
 import { deviceFine } from './device/fine.ts';
 import { deviceSquares, trackDistance, type SquarePack } from './device/square.ts';
 import { OvertureSource } from './device/overture.ts';
-import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
+import { Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
@@ -97,8 +97,10 @@ const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string
 });
 /** Load the terrain bases a route's world needs (its region's and its other sets'): their manifests, their indexes and
  *  the chunks round the start (at (x, z) in the route's frame); await before createWorld. The rest stream in as the train goes. */
-export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, at: { x: number; z: number } = { x: 0, z: 0 }): Promise<void> {
+export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets' | 'tier' | 'bare'>, at: { x: number; z: number } = { x: 0, z: 0 }): Promise<void> {
   const sets = [route.region, ...(route.tileSets ?? [])].filter((x): x is string => !!x);
+  // (a route with no region of its own, not drawn wholly by rule, stands on the first slice's base)
+  if (!route.region && route.tier !== 0 && !route.bare && !FIRST) FIRST = await retrying(() => import('./terrain-first.ts').then(m => m.BASE));
   await Promise.all(sets.map(async set => {
     const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`];
     await Promise.all([loadManifest(set), f && !BASES.has(set) ? retrying(f).then(b => { if (b) BASES.set(set, b); }) : null]);
@@ -137,6 +139,9 @@ const deviceSquaresFor = (set: string, m?: TileManifest): boolean => {
  *  (all of them were 64 KB gzipped there, 14 December); `TILES` holds those fetched. */
 const REGION_TILES = import.meta.glob('../data/regions/*/tiles.json', { import: 'default' }) as unknown as Record<string, () => Promise<TileManifest>>;
 const TILES = new Map<string, TileManifest>();
+/** The first slice's terrain base, once loadTerrain has fetched it (src/render/terrain-first.ts). */
+let FIRST: TerrainData | null = null;
+const firstBase = (): TerrainData => { if (!FIRST) throw new Error('the first slice\'s terrain is not loaded (loadTerrain)'); return FIRST; };
 const manifestOf = (set: string): TileManifest | undefined => TILES.get(set);
 /** Fetch a set's manifest, if it has one and it isn't in yet. */
 async function loadManifest(set: string): Promise<void> {
@@ -266,10 +271,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     if (region) flag(region, fu.keys());
     base = region ? BASES.get(region)?.meta : undefined;
     if (region && !base) throw new Error(`no terrain for the region ${region}`);
-    if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
+    if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${firstBase().route}'s frame, not ${route.id}'s`);
     for (const set of sets) {
       const b = BASES.get(set)?.meta; if (!b) continue;
-      base = mergeTerrain(base ?? BASE, b);
+      base = mergeTerrain(base ?? firstBase(), b);
       const sf = setTiles(set, 'fine'); flag(set, [...sf.keys()].filter(k => !fu.has(k)));
       for (const [k, u] of sf) if (!fu.has(k)) fu.set(k, u);
       for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
@@ -302,13 +307,13 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       }
     }
     // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
-    if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
+    if (onDevice.size) { const B = base ?? firstBase(), read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
   } else { fineUrls = new Map(); worldUrls = new Map(); }
   if (legs0.length) {
     // skeleton legs: the ground and the world made by rule round their track (src/render/tier0/), the coarse heights
     // already in (src/boot.ts), the map's buildings fetched square by square as the train nears them; on a mixed
     // journey the tiles win where both have one, and the rule-made rail meets the built rail's level
-    const built = whole ? undefined : base ?? BASE;
+    const built = whole ? undefined : base ?? firstBase();
     // made a stretch at a time as the heights come in (src/render/tier0/stream.ts); the keys from the track at once
     stream = new Tier0Stream(route, demLoaded(), legs0, () => heightsRef);
     const g = stream.shape, towns = townsOf({ ...route, legs: legs0 }), styles = new Map<string, BuildStyle>();
@@ -352,7 +357,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       ruleMade.add(k);
     }
   }
-  const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
+  const R = REACH[opts.quality], heights = new Heights(base ?? firstBase(), route), terrain = new TerrainLayer(heights, opts.quality);
   heightsRef = heights;
   // the sets' bases, streamed: what's in already (round the start), then each chunk as the train nears it, the region's
   // own ranked first (where two sets have a tile, its stays)

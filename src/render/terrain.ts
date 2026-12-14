@@ -1,6 +1,6 @@
 // The lie of the land, from the Environment Agency's LIDAR (tools/lidar-to-terrain.mjs writes src/data/terrain/): real
 // heights in metres above Ordnance Datum, in the route's frame, nothing moved or drawn relative to the rail.
-// - The base (src/data/terrain/base.json, bundled): every 128 m over the whole area for the horizon, every 32 m in 1 km
+// - The base (src/data/terrain/base.json, src/render/terrain-first.ts, fetched with the journey that needs it): every 128 m over the whole area for the horizon, every 32 m in 1 km
 //   blocks within 1.6 km of the line, and the rail's level along the line (RailLine).
 // - Fine tiles (src/data/terrain/fine/<i>_<j>.txt, every 2 m, 256 m square, those within 100 m of the line), fetched as
 //   the train comes near (src/render/world.ts says which) and dropped once far behind.
@@ -15,7 +15,6 @@
 //   only once every fine tile touching it is in, so the block's ground never dips beside a tile that isn't.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
 import { SURFACE } from './scene.ts';
@@ -69,7 +68,6 @@ export function seaRuns(s: string, len: number): Uint8Array {
   for (const r of s.split('.')) { const n = parseInt(r, 36); if (v) m.fill(1, k, Math.min(len, k + n)); k += n; v ^= 1; }
   return m;
 }
-export const BASE = baseJson as TerrainData;
 
 /** A square grid of samples: its corner, cell and samples a side. */
 interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array; sea?: Uint8Array }
@@ -424,7 +422,7 @@ export class Heights {
   readonly railData: TerrainData['rail'] = [];
   /** The railway's formation, carved out of the fine tiles as they come in and out of heightAt's coarser answers. */
   formation: Formation | null = null;
-  constructor(readonly data: TerrainData = BASE, route?: RouteDef) {
+  constructor(readonly data: TerrainData, route?: RouteDef) {
     this.farSize = data.cell * data.tile; this.nearSize = data.cell * data.block; this.fineSize = data.fineCell * data.tile; this.fineN = data.tile + 1;
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
