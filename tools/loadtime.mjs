@@ -11,8 +11,11 @@
 //   node tools/loadtime.mjs --again         a returning player: the second visit, with the device's cache
 //   node tools/loadtime.mjs --again --next  ... to the journey the first visit fetched ahead (the Daily journey)
 //   node tools/loadtime.mjs --ride          also ride a minute at 16x and report what streams in then
-//   node tools/loadtime.mjs --h2            served over HTTP/2 (TLS, a throwaway certificate), as GitHub Pages serves it:
-//                                           over HTTP/1.1 a browser opens 6 connections a host, so a hundred small files queue
+//   node tools/loadtime.mjs --h1            served over HTTP/1.1, not HTTP/2 (the default, as GitHub Pages serves it,
+//                                           over TLS with a throwaway certificate): over HTTP/1.1 a browser opens 6
+//                                           connections a host, so a hundred small files queue and a journey's time is
+//                                           overstated (by up to 12 s on Fast 3G, 14 December); before then every
+//                                           number was HTTP/1.1's
 import { chromium } from 'playwright';
 import { throttle as throttleCpu } from './throttle.mjs';
 import { createServer } from 'node:http';
@@ -140,7 +143,7 @@ export async function again(browser, url, [from, to], { throttle = null, other =
 
 const kb = b => `${(b / 1024).toFixed(0)} kB`;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const h2 = args.includes('--h2'), { server, url } = await serve({ h2 }), exe = process.env.CHROMIUM_PATH;
+  const h2 = !args.includes('--h1'), { server, url } = await serve({ h2 }), exe = process.env.CHROMIUM_PATH;
   const browser = throttleCpu(await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', ...(h2 ? H2_ARGS : [])] }));
   const nets = args.includes('--fast') ? [['unthrottled', null]] : args.includes('--slow') ? [['Fast 3G', FAST3G]] : [['unthrottled', null], ['Fast 3G', FAST3G]];
   if (args.includes('--again')) {
