@@ -95,13 +95,13 @@ const GIVEN_UP_RETRY = 60000;
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
   const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * b.size, j * b.size, b.size) < reach;
 });
-/** Load the terrain bases a route's world needs (its region's and its other sets'): their indexes and the chunks round
- *  the start (at (x, z) in the route's frame); await before createWorld. The rest stream in as the train goes. */
+/** Load the terrain bases a route's world needs (its region's and its other sets'): their manifests, their indexes and
+ *  the chunks round the start (at (x, z) in the route's frame); await before createWorld. The rest stream in as the train goes. */
 export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, at: { x: number; z: number } = { x: 0, z: 0 }): Promise<void> {
   const sets = [route.region, ...(route.tileSets ?? [])].filter((x): x is string => !!x);
   await Promise.all(sets.map(async set => {
     const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`];
-    if (f && !BASES.has(set)) { const b = await retrying(f); if (b) BASES.set(set, b); }
+    await Promise.all([loadManifest(set), f && !BASES.has(set) ? retrying(f).then(b => { if (b) BASES.set(set, b); }) : null]);
     const b = BASES.get(set); if (!b) return;
     await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => basePart(set, k)));
   }));
@@ -110,6 +110,7 @@ export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, 
  *  keeps them, public/sw.js), together once the page is idle: nothing is kept here. */
 export async function prefetchTerrain(sets: string[], at: { x: number; z: number }, idle: () => Promise<void>): Promise<void> {
   for (const set of sets) {
+    const t = REGION_TILES[`../data/regions/${set}/tiles.json`]; if (t) await retrying(t, 2);
     const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`]; if (!f) continue;
     await idle(); const b = BASES.get(set) ?? await retrying(f, 2); if (!b) continue;
     await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => b.chunks[k]).filter(c => !!c).map(c => retrying<unknown>(() => (typeof c === 'string' ? fetch(c) : c!()), 2)));
@@ -132,12 +133,21 @@ const deviceSquaresFor = (set: string, m?: TileManifest): boolean => {
   const f = (globalThis as { __deviceSquares?: boolean | string[] }).__deviceSquares;
   return m?.worldSource === 'device' || f === true || (Array.isArray(f) && f.includes(set));
 };
-const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
+/** Each hosted set's manifest, fetched with its terrain (loadTerrain) rather than every set's in the page's first load
+ *  (all of them were 64 KB gzipped there, 14 December); `TILES` holds those fetched. */
+const REGION_TILES = import.meta.glob('../data/regions/*/tiles.json', { import: 'default' }) as unknown as Record<string, () => Promise<TileManifest>>;
+const TILES = new Map<string, TileManifest>();
+const manifestOf = (set: string): TileManifest | undefined => TILES.get(set);
+/** Fetch a set's manifest, if it has one and it isn't in yet. */
+async function loadManifest(set: string): Promise<void> {
+  const f = REGION_TILES[`../data/regions/${set}/tiles.json`]; if (!f || TILES.has(set)) return;
+  const m = await retrying(f); if (m) TILES.set(set, m);
+}
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
 /** A set's tiles of one kind: bundled ones, else those its manifest says are hosted at its url. */
 function setTiles(set: string, kind: 'fine' | 'world'): Map<string, string> {
-  const bundled = tilesOf(kind === 'fine' ? REGION_FINE : REGION_WORLD, set), man = REGION_TILES[`../data/regions/${set}/tiles.json`];
+  const bundled = tilesOf(kind === 'fine' ? REGION_FINE : REGION_WORLD, set), man = manifestOf(set);
   if (man?.url) for (const k of man[kind]) if (!bundled.has(k)) bundled.set(k, `${man.url.replace(/\/$/, '')}/${kind === 'fine' ? 'terrain/fine' : man.worldDir ?? 'world'}/${k}.txt`);
   return bundled;
 }
@@ -249,7 +259,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
     // the fine keys of the sets whose fine terrain is made on the device (their manifest's fineSource)
     const onDevice = new Set<string>(), noHosted = new Set<string>(), flag = (set: string, keys: Iterable<string>) => {
-      const m = REGION_TILES[`../data/regions/${set}/tiles.json`]; if (m?.fineSource !== 'device') return;
+      const m = manifestOf(set); if (m?.fineSource !== 'device') return;
       const kept = m.fineHosted ? new Set(m.fineHosted) : null;
       for (const k of keys) { onDevice.add(k); if (kept && !kept.has(k)) noHosted.add(k); }
     };
@@ -268,7 +278,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // the sets whose world squares the device makes from the open map plus the set's detail pack (the hosted square if
     // the map fails), and the squares near a built line that no set has (over a tunnel a set left out): the open map's
     // alone, so a line never runs through a gap (`globalThis.__deviceGaps = true` turns it on)
-    const drawn = [region, ...sets].filter((s): s is string => !!s && deviceSquaresFor(s, REGION_TILES[`../data/regions/${s}/tiles.json`]));
+    const drawn = [region, ...sets].filter((s): s is string => !!s && deviceSquaresFor(s, manifestOf(s)));
     if ((drawn.length || gapsOn()) && opts.styleAt && opts.osm !== false && typeof fetch !== 'undefined') {
       const st = opts.styleAt, rails = route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && l.tier !== 0);
       const open = rails.flatMap(l => openTrack(l, o)), all = rails.map(l => l.track.map(p => toXZ(p[0], p[1], o)));
@@ -276,9 +286,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const dev = deviceSquares({
         origin: o, track: trackDistance(open), near: trackDistance(all), station: stationBuildings(route),
         styleAt: (x, z) => { const p = toLatLon(x, z, o); return st(p.lat, p.lon); },
-        pack: async key => { const set = packOf.get(key), u = set && REGION_TILES[`../data/regions/${set}/tiles.json`]?.url; if (!u) return null; const t = await fetchText(`${u.replace(/\/$/, '')}/detail/${key}.json`); return t ? JSON.parse(t) as SquarePack : null; },
+        pack: async key => { const set = packOf.get(key), u = set && manifestOf(set)?.url; if (!u) return null; const t = await fetchText(`${u.replace(/\/$/, '')}/detail/${key}.json`); return t ? JSON.parse(t) as SquarePack : null; },
       });
-      for (const set of drawn) for (const k of REGION_TILES[`../data/regions/${set}/tiles.json`]?.world ?? []) {
+      for (const set of drawn) for (const k of manifestOf(set)?.world ?? []) {
         if (packOf.has(k)) continue; packOf.set(k, set);
         const hosted = worldUrls.get(k);
         worldUrls.set(k, () => dev.square(k).then(sq => sq ?? hosted?.() ?? null));
