@@ -8,14 +8,14 @@ import netJson from '../data/network/network.json';
 import { JOIN, departuresFrom, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Onward, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
-import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, indexOf, placeOf, stationParts } from '../sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, briefIndex, corridorOf, countriesBetween, fillStations, idsOf, indexOf, placeOf, stationParts, whereKey } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import ratingsJson from '../data/ratings.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
 import { dataFiles, fetchData, type Loaders } from './data.ts';
 import { traveller } from './traveller.ts';
-import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
+import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonStationsDef, SkeletonWhereDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
 const PLACES = dataFiles<PlaceFileDef>('network/places');
@@ -32,6 +32,9 @@ const SKELETON = dataFiles<SkeletonIndexDef>('network/skeleton');
 const SKELETON_LINES = dataFiles<SkeletonLinesDef>('network/skeleton/lines');
 // (each country's stations in full, folded in before its lines: the index holds them in brief till then)
 const SKELETON_PLACES = dataFiles<SkeletonPlacesDef>('network/skeleton/places');
+// the index split for the page (tools/line/skeleton-split.mjs): each country's stations, and each station's country by id
+const SKELETON_STATIONS = dataFiles<SkeletonStationsDef>('network/skeleton/stations');
+const SKELETON_WHERE = dataFiles<SkeletonWhereDef>('network/skeleton/where');
 const SKELETON_REGIONS = dataFiles<SkeletonRegionDef>('network/skeleton/regions');
 // (each region's stations' mapped platforms and buildings, fetched for the stations a journey calls at)
 const SKELETON_PLATFORMS = dataFiles<SkeletonPlatformsDef>('network/skeleton/platforms');
@@ -82,20 +85,57 @@ export const hasSkeleton = (): boolean => skeletonIn;
 export function loadSkeleton(last?: Partial<Choice>): Promise<void> {
   dailyList ??= plannable();
   skeletonLoaded ??= (async () => {
-    const f = SKELETON['../data/network/skeleton/index.json'];
-    const idx = f ? await retrying(f) : null;
+    // the brief (the index without its stations, each country's its own file, tools/line/skeleton-split.mjs), else the
+    // whole index
+    const fb = SKELETON['../data/network/skeleton/brief.json'], f = SKELETON['../data/network/skeleton/index.json'];
+    const brief = fb ? await retrying(fb).catch(() => null) : null, idx = brief ? briefIndex(brief) : f ? await retrying(f) : null;
     let folded = false;
     if (idx) try { IDX = idx; addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
     fresh(); skeletonIn = folded;
   })();
-  return skeletonLoaded.then(() => {
+  return skeletonLoaded.then(async () => {
     const keys = Object.keys(TRANSIT).sort();
-    if (!last) return foldTransit(keys);
+    // with no journey asked for (after the start screen, the picker's whole list): every country's stations
+    if (!last) { await stationsOf(allStationCountries()); return foldTransit(keys); }
     const { from, to } = asked(last);
+    // the journey's countries' stations first (where each end is, by its id, then the countries between them)
+    const ends = await Promise.all([from, ...(to ? [to] : [])].map(whereIs));
+    const [a, b] = [ends[0] ?? '', ends[1] ?? ends[0] ?? ''];
+    await stationsOf([...new Set([...ends.filter((c): c is string => !!c), ...(IDX && a ? countriesBetween(IDX, a, b) : [])])]);
     if (!NET.places[from] || (to !== undefined && !NET.places[to])) return foldTransit(keys);
     const cc = new Set([countryOf(from), ...(to ? [countryOf(to)] : []), ...countriesFor(from, to ?? from)].map(c => c.toUpperCase()));
     return foldTransit(keys.filter(k => cc.has(transitKey(k).split('-')[0]!.toUpperCase())));
   });
+}
+/** A place's country before its stations have come: the network's if it has the place, else the where file's. */
+async function whereIs(id: string): Promise<string | undefined> {
+  if (NET.places[id]) return countryOf(id) || undefined;
+  const f = SKELETON_WHERE[`../data/network/skeleton/where/${whereKey(id)}.json`]; if (!f) return undefined;
+  const w = await retrying(f, 3).catch(() => null); return w?.[id];
+}
+const stationsIn = new Map<string, Promise<SkeletonStationsDef | null>>(), stationsFolded = new Set<string>();
+/** Every country with a stations file. */
+const allStationCountries = (): string[] => Object.keys(SKELETON_STATIONS).map(k => k.slice(k.lastIndexOf('/') + 1, -5));
+/** These countries' stations folded into the network (each fetched once; those come folded in one go, so a hundred
+ *  countries after the start screen fold once, not a hundred times), the stations and destinations made again. A whole
+ *  index (no brief) has them all already. */
+async function stationsOf(ccs: string[]): Promise<void> {
+  if (!IDX || IDX.stationCount === undefined) return;
+  const idx = IDX;
+  const got = await Promise.all(ccs.map(cc => {
+    let p = stationsIn.get(cc);
+    if (!p) {
+      const f = SKELETON_STATIONS[`../data/network/skeleton/stations/${cc}.json`];
+      p = f ? retrying(f, 4, 800, `skeleton stations ${cc}`).catch(e => { console.warn(`the skeleton stations of ${cc} could not be loaded`, e); return null; }) : Promise.resolve(null);
+      stationsIn.set(cc, p);
+    }
+    return p.then(file => [cc, file] as const);
+  }));
+  const fresh1 = got.filter(([cc, file]) => file && !stationsFolded.has(cc));
+  if (!fresh1.length) return;
+  for (const [cc, file] of fresh1) { stationsFolded.add(cc); fillStations(idx, file!); }
+  try { addSkeleton(NET, idx); } catch (e) { console.warn('the skeleton stations could not be folded in', e); }
+  fresh();
 }
 const transitIn = new Map<string, Promise<SkeletonIndexDef | null>>();
 let folding: Promise<void> = Promise.resolve();
@@ -111,7 +151,7 @@ function foldTransit(keys: string[]): Promise<void> {
   return Promise.all(keys.map(k => transitIn.get(k))).then(() => folding);
 }
 /** Whether the skeleton and every transit run are folded in (the picker's whole list). */
-export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitIn.has(k));
+export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitIn.has(k)) && (IDX?.stationCount === undefined || allStationCountries().every(c => stationsIn.has(c)));
 const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
 /** A place's country: its region's, else its language's (a built place: de-DE). */
 export const countryOf = (id: string): string => { const p = NET.places[id]; return (p && (NET.regions[p.region]?.country ?? p.lang.split('-')[1])) ?? ''; };
@@ -127,7 +167,8 @@ export function loadLinesFor(from: string, to: string): Promise<void> {
     let p = linesLoaded.get(cc);
     if (!p) {
       const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`], fp = SKELETON_PLACES[`../data/network/skeleton/places/${cc}.json`];
-      p = f && IDX ? Promise.all([fp ? retrying(fp) : Promise.resolve(null), retrying(f)])
+      // (its stations first: its lines and places name them by their place in the index)
+      p = f && IDX ? stationsOf([cc]).then(() => Promise.all([fp ? retrying(fp) : Promise.resolve(null), retrying(f)]))
         .then(([pl, l]) => { if (pl) addSkeletonPlaces(NET, IDX!, pl); if (l) addSkeletonLines(NET, IDX!, l); fresh(); })
         .catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
       linesLoaded.set(cc, p);
