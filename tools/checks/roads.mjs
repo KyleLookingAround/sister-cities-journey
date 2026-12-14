@@ -107,7 +107,14 @@ export default async function ({ open, ok, side, out }) {
         };
         j.setRate(1); j.pause(false); requestAnimationFrame(look);
       });
-      await page.waitForFunction(() => window.__owLook.done, null, { timeout: 240000, polling: 500 }).catch(() => {});
+      // (the clock counts at most 0.25 s a frame, src/app/clock.ts, so its 30 journey seconds take 120 frames on any machine,
+      // and a slow runner draws this street scene at under one a second: the look is waited for while its frames keep
+      // coming, a minute at a time, up to eight minutes, stretched like any wait; it stops early only when none came)
+      for (let waited = 0; waited < 480000; waited += 60000) {
+        const f0 = await page.evaluate(() => window.__owLook.frames);
+        if (await page.waitForFunction(() => window.__owLook.done, null, { timeout: 60000, polling: 500 }).then(() => true, () => false)) break;
+        if (await page.evaluate(() => window.__owLook.frames) === f0) break;
+      }
       const ow = await page.evaluate(() => window.__owLook);
       // (counted from where each stands, a vehicle of a street meeting or running beside a one-way one can be taken for
       // its own: a few in a hundred are allowed, where one going the wrong way would be half of them)
