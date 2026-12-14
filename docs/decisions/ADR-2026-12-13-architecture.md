@@ -133,4 +133,7 @@ beyond the approved list (ajv, madge).
   nearest first, at least one piece, the rest next frame and counted as pending (`TerrainLayer.update(x, z, until)`,
   `src/render/world.ts` look). On the 4x CPU phone profile, the longest frame after a jump to the airport trip's
   concourse went from 5.2 s to 2.4 s (median of 3; unthrottled 2.3 s to 1.8 s), and the jump to its board from 6.9 s
-  to 6.1 s. The heights in a worker come after, only under the rule above.
+  to 6.1 s. Then a square's buildings and its cover's painting went under the same budget once the start is shown
+  (queued, nearest first, counted as pending): 1.9 s and 4.9 s at 4x (unthrottled 1.6 s and 2.6–3.0 s). The rest of
+  that frame is the concourse's first-use shader compiles (about 1.5 s of the jump call). The heights in a worker come
+  after, only under the rule above.

@@ -73,9 +73,22 @@ export const BASE = baseJson as TerrainData;
 
 /** A square grid of samples: its corner, cell and samples a side. */
 interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array; sea?: Uint8Array }
+/** A map of grids keyed "i,j" (or "i_j") that remembers the last one asked for: the sky's openness (skyOpen) asks the
+ *  heights 24 times a vertex, mostly in the grid it asked last, and building the key each time was most of the cost.
+ *  Any change forgets it. */
+class GridMap extends Map<string, Grid> {
+  private li = NaN; private lj = NaN; private lg: Grid | undefined;
+  at(i: number, j: number, sep: string): Grid | undefined {
+    if (i === this.li && j === this.lj) return this.lg;
+    this.li = i; this.lj = j; return (this.lg = this.get(i + sep + j));
+  }
+  override set(k: string, g: Grid): this { this.li = NaN; return super.set(k, g); }
+  override delete(k: string): boolean { this.li = NaN; return super.delete(k); }
+  override clear(): void { this.li = NaN; super.clear(); }
+}
 /** Bilinear in whichever grid of a map (keyed by its index "i,j" or "i_j", `size` m a side) holds the point; NaN if none. */
-function sample(map: Map<string, Grid>, size: number, sep: string, x: number, z: number): number {
-  const i = Math.floor(x / size), j = Math.floor(z / size), g = map.get(i + sep + j); if (!g) return NaN;
+function sample(map: GridMap, size: number, sep: string, x: number, z: number): number {
+  const i = Math.floor(x / size), j = Math.floor(z / size), g = map.at(i, j, sep); if (!g) return NaN;
   const fx = Math.min(g.n - 1.0001, Math.max(0, (x - g.x0) / g.cell)), fz = Math.min(g.n - 1.0001, Math.max(0, (z - g.z0) / g.cell));
   const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, k = b * g.n + a, v = g.v;
   return (v[k]! * (1 - tx) + v[k + 1]! * tx) * (1 - tz) + (v[k + g.n]! * (1 - tx) + v[k + g.n + 1]! * tx) * tz;
@@ -399,7 +412,7 @@ export class Formation {
 
 /** The ground's heights: the fine tiles that are in, else the blocks, else the far tiles, else the rail's level. */
 export class Heights {
-  readonly far = new Map<string, Grid>(); readonly near = new Map<string, Grid>(); readonly fine = new Map<string, Grid>();
+  readonly far = new GridMap(); readonly near = new GridMap(); readonly fine = new GridMap();
   readonly farSize: number; readonly nearSize: number; readonly fineSize: number; readonly fineN: number;
   readonly bounds: { x0: number; z0: number; x1: number; z1: number };
   readonly rail: RailLine;
