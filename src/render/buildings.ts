@@ -44,7 +44,7 @@ import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/pie
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
-export { corners, decodeWorld, riseOf, SQUARE };
+export { corners, decodeWorld, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
 
 const CHUNK = 500, CELL = CHUNK / 2;

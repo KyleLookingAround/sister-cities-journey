@@ -100,7 +100,7 @@ export interface LandStyle {
 }
 export interface BuildStyle {
   homes?: { terrace: number; semi: number; detached: number };
-  /** Walls by kind (home, shop, flats, church, shed, farm): letter to weight. */
+  /** Walls by kind (home, shop, flats, church, shed, farm, and tall: a block over 24 m): letter to weight. */
   walls?: Record<string, Record<string, number>>;
   /** Pitched roofs by kind: letter to weight. */
   roofs?: Record<string, Record<string, number>>;

@@ -92,4 +92,3 @@ export class TramHold {
   }
 }
 
-export { STOP_BACK };
