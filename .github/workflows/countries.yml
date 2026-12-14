@@ -118,6 +118,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - timeout-minutes: 10
         run: npm ci
+      - uses: ./.github/actions/data
       # (the runner image's packages.microsoft.com source, which nothing here installs from, answered 403 and stopped apt-get
       # update, 13 December 2026: it's dropped first; nothing fails where it isn't there)
       - run: sudo grep -ls packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* | xargs -r sudo rm -f || true
@@ -163,7 +164,8 @@ jobs:
         env:
           PASS: ${{ steps.passed.outputs.pass }}
         run: |
-          git checkout -- src/data/network/skeleton && git clean -fdq src/data/network/skeleton
+          # (the skeleton as it was: from git while it's there, else the pin with data/incoming, docs/DATA.md)
+          if [ -n "$(git ls-files -- src/data/network/skeleton)" ]; then git checkout -- src/data/network/skeleton && git clean -fdq src/data/network/skeleton; else node tools/data.mjs fetch; fi
           node --max-old-space-size=12000 tools/build-network.mjs --countries "$(echo "$PASS" | tr a-z A-Z)" --add
       # the countries that passed: the skeleton onto stream/skeleton-world with the coordinator's branch merged in, and its
       # Check started (a push by this workflow's token starts none by itself); Land takes it from there
@@ -180,8 +182,16 @@ jobs:
           git checkout -- . && git clean -fdq src/data/network/skeleton
           git fetch origin ccr-6f60bd2f-tyh2n9
           git checkout -B stream/skeleton-world origin/ccr-6f60bd2f-tyh2n9
-          rm -rf src/data/network/skeleton && cp -r "$RUNNER_TEMP/skeleton" src/data/network/skeleton
-          git add -A src/data/network/skeleton
+          # (once the skeleton has left git, data plan step 4c: the coordinator's pin and staged data first, then this
+          # build staged over them in data/incoming, which the Data workflow publishes once it lands; docs/DATA.md)
+          if [ -n "$(git ls-files -- src/data/network/skeleton)" ]; then
+            rm -rf src/data/network/skeleton && cp -r "$RUNNER_TEMP/skeleton" src/data/network/skeleton
+            git add -A src/data/network/skeleton
+          else
+            node tools/data.mjs fetch
+            rm -rf src/data/network/skeleton && cp -r "$RUNNER_TEMP/skeleton" src/data/network/skeleton
+            node tools/data.mjs stage && git add -A data/incoming
+          fi
           git commit -m "Build the skeletons of $(echo "$ASKED" | tr a-z A-Z | sed 's/,/, /g')" || exit 0
           git push -f origin stream/skeleton-world
           gh api -X POST repos/${{ github.repository }}/actions/workflows/check.yml/dispatches -f ref=stream/skeleton-world

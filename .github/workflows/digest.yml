@@ -33,6 +33,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/data
         timeout-minutes: 5
       - name: The digest
         timeout-minutes: 5

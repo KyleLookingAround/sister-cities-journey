@@ -14,8 +14,8 @@ import { lineInRing } from '../canopy-rule.ts';
  *  chain-link or mesh, i iron railings, k a concrete wall (a railway's), t a field's five-bar gate, y a stile, v a kissing
  *  gate, g a fence of the region's usual kind; '-' none. */
 export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 't' | 'y' | 'v' | 'g';
-/** Each kind's usual height, m (a front wall is lower: FRONT_H). */
-export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3, b: 1.6, n: 1.7, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.2, k: 1.8, g: 1.4 };
+/** Each kind's usual height, m (src/world/build/rules.ts; a front wall is lower: FRONT_H). */
+import { BOUND_H } from '../../world/build/rules.ts';
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
 
 type Weights = Record<string, number>;

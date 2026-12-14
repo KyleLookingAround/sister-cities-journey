@@ -152,6 +152,7 @@ const LOOK_BUDGET = 8;     // ms of ground built a look (src/render/terrain.ts u
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
 const START = 400;         // m round the route's start that `ready` waits for (the rest streams in behind the start screen)
 const FETCHES = 3;         // at once
+const EARLY = 6;           // squares still to come asked ahead (askEarly), nearest first
 const SKY_REACH = 7000, SKY_DROP = 9500;   // m: the skylines fetched round the camera, and forgotten beyond
 /** The reaches, m from the point ahead: fine ground drawn, squares loaded; and from the camera: the fine ground at every
  * 2 m (beyond, every 4 m, then every 8 m), chunks of buildings drawn in full. Beyond a few hundred metres the 2 m ground and the
@@ -208,13 +209,13 @@ function openTrack(l: RailLegDef, o: { lat: number; lon: number }): { x: number;
   if (run.length > 1) out.push(run);
   return out;
 }
-/** Whether skeleton lines read Overture's archives (off until it settles as fast as the checks ask: `globalThis.__overture = true` on a page). */
+/** Whether skeleton lines read Overture's archives (on unless the page says not: `globalThis.__overture = false`). */
 /** m from a square's middle to the track within which Overture's buildings (zoom 14) are read, and its base theme (zoom 13:
  *  walls, hedges, trees, car parks; its tiles are the bigger, and what they add is seen near the line). */
 const OVERTURE_NEAR = 1000, OVERTURE_BASE = 700;
 /** Fewer of the map's buildings than this in a square and Overture's are read for it. */
 const OSM_FEW = 30;
-const overtureOn = () => (globalThis as { __overture?: boolean }).__overture === true;
+const overtureOn = () => (globalThis as { __overture?: boolean }).__overture !== false;
 /** Whether a built line's gaps are drawn on the device (off until proved with the downloads failing:
  *  `globalThis.__deviceGaps = true` on a page). */
 const gapsOn = () => (globalThis as { __deviceGaps?: boolean }).__deviceGaps === true;
@@ -241,6 +242,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const whole = route.tier === 0 || !!route.bare, legs0 = ruleLegs(route);
   const o = route.origin, region = whole ? undefined : route.region, sets = whole ? [] : (route.tileSets ?? []).filter(x => x !== region);
   let fineUrls: Source<string>, worldUrls: Source<string | WorldSquare>, base: TerrainData | undefined, info = '';
+  /** Asked of a square as soon as it's wanted, before a slot frees for it (Overture's tiles ahead, on skeleton lines). */
+  let askEarly: ((key: string) => void) | null = null;
   let osm: OsmSource | null = null, stream: Tier0Stream | null = null, heightsRef: Heights | null = null;
   if (!whole) {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
@@ -321,8 +324,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = k.split('_').map(Number) as [number, number];
       return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
     });
+    const asked = new Set<string>();
+    if (ov) askEarly = k => { if (asked.has(k)) return; asked.add(k); const d = lineFrom(k); if (d < OVERTURE_NEAR) ov.prefetch(k, d < OVERTURE_BASE); };
     for (const k of g.squares) if (!worldUrls.has(k)) {
-      worldUrls.set(k, src ? () => { if (ov && lineFrom(k) < OVERTURE_BASE) ov.prefetch(k); return src.square(k).catch(() => null).then(async real => {
+      worldUrls.set(k, src ? () => { askEarly?.(k); return src.square(k).catch(() => null).then(async real => {
         // Overture's buildings only where the map has few (where OpenStreetMap lacks them, as across much of America and
         // Australia: elsewhere Overture's are the same map's again), its base theme for the squares the line crosses
         const d = ov ? lineFrom(k) : Infinity, few = !real || real.buildings < OSM_FEW;
@@ -500,6 +505,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       if (d < R.squareLoad) sqWant.push([key, d]); else if (d > R.squareDrop && squares.has(key)) dropSquare(key);
     }
     sqWant.sort((a, b) => a[1] - b[1]);
+    // (the nearest few still to come asked ahead: their Overture tiles on their way while the slots are busy)
+    if (askEarly) { let n = 0; for (const [key] of sqWant) if (!squares.has(key) && n++ < EARLY) askEarly(key); }
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
     // the squares come in, nearest first, at least one a look
     if (addQueue.size) {

@@ -159,6 +159,8 @@ export function touchesWorkflows(base, sha) {
   const mb = tryGit('merge-base', base, sha);
   return mb ? git('diff', '--name-only', mb, sha, '--', '.github/workflows/').split('\n').filter(Boolean) : [];
 }
+/** What the Data workflow packs (tools/data.mjs BUNDLED) and the staged data over it. */
+const DATA_PATHS = ['src/data/network/skeleton', 'src/data/network/tracks', 'src/data/network/corridors', 'src/data/regions', 'data/incoming'];
 export function landRound(base, list) {
   drivers();
   let cur = base; const landed = [];
@@ -198,6 +200,9 @@ export function landRound(base, list) {
   dispatch('check.yml', COORDINATOR);
   // (the round's push starts no workflow by itself: the golden views on the coordinator's branch are started here)
   dispatch('golden.yml', COORDINATOR);
+  // (and the Data workflow when the round brought in generated data or staged data: its push trigger never fires for
+  // Land's pushes, so from 13 December the pin had fallen behind the tree)
+  if (git('diff', '--name-only', base, cur, '--', ...DATA_PATHS)) dispatch('data.yml', COORDINATOR);
   return landed.map(l => l[0]);
 }
 

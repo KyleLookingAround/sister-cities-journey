@@ -15,9 +15,6 @@ export function countryOfLang(lang: string): string { return (lang.split('-')[1]
 /** Whether a country (ISO 3166 alpha-2, either case) drives on the left: the table in borders.json, else the right. */
 export function drivesLeft(code: string): boolean { return LEFT.has(code.toUpperCase()); }
 
-/** A country's pack, if there is one. */
-export function countryPack(code: string): CountryPack | null { return COUNTRIES[code] ?? null; }
-
 /** The language a country's announcements and signs are in (its first, where it has several). */
 export function langOf(code: string, fallback = 'en-GB'): string { return COUNTRIES[code]?.lang ?? fallback; }
 

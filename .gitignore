@@ -4,6 +4,7 @@ dist/
 *.log
 data/raw/
 build/
+!/src/world/build/
 .claude/worktrees/
 data/tiles/
 src/data/coverage/
@@ -11,3 +12,8 @@ src/data/coverage/
 src/data/coverage.json
 src/data/whats-new.json
 src/data/packs-index.json
+# the generated data: from the bundle pinned by data/version.json (npm run data; docs/DATA.md, The data bundle)
+/src/data/network/skeleton/
+/src/data/network/tracks/
+/src/data/network/corridors/
+/src/data/regions/

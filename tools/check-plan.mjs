@@ -18,8 +18,9 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // measures them (its MINUTES, each group's minutes on a CI runner divided by that runner's SLOW); update from it when
 // the shards drift out of balance. A group not listed counts as UNLISTED minutes (a new group is often a heavy one, and
 // one counted light can sink a shard: roads did) until its measured minutes are added.
-// (the most of the full runs on 7 December 2026)
-export const MINUTES = { a11y: 2, aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 8, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 9, pages: 1.5, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, report: 1.3, ride: 3.1, roads: 13.4, rules: 0.1, seams: 7.4, sheds: 3, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, track: 14.9, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
+// (the most of the full runs on 7 December 2026; ride and ride-lines from the runs of 14 December, when ride was split:
+// ride 9.3 min at SLOW 1.21 and 8.3 at 1.26, its lines' page 1 to 2.6 of that)
+export const MINUTES = { a11y: 2, aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 8, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 9, pages: 1.5, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, report: 1.3, ride: 6.6, 'ride-lines': 1.6, roads: 13.4, rules: 0.1, seams: 7.4, sheds: 3, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, track: 14.9, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 
@@ -51,12 +52,12 @@ export function assign(list, n) {
 // browser group at all: the rules, the tests and the build are enough for them. ALWAYS runs only when something the page
 // is built from changed (PAGE): a push to test/ or tools/ alone runs just the groups its Covers lines name.
 export const PAGE = /^(src\/|public\/|index\.html$|vite\.config\.ts$)/;
-export const ALWAYS = new Set(['perf', 'perf-desktop', 'ride', 'slice', 'start']);
+export const ALWAYS = new Set(['perf', 'perf-desktop', 'ride', 'ride-lines', 'slice', 'start']);
 export const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
   '@sim': ['src/sim/**', 'src/data/network/**'],
 };
-const EVERYTHING = ['tools/check.mjs', 'tools/check-plan.mjs', 'tools/throttle.mjs', 'package.json', 'package-lock.json', '.github/workflows/check.yml', 'tools/build.mjs', 'tools/generate.mjs', 'vite.config.ts', 'tsconfig.json'];
+const EVERYTHING = ['tools/check.mjs', 'tools/check-plan.mjs', 'tools/throttle.mjs', 'package.json', 'package-lock.json', '.github/workflows/check.yml', '.github/actions/data/action.yml', 'tools/build.mjs', 'tools/generate.mjs', 'vite.config.ts', 'tsconfig.json'];
 const DOCS = /^docs\/|\.md$/;
 const glob = g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '$');
 
@@ -65,13 +66,20 @@ export function select(since, graph = null) {
   let files;
   try { files = execFileSync('git', ['diff', '--name-only', ...(since.includes('..') ? [since] : [since, 'HEAD'])], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean); }
   catch { return { selected: null, files: null, why: `can't read ${since}: every group` }; }
-  const selected = groupsFor(files, { graph });
+  let removed = [];
+  if (files.includes('data/incoming/removed.txt')) try { removed = readFileSync(join(root, 'data/incoming/removed.txt'), 'utf8').split('\n').filter(Boolean); } catch { /* removed since */ }
+  const selected = groupsFor(files, { graph, removed });
   return { selected, files, why: selected === null ? `the harness or the build changed: every group` : !selected.size ? `only docs changed: no browser group` : `${files.length} files changed` };
 }
 
+/** Staged generated data (data/incoming/<path>, docs/DATA.md, The data bundle) counts as the file it stages,
+ *  src/data/<path>, and the paths its removed.txt lists (`removed`) as changed too. */
+export const staged = (files, removed = []) => files.flatMap(f => f === 'data/incoming/removed.txt' ? removed.map(r => `src/data/${r}`) : f.startsWith('data/incoming/') ? [`src/data/${f.slice(14)}`] : [f]);
+
 /** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false or nothing the page is built from changed), or
  *  null for every group (the harness or the build changed); none for docs alone. */
-export function groupsFor(files, { always = true, graph = null } = {}) {
+export function groupsFor(files, { always = true, graph = null, removed = [] } = {}) {
+  files = staged(files, removed);
   if (files.some(f => EVERYTHING.includes(f))) return null;
   if (files.every(f => DOCS.test(f))) return new Set();
   // (with the import graph: a changed file counts as changing every file that imports it too, so a group covering an

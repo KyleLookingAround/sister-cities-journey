@@ -40,6 +40,12 @@ export default async function ({ open, ok, side, out }) {
   const crossing = async tier => {
     const what = tier === 0 ? ' (tier 0, from the map tiles)' : '';
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+    // (diagnosis only: the map tiles' answers by host and status, and the failed requests' errors, in the crossing's
+    // report, so a provider refusing or rate-limiting the runners shows as such; 13 December 2026 two runs saw 36 and
+    // 42 tiles fail and nothing said why)
+    const answers = {}, tally = (k) => { answers[k] = (answers[k] ?? 0) + 1; }, tile = u => /\.pbf(\?|$)/.test(u);
+    page.on('response', r => { if (tile(r.url())) tally(`${new URL(r.url()).host} ${r.status()}`); });
+    page.on('requestfailed', r => { if (tile(r.url())) tally(`${new URL(r.url()).host} ${r.failure()?.errorText ?? 'failed'}`); });
     try {
       await ready(page).catch(() => {});
       await ctx.addInitScript(t => { window.__from = 'cadolzburg'; window.__to = 'nurnberg-hauptbahnhof'; if (t !== null) window.__tier = t; }, tier);
@@ -57,6 +63,7 @@ export default async function ({ open, ok, side, out }) {
       // after the others)
       await page.waitForFunction(() => window.__view.streetsNear(49.450988, 10.943649, 8) > 0, null, { timeout: tier === 0 ? 90000 : 30000, polling: 500 }).catch(() => {});
       const osm = await page.evaluate(() => ({ ...(window.__view.stats().world?.osm ?? {}), streetsNear: window.__view.streetsNear(49.450988, 10.943649, 30), atCrossing: window.__view.streetsNear(49.450988, 10.943649, 8) }));
+      osm.answers = answers;
       if (tier === 0 && !(osm.tiles > 0)) { ok(`roads${what}: the map tiles came (none did: ${JSON.stringify(osm)}; the rest of this part needs them)`, false, JSON.stringify(osm)); return; }
       await page.evaluate(() => {
         const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);

@@ -56,6 +56,8 @@ Then "Start near me" (with skeleton-europe and slice-polish) and the supporter l
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `clearJournal` (src/app/journal.ts), `motifNames` (src/render/art/motifs.ts), `POSTER_VARIANTS` (src/render/art/posters.ts) and `platformSide` (src/sim/journey.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - The first published pictures (from above, 120 m) were all ground, and journeys from one station shared one frame. Now alongside at 70 m (the train, the land and the sky) and the sight chosen further along each journey.
 - Pictures from beside the track looked at platform fences and cutting walls; the Outside view from above clears both. Carlisle to Skipton near St Peter (31.6 km) draws its roads on a sunken plane, and Bradford to Halifax a large bare grey patch: for junctions (world tiles).
 - Big walls 80 to 150 m out now take the packs' `gable` slot (murals and billboards only), where no building of their square or its loaded neighbours stands on the sight line to the line: 13 on Stockport to Piccadilly, most round Stockport (`art-gable`). Most walls behind Levenshulme's parks are hidden by nearer houses or are terrace backs under 6 m across, so those frames stay as they are. No draw calls (world squares already merge), a few hundred triangles.
