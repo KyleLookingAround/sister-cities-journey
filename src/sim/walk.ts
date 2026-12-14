@@ -3,8 +3,13 @@
 // little quicker along a travelator and standing still on an escalator, easing round the corners. An out-of-sight walk
 // (a way through a station the data doesn't map) fades the screen while it takes its minutes. Pure: the same path
 // gives the same walk, in a test and on the page. t is seconds from the walk's start.
-import type { Pax } from './journey.ts';
 import { EYE_STAND } from './units.ts';
+
+/** Where the passenger is: on a platform (frames[frame]: u, v from its stopping point, h the eye above the platform),
+ *  in the train (u from the train's middle, v across, h the eye above the floor), or walking through the station
+ *  (world: u is x, v is z in game metres, h the eye above platform level there). yaw is the way they face from the
+ *  way the train runs (in the world, from north), positive turning left. fade is 1 while they're out of sight. */
+export interface Pax { where: 'platform' | 'train' | 'world'; frame: number; u: number; v: number; h: number; yaw: number; walking: boolean; seated: boolean; fade: number }
 
 export const WALK_PACE = 1.3;        // m/s on the level
 const STAIRS = 0.55;                 // of the pace, along the slope

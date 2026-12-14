@@ -1,0 +1,103 @@
+// The start screen over the live platform (src/ui/start.ts): its picker's data and another journey chosen from it
+// (kept for next time, and the page loads it behind the loading screen), the day's trains on its board, the ways, the
+// sky's choices and the Daily journey's count riding with others. Read from the page's live parts.
+import { secs } from '../sim/journey.ts';
+import { streakOf } from '../sim/daily.ts';
+import { dailyChannel } from '../sim/shared.ts';
+import { WHENS } from '../sim/timeofday.ts';
+import { SEASON_CHOICES } from '../sim/season.ts';
+import { WEATHER_CHOICES } from '../sim/weather.ts';
+import { bestWords, type SeatPref } from '../sim/units.ts';
+import { NET, journeyLine, stations, iconic, startPlaces, destinationsFrom, today, rideable, type dailyJourney } from '../app/network.ts';
+import { drop, SAVE_KEY } from '../app/storage.ts';
+import { TRAVELLER_KEY } from '../app/traveller.ts';
+import { h } from '../ui/dom.ts';
+import { buildStart } from '../ui/start.ts';
+import type { PickerData } from '../ui/picker.ts';
+import { buildBoard, type OtherDep } from '../ui/board.ts';
+import { wayInfo, type buildWays } from '../ui/legs.ts';
+import { notice } from '../ui/notice.ts';
+import type { Loading } from '../ui/loading.ts';
+import type { Sheet } from '../ui/sheet.ts';
+import type { Page } from './page.ts';
+
+/** What the start screen needs from the page besides its live parts. */
+export interface StartScreenDeps {
+  screen: Loading;
+  /** The Daily journey (src/sim/daily.ts), if the network can plan one. */
+  daily: ReturnType<typeof dailyJourney>;
+  ways: ReturnType<typeof buildWays>;
+  fromName: string;
+  credits: Sheet;
+  replan(): void;
+  restart(): void;
+  openReport(): void;
+  setSky(when: string, choice: string, season: string): void;
+  localAt(clock: number, place: string): string;
+  skyWords(): string;
+  dateWords(): string;
+  /** The station's other trains leaving soon, for All departures. */
+  others(n: number): OtherDep[];
+}
+
+/** The start screen, its picker's data, and `refreshStart` for when the trains or the way change. */
+export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<typeof buildStart>; refreshStart(): void; tripData(): PickerData } {
+  /** Another journey from the start screen: kept for next time, and the page loads it (its files, its region). */
+  function goTo(from: string, to: string): void {
+    if (from === pg.journey.from && to === pg.journey.to) return;
+    // a journey with no train within a day at any time offered: say so and stay, rather than load nothing to ride
+    if (!rideable(from, to)) { notice(`No trains from ${NET.places[from]?.name ?? from} to ${NET.places[to]?.name ?? to} in a day yet. Try a stop on the way.`, 6000); return; }
+    // the journeys chosen lately, for the picker: the one chosen, and the one left
+    const recent = [{ from, to }, { from: pg.journey.from, to: pg.journey.to }, ...(pg.prefs.recent ?? [])];
+    pg.prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
+    pg.prefs.from = from; pg.prefs.to = to; pg.keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
+    const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
+    // the same loading screen while the page loads the other journey (its files, its region)
+    d.screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); d.screen.progress('files', 0);
+    setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
+  }
+  /** The journey's picker's data, from the network as loaded (all of it once the skeleton is in). */
+  function tripData(): PickerData {
+    return { from: pg.journey.from, to: pg.journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
+      iconic: iconic(NET.places[pg.journey.from]!.region), saved: pg.prefs.saved ?? [], recent: pg.prefs.recent ?? [],
+      countries: pg.prefs.pickCountries ?? [], tier: pg.prefs.pickTier ?? 'all', change: goTo,
+      daily: d.daily ? { ...d.daily, streak: streakOf(pg.prefs.dailyDays ?? [], pg.localDay()) } : null,
+      keep: saved => { pg.prefs.saved = saved.map(x => ({ ...x })); pg.keepPrefs(); },
+      filter: (countries, tier) => { pg.prefs.pickCountries = countries; pg.prefs.pickTier = tier; pg.keepPrefs(); } };
+  }
+  const start = buildStart({ ...(pg.together ? {} : { ways: d.ways }),
+    title: 'Window Seat', route: pg.route.name,
+    when: d.dateWords(),
+    place: d.fromName, trip: tripData(),
+    plans: pg.plans, seat: pg.prefs.seat,
+    pick: id => { pg.choose(id); refreshStart(); },
+    seatChange: (s: SeatPref) => { pg.prefs.seat = s; pg.keepPrefs(); d.replan(); refreshStart(); },
+    start: () => pg.begin(true), fresh: () => d.restart(), credits: () => d.credits.open(), report: () => d.openReport(),
+    ...(pg.together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: pg.prefs.when, weathers: WEATHER_CHOICES, weather: pg.prefs.weather, seasons: SEASON_CHOICES, season: pg.prefs.season, words: d.skyWords(), change: (w: string, c: string, sn: string) => d.setSky(w, c, sn) } }),
+    extra: h('div', { class: 'together-slot' }),
+  });
+  // With others, signed in: how many others are on today's journey (its lobby), on the Daily card
+  if (pg.together && d.daily && !pg.together.token) pg.together.watchDaily(dailyChannel(today()), pg.onDaily, n => start.setDailyCount(n));
+  const START_ROWS = 3;   // trains on the start screen's board before More
+  function refreshStart(): void {
+    start.setDecks(pg.j.unit.decks === 2);
+    start.setBest(pg.j.unit.best ? bestWords(pg.j.unit) : null);
+    // the board's rows belong to the plans they were built from: rebuild it when the plans change
+    // only the trains for this journey; the station's other traffic behind All departures (off unless chosen)
+    const fresh = buildBoard(pg.plans, id => { pg.choose(id); refreshStart(); }, false, pg.prefs.allDeps ? d.others(3) : [], d.fromName,
+      { cap: START_ROWS, all: !!pg.prefs.allDeps, setAll: on => { pg.prefs.allDeps = on; pg.keepPrefs(); refreshStart(); }, local: d.localAt });
+    start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
+    // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
+    // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
+    const firstSeen = Math.min(...pg.plans.flatMap(p => p.journey ? [p.journey.start] : []), secs(pg.route.start));
+    start.board.update(pg.started ? pg.j.start + pg.T : firstSeen, pg.plan.state.id);
+    // the way: a bus way shows its word in place of the trains; a blocked line says so
+    const word = wayInfo(pg.trip), coach = pg.trip.steps.find(x => x.kind === 'bus');
+    d.ways.info(word); start.board.el.hidden = !!word; d.ways.set(pg.wayId);
+    const cut = pg.route.legs.find(l => l.id === pg.trip.way.replace?.legs[0]), cutWords = cut ? `${pg.route.places[cut.from]?.name ?? cut.from} and ${pg.route.places[cut.to]?.name ?? cut.to}` : '';
+    const out = pg.trip.way.replace ? pg.route.legs.find(l => l.id === pg.trip.way.replace!.with[0]) : undefined, from = out?.kind === 'walk' && out.target ? ` from ${out.target.replace(/^Rail replacement coaches, /, '')}` : '';
+    d.ways.blocked(pg.trip.blocked.blocked && pg.trip.way.replace ? `<b>No trains between ${cutWords}</b> · due to ${pg.trip.blocked.cause}. Rail replacement coaches run${from} every ${coach?.kind === 'bus' ? coach.leg.timetable.every : 10} minutes.` : null);
+  }
+
+  return { start, refreshStart, tripData };
+}

@@ -189,6 +189,32 @@ async function streetData(region, F, bi, bj) {
   streetBlocks.set(key, p); return p;
 }
 
+// ---- vineyards and orchards (cover V and O, as tools/osm-to-world.mjs's AREA), a block a query, cached in data/raw/crops-<region>/ ----
+const cropBlocks = new Map();
+async function cropData(region, F, bi, bj) {
+  const key = `${region}:${bi}_${bj}`; if (cropBlocks.has(key)) return cropBlocks.get(key);
+  const p = (async () => {
+    const dir = join(root, 'data/raw', `crops-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    await rawPull(relative(RAW, file));
+    let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    if (!data) {
+      const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
+      const bb = `${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`;
+      data = await overpass(`[out:json][timeout:180];(way["landuse"~"^(vineyard|orchard)$"](${bb});relation["landuse"~"^(vineyard|orchard)$"]["type"="multipolygon"](${bb}););out tags geom;`);
+      writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
+    }
+    const out = [], g = geom => geom.map(q => F.toGame(q.lat, q.lon));
+    for (const e of data.elements) {
+      const cls = e.tags?.landuse === 'vineyard' ? 'V' : e.tags?.landuse === 'orchard' ? 'O' : null; if (!cls) continue;
+      if (e.type === 'way' && e.geometry?.length >= 4) out.push({ id: `w${e.id}`, cls, ring: g(e.geometry).slice(0, -1) });
+      else if (e.type === 'relation') for (const mb of e.members ?? []) if (mb.type === 'way' && mb.role === 'outer' && mb.geometry?.length >= 4) out.push({ id: `r${e.id}w${mb.ref}`, cls, ring: g(mb.geometry).slice(0, -1) });
+    }
+    return out;
+  })();
+  cropBlocks.set(key, p); return p;
+}
+const ringArea = r => Math.abs(r.reduce((a, p, k) => { const q = r[(k + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+
 // ---- the coast (tools/line/coast.mjs), a block a query as above, cached in data/raw/coast-<region>/ ----
 const coasts = new Map();
 async function coastData(region, F, bi, bj) {
@@ -276,11 +302,15 @@ async function remake(key, text, region, F) {
   const sw = new Map(), sn = new Map();
   for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const b = await streetData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj); for (const w of b.ways) sw.set(w.id, w); for (const n of b.nodes) sn.set(n.key, n); }
   const st = squareStreets([...sw.values()], [...sn.values()], si, sj);
-  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J' && l[0] !== 'K' && l[0] !== 'L' && l[0] !== 'M' && l[0] !== 'S' && !/^A[uln]/.test(l));
+  // the vineyards and orchards in the square (and 20 m round it), its block's and those beside it
+  const cw2 = new Map(); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const c of await cropData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj)) cw2.set(c.id, c);
+  const crops = [...cw2.values()].map(c => ({ cls: c.cls, ring: clipRing(simplify(c.ring, 1.0), si * SQ - 20, sj * SQ - 20, (si + 1) * SQ + 20, (sj + 1) * SQ + 20) })).filter(c => c.ring.length >= 3 && ringArea(c.ring) > 40).sort((a, b) => ringArea(b.ring) - ringArea(a.ring));
+  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J' && l[0] !== 'K' && l[0] !== 'L' && l[0] !== 'M' && l[0] !== 'S' && !/^A[ulnVO]/.test(l));
   // the sea first and the islands cut out of it (the land's own cover paints over), the beaches after the rest
-  const out = [...co.sea.map(r => areaLine('u', r, si, sj)), ...co.land.map(r => areaLine('l', r, si, sj)), ...keep, ...st.streets.map(r => streetLine(r, si, sj)), ...(st.signals.length ? [signalLine(st.signals, si, sj)] : []), ...co.sand.map(r => areaLine('n', r, si, sj)), ...co.lines.map(c => coastLine(c, si, sj)),
+  const out = [...co.sea.map(r => areaLine('u', r, si, sj)), ...co.land.map(r => areaLine('l', r, si, sj)), ...keep, ...crops.map(c => areaLine(c.cls, c.ring, si, sj)), ...st.streets.map(r => streetLine(r, si, sj)), ...(st.signals.length ? [signalLine(st.signals, si, sj)] : []), ...co.sand.map(r => areaLine('n', r, si, sj)), ...co.lines.map(c => coastLine(c, si, sj)),
     ...bridges.map(b => bridgeLine(b, si, sj)), ...others.map(b => otherLine(b, si, sj)), ...waters.map(w => waterwayLine(w, si, sj))];
   head.v = Math.max(+(head.v ?? 2), 3);
+  if (crops.length) head.crops = `${crops.length} vineyards and orchards from OSM (through Overpass) by tools/line/junctions.mjs`; else delete head.crops;
   head.streets = `${st.streets.length} streets (${st.streets.filter(r => r.ow).length} one-way) and ${st.signals.length} traffic lights from OSM (through Overpass) by tools/line/junctions.mjs`;
   head.junctions = `${bridges.length} roads on bridges, ${others.length} railway bridges and aqueducts, and ${waters.length} waterways from OSM (through Overpass) by tools/line/junctions.mjs`;
   if (co.sea.length || co.sand.length || co.lines.length) head.coast = `the sea from OSM's coastline (${co.sea.length} areas, ${co.land.length} islands), ${co.sand.length} beaches and ${co.lines.length} sea walls, breakwaters and cliffs, by tools/line/coast.mjs`;

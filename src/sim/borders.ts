@@ -1,4 +1,4 @@
-// Crossing a border, by rule for every border (docs/decisions/ADR-2026-11-29-packs-and-tags.md): which country a place
+// Crossing a border, by rule for every border, and the side of the road each country drives on (docs/decisions/ADR-2026-11-29-packs-and-tags.md): which country a place
 // is in (from its language tag), and what a train crossing into a country says, from the country packs
 // (src/data/countries/borders.json): the welcome in each of the country's languages, then in the train's own if that's
 // another. Where a line crosses is data (a path's `borders`, found from OpenStreetMap's boundaries by
@@ -7,10 +7,13 @@ import PACKS from '../data/countries/borders.json';
 
 interface CountryPack { name: string; lang: string; langs?: string[]; welcome: Record<string, string> }
 const COUNTRIES = (PACKS as { countries: Record<string, CountryPack> }).countries;
+const LEFT = new Set((PACKS as { drivesLeft: { countries: string[] } }).drivesLeft.countries);
 
 /** The country (ISO 3166 alpha-2) a BCP 47 language tag says: en-GB is GB, fr-BE is BE; GB when it says none. */
 export function countryOfLang(lang: string): string { return (lang.split('-')[1] ?? 'GB').toUpperCase(); }
 
+/** Whether a country (ISO 3166 alpha-2, either case) drives on the left: the table in borders.json, else the right. */
+export function drivesLeft(code: string): boolean { return LEFT.has(code.toUpperCase()); }
 
 /** The language a country's announcements and signs are in (its first, where it has several). */
 export function langOf(code: string, fallback = 'en-GB'): string { return COUNTRIES[code]?.lang ?? fallback; }

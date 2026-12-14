@@ -22,7 +22,6 @@ import { walkInFor, type WalkIn } from './walkin.ts';
 import { fill, listIn, sayTime, sayingsFor } from './announce.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, lineFacts, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, LatLon, PlaceDef, RailLegDef, RouteDef } from './types.ts';
-import type { RunState } from './day.ts';
 
 export const DT = 0.1;              // s between the timeline's samples
 export const ACCEL = 0.8;           // m/s², pulling away
@@ -87,12 +86,25 @@ export interface JourneyEvent {
 /** Something said: on the platform or the train, in a language, optionally a recording to play instead of speaking. */
 export interface Announcement { t: number; lang: string; text: string; where: 'platform' | 'train'; operator: string; audio?: string }
 
+/** What the board knows of a train at a clock time: its delay then (s). */
+export interface Known { clock: number; delay: number }
 
-/** Where the passenger is: on a platform (frames[frame]: u, v from its stopping point, h the eye above the platform),
- *  in the train (u from the train's middle, v across, h the eye above the floor), or walking through the station
- *  (world: u is x, v is z in game metres, h the eye above platform level there). yaw is the way they face from the
- *  way the train runs (in the world, from north), positive turning left. fade is 1 while they're out of sight. */
-export interface Pax { where: 'platform' | 'train' | 'world'; frame: number; u: number; v: number; h: number; yaw: number; walking: boolean; seated: boolean; fade: number }
+/** One train's morning. */
+export interface RunState {
+  id: string; dep: string; operator: string; headsign: string; long: boolean;
+  status: 'on-time' | 'late' | 'cancelled';
+  /** The delay it finally leaves with (s), and what the board knows of it as the morning goes on (in clock order). */
+  delay: number; known: Known[];
+  cause: string | null;
+  /** Its cars, fewer than the timetable's when short-formed, and how full it'll be (0 empty to 1 packed). */
+  cars: number; short: boolean; crowd: number;
+  /** A platform alteration at the first station. */
+  alter: boolean;
+}
+
+// (where the passenger is, Pax, is the walk's type, src/sim/walk.ts: re-exported here for the views)
+export type { Pax } from './walk.ts';
+import type { Pax } from './walk.ts';
 
 interface Key extends Pax { t: number }
 

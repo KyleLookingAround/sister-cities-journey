@@ -16,7 +16,8 @@ import { deviceFine } from './device/fine.ts';
 import { deviceSquares, trackDistance, type SquarePack } from './device/square.ts';
 import { OvertureSource } from './device/overture.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
-import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
+import { BuildingsLayer, SQUARE, type WorldSquare } from './buildings.ts';
+import { runJob } from '../workers/pool.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
@@ -401,7 +402,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // ---- squares ----
   const dressers: { add(key: string, sq: WorldSquare): void; drop(key: string): void }[] = [];
   // where nothing grows (bareAt): each loaded square's water, sea, beach and island areas (src/render/world/bare.ts)
-  const bare = new Map<string, BareIndex>();
+  const bare = new Map<string, BareIndex>(), noSquare = new Set<string>();   // (and the squares the set has none of after all)
   dressers.push({ add(key, sq) { bare.set(key, bareIndex(sq)); }, drop(key) { bare.delete(key); } });
   const squares = new Map<string, Promise<void>>();
   const loadSquare = (key: string): Promise<void> => {
@@ -410,9 +411,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
+      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!()))
+        // (a square's text decoded in a background worker once the start screen is up, src/workers/pool.ts)
+        .then(t => (typeof t === 'string' && !dead ? runJob('decodeWorld', { key, text: t }) : t)).then(t => {
         if (dead || !squares.has(key)) return;
-        if (t === null) { squares.delete(key); return; }
+        if (t === null) { squares.delete(key); noSquare.add(key); return; }
         const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
       });
       squares.set(key, p);
@@ -435,7 +438,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     const key = skyQueue.find(k => !buildings.hasSkyline(k) && sqDist(k) < SKY_REACH); if (!key) return;
     skyBusy = true;
-    void (skylineUrls.get(key) ?? worldUrls.get(key)!)().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
+    void (skylineUrls.get(key) ?? worldUrls.get(key)!)().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } void (typeof t === 'string' ? runJob('decodeWorld', { key, text: t }) : Promise.resolve(t)).then(sq => { if (!dead) buildings.addSkyline(key, sq); }); });
   };
 
   // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
@@ -544,6 +547,13 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       });
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
+      // and the built world squares under it in, within the squares' reach (asked for if not; a rule-made square, tier 0's,
+      // is slow to make and its sea is the base's anyway, so not waited for): the lineside's rules read their cover (bareAt: no bushes on
+      // a beach), and a section is built once, so on a jump it would otherwise read the base's coarser answer
+      for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let j = Math.floor(z0 / SQUARE); j <= Math.floor(z1 / SQUARE); j++) {
+        const k = `${i}_${j}`; if (!worldUrls.has(k) || ruleMade.has(k) || bare.has(k) || noSquare.has(k) || boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE) > R.squareLoad) continue;   // (beyond the squares' reach they'd be dropped as soon as made)
+        void loadSquare(k); all = false;
+      }
       return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
     addTracks(pieces) {

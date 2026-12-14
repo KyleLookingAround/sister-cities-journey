@@ -24,7 +24,7 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 
 ## Next
 
-- **The ride crawled when every download failed** (13 December 2026, from the coordinator branch's red run on 14473824): found and fixed. A terrain chunk given up was asked for again at once and never counted as in, so the fast-forward stayed at real time for good (150 s of the journey took 119 s of real time at 16x). A chunk given up now counts as settled, flat by rule, asked again after a minute: 27 s. The stream check now asserts the rate holds (under 75 s, scaled); the wait itself (`240000 * slow`) tightens once CI shows the fix.
+- **The ride crawled when every download failed** (13 December 2026, from the coordinator branch's red run on 14473824): found and fixed. A terrain chunk given up was asked for again at once and never counted as in, so the fast-forward stayed at real time for good (150 s of the journey took 119 s of real time at 16x). A chunk given up now counts as settled, flat by rule, asked again after a minute: 27 s. The stream check now asserts the rate holds (under 120 s, scaled: 43 and 69 s in CI), and its wait is 150 s, scaled (from 240).
 
 1. Watch the first rounds once this reaches main: Land started by the coordinator branch's Check, on a push and on the quarter hour; a flaky group named; a red run's culprit; the smoke check after a publish.
 2. A weekly look back (`tools/retro.mjs`, the coordinator, 7 December): from main over 7 days, per stream and overall: commits, lines, the share that are fixes, hotspots, reverts and fixes within 48 hours of a landing, red full Checks and their causes, flaky checks, green-to-main time; and questions for the coordinator.

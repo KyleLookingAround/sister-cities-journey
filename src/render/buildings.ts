@@ -276,7 +276,7 @@ export class BuildingsLayer {
     }
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
-    const under = underLine(sq.cover, this.h); for (const m of under) this.group.add(m);
+    const under = underLine(sq.cover, this.h, this.styleAt?.((Number(key.split('_')[0]) + 0.5) * SQUARE, (Number(key.split('_')[1]) + 0.5) * SQUARE)?.roads); for (const m of under) this.group.add(m);
     const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
@@ -1113,9 +1113,15 @@ export class BuildingsLayer {
       g.strokeStyle = style;
       for (const hd of hedges) { trace(hd.pts); g.lineWidth = 2.4 + Math.min(1.5, hd.h * 0.3) + extra; g.stroke(); }
     }
-    // the streets, in layers so junctions join: a dark edge, the pavements, the carriageways, then the markings
-    const streets = list.filter(c => c.cls === 'r');
-    for (const [style, extra] of [['rgba(0,0,0,0.16)', 4.3], [C.colours.v!, 3.5], [C.colours.r!, 0]] as const) {
+    // the streets, in layers so junctions join: a dark edge, the pavements (in a town; out of it a worn grass verge),
+    // the carriageways, then the markings. Each street's line smoothed first (the map's corners cut twice, Chaikin's
+    // way), so a bend reads as a curve, not a polygon's kinks
+    const streets = list.filter(c => c.cls === 'r').map(c => ({ ...c, pts: smoothLine(c.pts) }));
+    // a town where its streets are dense: more than TOWN_STREETS km of them in the square's km²
+    let len = 0; for (const c of streets) for (let q = 2; q < c.pts.length; q += 2) len += Math.hypot(c.pts[q]! - c.pts[q - 2]!, c.pts[q + 1]! - c.pts[q - 1]!);
+    const town = len / 1000 > TOWN_STREETS, rs = this.styleAt?.(X + SQUARE / 2, Z + SQUARE / 2)?.roads ?? ROADS_GB;
+    const layers: [string, number][] = [['rgba(0,0,0,0.16)', 4.3], [town ? C.colours.v! : 'rgba(120,112,90,0.55)', town ? 3.5 : 1.6], [C.colours.r!, 0]];
+    for (const [style, extra] of layers) {
       g.strokeStyle = style;
       for (const c of streets) { trace(c.pts); g.lineWidth = c.w + extra; g.stroke(); }
     }
@@ -1128,8 +1134,11 @@ export class BuildingsLayer {
         g.setLineDash([3, 6]); g.globalAlpha = 0.7;
         for (const o of [-c.w / 4 - 0.4, c.w / 4 + 0.4]) { trace(offset(c.pts, o)); g.stroke(); }
         g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = C.colours.k!; const lw = g.lineWidth; g.lineWidth = 1.6; trace(c.pts); g.stroke(); g.lineWidth = lw; g.strokeStyle = C.colours.m!;
-      } else if (c.w >= 10) {
-        g.setLineDash([3, 6]); g.globalAlpha = 0.7; trace(c.pts); g.stroke();
+      } else if (c.w >= 10 || (!town && c.w >= 8 && !c.ow)) {
+        // a two-way road's centre line by the country's dashes (a one-way street has none); out of town a main road's
+        // edges lined too
+        if (!c.ow) { g.setLineDash(rs.centre); g.globalAlpha = 0.75; trace(c.pts); g.stroke(); }
+        if (rs.edge && !town && c.w >= 10) { g.setLineDash([]); g.globalAlpha = 0.6; for (const o of [-(c.w / 2 - 0.5), c.w / 2 - 0.5]) { trace(offset(c.pts, o)); g.stroke(); } }
       }
     }
     g.setLineDash([]); g.globalAlpha = 1;
@@ -1141,6 +1150,27 @@ export class BuildingsLayer {
   placed(): Placed[] { return [...this.squares.values()].flatMap(s => s.chunks.flatMap(c => c.list)); }
 }
 
+/** A line cut at its corners twice (Chaikin): each segment's quarter points in place of its corners, the ends kept, so
+ *  the map's few points on a bend draw as a curve. */
+function smoothLine(pts: Float32Array, times = 2): Float32Array {
+  let p = pts;
+  for (let t = 0; t < times && p.length >= 6; t++) {
+    const n = p.length / 2, out = new Float32Array((n - 2) * 4 + 4);
+    out[0] = p[0]!; out[1] = p[1]!; let o = 2;
+    for (let q = 0; q < n - 1; q++) {
+      const ax = p[q * 2]!, az = p[q * 2 + 1]!, bx = p[q * 2 + 2]!, bz = p[q * 2 + 3]!;
+      if (q > 0) { out[o++] = ax * 0.75 + bx * 0.25; out[o++] = az * 0.75 + bz * 0.25; }
+      if (q < n - 2) { out[o++] = ax * 0.25 + bx * 0.75; out[o++] = az * 0.25 + bz * 0.75; }
+    }
+    out[o++] = p[(n - 1) * 2]!; out[o++] = p[(n - 1) * 2 + 1]!;
+    p = out.subarray(0, o);
+  }
+  return p;
+}
+/** km of streets in a square's km² above which it's a town (pavements; below, grass verges): a suburb has 15 to 20. */
+const TOWN_STREETS = 6;
+/** Britain's road markings, where no pack says (BuildStyle.roads). */
+const ROADS_GB = { centre: [4, 8] as [number, number], edge: true };
 /** A line of x, z pairs moved o m to its right (each point along the average of its segments' normals). */
 function offset(pts: Float32Array, o: number): Float32Array {
   const n = pts.length / 2, out = new Float32Array(pts.length);
