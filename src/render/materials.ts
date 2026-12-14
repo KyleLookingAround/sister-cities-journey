@@ -74,6 +74,8 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
 uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
+// (how much snow lies on this pixel, for what's painted after it to lay it again: the crags, src/render/terrain.ts)
+float gSnowLie = 0.0;
 float wxHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(wxHash(i), wxHash(i + vec2(1.0, 0.0)), f.x), mix(wxHash(i + vec2(0.0, 1.0)), wxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -89,7 +91,8 @@ if (uSnow + uWet + uFrost > 0.0) {
   // steepest crags
   float upS = smoothstep(0.22, 0.55, normalize(vWxN).y);
   float lie = clamp((uSnow * 1.5 - (1.0 - upS) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * upS;
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);${o.steep ? `
+  gSnowLie = lie * 0.92;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, gSnowLie);${o.steep ? `
   // the ground too steep to hold the snow (crags, the railway's steepest cut faces): winter rock and dead grass, not green
   diffuseColor.rgb = mix(diffuseColor.rgb, uRock * (0.85 + 0.3 * n), uSnow * (1.0 - upS) * 0.75);` : ''}
 }`);
