@@ -148,6 +148,7 @@ export function mergeTerrain(a: TerrainData, b: TerrainData): TerrainData {
 }
 
 const LOOK = 200;          // ms between looks round the train
+const LOOK_BUDGET = 8;     // ms of ground built a look (src/render/terrain.ts update), at least one piece; the rest next frame
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
 const START = 400;         // m round the route's start that `ready` waits for (the rest streams in behind the start screen)
 const FETCHES = 3;         // at once
@@ -465,7 +466,12 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const look = () => {
     streamAhead();
     const fx = cam.x + cam.dx * AHEAD, fz = cam.z + cam.dz * AHEAD;
-    terrain.update(cam.x, cam.z);
+    // (the ground built a little at a time, LOOK_BUDGET ms a look, nearest first: after a jump or a step's world it was
+    // every block and fine tile in one frame, seconds on a phone, 14 December; what's left counts as pending, and the next
+    // frame looks again)
+    const until = performance.now() + LOOK_BUDGET;
+    const ground = terrain.update(cam.x, cam.z, until);
+    let more = !ground, deferred = ground ? 0 : 1, fineBuilt = 0;
     // fine ground: drawn near, its data kept while a square might still want it
     const fineWant: [string, number][] = [];
     for (const key of fineUrls.keys()) {
@@ -481,7 +487,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         const [i, j] = key.split('_').map(Number) as [number, number], dc = boxDist(cam.x, cam.z, i * F, j * F, F), was = fineStep.get(key);
         const step = dc < R.fine2m - (was === 2 ? 40 : 0) || (was === 1 && dc < R.fine2m + 60) ? 1
           : dc < R.fine4m - (was === 4 ? 40 : 0) || (was === 2 && dc < R.fine4m + 60) ? 2 : 4;
-        fineStep.set(key, step); terrain.showFine(key, step);
+        // (at least one a look, the nearest, whatever the blocks took)
+        if (fineBuilt > 0 && performance.now() > until && fineStep.get(key) !== step) { more = true; deferred++; continue; }
+        fineStep.set(key, step); if (terrain.showFine(key, step)) fineBuilt++;
       }
       else if (!fineData.has(key) && inFlight < FETCHES) { inFlight++; void loadFine(key).then(ok => { inFlight--; if (ok) last = -Infinity; }); }
     }
@@ -496,7 +504,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     if (askEarly) { let n = 0; for (const [key] of sqWant) if (!squares.has(key) && n++ < EARLY) askEarly(key); }
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
     // what's still wanted round here and not yet in (for the checks and tools: the world has settled at 0)
-    pending = inFlight + fineWant.filter(([k]) => !heights.fine.has(k)).length + sqWant.filter(([k]) => !buildings.has(k)).length;
+    pending = inFlight + deferred + fineWant.filter(([k]) => !heights.fine.has(k)).length + sqWant.filter(([k]) => !buildings.has(k)).length;
+    if (more) last = -Infinity;
     buildings.near(cam.x, cam.z, R.near);
     if (inFlight === 0) skyNext();
   };
