@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { BASE, decodeGrid, Heights } from '../src/render/terrain.ts';
+import { decodeGrid, Heights } from '../src/render/terrain.ts';
+import { BASE } from '../src/render/terrain-first.ts';
 import { decodeWorld, SQUARE } from '../src/render/buildings.ts';
 import { toXZ } from '../src/sim/geo.ts';
 import { stockport } from './net.ts';
@@ -35,7 +36,7 @@ test('decodeGrid reads back what the tool encodes, gaps and big steps included',
 });
 
 test('every terrain tile decodes whole, with real heights', () => {
-  const h = new Heights();
+  const h = new Heights(BASE);
   assert.ok(h.far.size > 0 && h.near.size > 0);
   for (const g of [...h.far.values(), ...h.near.values()]) for (const y of g.v) assert.ok(y > 0 && y < 400, `height ${y}`);
   const files = readdirSync(join(dir, 'terrain/fine'));
@@ -47,7 +48,7 @@ test('every terrain tile decodes whole, with real heights', () => {
 });
 
 test('the rail level runs from Stockport to Piccadilly, straight over the viaduct above the Mersey valley', () => {
-  const h = new Heights();
+  const h = new Heights(BASE);
   const stockport = at(53.40545, -2.163044), pic = at(53.47722, -2.23014);
   assert.ok(Math.abs(h.rail.level(stockport.x, stockport.z) - 67) < 3, `Stockport ${h.rail.level(stockport.x, stockport.z)}`);
   assert.ok(Math.abs(h.rail.level(pic.x, pic.z) - 48) < 1, `Piccadilly ${h.rail.level(pic.x, pic.z)}`);

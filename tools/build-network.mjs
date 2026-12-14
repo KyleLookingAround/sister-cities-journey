@@ -772,3 +772,5 @@ for (const cc of CCS) console.log(`  ${cc}: ${places.filter(s => s.cc === cc).le
 await writePlatformFiles(root, ADD ? { dir: out, only: CCS } : {});
 // (with --add, the new countries merged into the skeleton)
 if (ADD) mergeAdded(out, SK, CCS, slug);
+// and the index split for the page: its brief, each country's stations and where each is (tools/line/skeleton-split.mjs)
+{ const { splitSkeleton } = await import('./line/skeleton-split.mjs'); const r = splitSkeleton(SK); console.log(`split the index: ${r.stations} stations in ${r.countries} countries' files`); }

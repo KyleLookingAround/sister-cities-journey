@@ -12,8 +12,21 @@ import { gzipSync } from 'node:zlib';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist');
 export const CEILING_KB = 1400, WARN = 0.05;   // (8 December 2026: 1122 KB, plus a quarter)
 
-/** { files: [{ file, raw, gz }] (largest first), raw, gz } for the built page in `dir`. */
+/** The modules src/boot.ts always imports before the start screen (its dynamic imports with no condition): with the
+ *  page's entry, their static imports are the first load. A dynamic import anywhere else loads later, when it's wanted. */
+export const START = ['src/main.ts', 'src/render/world.ts', 'src/app/packs.ts'];
+
+/** { files: [{ file, raw, gz }] (largest first), raw, gz } for the built page in `dir`: from Vite's manifest, the page's
+ *  own files, the entry's static imports and START's; without one, every chunk the entry may import. */
 export function firstLoad(dir = dist) {
+  const mf = join(dir, '.vite', 'manifest.json');
+  if (existsSync(mf)) {
+    const m = JSON.parse(readFileSync(mf, 'utf8')), seen = new Set(), files = new Set(['index.html']);
+    const walk = key => { const e = m[key]; if (!e || seen.has(key)) return; seen.add(key); files.add(e.file); for (const c of e.css ?? []) files.add(c); for (const i of e.imports ?? []) walk(i); };
+    walk('index.html'); for (const k of START) walk(k);
+    const list = [...files].filter(f => existsSync(join(dir, f))).map(f => { const b = readFileSync(join(dir, f)); return { file: f, raw: b.length, gz: gzipSync(b, { level: 9 }).length }; }).sort((a, b) => b.gz - a.gz);
+    return { files: list, raw: list.reduce((a, f) => a + f.raw, 0), gz: list.reduce((a, f) => a + f.gz, 0) };
+  }
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   const local = p => p.replace(/^.*?\/assets\//, 'assets/');
   const own = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map(m => local(m[1]));

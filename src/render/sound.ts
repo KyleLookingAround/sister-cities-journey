@@ -13,7 +13,7 @@
 import type { Announcement } from '../sim/journey.ts';
 import type { Track } from '../sim/route.ts';
 import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../sim/types.ts';
-import { Engine } from './soundscape/engine.ts';
+import type { Engine } from './soundscape/engine.ts';
 import { BEDS } from './soundscape/packs.ts';
 import { blankMix, EarAdapt, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './soundscape/mix.ts';
 import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './soundscape/acoustics.ts';
@@ -56,6 +56,8 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null; private duck: GainNode | null = null; private events: GainNode | null = null; private chimes: GainNode | null = null;
   private engine: Engine | null = null;
+  /** The engine's code, fetched on the first start (its own chunk: not in the page's first load). */
+  private engineCode: typeof import('./soundscape/engine.ts') | null = null;
   /** Ears adapt (mix.ts EarAdapt): steady layers ease down after a few minutes; new ones are heard afresh. */
   private ears = new EarAdapt();
   /** The recorded beds: wanted (the setting), and each decoded once, kept for a rebuild. */
@@ -103,8 +105,9 @@ export class Sound {
   }
   private build(): void {
     if (!this.ctx || !this.duck) return;
+    if (!this.engineCode) { void import('./soundscape/engine.ts').then(m => { this.engineCode = m; this.build(); }).catch(e => console.warn('the sound could not be loaded', e)); return; }
     this.engine?.dispose();
-    this.engine = new Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
+    this.engine = new this.engineCode.Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
     this.engine.setBirds(birdsOf(this.where, this.habitat, true));
     for (const [n, b] of this.bedBufs) this.engine.bed(n, b);
     if (this.bedsOn) void this.loadBeds();

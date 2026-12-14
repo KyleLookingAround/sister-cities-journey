@@ -12,7 +12,7 @@
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { toXZ } from './geo.ts';
 import type { PlaceDef, PlatformDef,
-  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef,
+  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, SkeletonStation, SkeletonStationsDef, SkeletonWhereDef,
 } from './types.ts';
 
 /** A Google encoded polyline to [lat, lon] points (1e-5 degrees). */
@@ -93,7 +93,7 @@ function apart(net: NetworkDef, idx: SkeletonIndexDef, ids: string[], k: number,
 }
 /** Each index's places renamed apart (its lines name stops by id: theirs, not the far place's). */
 const RENAMED = new WeakMap<SkeletonIndexDef, Map<string, string>>();
-export const idsOf = (idx: SkeletonIndexDef): string[] => { let a = IDS.get(idx); if (!a) { a = idx.stations ? idx.stations.map(p => p[0] || slugId(p[1])) : (idx.places ?? []).map(p => p[0] || slugId(p[1])); IDS.set(idx, a); } return a; };
+export const idsOf = (idx: SkeletonIndexDef): string[] => { let a = IDS.get(idx); if (!a) { a = idx.stations ? Array.from(idx.stations, p => (p ? p[0] || slugId(p[1]) : '')) : (idx.places ?? []).map(p => p[0] || slugId(p[1])); IDS.set(idx, a); } return a; };
 /** The skeleton stations a network holds only in brief, their countries' places not yet come. */
 const COARSE = new WeakMap<NetworkDef, Set<string>>();
 
@@ -133,8 +133,11 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   // position it gives to 0.01 degrees, under its region)
   if (idx.stations) {
     const coarse = COARSE.get(net) ?? new Set<string>(); COARSE.set(net, coarse);
-    for (const [k0, [, name, ri, lat, lon, alt]] of idx.stations.entries()) {
-      const region0 = idx.regionIds?.[ri] ?? ''; apart(net, idx, ids, k0, lat, lon, region0);
+    for (let k0 = 0; k0 < idx.stations.length; k0++) {
+      // (on the page, a station whose country hasn't come yet is a gap: folded when it does, fillStations)
+      const row: SkeletonStation | undefined = idx.stations[k0]; if (!row) continue;
+      const name: string = row[1], ri: number = row[2], lat: number = row[3], lon: number = row[4], alt: string[] | undefined = row[5];
+      const region0: string = idx.regionIds?.[ri] ?? ''; apart(net, idx, ids, k0, lat, lon, region0);
       const id = ids[k0]!, region = region0;
       if (net.places[id]) { const b = net.places[id]!; if (!skel.has(b.region) && b.region !== region && net.regions[region]) b.area = region; continue; }
       const r = idx.regions[region], lang = r?.lang ?? idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
@@ -185,7 +188,7 @@ export function addSkeletonPlaces(net: NetworkDef, idx: SkeletonIndexDef, file: 
  *  country and other names. */
 export function directoryOf(idx: SkeletonIndexDef): { id: string; name: string; region: string; country: string; alt: string[] }[] {
   const ids = idsOf(idx);
-  if (idx.stations) return idx.stations.map(([, name, ri, , , alt], k) => { const region = idx.regionIds?.[ri] ?? ''; return { id: ids[k]!, name, region, country: idx.regions[region]?.country ?? '', alt: alt ?? [] }; });
+  if (idx.stations) return Array.from(idx.stations, (st, k) => st).flatMap((st, k) => { if (!st) return []; const [, name, ri, , , alt] = st, region = idx.regionIds?.[ri] ?? ''; return [{ id: ids[k]!, name, region, country: idx.regions[region]?.country ?? '', alt: alt ?? [] }]; });
   return (idx.places ?? []).map(([, name, , , region, , alt], k) => ({ id: ids[k]!, name, region, country: idx.regions[region]?.country ?? '', alt: alt ?? [] }));
 }
 
@@ -349,6 +352,44 @@ export const indexOf = (idx: SkeletonIndexDef, id: string): number | undefined =
   let m = IX.get(idx); if (!m) { m = new Map(idsOf(idx).map((x, k) => [x, k])); IX.set(idx, m); }
   return m.get(id);
 };
+
+/** The where file a station's id is listed in (skeleton/where/<c>.json): its first character. */
+export const whereKey = (id: string): string => (/^[a-z0-9]/.test(id) ? id[0]! : '_');
+/** The national skeleton's index split for the page (tools/line/skeleton-split.mjs): the index without its stations
+ *  (`brief`, their number in stationCount), each country's stations with those over the border its lines and places
+ *  name (`stations`), and each station's country by id (`where`). `ids` are the stations' ids with the whole index
+ *  folded into the built network (addSkeleton, then idsOf), written where they aren't the name's own, so a station's id
+ *  is the same whichever countries the page folds first; `country` finds a station's country where its region isn't
+ *  the index's. */
+export function shardStations(idx: SkeletonIndexDef, ids: string[], lines: Record<string, SkeletonLinesDef>, places: Record<string, SkeletonPlacesDef>, country?: (k: number) => string): { brief: SkeletonIndexDef; stations: Record<string, SkeletonStationsDef>; where: Record<string, SkeletonWhereDef> } {
+  // (a station's country: its region's in the index, else as the caller finds it, a built region's: Manchester's)
+  const all = idx.stations ?? [], ccOf = (k: number) => idx.regions[idx.regionIds?.[all[k]![2]] ?? '']?.country || country?.(k) || '';
+  const sets = new Map<string, Set<number>>(), at = (cc: string) => { let x = sets.get(cc); if (!x) { x = new Set(); sets.set(cc, x); } return x; };
+  const where: Record<string, SkeletonWhereDef> = {};
+  all.forEach((st, k) => { const cc = ccOf(k); if (!cc) return; at(cc).add(k); const id = ids[k]!; (where[whereKey(id)] ??= {})[id] = cc; });
+  for (const [cc, l] of Object.entries(lines)) for (const c of Object.values(l.corridors)) for (const x of c.stations ?? []) if (typeof x === 'number' && all[x]) at(cc).add(x);
+  for (const [cc, p] of Object.entries(places)) for (const row of p.places) if (all[row[0]]) at(cc).add(row[0]);
+  const stations: Record<string, SkeletonStationsDef> = {};
+  for (const [cc, set] of [...sets].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const k = [...set].sort((a, b) => a - b);
+    stations[cc] = { country: cc, k, stations: k.map(i => { const st = all[i]!, own = ids[i]!; return [own === slugId(st[1]) ? '' : own, ...st.slice(1)] as SkeletonStation; }) };
+  }
+  const { stations: _s, ...rest } = idx;
+  return { brief: { ...rest, stationCount: all.length }, stations, where };
+}
+/** The page's index from its brief: every station a gap till its country comes (fillStations). */
+export const briefIndex = (brief: SkeletonIndexDef): SkeletonIndexDef => ({ ...brief, stations: new Array<SkeletonStation>(brief.stationCount ?? 0) });
+/** A country's stations put in their places in the index (in place), the ids and the lookup by id kept up; the caller
+ *  folds them into the network again (addSkeleton) and then the country's places and lines. */
+export function fillStations(idx: SkeletonIndexDef, file: SkeletonStationsDef): void {
+  const all = idx.stations; if (!all) return;
+  const ids = IDS.get(idx), ix = IX.get(idx);
+  file.k.forEach((k, n) => {
+    if (all[k]) return;
+    const st = file.stations[n]!; all[k] = st;
+    const id = st[0] || slugId(st[1]); if (ids) ids[k] = id; if (ix) ix.set(id, k);
+  });
+}
 
 /** A skeleton station's place with its mapped platforms and buildings from its region's platforms file (the station's
  *  own position the first point's anchor), each marked from OpenStreetMap; the place unchanged where it has none. */

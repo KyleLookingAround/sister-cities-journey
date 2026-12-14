@@ -48,7 +48,7 @@ const terrain = async () => {
   // the route's own sets (not every set its region has), and of their bases only the chunks round the start: the rest
   // stream in as the train goes (src/render/world.ts)
   const route = routeAt(hours), rail = route.legs.find(l => l.kind === 'rail'), p0 = rail?.kind === 'rail' ? rail.track[0] : undefined;
-  if (route.region || route.tileSets?.length) await (await import('./render/world.ts')).loadTerrain(route, p0 ? toXZ(p0[0], p0[1], route.origin) : undefined);
+  await (await import('./render/world.ts')).loadTerrain(route, p0 ? toXZ(p0[0], p0[1], route.origin) : undefined);
 };
 // the skeleton's stations and lines (src/sim/skeleton.ts) first only when the journey asked for needs them; a journey
 // on the built lines plans the same without (built wins), and the page loads the skeleton after the start screen is up.
