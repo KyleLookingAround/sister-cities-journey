@@ -22,7 +22,7 @@ import type { BuildStyle } from '../../sim/packs.ts';
 import type { Town } from '../../sim/tier0.ts';
 import type { Bound, Cover, Gate, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
 import type { RealSquare } from './osm.ts';
-import { STOREY } from '../../world/build/buildings.ts';
+import { STOREY, pickWeighted as pick } from '../../world/build/buildings.ts';
 
 const SQ = 1000;
 const BLOCK_U = 92, BLOCK_V = 72;     // m: a town block along the line and across it
@@ -44,14 +44,6 @@ function noise(x: number, z: number, s = 0): number {
   const i = Math.floor(x), j = Math.floor(z), u = x - i, w = z - j, su = u * u * (3 - 2 * u), sw = w * w * (3 - 2 * w);
   return (hash(i, j, s) * (1 - su) + hash(i + 1, j, s) * su) * (1 - sw) + (hash(i, j + 1, s) * (1 - su) + hash(i + 1, j + 1, s) * su) * sw;
 }
-/** One of a weighted set's keys, by r in [0, 1). */
-function pick(set: Record<string, number> | undefined, r: number, fallback: string): string {
-  if (!set) return fallback;
-  const total = Object.values(set).reduce((s, v) => s + v, 0); if (!(total > 0)) return fallback;
-  let acc = 0; for (const [k, v] of Object.entries(set)) { acc += v / total; if (r < acc) return k; }
-  return fallback;
-}
-
 /** How built-up a point is for one town, 0 to 1. */
 function urbanFor(t: Town, x: number, z: number): number {
   const d = Math.hypot(x - t.x, z - t.z) / t.reach; if (d > 1.25) return 0;
