@@ -828,3 +828,9 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
   - tier0-aveiro-station changed most. Low walls with a coping now stand in the town behind the station, as the map has them, and the streets have markings. Minor, for tier0-scenery: the walls are red brick, where Portugal's are mostly rendered white or stone. Portugal's pack could say so.
   - rev-picc-platform: the brick a shade warmer. albula-landwasser-high, stk-concourse: light and ground only.
 - **Regions:** no new regions or skeleton lines.
+
+## Round 34 (14 December, 18:00)
+
+- **Merged:** the ground's cover painted in a background worker, cloud shadows drifting under broken cloud, and the start-up file split into page modules (sky, world, dressing, trip).
+- **Golden views, a third (--quick, 14):** 12 changed, 2 slight, none failed. The changes are the same size as round 33's against the same references (channel-portal 32.2, albula-landwasser-along 26), so the cover painted in the worker looks as it did. Nothing new to report.
+- **Regions:** no new regions or skeleton lines.
