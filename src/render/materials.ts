@@ -60,7 +60,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
   if (mat.userData.weathered) return mat;
   mat.userData.weathered = true;
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
+  const uniforms = { uCloudShade: SURFACE.cloudShade, uCloudCover: SURFACE.cloudCover, uCloudOff: SURFACE.cloudOff, uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
@@ -73,6 +73,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 #endif
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
+uniform float uCloudShade; uniform float uCloudCover; uniform vec2 uCloudOff;
 uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
 // (how much snow lies on this pixel, for what's painted after it to lay it again: the crags, src/render/terrain.ts)
 float gSnowLie = 0.0;
@@ -95,6 +96,16 @@ if (uSnow + uWet + uFrost > 0.0) {
   diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, gSnowLie);${o.steep ? `
   // the ground too steep to hold the snow (crags, the railway's steepest cut faces): winter rock and dead grass, not green
   diffuseColor.rgb = mix(diffuseColor.rgb, uRock * (0.85 + 0.3 * n), uSnow * (1.0 - upS) * 0.75);` : ''}
+}`);
+    // the clouds' shadows: patches some hundreds of metres across drifting over the land, in the sun's light only (the
+    // sky's fill goes on), the sunlit ground between a touch brighter for the contrast
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+if (uCloudShade > 0.0) {
+  vec2 cq = (vWxP.xz + uCloudOff) / 520.0;
+  float cn = wxNoise(cq) * 0.65 + wxNoise(cq * 2.7 + 11.0) * 0.35;
+  float under = smoothstep(0.64 - 0.3 * uCloudCover, 0.69 - 0.3 * uCloudCover, cn);
+  float k = mix(1.0 + 0.3 * uCloudShade, 1.0 - 0.75 * uCloudShade, under);
+  reflectedLight.directDiffuse *= k; reflectedLight.directSpecular *= k;
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + (o.steep ? '|weathered-steep' : '|weathered');

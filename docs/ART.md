@@ -82,6 +82,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   brightness) through the middle distance, meeting the horizon's colour at the far end; none under cloud or at night.
 - **Valleys**: the ground darker where little sky reaches, baked into the terrain's vertices from the heights (the
   highest horizon along eight directions out to 200 m): a gorge's floor about a third darker, a flat field untouched.
+- **Cloud shadows**: under broken cloud (cover about 0.15 to 0.95, strongest round a bright-spells day's 0.45) patches some
+  hundreds of metres across drift over the land with the wind (7 m/s and more), taking three quarters of the sun's light
+  and leaving the sky's fill, the ground between a touch brighter; on everything `weathered()` draws (the ground, the
+  buildings, the trees, the roads). None on a clear or overcast day, in fog or after dark.
 - **Haze**: fog from 700 m, its distances divided by the region's `grade.haze` (1 a British day, 0.6 to 0.8 the Alps' clear
   air, 1.15 the hazy south), a third more in a hot dry summer and a little less in a cold spell (`src/render/regionlook.ts`).
 
