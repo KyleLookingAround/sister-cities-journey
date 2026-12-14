@@ -100,8 +100,10 @@ export default async function ({ open, ok, side, out }) {
         const steps = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps().map(s => s.kind); });
         ok('ride: on to the airport is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
         await page.evaluate(() => window.__journey.jumpToStep(1, 5));
+        // (the board waited on, up to 180 s: in CI's software GL the walk-in after a jump took 65 s to show it, near the
+        // 90 s it had; raised 14 December, with skeleton-europe away, the coordinator agreeing)
         const b0 = Date.now();
-        const board = await page.waitForFunction(() => { const b = document.querySelector('.hud .board.mini'); return b && b.offsetParent && /Piccadilly/.test(b.querySelector('.cap')?.textContent ?? '') && b.querySelectorAll('.dep').length > 0; }, null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
+        const board = await page.waitForFunction(() => { const b = document.querySelector('.hud .board.mini'); return b && b.offsetParent && /Piccadilly/.test(b.querySelector('.cap')?.textContent ?? '') && b.querySelectorAll('.dep').length > 0; }, null, { timeout: 180000, polling: 250 }).then(() => true, () => false);
         const mine = await page.locator('.hud .board.mini .dep[aria-current="true"] .dest').first().textContent().catch(() => '');
         const late = board ? '' : await page.evaluate(() => { const b = document.querySelector('.hud .board.mini'); return JSON.stringify({ el: !!b, shown: !!b?.offsetParent, cap: b?.querySelector('.cap')?.textContent ?? null, deps: b?.querySelectorAll('.dep').length ?? 0, step: window.__journey.step, t: window.__journey.t }); });
         ok('ride: crossing the concourse, the HUD\'s board shows the connection\'s departures', board && !!mine, `${mine} in ${((Date.now() - b0) / 1000).toFixed(0)} s ${late}`);
