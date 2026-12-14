@@ -63,15 +63,16 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareSquares, pullSquare, readSquare } from './osm-extract.mjs';
-import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
-import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
-import { squareJunctions, bridgeLine, waterwayLine, oneWay, signalNode } from './line/junctions.mjs';
+import { canopyGrid, canopyTrees, blockedCells, crowns, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
+import { squareBarriers, canopyHedges } from './line/barriers.mjs';
+import { squareJunctions, oneWay, signalNode } from './line/junctions.mjs';
 /** The world's rules version (tools/world-rules.mjs), in each square's head, for tools/world-stale.mjs. */
 const RULES = rulesVersion();
 
@@ -155,7 +156,7 @@ if (lineId) {
     console.log(`LoD2: ${n} buildings loaded`);
   }
 }
-const inRing = (x, z, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const inRing = GEO.inRing;
 function lod2For(ring) {
   if (!lod2Grid.size) return null;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -317,46 +318,8 @@ function lidar(kind, x, z) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Geometry
-const area = pts => { let s = 0; for (let k = 0; k < pts.length; k++) { const [ax, az] = pts[k], [bx, bz] = pts[(k + 1) % pts.length]; s += ax * bz - bx * az; } return s / 2; };
-function hull(pts) {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-/** The smallest rectangle round the points, its long side along yaw (0..PI): {x, z, w (long), d, yaw}. */
-function minRect(pts, fixedYaw) {
-  const h = hull(pts); let best = null;
-  const yaws = fixedYaw !== undefined ? [fixedYaw] : h.map((a, k) => { const b = h[(k + 1) % h.length]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
-  for (const t of yaws) {
-    const ux = Math.cos(t), uz = Math.sin(t); let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-    for (const [x, z] of h) { const a = x * ux + z * uz, b = -x * uz + z * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
-    const ar = (a1 - a0) * (b1 - b0);
-    if (!best || ar < best.area) {
-      const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
-      best = { area: ar, x: am * ux - bm * uz, z: am * uz + bm * ux, w: a1 - a0, d: b1 - b0, yaw: t };
-    }
-  }
-  if (best.d > best.w) { const w = best.w; best.w = best.d; best.d = w; best.yaw += Math.PI / 2; }
-  best.yaw = ((best.yaw % Math.PI) + Math.PI) % Math.PI;
-  return best;
-}
-const inside = (x, z, pts) => { let k = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [ax, az] = pts[a], [bx, bz] = pts[b]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) k = !k; } return k; };
-/** Douglas-Peucker on a closed ring, to tol metres. */
-function simplify(pts, tol) {
-  if (pts.length <= 4) return pts;
-  const dp = (a, b, list) => {
-    let m = -1, at = -1; const [ax, az] = list[a], [bx, bz] = list[b], L = Math.hypot(bx - ax, bz - az) || 1e-9;
-    for (let k = a + 1; k < b; k++) { const [x, z] = list[k], d = Math.abs((bx - ax) * (az - z) - (ax - x) * (bz - az)) / L; if (d > m) { m = d; at = k; } }
-    return m > tol ? [...dp(a, at, list).slice(0, -1), ...dp(at, b, list)] : [list[a], list[b]];
-  };
-  // split at the point furthest from the first
-  let far = 0; for (let k = 1; k < pts.length; k++) if (Math.hypot(pts[k][0] - pts[0][0], pts[k][1] - pts[0][1]) > Math.hypot(pts[far][0] - pts[0][0], pts[far][1] - pts[0][1])) far = k;
-  const ring = [...pts, pts[0]];
-  return [...dp(0, far, ring).slice(0, -1), ...dp(far, ring.length - 1, ring).slice(0, -1)];
-}
+// Geometry: the builder's (src/world/build/geometry.ts)
+const area = GEO.ringArea, hull = GEO.hull, minRect = GEO.minRect, inside = GEO.inRing, simplify = GEO.simplifyRing, simplifyLine = GEO.simplify, clip = GEO.clipRing;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Buildings
@@ -825,20 +788,6 @@ function lidarTrees(key, R, extra) {
 // O orchards, M hay meadows, H heath and moor; r streets.
 const AREA = RULES_T.OSM_AREA;   // (src/world/build/rules.ts, shared with the page)
 const STREET = RULES_T.STREET_OSM;
-/** A ring clipped to a box (Sutherland-Hodgman). */
-function clip(ring, x0, z0, x1, z1) {
-  let pts = ring;
-  for (const [axis, v, keep] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) {
-    const out = [];
-    for (let k = 0; k < pts.length; k++) {
-      const a = pts[k], b = pts[(k + 1) % pts.length], ina = (a[axis] - v) * keep >= 0, inb = (b[axis] - v) * keep >= 0;
-      if (ina) out.push(a);
-      if (ina !== inb) { const t = (v - a[axis]) / (b[axis] - a[axis]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-    }
-    pts = out; if (pts.length < 3) return [];
-  }
-  return pts;
-}
 function cover(key, els) {
   const [i, j] = key.split('_').map(Number), x0 = i * SQ - 20, z0 = j * SQ - 20, x1 = (i + 1) * SQ + 20, z1 = (j + 1) * SQ + 20;
   const nodes = new Map(), ways = new Map(); for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
@@ -939,29 +888,6 @@ function hedges(key, els, R) {
   }
   return out;
 }
-/** Douglas-Peucker on an open line. */
-function simplifyLine(pts, tol) {
-  if (pts.length <= 2) return pts;
-  const [ax, az] = pts[0], [bx, bz] = pts[pts.length - 1], L = Math.hypot(bx - ax, bz - az) || 1e-9;
-  let m = -1, at = -1; for (let k = 1; k < pts.length - 1; k++) { const [x, z] = pts[k], d = Math.abs((bx - ax) * (az - z) - (ax - x) * (bz - az)) / L; if (d > m) { m = d; at = k; } }
-  return m > tol ? [...simplifyLine(pts.slice(0, at + 1), tol).slice(0, -1), ...simplifyLine(pts.slice(at), tol)] : [pts[0], pts[pts.length - 1]];
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// The encoding
-const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
-const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math.round(v))), s = ''; for (let k = 0; k < digits; k++) { s = ALPHA[n % 90] + s; n = Math.floor(n / 90); } return s; };
-function encode(key, pieces) {
-  const [i, j] = key.split('_').map(Number), X = i * SQ - 500, Z = j * SQ - 500;
-  const xz = (x, z) => num((x - X) * 4, 2) + num((z - Z) * 4, 2);
-  const rect = p => xz(p.rect.x, p.rect.z) + num(p.rect.w * 10, 2) + num(p.rect.d * 10, 2) + num(p.rect.yaw / Math.PI * 8100, 2) + num(p.h * 10, 2) + p.roof + p.wall + p.top + ALPHA[p.flags] + p.kind;
-  const plain = p => p.fill >= 0.8 && !p.lift && !p.rise, raised = p => p.fill >= 0.8 && !plain(p);
-  return ['R' + pieces.filter(plain).map(rect).join(''), 'U' + pieces.filter(raised).map(p => rect(p) + num(p.lift * 10, 2) + num(p.rise * 10, 2)).join(''), ...pieces.filter(p => p.fill < 0.8).map(p => {
-    const ring = simplify(p.ring, 0.4).slice(0, 89);
-    return 'P' + num(p.h * 10, 2) + num(p.lift * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' || p.top === 'g' ? p.top : 'f') + ALPHA[p.flags] + p.kind + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
-  })].join('\n');
-}
-
 // from bulk extracts: every square cut from them first (its box, as the API's map call is asked for it)
 if (extracts.length) await prepareSquares({ pbfs: extracts, squares, dir: extractDir, squareOf: (lat, lon) => { const [x, z] = toGame(lat, lon); return `${Math.floor(x / SQ)}_${Math.floor(z / SQ)}`; }, bbox: k => { const [i, j] = k.split('_').map(Number), [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ); return [w, s, e, n]; } });
 
@@ -996,28 +922,17 @@ for (const key of [...squares].sort()) {
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
   const head = { v: 3, square: key, rules: RULES, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the style pack's colours)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
-  const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
-  // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
-  // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
-  const pts = list => { let out = '', px = 0, pz = 0; list.forEach(([x, z], k) => {
-    let qx = Math.round(x - TX), qz = Math.round(z - TZ);
-    if (k && Math.abs(qx - px) <= 44 && Math.abs(qz - pz) <= 44) out += ALPHA[qx - px + 44] + ALPHA[qz - pz + 44];
-    else {
-      // in full, and the steps after it from where it's read back (to the quarter metre)
-      const fx = Math.round((x - TX) * 4), fz = Math.round((z - TZ) * 4); out += (k ? '~' : '') + num(fx, 2) + num(fz, 2);
-      qx = Math.round(fx / 4); qz = Math.round(fz / 4);
-    }
-    px = qx; pz = qz;
-  }); return out; };
-  const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => (r.ow ? 'M' : 'L') + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts)),
-    ...(cov.signals.length ? ['S' + cov.signals.map(([x, z]) => num(Math.round((x - TX) * 4), 2) + num(Math.round((z - TZ) * 4), 2)).join('')] : [])];
+  const [si, sj] = key.split('_').map(Number);
+  // the squares' lines are the builder's (src/world/build/format.ts)
+  const coverLines = [...cov.areas.map(a => FMT.areaLine(a.cls, a.ring, si, sj)), ...cov.streets.map(r => FMT.streetLine(r, si, sj)),
+    ...(cov.signals.length ? [FMT.signalLine(cov.signals, si, sj)] : [])];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
   // the roads on bridges (Q, each whole, where its middle is) and the waterways mapped as lines (W), by the rules
   // tools/line/junctions.mjs applies to squares already built
   { const [qi, qj] = key.split('_').map(Number), nodes = new Map(els.filter(e => e.type === 'node').map(e => [e.id, e]));
     const ways = els.filter(e => e.type === 'way' && e.tags).map(e => ({ tags: e.tags, pts: e.nodes.map(id => nodes.get(id)).filter(Boolean).map(nd => toGame(nd.lat, nd.lon)) })).filter(w => w.pts.length >= 2);
     const jx = squareJunctions(ways, qi, qj);
-    coverLines.push(...jx.bridges.map(b => bridgeLine(b, qi, qj)), ...jx.waters.map(w => waterwayLine(w, qi, qj)));
+    coverLines.push(...jx.bridges.map(b => FMT.bridgeLine(b, qi, qj)), ...jx.waters.map(w => FMT.waterwayLine(w, qi, qj)));
     n.bridges = jx.bridges.length; n.waterways = jx.waters.length; }
   // OSM's fences and walls (tools/line/barriers.mjs: B lines), and where the canopy map stands in for the LIDAR the hedges
   // it shows along field edges with OSM's own, in place of Britain's by rule
@@ -1041,14 +956,13 @@ for (const key of [...squares].sort()) {
     }
     n.hedgeTrees = trees.length - before; n.trees = trees.length;
   }
-  const hedgeLines = hedgeList.map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
+  const hedgeLines = hedgeList.map(d => FMT.hedgeLine(d, si, sj));
   n.hedges = hedgeLines.length;
   // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
-  const treeText = treeLine(trees, si, sj, SQ);
-  // a chimney: its place as a piece's, its height every 0.1 m and its foot's half width every 0.1 m
-  const chimneyLine = 'C' + chimneys.map(c => num((c.x - TX) * 4, 2) + num((c.z - TZ) * 4, 2) + num(c.h * 10, 2) + num(c.r * 10, 1)).join('');
-  const boundLines = barriers.bounds.map(b => boundLine(b, si, sj)); n.bounds = boundLines.length;
-  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + [...hedgeLines, ...boundLines].map(l => l + '\n').join('');
+  const treeText = FMT.treeLine(trees, si, sj);
+  const chimneyLine = FMT.chimneyLine(chimneys, si, sj);
+  const boundLines = barriers.bounds.map(b => FMT.boundLine(b, si, sj)); n.bounds = boundLines.length;
+  const text = JSON.stringify(head) + '\n' + FMT.piecesText(pieces, si, sj) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + [...hedgeLines, ...boundLines].map(l => l + '\n').join('');
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
 }
