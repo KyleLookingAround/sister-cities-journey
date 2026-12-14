@@ -17,6 +17,10 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Overture slowed the skeleton's settle, now asked ahead (14 December).** With Overture on, Dawlish's tier 0 took 100 s to settle on a slow CI runner (the fetch check's budget is 94 s; locally 42 s against 28 s without). Each square waited for the open map, then read the buildings archive's header, its directory and the tile one after another, while it held one of the three download slots. Now a square is asked ahead as soon as it's wanted (the nearest six): its base tiles and its building tiles' place in the archive (`OvertureSource.prefetch`, `RemoteArchive.where`). Locally Dawlish settled in 17.6 s with Overture, 19.6 s without.
+
+**The failing-downloads ride was held for good (13 December).** Built-set chunks given up were asked for again at once and counted as waiting, so the ride stayed at real time. A given-up chunk now counts as in for the hold and is asked again a minute later (streaming landed the same fix), and the heights' stream counts as offline once its last eight tiles have all failed.
+
 **Device detail for every skeleton line, from Overture (13 December).** The owner said yes to devices reading Overture's buildings and base archives. Round skeleton lines the device now reads, by range and only near the train:
 - the base theme's walls, fences, hedges, gates and stiles, mapped trees and car parks, for the squares the line crosses;
 - Overture's buildings where the open map has fewer than 30 in a square.
@@ -192,6 +196,10 @@ The owner approved one builder for every world square (the architecture review, 
 - **The rules as data.** The tag tables, widths, heights and grids go into `src/data/world-rules.json` beside the style packs. `RULES_VERSION` is a hash of that file plus the builder's source, made by `tools/generate.mjs`.
 - **Stale squares.** Each hosted square's head carries `rules: <hash>`. A check group, `world-stale`, lists each line's stale squares and fails once the lines are rebuilt. A rebuild is then a tools run.
 - **The worker boundary** (to agree with the architecture stream): features in, `WorldSquare` out. The geometry is typed arrays, so it transfers without a copy.
+
+**Step 1 is built (13 December).** `node tools/world-rules.mjs` prints the rules version (a hash of the rule files and the style packs), and tools/osm-to-world.mjs writes it into each square's head as `rules`. `node tools/world-stale.mjs [set ...] [--sample N]` reads the hosted squares' heads by range and counts per set the current ones, those built under other rules and those with none recorded; it also writes build/world-stale.json. Every hosted square predates it (214 of 214 sampled across all sets have none), so it reports only, until the lines are rebuilt.
+
+**Step 3, first part, is built (14 December).** One building rule, `src/world/build/buildings.ts`: `buildingKind` (by tag where a building has one, else by size and shape), `storeysByRule` (in the style pack's storeys), `roofByRule` (the pack's share of hips) and `ROOF_SHAPE`, with `STOREY` at 3 m for all. The tool (`describe` in tools/osm-to-world.mjs; its `kindOf`, `levelsByRule` and roof table gone) and the page (`building` in src/render/tier0/osm.ts, Overture's buildings now by their class and roof shape through it, the rule-made towns' storey) both read it. On the page: storeys 2.9 m become 3 m, an untyped big low block is a shed from 900 m² (was 1,400), a deep block is hipped rather than pitched, and Overture's buildings take their kind from their class (a church is a church). In the tool, on its next rebuild: houses get the pack's share of hips (they were all pitched), and a small untyped building is a garage under 40 m². Colours are the second part: the tool's palettes in code against the packs' weights.
 
 **Steps, each landing green.**
 1. The hash and the stale check, report only. No square changes.

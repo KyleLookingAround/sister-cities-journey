@@ -1,0 +1,23 @@
+# The generated data (docs/DATA.md, The data bundle): once its folders have left git (data plan step 4c), the pinned
+# bundle with data/incoming applied over it, cached by the pin and the staged data together (so a branch's staged data
+# is never hidden by a cached tree). While the folders are in git, nothing: the checkout is the source, and no cache is
+# restored over it.
+name: Data
+description: The generated data from the pinned bundle and data/incoming, cached; nothing while it is in git
+runs:
+  using: composite
+  steps:
+    - id: git
+      shell: bash
+      run: if [ -n "$(git ls-files -- src/data/regions src/data/network/skeleton)" ]; then echo "tracked=1" >> "$GITHUB_OUTPUT"; fi
+    - if: steps.git.outputs.tracked != '1'
+      uses: actions/cache@v4
+      with:
+        path: |
+          src/data/network/skeleton
+          src/data/network/tracks
+          src/data/network/corridors
+          src/data/regions
+        key: data-${{ hashFiles('data/version.json', 'data/manifest.txt', 'data/incoming/**') }}
+    - shell: bash
+      run: node tools/data.mjs fetch

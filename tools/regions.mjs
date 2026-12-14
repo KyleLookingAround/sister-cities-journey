@@ -9,7 +9,7 @@
 //    r.has('tiles.json')      r.read('world/12_34.txt') (a Buffer)      r.json('tiles.json')      r.dir (absolute)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DATA, fetchBundle, readPin } from './data.mjs';
+import { DATA, materialise, readPin } from './data.mjs';
 
 export const REGIONS = join(DATA, 'regions');
 
@@ -36,11 +36,11 @@ export async function regionFiles(id, base = REGIONS) {
   return { id, dir, files, has: rel => set.has(rel), read, json: rel => JSON.parse(read(rel).toString('utf8')) };
 }
 
-// After step 4c a fresh tree has no regions/ until the bundle is unpacked: fetch it once, if a pin names regions.
+// After step 4c a fresh tree has no regions/ until the bundle is unpacked: bring the tree to pin + data/incoming once.
 let fetched;
 function present(base) {
   if (base !== REGIONS || existsSync(base)) return Promise.resolve();
   const pin = readPin();
   if (!pin?.folders?.includes('regions')) return Promise.resolve();
-  return (fetched ??= fetchBundle(pin).then(() => undefined));
+  return (fetched ??= materialise(pin).then(() => undefined));
 }

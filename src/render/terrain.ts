@@ -73,9 +73,22 @@ export const BASE = baseJson as TerrainData;
 
 /** A square grid of samples: its corner, cell and samples a side. */
 interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array; sea?: Uint8Array }
+/** A map of grids keyed "i,j" (or "i_j") that remembers the last one asked for: the sky's openness (skyOpen) asks the
+ *  heights 24 times a vertex, mostly in the grid it asked last, and building the key each time was most of the cost.
+ *  Any change forgets it. */
+class GridMap extends Map<string, Grid> {
+  private li = NaN; private lj = NaN; private lg: Grid | undefined;
+  at(i: number, j: number, sep: string): Grid | undefined {
+    if (i === this.li && j === this.lj) return this.lg;
+    this.li = i; this.lj = j; return (this.lg = this.get(i + sep + j));
+  }
+  override set(k: string, g: Grid): this { this.li = NaN; return super.set(k, g); }
+  override delete(k: string): boolean { this.li = NaN; return super.delete(k); }
+  override clear(): void { this.li = NaN; super.clear(); }
+}
 /** Bilinear in whichever grid of a map (keyed by its index "i,j" or "i_j", `size` m a side) holds the point; NaN if none. */
-function sample(map: Map<string, Grid>, size: number, sep: string, x: number, z: number): number {
-  const i = Math.floor(x / size), j = Math.floor(z / size), g = map.get(i + sep + j); if (!g) return NaN;
+function sample(map: GridMap, size: number, sep: string, x: number, z: number): number {
+  const i = Math.floor(x / size), j = Math.floor(z / size), g = map.at(i, j, sep); if (!g) return NaN;
   const fx = Math.min(g.n - 1.0001, Math.max(0, (x - g.x0) / g.cell)), fz = Math.min(g.n - 1.0001, Math.max(0, (z - g.z0) / g.cell));
   const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, k = b * g.n + a, v = g.v;
   return (v[k]! * (1 - tx) + v[k + 1]! * tx) * (1 - tz) + (v[k + g.n]! * (1 - tx) + v[k + g.n + 1]! * tx) * tz;
@@ -399,7 +412,7 @@ export class Formation {
 
 /** The ground's heights: the fine tiles that are in, else the blocks, else the far tiles, else the rail's level. */
 export class Heights {
-  readonly far = new Map<string, Grid>(); readonly near = new Map<string, Grid>(); readonly fine = new Map<string, Grid>();
+  readonly far = new GridMap(); readonly near = new GridMap(); readonly fine = new GridMap();
   readonly farSize: number; readonly nearSize: number; readonly fineSize: number; readonly fineN: number;
   readonly bounds: { x0: number; z0: number; x1: number; z1: number };
   readonly rail: RailLine;
@@ -784,20 +797,32 @@ export class TerrainLayer {
   /** Build the ground round a point and drop what's far off (a long line's base has thousands of blocks and far tiles):
    *  the blocks within BLOCK_SHOW, the far tiles within FAR_SHOW (the camera sees 9 km), each far tile with holes where
    *  its blocks are drawn. Cheap when nothing changes. */
-  update(x: number, z: number): void {
-    const h = this.h, G = h.nearSize * BLOCKS_MERGED;
+  update(x: number, z: number, until = Infinity): boolean {
+    // (nearest first, and only while there's time this frame, `until` by performance.now(): after a jump the ground round
+    // the new place is many groups and far tiles, built across frames instead of in one long one; the first is always
+    // built, so it moves on however slow the device; false while some are left for the next frame)
+    const h = this.h, G = h.nearSize * BLOCKS_MERGED, todo: [number, () => void][] = [];
     for (const [gk, keys] of this.groupKeys) {
       const [gi, gj] = gk.split(',').map(Number) as [number, number], d = Math.hypot(Math.max(gi * G - x, 0, x - (gi + 1) * G), Math.max(gj * G - z, 0, z - (gj + 1) * G));
-      if (d < BLOCK_SHOW && !this.groupMeshes.has(gk)) this.buildGroup(gk, keys);
+      if (d < BLOCK_SHOW && !this.groupMeshes.has(gk)) todo.push([d, () => this.buildGroup(gk, keys)]);
       else if (d > BLOCK_SHOW + 800 && this.groupMeshes.has(gk)) this.dropGroup(gk, keys);
     }
-    const F = h.farSize;
+    todo.sort((a, b) => a[0] - b[0]);
+    let built = 0, done = true;
+    for (const [, build] of todo) { if (built > 0 && performance.now() > until) { done = false; break; } build(); built++; }
+    // (the far tiles after the blocks, whose holes they're cut with, gathered once the blocks are in: a block group built
+    // marks the far tiles under it; one left dirty stays dirty for the next frame)
+    const F = h.farSize, far: [number, string, Grid][] = [];
     for (const [key, g] of h.far) {
       const d = Math.hypot(Math.max(g.x0 - x, 0, x - g.x0 - F), Math.max(g.z0 - z, 0, z - g.z0 - F)), have = this.farMeshes.get(key);
-      if (d < FAR_SHOW && (!have || this.farDirty.has(key))) this.buildFar(key, g);
+      if (d < FAR_SHOW && (!have || this.farDirty.has(key))) far.push([d, key, g]);
       else if (d > FAR_SHOW + 2000 && have) { this.group.remove(have); have.geometry.dispose(); this.farMeshes.delete(key); }
     }
-    this.farDirty.clear();
+    far.sort((a, b) => a[0] - b[0]);
+    const left = new Set<string>();
+    for (const [, key, g] of far) { if (!done || (built > 0 && performance.now() > until)) { done = false; if (this.farDirty.has(key)) left.add(key); continue; } this.buildFar(key, g); built++; }
+    this.farDirty = left;
+    return done;
   }
   /** The far tiles a block group overlaps, to draw again with their holes. */
   private dirtyFar(gk: string): void {
@@ -847,17 +872,18 @@ export class TerrainLayer {
   /** Draw a fine tile whose samples are in (Heights.addFine), every `step` samples (1, every 2 m, near the camera; 2
    * further off), and sink the blocks' ground under it. Drawn again if it was at another step, or `again` (its samples
    * carved anew). */
-  showFine(key: string, step = this.step, again = false): void {
-    const g = this.h.fine.get(key); if (!g) return;
+  showFine(key: string, step = this.step, again = false): boolean {
+    const g = this.h.fine.get(key); if (!g) return false;
     // a coarser tile (between a long line's towns) at as near the same spacing as its samples allow
     if (g.n < this.h.fineN) step = Math.max(1, Math.round(step * (g.n - 1) / (this.h.fineN - 1)));
     const was = this.fineMeshes.get(key);
-    if (was && this.fineSteps.get(key) === step && !again) return;
+    if (was && this.fineSteps.get(key) === step && !again) return false;
     const mesh = new THREE.Mesh(gridGeometry(g, step, this.grass, this.bank, 0, undefined, this.skyAt), this.material);
     mesh.name = 'ground-fine'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     if (was) { this.group.remove(was); was.geometry.dispose(); }
     this.group.add(mesh); this.fineMeshes.set(key, mesh); this.fineSteps.set(key, step);
     if (!was) this.resink(g.x0, g.z0);
+    return true;
   }
   private fineSteps = new Map<string, number>();
   /** Take a fine tile away, and raise the blocks' ground under it again. */

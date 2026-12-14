@@ -206,7 +206,7 @@ test('a journey from tiled lines onto skeleton ones keeps the tiles, its skeleto
   assert.ok(Math.abs(h.rail.level(p.x, p.z) - 55.55) < 0.6, `meets the built rail: ${h.rail.level(p.x, p.z)}`);
 });
 
-test('a map building: a rectangle where it nearly is one, its height from the map or the pack, its kind by size', async () => {
+test('a map building: a rectangle where it nearly is one, its height from the map or the pack, its kind by size (by tag where it has one)', async () => {
   const { building } = await import('../src/render/tier0/osm.ts');
   const style = buildStyleAt(PACKS, { lat: 53.4, lon: -2.16 });
   // a 10 by 8 m house turned 30 degrees, no height mapped (OpenMapTiles' 5 m default)
@@ -214,7 +214,9 @@ test('a map building: a rectangle where it nearly is one, its height from the ma
   const house = building([...corner(-5, -4), ...corner(5, -4), ...corner(5, 4), ...corner(-5, 4)], 5, 0, style, 1)!;
   assert.ok(house && !house.ring, 'a rectangle');
   assert.ok(Math.abs(house.w - 10) < 0.01 && Math.abs(house.d - 8) < 0.01);
-  assert.ok(['h', 's'].includes(house.kind) && house.roof !== 'f' && Math.abs(house.h - 5.8) < 0.01, `${house.kind} ${house.roof} ${house.h}`);
+  // (two of the pack's storeys at the one building rule's storey, src/world/build/buildings.ts)
+  const { STOREY } = await import('../src/world/build/buildings.ts');
+  assert.ok(['h', 's'].includes(house.kind) && house.roof !== 'f' && Math.abs(house.h - 2 * STOREY) < 0.01, `${house.kind} ${house.roof} ${house.h}`);
   // an L-shaped block 24 m tall: its outline, flat, flats
   const block = building([0, 0, 40, 0, 40, 15, 15, 15, 15, 40, 0, 40], 24, 0, style, 2)!;
   assert.ok(block.ring && block.roof === 'f' && block.kind === 'a' && block.h === 24);
@@ -222,6 +224,9 @@ test('a map building: a rectangle where it nearly is one, its height from the ma
   const shed = building([0, 0, 60, 0, 60, 40, 0, 40], 5, 0, style, 3)!;
   assert.equal(shed.kind, 'i');
   assert.equal(building([0, 0, 3, 0, 3, 3, 0, 3], 5, 0, style, 4), null, 'too small to draw');
+  // a typed building (Overture's class): its kind by its tag, not its size
+  assert.equal(building([0, 0, 30, 0, 30, 14, 0, 14], 0, 0, style, 5, { building: 'church' })!.kind, 'w');
+  assert.equal(building([0, 0, 9, 0, 9, 7, 0, 7], 0, 0, style, 6, { building: 'garage' })!.kind, 'g');
 });
 
 test('a skeleton station\'s town from how built up the land round it is (GHSL), where there is an entry', async () => {

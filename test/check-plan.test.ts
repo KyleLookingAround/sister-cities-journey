@@ -48,3 +48,11 @@ test('the always-run groups run only when something the page is built from chang
   assert.ok(!plan.groupsFor(['tools/checks/stream.mjs']).has('perf'), 'and only it, of the always-run groups');
   assert.equal(plan.groupsFor(['tools/check.mjs']), null, 'the harness still runs every group');
 });
+
+test('staged generated data picks the groups its tree paths would', () => {
+  assert.deepEqual(plan.staged(['data/incoming/regions/london-paris/tiles.json', 'src/x.ts']), ['src/data/regions/london-paris/tiles.json', 'src/x.ts']);
+  const tree = plan.groupsFor(['src/data/regions/london-paris/tiles.json'], { always: false });
+  assert.ok(tree.has('crossing'));
+  assert.deepEqual([...plan.groupsFor(['data/incoming/regions/london-paris/tiles.json'], { always: false })].sort(), [...tree].sort());
+  assert.ok(plan.groupsFor(['data/incoming/removed.txt'], { always: false, removed: ['regions/london-paris/world/1_2.txt'] }).has('crossing'));
+});

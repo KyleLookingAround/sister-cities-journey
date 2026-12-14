@@ -39,8 +39,6 @@ const km = (a: number, b: number, c: number, d: number) => {
   return 12742 * Math.asin(Math.sqrt(Math.min(1, x)));
 };
 
-/** The season of a month (1 to 12), meteorologically (winter December to February). */
-export const seasonOf = (month: number): Season => SEASONS[Math.floor((((month % 12) + 12) % 12) / 3)]!;
 /** A season's months. */
 export const monthsOf = (s: Season): number[] => { const i = SEASONS.indexOf(s); return [i * 3 || 12, i * 3 + 1, i * 3 + 2]; };
 

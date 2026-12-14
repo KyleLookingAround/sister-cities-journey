@@ -38,7 +38,7 @@ Until the owner calls the first shareable release, speed wins and things may bre
 - `.claude/settings.json` turns attribution off. `.githooks/commit-msg` strips attribution lines and rejects any message that still mentions Claude or Anthropic. It only runs once `git config core.hooksPath` prints `.githooks`; if it doesn't, run `git config core.hooksPath .githooks`.
 - The Description check (`.github/workflows/description.yml`) fails a PR whose title or description mentions Claude or Anthropic or carries a tool attribution line. In PR text and commit messages, call this file "the project notes" and the editor settings folder "editor settings", never by their names.
 - Write messages as a short imperative subject in plain words ("Draw the arches of Stockport Viaduct"). Add a body when the reason isn't obvious.
-- Never commit `dist/`, `build/`, `node_modules/` or `data/raw/`; they're git-ignored.
+- Never commit `dist/`, `build/`, `node_modules/` or `data/raw/`; they're git-ignored. The generated data (`src/data/network/skeleton`, `tracks`, `corridors`, `src/data/regions`) isn't in git either: `npm run data` fetches the pinned bundle (the session-start hook does), and data a tool writes there is published by `node tools/data.mjs stage` and committing `data/incoming` (docs/DATA.md, The data bundle).
 
 ## Build and test
 

@@ -13,7 +13,7 @@ export const TERRAIN_CREDIT = [SRC.credit, ...(BACK ? [BACK.credit] : [])].join(
 const NEAR = 1600, FAR = 10000;   // m from the track: the near zoom within NEAR (the blocks' reach), the far zoom within FAR (the far ground's
 // reach, src/render/tier0/ground.ts: its 4 km tiles within 6 km of the line, so the hills across a loch aren't cut off
 // where the heights stop; a far tile is about 20 km across, so this is a few tiles a line)
-const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 4;
+const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 8;
 const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
 // zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
@@ -94,6 +94,7 @@ let loaded: DemStream | null = null;
 /** The heights for the journey (loadDem), or null: flat by rule. */
 export const demLoaded = (): DemStream | null => loaded;
 
+const OFFLINE = 8;   // tiles given up in a row before the heights are taken to be out of reach (DemStream.offline)
 const TRIES = 3, FIRST_TRIES = 2, BACKOFF = 1500;   // a tile tried FIRST_TRIES times from the source, then TRIES from the fallback (waiting longer each time), before the ground there is flat by rule
 /** The heights round the tracks, streamed (docs/DESIGN.md, Loading): every tile within reach of the tracks queued in
  *  order along them, fetched a few at a time in the background (each tried again on failure, then given up: flat by
@@ -109,6 +110,12 @@ export class DemStream implements Dem {
   /** Fetched only within `horizon` m of these points (lat, lon): the start, then the train and the way ahead. */
   private focus: [number, number][] = []; private horizon = Infinity;
   tiles = 0; failed = 0; /** tiles had from the fallback source (the first's failed or timed out) */ fellBack = 0;
+  /** Tiles given up in a row since the last one came in. */
+  private streak = 0;
+  /** Whether the heights look out of reach (the last OFFLINE tiles all given up, none in since): the ground's stretches
+   *  then stop waiting for theirs (flat by rule where they didn't come), so a ride offline isn't held for tiles that
+   *  aren't coming; one tile in and they wait again. */
+  get offline(): boolean { return this.streak >= OFFLINE; }
   constructor(tracks: [number, number][][]) {
     const seen = new Set<string>();
     for (const t of tracks) for (let k = 0; k < t.length; k += 20) {
@@ -136,7 +143,7 @@ export class DemStream implements Dem {
       const q = this.queue.shift()!; this.busy++;
       const done = () => { this.busy--; this.settled.add(q.key); if (!this.stopped) this.run(); };
       if (q.key.startsWith('w')) void this.fetchWet(q.key).then(v => { if (v) this.wet.set(q.key, v); done(); });
-      else void this.fetch(q.key).then(v => { if (v) { this.got.set(q.key, v); this.tiles++; } else this.failed++; done(); });
+      else void this.fetch(q.key).then(v => { if (v) { this.got.set(q.key, v); this.tiles++; this.streak = 0; } else { this.failed++; this.streak++; } done(); });
     }
   }
   stop(): void { this.stopped = true; }
@@ -262,7 +269,7 @@ export async function loadDem(tracks: [number, number][][], from?: [number, numb
     const poll = () => {
       const done = pts.filter(([la, lo]) => d.settledNear(la, lo, START_REACH)).length;
       onProgress?.(pts.length ? done / pts.length : 1);
-      if (done === pts.length || performance.now() - t0 > START_WAIT) res(); else setTimeout(poll, 100);   // cosmetic: when to look again
+      if (done === pts.length || d.offline || performance.now() - t0 > START_WAIT) res(); else setTimeout(poll, 100);   // cosmetic: when to look again
     };
     poll();
   });
