@@ -146,3 +146,14 @@ beyond the approved list (ajv, madge).
   heights for less: `sample` 1.3 s → 0.46 s, `skyOpen` 3.3 s → 2.8 s; the golden views as before it. The one job that
   would suit a worker is the cover's painting (`drawCover`, 1.9 s, on a canvas from a square's data alone), with
   OffscreenCanvas.
+- **The cover painted in a worker, 14 December**: the painting is split in two. On the page, a plain `CoverPlan`
+  (the land's and the local stone's colours, each field's paint, the road markings, the footprints and hedges); the
+  canvas calls in `paintCover` (`src/render/world/cover-paint.ts`, nothing of three or the DOM), which paints on the
+  page's canvas or, as the job `paintCover`, on an OffscreenCanvas in a worker. Once the start is shown, and only
+  where OffscreenCanvas paints in 2D (a feature test, `offscreen2d`: not Safari before 16.4), a square's layers are
+  painted there, each kept for it meanwhile and used only if it's still that square's when it comes back; paints in
+  flight count in the world's pending. Before the start, and anywhere without it, they're painted on the page as
+  before. On the 4x CPU profile (the airport trip's jump to its concourse, median of 7): the world settled in 52.3 s
+  against 62.8 s, the longest frame 2.5 s against 3.0 s, long tasks 54.8 s against 64.8 s in all; the board the same
+  (4.9 s against 4.7 s, within the runs' spread). The golden views as before; crossing, stream, tier0, fetch and
+  slice pass.
