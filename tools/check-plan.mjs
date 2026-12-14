@@ -34,6 +34,18 @@ export const units = list => list.flatMap(g => PARTS[g] ? Array.from({ length: P
 /** A unit's group and part: `camera#2` → ['camera', 2, 2]; `rules` → ['rules', 1, 1]. */
 export const unitOf = u => { const [g, k] = u.split('#'); return [g, Number(k) || 1, k ? PARTS[g] ?? 1 : 1]; };
 export const unitMinutes = u => PART_MINUTES[u] ?? (([g, , n]) => minutes(g) / n)(unitOf(u));
+// A unit's time limits, stretched by the machine's slowness: three times its group's minutes over its parts (ten at
+// least) is what it should take at most; past that it's slow, and a unit that then finishes with every check it reported
+// passed is a pass with a warning on the summary, not a failure, and isn't run again. Half as long again, it's stopped
+// and fails by name rather than holding the shard until the job's own limit, which reports nothing.
+export const limits = (g, n, slow) => { const soft = Math.round(Math.max(10, 3 * minutes(g) / n) * 60000 * slow); return { soft, hard: Math.round(soft * 1.5) }; };
+// run(task) against them: resolves with how long it took and whether it was late (past soft); rejects at hard. Only a
+// task that finished counts: one stopped at hard never ran the rest of its checks.
+export function bounded(task, { soft, hard }) {
+  const t0 = Date.now(); let timer;
+  const stop = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`it took longer than ${+(hard / 60000).toFixed(1)} min (slow past ${+(soft / 60000).toFixed(1)})`)), hard); });
+  return Promise.race([stop, Promise.resolve().then(task).then(() => { const ms = Date.now() - t0; return { ms, late: ms > soft }; })]).finally(() => clearTimeout(timer));
+}
 
 /** Shards balanced by minutes, heaviest first onto the lightest shard: unit (a group, or a part of one) → shard index
  *  (0-based). */

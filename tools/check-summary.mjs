@@ -36,6 +36,12 @@ if (flaky.length) {
   for (const f of flaky) out.push(`- **${esc(f.group)}${f.part ? ` (part ${f.part})` : ''}**, shard ${f.shard}: ${f.failed.map(c => esc(c.name) + (c.info ? ` — ${esc(c.info).slice(0, 160)}` : '')).join('; ')}`);
   writeFileSync(join(dir, 'flaky.json'), JSON.stringify({ sha: process.env.GITHUB_SHA ?? null, branch: process.env.GITHUB_REF_NAME ?? null, run: process.env.GITHUB_RUN_ID ?? null, at: new Date().toISOString(), flaky }, null, 1) + '\n');
 }
+// groups that ran past their time limit but finished with every check passed (tools/check.mjs, limits): green, a warning
+const late = runs.flatMap(r => (r.late ?? []).map(l => ({ ...l, shard: r.shard ?? '', slow: r.slow })));
+if (late.length) {
+  out.push('', '### Slow', '', 'Ran past their time limit but finished with every check passed (the run is still green; not run again):', '');
+  for (const l of late) out.push(`- **${esc(l.group)}${l.part ? ` (part ${l.part})` : ''}**, shard ${l.shard}: ${l.minutes} min against ${l.limit} (machine x${l.slow}), ${l.checks} checks`);
+}
 if (existsSync(join(dir, 'build.log'))) {
   const b = readFileSync(join(dir, 'build.log'), 'utf8').split('\n').filter(l => /^(FAIL|not ok|build:)|error TS\d+|# fail [1-9]/.test(l.trim()));
   if (b.length) out.push('', '### Rules, tests and build', '', ...b.slice(0, 20).map(l => '- `' + esc(l.trim()) + '`'));
