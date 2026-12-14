@@ -58,6 +58,7 @@ The ground is the lower half of most frames, so it carries the most weight.
   the face's direction (triplanar), so it never stretches; broad blocks, faint nearly straight strata, soft darker
   streaks down the face and a bump that breaks the 30 m model's flat facets close up. Never a coordinate taken from the
   normal times the world position (it swings through many cells as the normal bends and draws the rings of a cut log).
+  Snow lies on the scree and on rock that faces the sky by the weather's own slope rule, as on the ground round it.
 - **Local stone** (pack `build.stone`, token names): the crags', cuttings' and cliffs' rock and the beaches' sand are
   grey-brown `--map-cover-rock` and pale gold `--map-cover-sand` unless a region's pack names its own: South Devon's red
   sandstone `--map-rock-red-sandstone`, red sand `--map-sand-red` and red ploughland `--map-soil-red` (`gb/south-devon`,
