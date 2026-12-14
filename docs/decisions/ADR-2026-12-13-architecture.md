@@ -82,9 +82,12 @@ beyond the approved list (ajv, madge).
   `drivesLeft(code)` (`src/sim/borders.ts`) reads it, for the road traffic (`src/main.ts`) and the bus's lane
   (`src/sim/bus.ts` `laneOffset`, drawn by `src/render/bus.ts`). The page had tested lower-case codes against
   borders.ts's upper case, so Britain's traffic drove on the right (`test/driving-side.test.ts`).
-- **Fewer frames where the view is behind the panels**: about 20 a second on the start screen and under any sheet
-  (`sheetsOpen()`, `src/ui/sheet.ts`), timed by `performance.now()`, never while a tool holds or steps the clock
-  (`window.__hold`, `window.__frameT`).
+- **Fewer frames where the view is behind the panels**: about 20 a second under any sheet during the ride
+  (`sheetsOpen()`, `src/ui/sheet.ts`), timed by `performance.now()`, only once the world and the line round the camera
+  are in (`world.progress()`, `stats().pending`, `__lineWaiting`, asked once a second), and never while a tool holds or
+  steps the clock (`window.__hold`, `window.__frameT`). Not on the start screen (14 December): the squares and the line's
+  sections are built a few a frame, and capped there the crossing group's Channel Tunnel bore came in after the train
+  had left it (issue 21; with the start screen at full rate it passed four runs in four, capped two in three).
 - **Nothing made per frame**: the train's place on the track looked up once a frame (into `trainAt`), one argument
   object each for the weather, the crowd, the sound and riding with others, the canvas sized by a ResizeObserver
   rather than read every frame, and the HUD's fade written only when it changes.
@@ -119,3 +122,10 @@ beyond the approved list (ajv, madge).
   buildings' Builder, the terrain's gridGeometry, the line's linekit). The pool stays as the way in for those, which
   are the next steps with junctions, and the measure to judge them by; a job that doesn't move these numbers isn't
   moved for its own sake.
+- **Step 1 taken back, 14 December**: since junctions' railIn (a line's section waits for the built squares under it
+  before it attaches), the worker's round trip delayed the squares enough that the Channel Tunnel's bore came in after
+  the train had left it (the crossing group, issue 21). Bisected: each branch alone drew it, the two together didn't;
+  with `window.__workers = false` it was drawn again. As decoding there had moved no number, `decodeWorld` runs inline
+  again in `src/render/world.ts`; the pool and its job stay for the mesh builders. **Rule**: a job on the path a
+  section, a tile or the first frame waits for goes to a worker only when it's measured faster end to end there, and
+  the crossing and stream groups pass with it.
