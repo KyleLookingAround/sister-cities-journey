@@ -465,7 +465,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // every block and fine tile in one frame, seconds on a phone, 14 December; what's left counts as pending, and the next
     // frame looks again)
     const until = performance.now() + LOOK_BUDGET;
-    let more = !terrain.update(cam.x, cam.z, until), deferred = 0, fineBuilt = 0;
+    const ground = terrain.update(cam.x, cam.z, until);
+    let more = !ground, deferred = ground ? 0 : 1, fineBuilt = 0;
     // fine ground: drawn near, its data kept while a square might still want it
     const fineWant: [string, number][] = [];
     for (const key of fineUrls.keys()) {
