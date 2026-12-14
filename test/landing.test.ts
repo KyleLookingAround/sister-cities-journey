@@ -222,6 +222,18 @@ test('a red round: a clear culprit is reverted after an hour, an unclear one has
   } finally { delete process.env.LAND_NO_DISPATCH; }
 });
 
+test('the red issue: the newest finished run decides, and a newer green one closes it while another run goes', async () => {
+  const { redWatch } = await import(join(root, 'tools/land.mjs'));
+  const r = (id: number, status: string, conclusion: string | null = null, run_attempt = 1) => ({ id, status, conclusion, run_attempt });
+  assert.equal(redWatch([]), null, 'no run: nothing');
+  assert.deepEqual(redWatch([r(1, 'completed', 'failure'), r(2, 'completed', 'success')]), { kind: 'green', run: r(2, 'completed', 'success') }, 'the newest finished green closes it');
+  assert.equal(redWatch([r(1, 'completed', 'success'), r(2, 'completed', 'failure')])?.kind, 'red', 'the newest finished red opens it');
+  assert.deepEqual(redWatch([r(1, 'completed', 'failure'), r(2, 'completed', 'success'), r(3, 'in_progress')]), { kind: 'green', run: r(2, 'completed', 'success') }, 'a newer run going: the green after the red still closes it');
+  assert.equal(redWatch([r(1, 'completed', 'success'), r(2, 'completed', 'failure'), r(3, 'in_progress')]), null, 'the newest finished is red and a newer run goes: wait for it');
+  assert.equal(redWatch([r(1, 'completed', 'success'), r(2, 'in_progress', null, 2)]), null, 'a red run being rerun, newer than the green: wait for the rerun');
+  assert.equal(redWatch([r(1, 'completed', 'success'), r(2, 'completed', 'cancelled'), r(3, 'in_progress')])?.kind, 'green', 'cancelled runs count for nothing');
+});
+
 test('a dependency update lands as one commit of the project\'s own, and a breaking three update is held', async () => {
   const tmp = mkdtempSync(join(tmpdir(), 'land-')), origin = join(tmp, 'origin.git'), work = join(tmp, 'work');
   const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

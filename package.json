@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "node tools/build.mjs",
     "preview": "vite preview",
-    "test": "node --import tsx --test test/*.test.ts",
+    "test": "node tools/data.mjs here && node --import tsx --test test/*.test.ts",
     "types": "node tools/generate.mjs && tsc",
     "rules": "node tools/rules.mjs",
     "coverage": "node tools/coverage.mjs",

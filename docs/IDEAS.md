@@ -1069,6 +1069,8 @@ On the roadmap as R22. A strip of the journey by country, with each border's con
 
 ## From what landed on 13 December
 
+- **Walls in the local stone** (from world-on-device, after the area review saw Aveiro's walls in red brick): boundary walls take their material from the country and regional packs by rule, white render and granite in Portugal, flint in the Chilterns, slate in Snowdonia. Serves R24 and the one builder.
+- **Cloud shadows you can read** (*suggested*): the drifting shadows now exist, so the sound and the light inside the carriage can follow them, the carriage dimming and brightening as a shadow passes over the train. Serves R24 step 9.
 - **The horn at a level crossing** (from junctions): the crossings the junctions pass already finds could sound a short horn as the train nears, and the cab announcement where the operator makes one. Serves R4.
 - **A steady picture on a slow phone** (from architecture): the resolution governor's measured frame rate could also thin the far scenery, one rule everywhere. Serves R25 and R24 step 13.
 - **Drive on the right side, in the sound too** (*suggested*): traffic now keeps left in left-hand countries; the road noise beside the window could pan with it, near side louder, from the same `drivesLeft` rule. Serves R4.

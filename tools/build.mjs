@@ -2,6 +2,10 @@
 import { spawnSync } from 'node:child_process';
 import { problems } from './rules.mjs';
 import { generate } from './generate.mjs';
+import { needData } from './data.mjs';
+
+// without the generated data (a clone that hasn't run npm run data) every check below would fail for that one reason
+needData();
 
 // the generated data (tools/generate.mjs): the Coverage page's numbers from the data as it stands, and What's new
 // combined from its files

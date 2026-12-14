@@ -15,7 +15,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpus } from 'node:os';
 import { throttle } from './throttle.mjs';
-import { assign, groups, MINUTES, select, UNLISTED, units, unitOf } from './check-plan.mjs';
+import { assign, bounded, groups, limits, select, stretch, units, unitOf } from './check-plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), out = join(root, 'build/check');
 mkdirSync(out, { recursive: true });
@@ -52,7 +52,8 @@ const exe = process.env.CHROMIUM_PATH;
 // one browser, launched on first use (a promise, so two pages opened side by side share it)
 // The machine's speed: before the first page, a fixed reference scene (a set amount of script and a fixed mesh drawn in
 // software WebGL, calibrate below) is timed, and SLOW is how much longer it took than on the reference machine (REF_MS,
-// an unloaded 4-core web session), never under 1. Every wait a group gives a timeout (page.waitForFunction and
+// an unloaded 4-core web session), never under 1; timed again before each unit after the first, the larger of that and
+// the start's (stretch, tools/check-plan.mjs), so a runner that slows mid-run gets its stretch. Every wait a group gives a timeout (page.waitForFunction and
 // waitForSelector on a page from open, and the group's own limit) is stretched by SLOW, and a group that measures time
 // (stream's seconds to the start screen) multiplies its budget by it, so a slow runner gives a slow pass, not a fail.
 // What can be counted rather than timed (bytes, requests, steps, draw calls, triangles) never is. CHECK_SLOW=<n> sets
@@ -84,10 +85,11 @@ async function calibrate(b) {
       }
       return performance.now() - t0 + (x < 0 ? 1 : 0);
     }));
-    calibrationMs = Math.round(runs.sort((a, b) => a - b)[1]);
-    if (!Number(process.env.CHECK_SLOW)) SLOW = Math.min(8, Math.max(1, calibrationMs / REF_MS));
-    console.log(`calibration: the reference scene took ${calibrationMs} ms (${REF_MS} on the reference machine): timeouts x${SLOW.toFixed(2)}`);
-  } catch (e) { console.log('calibration: could not run (' + String(e.message || e).split('\n')[0] + '); timeouts as written'); }
+    const ms = Math.round(runs.sort((a, b) => a - b)[1]);
+    if (calibrationMs === null) calibrationMs = ms;
+    if (!Number(process.env.CHECK_SLOW)) SLOW = stretch(calibrationMs, ms, REF_MS);
+    console.log(`calibration: the reference scene took ${ms} ms${ms !== calibrationMs ? ` (${calibrationMs} at the start)` : ''} (${REF_MS} on the reference machine): timeouts x${SLOW.toFixed(2)}`);
+  } catch (e) { console.log('calibration: could not run (' + String(e.message || e).split('\n')[0] + '); timeouts as before'); }
   finally { await ctx.close(); }
 }
 // stretch a page's waits by SLOW, and by SIDE too (pages side by side share the machine: two loading at once each take
@@ -224,37 +226,43 @@ if (all.some(u => wanted(u) && u !== 'rules')) await getBrowser();
 // A unit with a failure runs once more at once (CHECK_RETRY=0 for none): if it then passes, it's flaky, not failed (the
 // run is green and the summary names it, with what failed the first time, build/check/results*.json `flaky`); if it
 // fails again, its second try's failures stand.
-const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [];
+const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [], slowed = [];
 async function attempt(u, g, k, n) {
   running = g; part = [k, n];
-  // a group that hangs fails by name after LIMIT (three times its minutes or its part's, ten at least) rather than
-  // holding the shard until the job's own limit, which reports nothing
-  const limit = Math.round(Math.max(10, 3 * (MINUTES[g] ?? UNLISTED) / n) * 60000 * SLOW);
-  let timer; const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`it took longer than ${limit / 60000} min`)), limit); });
-  try { await Promise.race([late, (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok, side, root, out, url, SAVE_KEY, scale, first: k === 1, part: [k, n], get slow() { return SLOW; }, get browser() { return getBrowser(); } })]); }
-  catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}${n > 1 ? ` (part ${k} of ${n})` : ''}: *`, false, 'the group stopped: ' + msg); }
-  finally { clearTimeout(timer); }
+  // (limits: slow past soft, stopped at hard, tools/check-plan.mjs). A stopped group's page goes on in the background:
+  // its checks stop counting once the attempt is over, so nothing from it lands on the next try's results
+  let live = true; const mine = (name, pass, info) => { if (live) ok(name, pass, info); else console.log(`(after the limit, not counted) ${pass ? 'PASS' : 'FAIL'}  ${name}`); };
+  const lim = limits(g, n, SLOW);
+  try { return await bounded(async () => (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok: mine, side, root, out, url, SAVE_KEY, scale, first: k === 1, part: [k, n], get slow() { return SLOW; }, get browser() { return getBrowser(); } }), lim); }
+  catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}${n > 1 ? ` (part ${k} of ${n})` : ''}: *`, false, 'the group stopped: ' + msg); return null; }
+  finally { live = false; }
 }
 for (const u of all) if (wanted(u)) {
   const [g, k, n] = u.includes('#') ? unitOf(u) : [u, 1, 1];
+  // timed again before each unit after the first: a runner that slows mid-run (a noisy neighbour) gets its stretch, never
+  // less than at the start (stretch, tools/check-plan.mjs)
+  if (browser && ran.length && !Number(process.env.CHECK_SLOW)) await calibrate(await browser);
   const t0 = Date.now(); let from = results.length, tries = 1;
-  await attempt(u, g, k, n);
+  let done = await attempt(u, g, k, n);
   let failedFirst = results.slice(from).filter(r => !r.pass);
   if (failedFirst.length && RETRY) {
     console.log(`-- ${u}: ${failedFirst.length} failed; running it once more`);
     results.splice(from);
     from = results.length; tries = 2;
-    await attempt(u, g, k, n);
+    done = await attempt(u, g, k, n);
     if (results.slice(from).every(r => r.pass)) flaky.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), failed: failedFirst.map(r => ({ name: r.name, info: r.info.slice(0, 300) })) });
   }
   const minutes = (Date.now() - t0) / 60000, mine = results.slice(from);
-  ran.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), minutes: Math.round(minutes * 100) / 100, passed: mine.filter(r => r.pass).length, failed: mine.filter(r => !r.pass).length, ...(tries > 1 ? { tries, flaky: mine.every(r => r.pass) } : {}) });
-  console.log(`-- ${u} took ${minutes.toFixed(1)} min${tries > 1 ? (mine.every(r => r.pass) ? ', flaky: passed on its second try' : ', failed twice') : ''}`);
+  // finished past its soft limit with every check passed: slow, a warning, not a failure
+  const late = done?.late && mine.every(r => r.pass) ? { group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), minutes: Math.round(done.ms / 600) / 100, limit: Math.round(limits(g, n, SLOW).soft / 600) / 100, slow: Math.round(SLOW * 100) / 100, checks: mine.length } : null;
+  if (late) slowed.push(late);
+  ran.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), minutes: Math.round(minutes * 100) / 100, passed: mine.filter(r => r.pass).length, failed: mine.filter(r => !r.pass).length, slow: Math.round(SLOW * 100) / 100, ...(tries > 1 ? { tries, flaky: mine.every(r => r.pass) } : {}), ...(late ? { late: true } : {}) });
+  console.log(`-- ${u} took ${minutes.toFixed(1)} min${late ? `, slow: past its ${late.limit} min, every check passed` : ''}${tries > 1 ? (mine.every(r => r.pass) ? ', flaky: passed on its second try' : ', failed twice') : ''}`);
 }
 if (browser) await Promise.race([(await browser).close(), new Promise(r => setTimeout(r, 10000))]);
 server.close();
 const failed = results.filter(r => !r.pass).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 // what ran, for CI's summary (tools/check-summary.mjs): build/check/results.json, or results-<i>.json for a shard
-writeFileSync(join(out, shard ? `results-${shard[0]}.json` : 'results.json'), JSON.stringify({ shard: shard ? shard.join('/') : null, slow: Math.round(SLOW * 100) / 100, calibrationMs, groups: ran, flaky, checks: results }, null, 1) + '\n');
+writeFileSync(join(out, shard ? `results-${shard[0]}.json` : 'results.json'), JSON.stringify({ shard: shard ? shard.join('/') : null, slow: Math.round(SLOW * 100) / 100, calibrationMs, groups: ran, flaky, late: slowed, checks: results }, null, 1) + '\n');
 process.exit(failed ? 1 : 0);

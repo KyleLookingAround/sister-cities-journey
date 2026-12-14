@@ -71,3 +71,14 @@ test('staged data over the pin: what a writer stages, a fresh tree gets from the
     assert.throws(() => data.expectedHash({ ...pin, hash: 'f'.repeat(64) }, staged, manifest), /manifest/);
   } finally { for (const x of [d, inc, out]) rmSync(x, { recursive: true, force: true }); }
 });
+
+test('missing data is named: a folder absent or empty, and nothing before anything is pinned', () => {
+  const d = tree();
+  try {
+    assert.deepEqual(data.missing({ folders: F }, d), []);
+    rmSync(join(d, 'a'), { recursive: true }); mkdirSync(join(d, 'a'));
+    rmSync(join(d, 'b/c'), { recursive: true });
+    assert.deepEqual(data.missing({ folders: F }, d), ['a', 'b/c']);
+    assert.deepEqual(data.missing(null, d), []);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
