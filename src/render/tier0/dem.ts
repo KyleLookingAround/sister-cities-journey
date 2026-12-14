@@ -66,7 +66,13 @@ export interface Dem { at(lat: number, lon: number): number; tiles: number; fail
 export interface WaterAt { level: number; d: number }
 
 const tileX = (lon: number, z: number) => (lon + 180) / 360 * 2 ** z;
-const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+// (the last latitude's row and its cosine remembered: the ground is read a row of the same latitude at a time, and the
+// log, tan and cos for every sample were a large share of a fine tile's cost, 14 December)
+let rowLat = NaN, rowMerc = 0, rowCos = 1;
+const merc = (lat: number): number => { if (lat !== rowLat) { const r = lat * Math.PI / 180; rowLat = lat; rowCos = Math.cos(r); rowMerc = (1 - Math.log(Math.tan(r) + 1 / rowCos) / Math.PI) / 2; } return rowMerc; };
+const tileY = (lat: number, z: number) => merc(lat) * 2 ** z;
+/** cos(lat) for the latitude last asked (merc's). */
+const cosLat = (lat: number) => { merc(lat); return rowCos; };
 
 /** A tile's heights (each pixel, row by row) and its size in pixels. */
 export interface Tile { v: Float32Array; t: number }
@@ -186,7 +192,7 @@ export class DemStream implements Dem {
     const t = sw && sw.x === tx && sw.y === ty ? sw.t : this.wet.get(`w${WZ}/${tx}/${ty}`); if (!t) return out;
     if (t !== sw?.t) this.seenWet = { x: tx, y: ty, t };
     const px = Math.min(255, Math.max(0, Math.floor((fx - tx) * 256))), py = Math.min(255, Math.max(0, Math.floor((fy - ty) * 256)));
-    const mpp = 40075016 * Math.cos(lat * Math.PI / 180) / 2 ** WZ / 256;
+    const mpp = 40075016 * cosLat(lat) / 2 ** WZ / 256;
     // the nearest water in this tile, or across its edge in a neighbour's (its distance there plus the way to its edge),
     // so a bank doesn't stop at a tile's edge and leave a step along it
     const k = py * 256 + px, R = WATER_BANK / mpp; let best = t.nid[k] ? t.dist[k]! : Infinity, bt = t, bid = t.nid[k]!;
