@@ -51,6 +51,8 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `seasonOf` (src/sim/climate.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - London–Paris strip, 28 November, Picardy: mostly an even green with wide stripes, not the brown ploughland and thin
   winter wheat of a Hauts-de-France November. Autumn-sown cereal is now thin rows over its soil until spring
   (`cerealCover` in `src/sim/land.ts`). Checked from high near Amiens (49.95, 2.78): the fields now read brown ploughland

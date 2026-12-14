@@ -85,6 +85,8 @@ Kept to an hour's work. Until then the game stays on the shared project.
 
 ## Found
 
+**Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `buildAccountUi` (src/together.ts, with `saveMode`, `saveOpen` and `Mode` dropped from its import of src/app/online.ts), in line with the account path going, so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
+
 - The backend's management API answered 502 for a few minutes on 7 December (07:53 UTC); tools that use it should try again rather than stop.
 - `vite.config.ts` now sets `__BUILD__` (the commit); `src/ui/sheets.ts`, `src/ui/start.ts`, `src/ui/styles/ride.css` and `src/main.ts` have small additions for the report panel and the moment link.
 
