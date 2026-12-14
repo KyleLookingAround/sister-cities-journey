@@ -72,6 +72,8 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 
 ## Found
 
+- **Changed by architecture, 14 December (job 4, the coordinator asked; pipeline agreed)**: the first load no longer carries terrain data a journey may not need. `src/render/world.ts`'s regions' manifests (`REGION_TILES`) are a lazy glob, fetched by `loadTerrain` with each set's base (the route's own) and by `prefetchTerrain` for the next journeys; read through `manifestOf(set)`. The first slice's base (`src/data/terrain/base.json`) is its own module, `src/render/terrain-first.ts`, fetched by `loadTerrain` for a route with no region that isn't drawn wholly by rule (`firstBase()` in createWorld throws if it wasn't); `Heights` takes its data (no default), and `src/boot.ts` calls `loadTerrain` for every route. First load 820 → 759 → 686 KB gzipped; to the start screen unthrottled Stockport 14.2 → 12.2 s, Euston 14.2 → 11.8 s, Cadolzburg 8.2 → 6.7 s, Plymouth 23.8 → 21.0 s. A new set's manifest or a base read before `loadTerrain` now throws or reads nothing: load it there first.
+
 ## Suggestions
 
 ## Process

@@ -149,6 +149,14 @@ beyond the approved list (ajv, madge).
   heights for less: `sample` 1.3 s → 0.46 s, `skyOpen` 3.3 s → 2.8 s; the golden views as before it. The one job that
   would suit a worker is the cover's painting (`drawCover`, 1.9 s, on a canvas from a square's data alone), with
   OffscreenCanvas.
+- **Loaded late (job 4), 14 December**: the first load is counted from the build's manifest (`dist/.vite/manifest.json`):
+  the entry's static imports and those of the modules `src/boot.ts` always imports (`START` in `tools/bundle.mjs`), so
+  a dynamic import is late by definition (Supabase, already lazy, had been counted: 863 → 820 KB). Then the terrain
+  data a journey may not need left it: every region's tile manifest (a lazy glob, the route's own fetched by
+  `loadTerrain`, 820 → 759 KB) and the first slice's base (`src/render/terrain-first.ts`, fetched by `loadTerrain` for
+  a route standing on it, 759 → 686 KB). To the start screen unthrottled: Stockport 14.2 → 12.2 s, Euston 14.2 →
+  11.8 s, Paris 7.0 → 6.7 s, Thusis 4.7 → 4.3 s, Cadolzburg 8.2 → 6.7 s, Plymouth 23.8 → 21.0 s. Next, view code not
+  needed before the start screen (sound, the online panels, the legs' views) as their own chunks.
 - **The cover painted in a worker, 14 December**: the painting is split in two. On the page, a plain `CoverPlan`
   (the land's and the local stone's colours, each field's paint, the road markings, the footprints and hedges); the
   canvas calls in `paintCover` (`src/render/world/cover-paint.ts`, nothing of three or the DOM), which paints on the
