@@ -803,3 +803,20 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
   - victoria-platform changed only in who stands there: the parked train has gone and a passenger stands there instead.
 - **Found, minor (decals):** gwml-paddington-platform has a new advert panel on the far platform. Seen from behind it is plain black, a hole in the scene under the bright roof. The back of a panel should be dark grey, or the panel's frame colour. Logged for the owner, not fixed here.
 - **Regions:** no new regions or skeleton lines. The changed views cover every region with a golden view.
+
+## Round 31 (14 December, 00:00)
+
+- **Merged:** junctions' near roads (every street within 110 m drawn as a road, kerbed only in town, the country's markings), art-direction's tree clumps and far-tree dissolve, the workers that decode world squares, a line section held till its squares are in, the data bundle and compact track lines.
+- **The golden views, all 74:** 48 changed, 19 slight, 7 same, none failed.
+  - beziers-vineyards: a fan of about 25 tracks now lies beside the line. That's right: it is the Béziers yard. The track file has about 50 OSM pieces there (43.33, 3.24), and the reference was shot before the line's squares were in.
+  - tier0-crossing-traffic: the roads now have pavements and edges (good).
+  - Track ballast and soft cover as last round.
+- **Found (art-direction; first sent to junctions, who traced it):** albula-spirals-high and albula-winter-*. In January snow, a brown band many metres wide runs beside the line where the reference was white. It isn't the near roads, which take the snow and show as grey strips. It is f130c198, "Draw cliffs as rock projected from all sides, with scree by slope" (src/render/terrain.ts): the new rock and scree take the Albula's steep banks in place of the snow. Junctions checked it: the band is there at f130c198, absent at its parent, and still there with the near roads left out. Snow should lie on scree and rock that faces the sky, as it does on the ground.
+- **Regions:** no new regions or skeleton lines.
+- **Fixed (14 December, 02:00):** art-direction lays the snow back over the crags' scree and rock wherever its slope rule holds, and albula-spirals-high is white there again. Land 102dc4ed of d2f5fa4: green, Check run 49188120087. To confirm on the next round's golden views.
+
+## Round 32 (14 December, 06:00)
+
+- **Merged:** art-direction's snow over scree and rock, squares decoded inline again, and the concourse board's wait. Only the snow changes how a region looks.
+- **Albula, the 11 golden views:** the brown band is gone. albula-spirals-high is white along the banks again, as its reference. The winter views look right (the viaducts' stone a shade lighter). The round 31 finding is confirmed fixed.
+- **Other regions:** nothing that changes their look since round 31, so all are skipped.

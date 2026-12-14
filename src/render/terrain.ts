@@ -649,8 +649,8 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
  *  rock is projected from all three sides and blended by the face's direction (triplanar), so it never stretches
  *  whichever way a face turns: broad blocks and faint, nearly straight strata, darker streaks running down where water
  *  goes, lighter and greyer patches of lichen; a bump from the same pattern breaks a long flat facet of the 30 m model
- *  into ledges and gullies, eased out with distance before it can shimmer. Over the cover and under the snow (which
- *  can't lie on the rock). A few noise lookups a pixel on the steep ground only, no texture, no draw; the world normal
+ *  into ledges and gullies, eased out with distance before it can shimmer. Over the cover, with the snow laid again on
+ *  top where its slope holds it. A few noise lookups a pixel on the steep ground only, no texture, no draw; the world normal
  *  and position are weathered()'s varyings. */
 function crags(mat: THREE.MeshLambertMaterial): void {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
@@ -695,6 +695,9 @@ void main() {`).replace('#include <normal_fragment_begin>', `{
     // scree: broken stone and earth, paler and finer, the grass thinning through it
     float bits = mix(wxNoise(vWxP.xz / 0.9), 0.5, smoothstep(0.25, 0.7, fw));
     vec3 scree = mix(diffuseColor.rgb * 0.85, uScree * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));
+    // the snow lies again on the scree and the rock that faces the sky, as on the ground round it (the weather's own
+    // rule for how steep it holds, src/render/materials.ts weathered)
+    scree = mix(scree, uSnowCol, gSnowLie); rock = mix(rock, uSnowCol, gSnowLie);
     diffuseColor.rgb = mix(diffuseColor.rgb, scree, screeT * (1.0 - rockT));
     diffuseColor.rgb = mix(diffuseColor.rgb, rock, rockT);
     gCragSt = max(rockT, screeT * 0.5) * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition)));
@@ -712,7 +715,7 @@ if (gCragSt > 0.01) {
   normal = normalize(abs(det) * normal - grad);
 }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|crags2';
+  mat.customProgramCacheKey = () => prevKey() + '|crags3';
   mat.needsUpdate = true;
 }
 

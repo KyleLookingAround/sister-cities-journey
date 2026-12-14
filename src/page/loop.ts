@@ -81,15 +81,23 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (behind && pg.clock.rate > 1 && !heldRate) { heldRate = pg.clock.rate; pg.clock.rate = 1; pg.tick(); }
     else if (!behind && heldRate) { if (pg.clock.rate === 1) pg.clock.rate = heldRate; heldRate = null; pg.tick(); }
   }
-  /** On the start screen and under a sheet the view is behind the panels: about 20 frames a second is enough there (a
+  /** Under a sheet during the ride the view is behind the panels: about 20 frames a second is enough there (a
    *  phone's battery and heat). Timed by the real clock, and never while a tool holds or steps the page's clock
    *  (window.__hold, window.__frameT: the golden views and the trailer). */
   const CALM_MS = 1000 / 20;
   let calmAt = -Infinity;
+  // (only once the world and the line round the camera are in: the squares and the line's sections are built a few a
+  // frame, so fewer frames there would leave a backlog that follows the train out; and not on the start screen, where
+  // it left the Channel Tunnel's bore coming in after the train had left it, the crossing group, 14 December; asked once
+  // a second)
+  let settled = false, settledAt = -Infinity;
   function calm(): boolean {
-    const w = window as { __hold?: number; __frameT?: number };
-    if (!drawn || (pg.started && !sheetsOpen()) || w.__frameT !== undefined || w.__hold !== undefined) return false;
-    const t = performance.now(); calmLast = t; if (t - calmAt < CALM_MS - 2) return true;
+    const w = window as { __hold?: number; __frameT?: number; __lineWaiting?: number };
+    if (!drawn || !pg.started || !sheetsOpen() || w.__frameT !== undefined || w.__hold !== undefined) return false;
+    const t = performance.now();
+    if (t - settledAt > 1000) { settledAt = t; settled = !!pg.world && pg.world.progress() >= 1 && pg.world.stats().pending === 0 && !w.__lineWaiting; }
+    if (!settled) return false;
+    calmLast = t; if (t - calmAt < CALM_MS - 2) return true;
     calmAt = t; return false;
   }
   /** The resolution governor (src/app/governor.ts), asked once a second while the journey runs: fewer pixels on a phone
