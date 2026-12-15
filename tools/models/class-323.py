@@ -23,7 +23,7 @@ import bpy, bmesh
 from mathutils import Matrix, Vector
 
 NOTE = ('Hunslet TPL Class 323 in Northern livery, from the spec\'s measurements and public photographs (reference '
-        'only). From memory: the window surrounds, the underframe cases, the bogie detail and the roof pods.')
+        'only). From memory: the cab front\'s lamp clusters, valance and coupler, the window surrounds, the underframe cases, the bogie detail and the roof pods.')
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--spec', required=True); ap.add_argument('--out', required=True); ap.add_argument('--render')
@@ -58,7 +58,7 @@ def mat(name):
         m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
         try: m.surface_render_method = 'BLENDED'
         except Exception: pass
-    if name in ('headlight', 'tail', 'cabin-light'):
+    if name in ('headlight', 'tail', 'cabin-light', 'board-led'):
         b.inputs['Emission Color'].default_value = srgb(TOK.get(name, '#ffffff'))
         b.inputs['Emission Strength'].default_value = 3.0 if name != 'cabin-light' else 1.5
     MATS[name] = m; return m
@@ -71,9 +71,13 @@ BOTTOM, CANT, RISE = S['bottom'], S['cant'], S['ceilRise']
 SILL, HEAD, CANT_IN, CEIL = FL + S['sill'], FL + S['head'], FL + S['cantIn'], S['ceiling']
 DOORS = [(d - DOORW / 2, d + DOORW / 2) for d in S['doors']]
 CABLEN = S['cab']
-# the shape (the round nose of src/render/train.ts SHAPE.round, which the page's own train has, so the two match)
+# the cab front's shape: the face NOSE ahead of the body's straight sides, BLUNT how square its corners are in plan; the
+# windscreen from SCR0 to SCR1 of the height, the face upright below it (its foot FOOT of NOSE further out), raked RAKE
+# back through it and DOME more over the top; the black panel to PANEL, round the corners where the face is under WRAP
+# of the body's width; DROP how far the roof comes down at the front
 TUMBLE, SHOULDER = 0.09, 2.7
-NOSE, BLUNT, RAKE, DROP, SCREEN, YELLOW = 2.2, 3.2, 0.32, 0.12, 0.6, 0.3
+NOSE, BLUNT, FOOT, RAKE, DOME, DROP = 1.15, 3.5, 0.06, 0.5, 0.4, 0.1
+SCR0, SCR1, PANEL, WRAP = 0.4, 0.82, 0.86, 0.9
 WAIST = BOTTOM + 0.92
 CROWN = CANT + 0.48
 LOWER_TOP, BAND_TOP = FL + 0.42, FL + 0.56
@@ -357,58 +361,81 @@ def car(prefix, cab, pan):
     for a, b in DOORS:
         for x in (a - 0.18, b + 0.18):
             for z in (-IW + 0.32, IW - 0.32): inside.box(x - 0.02, x + 0.02, ENT, CANT - 0.05, z - 0.02, z + 0.02, 'cabin-pole')
-    if cab: nose(shell, inside, head, tail, xb, cab_wall)
+    if cab: nose(shell, inside, lights, head, tail, xb, cab_wall)
     parts = dict(shell=shell, inside=inside, glass=glass, lights=lights)
     if cab: parts.update(head=head, tail=tail)
     return [p.build(f'{prefix}-{n}') for n, p in parts.items()]
 
-def nose(shell, inside, head, tail, xb, cab_wall):
-    """The cab: the body's section carried forward and drawn in to the front (a broad nose rounded at its corners),
-    its windscreen wrapping round, the cab's side window and door, the yellow front, the lamps and the coupler."""
+def nose(shell, inside, lights, head, tail, xb, cab_wall):
+    """The cab front: a short, broad face rounded at its corners in plan, upright below the windscreen and raked back
+    through it into the roof dome; the windscreen in a black panel that runs the width of the face with the destination
+    display above it, the yellow warning front below with a lamp cluster at each corner, and the coupler in a valance."""
     prof = body_profile(); tall = CROWN - BOTTOM; N = 22
+    def plan(p): return max(0.0, 1 - p ** BLUNT) ** (1 / BLUNT)
+    def fwd(hf):
+        # how far the face stands ahead of the nose's start at a height: the foot a little ahead of the waist, the
+        # windscreen raked back, the dome curving back into the roof
+        if hf < SCR0: return NOSE * (1 - FOOT * hf / SCR0)
+        if hf < SCR1: return NOSE * (1 - FOOT) - RAKE * (hf - SCR0) / (SCR1 - SCR0)
+        return NOSE * (1 - FOOT) - RAKE - DOME * ((hf - SCR1) / (1 - SCR1)) ** 1.5
     def at(z, y, p):
-        hf = min(1, max(0, (y - BOTTOM) / tall)); plan = max(0.0, 1 - p ** BLUNT) ** (1 / BLUNT)
-        return (xb + NOSE * (1 - RAKE * hf ** 1.5) * p, BOTTOM + (y - BOTTOM) * (1 - DROP * p ** 1.5), z * plan)
+        hf = min(1, max(0, (y - BOTTOM) / tall))
+        return (xb + fwd(hf) * p, BOTTOM + (y - BOTTOM) * (1 - DROP * p ** 1.5), z * plan(p))
     ps = [1 - (1 - i / N) ** 1.7 for i in range(N + 1)]
     rs = [[at(z, y, p) for z, y in prof] for p in ps]
     def colour(i, k):
         p = (ps[i] + ps[i + 1]) / 2; y = (prof[k][1] + prof[k + 1][1]) / 2; hf = (y - BOTTOM) / tall
-        if 0.47 < hf < 0.87 and p > SCREEN: return SURROUND
-        if 0.56 < hf < 0.82 and 0.12 < p < SCREEN - 0.1: return SURROUND
-        if hf >= 0.87: return ROOF
-        if p > YELLOW and hf < 0.47: return 'warning'
+        front = plan(p) * max(abs(prof[k][0]), abs(prof[k + 1][0])) / HW < WRAP
+        if front and SCR0 <= hf < PANEL: return SURROUND
+        if hf >= SCR1 and not (front and hf < PANEL): return ROOF
+        if front and hf < SCR0: return 'warning'
         return LOWER if y < LOWER_TOP else BAND if y < BAND_TOP else BODY
     shell.rings(rs, colour)
-    # the cab's side door, an outline proud of the skin, ahead of the cab wall
+    # the cab's side door, an outline proud of the skin, ahead of the cab wall, its droplight
     for s in (-1, 1):
         x0, x1 = cab_wall + 0.15, cab_wall + 0.85
         for (a, b, y0, y1) in ((x0, x1, ENT + 0.05, ENT + 0.08), (x0, x1, ENT + 1.92, ENT + 1.95), (x0, x0 + 0.03, ENT + 0.05, ENT + 1.95), (x1 - 0.03, x1, ENT + 0.05, ENT + 1.95)):
             shell.skin(a, b, y0, y1, s, SURROUND, zf=lambda y: side(y) + 0.003)
-        shell.skin(x0 + 0.05, x0 + 0.65, SILL + 0.1, HEAD - 0.1, s, SURROUND, zf=lambda y: side(y) + 0.003)
-    # the lamps in the yellow front: a pair each side low down, the marker above
-    def on_front(z, y):
-        # the point on the nose's surface at z across and y up: where the drawn-in section reaches z
+        shell.skin(x0 + 0.08, x1 - 0.08, SILL + 0.1, HEAD - 0.1, s, SURROUND, zf=lambda y: side(y) + 0.003)
+    def on_front(z, y, out=0.0):
+        # the point on the face at z across and y up (below the cant): where the drawn-in section reaches z
         lo, hi = 0.0, 1.0
         for _ in range(40):
             p = (lo + hi) / 2
-            if side(y) * max(0.0, 1 - p ** BLUNT) ** (1 / BLUNT) > abs(z): lo = p
+            if side(y) * plan(p) > abs(z): lo = p
             else: hi = p
-        return at(math.copysign(side(y), z), y, lo)
+        x, y_, z_ = at(math.copysign(side(y), z), y, lo)
+        return (x + out, y_, z_)
+    def plate(part, z0, z1, y0, y1, name, out):
+        # a piece laid on the face, a little out from it, in strips across so it follows the curve, facing forward
+        n = max(1, round(abs(z1 - z0) / 0.12))
+        for i in range(n):
+            a, b = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
+            q = [on_front(a, y0, out), on_front(b, y0, out), on_front(b, y1, out), on_front(a, y1, out)]
+            part.face(q[::-1] if (z1 - z0) * (y1 - y0) > 0 else q, name)
+    ys0, ys1 = BOTTOM + tall * SCR0, BOTTOM + tall * SCR1
+    # the windscreen: a rubber edge round the pane, the destination display behind its top, the wipers parked
+    plate(shell, -1.05, 1.05, ys0 + 0.04, ys0 + 0.07, 'cabin-rubber', 0.006)
+    plate(lights, -0.55, 0.55, ys1 - 0.26, ys1 - 0.08, 'board-led', 0.004)
+    plate(shell, -0.6, 0.6, ys1 - 0.29, ys1 - 0.05, 'cabin-rubber', 0.002)
+    for z in (-0.5, 0.42):
+        a, b = on_front(z, ys0 + 0.1, 0.014), on_front(z + 0.05, ys0 + 0.85, 0.014)
+        q = [a, (a[0], a[1], a[2] + 0.025), (b[0], b[1], b[2] + 0.025), b]
+        shell.face(q[::-1], 'bogie')
+    # the lamp clusters in the yellow front, a black housing at each corner under the windscreen: the headlight
+    # outboard, the marker inboard, and the tail light beside them (head shows leading, tail trailing)
+    ly = ys0 - 0.32
     for s in (-1, 1):
-        for dz, dy in ((0.0, 0.0), (0.22, 0.0)):
-            lx, ly, lz = on_front(s * (0.62 - dz), ENT + 0.32 + dy)
-            for part, name in ((head, 'headlight'), (tail, 'tail')):
-                part.box(lx - 0.04, lx + 0.06, ly - 0.06, ly + 0.06, lz - 0.08, lz + 0.08, name)
-            shell.box(lx - 0.06, lx + 0.02, ly - 0.09, ly + 0.09, lz - 0.11, lz + 0.11, SURROUND)
-    # the coupler and its cover under the front; the obstacle deflector
-    tip = xb + NOSE
-    shell.box(tip - 0.6, tip + 0.25, ENT - 0.55, ENT - 0.3, -0.18, 0.18, 'underframe')
-    shell.box(tip + 0.15, tip + 0.3, ENT - 0.62, ENT - 0.22, -0.26, 0.26, 'bogie')
-    shell.box(tip - 0.9, tip - 0.4, 0.12, 0.6, -1.2, 1.2, 'underframe')
-    # the wipers on the windscreen
-    for s in (-0.45, 0.45):
-        wx, wy, wz = at(s, BOTTOM + tall * 0.5, 0.86)
-        shell.box(wx - 0.01, wx + 0.02, wy, wy + 0.65, wz - 0.012, wz + 0.012, 'bogie')
+        plate(shell, s * 0.6, s * 1.08, ly - 0.13, ly + 0.13, SURROUND, 0.004)
+        for (z0, z1), part, name in (((0.86, 1.02), head, 'headlight'), ((0.66, 0.78), head, 'headlight'), ((0.86, 1.02), tail, 'tail'), ((0.66, 0.78), tail, 'tail')):
+            plate(part, s * z0, s * z1, ly - 0.07, ly + 0.07, name, 0.008)
+    # the valance under the front: black, with the plough at its foot and the coupler in its recess
+    tip = xb + fwd(0.0)
+    shell.box(tip - 0.75, tip - 0.08, 0.32, BOTTOM + 0.02, -1.15, 1.15, 'underframe')
+    plough = [(tip + 0.05, 0.14, -1.0), (tip + 0.05, 0.14, 1.0), (tip - 0.08, 0.32, 1.15), (tip - 0.08, 0.32, -1.15)]
+    shell.face(plough[::-1], 'bogie')
+    shell.box(tip - 0.3, tip + 0.12, 0.6, 0.78, -0.15, 0.15, 'bogie')
+    shell.box(tip + 0.12, tip + 0.2, 0.56, 0.82, -0.16, 0.16, 'underframe')
     # the cab's back wall, inside
     inside.box(cab_wall - 0.03, cab_wall + 0.03, FL, CANT_IN + 0.2, -IW, IW, 'cabin-wall')
 
