@@ -5,7 +5,7 @@
 // slopes beyond the formation, and a palisade along the top of each cutting. None of it is ever nearer the tracks than
 // the cess, so nothing hides the line. Merged and instanced; nothing here changes the journey.
 import * as THREE from 'three';
-import type { FeatureDef, SignalDef } from '../sim/types.ts';
+import type { FeatureDef, RailLegDef, SignalDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
 import { Builder, concreteTex, matte, palesTex, type LineCtx } from './linekit.ts';
 import { farLimit } from './cull.ts';
@@ -18,7 +18,13 @@ type XZ = { x: number; z: number };
 const SCRUB_FAR = 600, TROUGH_FAR = 450;
 const hash = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-const SIGNALS_DRAWN = new WeakMap<object, Set<string>>();
+/** Each mapped signal's leg on a journey: the first that draws it (a leg's sections rebuilt draw theirs again). */
+const SIGNALS_DRAWN = new WeakMap<object, Map<string, string>>();
+const signalOwners = (legs: object) => { let o = SIGNALS_DRAWN.get(legs); if (!o) { o = new Map(); SIGNALS_DRAWN.set(legs, o); } return o; };
+/** A leg's claim to its signals at its turn in the journey's order, before any of it is built (src/render/line.ts). */
+/** Each mapped signal's leg on a journey (for the checks). */
+export const signalOwnersOf = (legs: object): Record<string, string> => Object.fromEntries(signalOwners(legs));
+export function claimSignals(legs: object, leg: RailLegDef): void { const o = signalOwners(legs); for (const x of leg.signals ?? []) if (x.osm && !o.has(x.osm)) o.set(x.osm, leg.id); }
 export function buildLineside(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'lineside';
   const plats = Object.values(ctx.route.places).flatMap(p => (p.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
@@ -106,8 +112,9 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
 
   // the signals
   // each OSM signal once, whichever legs list it
-  let drawn = SIGNALS_DRAWN.get(ctx.route.legs); if (!drawn) { drawn = new Set(); SIGNALS_DRAWN.set(ctx.route.legs, drawn); }
-  const sigs = (ctx.leg.signals ?? []).filter(x => !x.osm || !drawn.has(x.osm)); for (const x of sigs) if (x.osm) drawn.add(x.osm);
+  claimSignals(ctx.route.legs, ctx.leg);
+  const owner = signalOwners(ctx.route.legs), sigs = (ctx.leg.signals ?? []).filter(x => !x.osm || owner.get(x.osm) === ctx.leg.id);
+  g.userData.signals = sigs.flatMap(x => x.osm ? [x.osm] : []);
   signals(ctx, sigs, steel, head, lit);
 
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(mesh); };
