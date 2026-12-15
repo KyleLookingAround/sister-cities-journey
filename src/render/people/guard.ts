@@ -1,13 +1,13 @@
 // The guard, drawn: a figure in the operator's uniform (a dark jacket and trousers, a white shirt, the operator's
 // colour at the collar and a lanyard) with a ticket machine on a strap at the hip, walking the aisle of the
 // passenger's car where the sim's plan says (src/sim/guard.ts), legs swinging as they walk and still when they stop.
-// The jacket and head are the crowd's own shapes (src/render/crowd.ts: smooth, no face). Three draw calls (the body, and a leg each), shown only while they're in the car. Colours from the --map-guard-*
+// The jacket and head are the crowd's own shapes (src/render/people/crowd.ts: smooth, no face). Three draw calls (the body, and a leg each), shown only while they're in the car. Colours from the --map-guard-*
 // tokens; a stand-in from memory of the uniforms, not a survey. Nothing here changes the journey.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mapColor } from './palette.ts';
-import { soften } from './materials.ts';
-import type { GuardPose } from '../sim/guard.ts';
+import { mapColor } from '../palette.ts';
+import { soften } from '../materials.ts';
+import type { GuardPose } from '../../sim/guard.ts';
 import { coatGeometry, headGeometry } from './crowd.ts';
 
 type C = THREE.Color;
@@ -36,7 +36,7 @@ export class GuardView {
     const shoe = mapColor('guard-shoe', '#111214'), machine = mapColor('guard-machine', '#2a2d33'), screen = mapColor('guard-screen', '#9fd0e8');
     const parts: THREE.BufferGeometry[] = [];
     const tint = (g: THREE.BufferGeometry, c: C) => { const col = g.attributes.color!; for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * c.r, col.getY(i) * c.g, col.getZ(i) * c.b); return g; };
-    // the jacket: the crowd's coat shape (hem, collar, placket and pockets, src/render/crowd.ts), shorter, in the uniform
+    // the jacket: the crowd's coat shape (hem, collar, placket and pockets, src/render/people/crowd.ts), shorter, in the uniform
     parts.push(tint(coatGeometry(14, 0.08), jacket).applyMatrix4(at(0, 0.92, 0, 0, 1.08, 1.03, 1.08)));
     // the shirt and the operator's colour at the open collar
     parts.push(paint(new THREE.BoxGeometry(0.02, 0.17, 0.08), shirt, at(0.108, 1.42, 0)));

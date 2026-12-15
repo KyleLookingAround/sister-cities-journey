@@ -14,12 +14,12 @@
 // cosmetic, from each one's look.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mapColor } from './palette.ts';
-import { soften } from './materials.ts';
-import { CUSHION, PLATFORM, carMiddle, type UnitSpec } from '../sim/units.ts';
-import type { Crowd, CrowdEntry, Dress } from '../sim/crowd.ts';
-import type { Track, TrackPoint } from '../sim/route.ts';
-import type { Ground } from './train.ts';
+import { mapColor } from '../palette.ts';
+import { soften } from '../materials.ts';
+import { CUSHION, PLATFORM, carMiddle, type UnitSpec } from '../../sim/units.ts';
+import type { Crowd, CrowdEntry, Dress } from '../../sim/crowd.ts';
+import type { Track, TrackPoint } from '../../sim/route.ts';
+import type { Ground } from '../train.ts';
 
 type C = THREE.Color;
 const WHITE = new THREE.Color(1, 1, 1);
@@ -57,7 +57,7 @@ function paintBy(g: THREE.BufferGeometry, by: (x: number, y: number, z: number) 
 /** A coat or jacket's body, hem to collar, turned on a lathe (round, then flattened front to back): a little flared at
  * the hem, in at the waist, fuller at the chest, the shoulders rounded down to the neck. Colour multipliers: a darker
  * hem band and collar, a placket (zip or buttons) down the front and two pockets, so it reads as a coat. Shared with
- * the guard (src/render/guard.ts). */
+ * the guard (src/render/people/guard.ts). */
 export function coatGeometry(seg: number, length = 0.14): THREE.BufferGeometry {
   const prof: [number, number][] = [[0.152, -length], [0.158, -length + 0.06], [0.16, 0.02], [0.149, 0.17], [0.158, 0.32], [0.171, 0.44], [0.168, 0.51], [0.135, 0.548], [0.085, 0.566], [0.058, 0.572]];
   const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg, Math.PI / 2);
@@ -267,11 +267,11 @@ export class CrowdView {
   private now = 0;
   /** How many were drawn last frame. */
   drawn = 0;
-  /** Real players riding with this one (src/render/others.ts), where they are this frame: drawn first, in their own
+  /** Real players riding with this one (src/render/people/others.ts), where they are this frame: drawn first, in their own
    *  coat; on foot their frame is -1 and u, v are the route's x, z (yaw from the world's +x). The crowd's own 'player'
    *  trips only hold their seats, so they aren't drawn. */
   live: CrowdEntry[] = [];
-  /** The player's own figure (src/render/avatar.ts), drawn first in their own look when set: one more instance of each part, no more draws. */
+  /** The player's own figure (src/render/people/avatar.ts), drawn first in their own look when set: one more instance of each part, no more draws. */
   me: CrowdEntry | null = null;
 
   constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number; kit?: string[]; bright?: number }) {

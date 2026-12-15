@@ -81,6 +81,8 @@ beyond the approved list (ajv, madge).
 - The render systems' boundaries (job 5's folders) are added here as the folders are made, with their owners.
   - `src/render/sound/` (sound): the soundscape's engine, mix and packs, the page's sound and the effects (from
     `src/render/soundscape/`, `sound.ts` and `sfx.ts`, 15 December).
+  - `src/render/people/` (slice-polish; `others.ts` online's): the crowd, the player's own figure, the guard and the other
+    real players (from `src/render/`, 15 December).
 
 ### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
 

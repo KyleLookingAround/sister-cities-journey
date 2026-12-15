@@ -1,13 +1,13 @@
 // The page's hooks for riding with others, kept out of main.ts: the Solo / With others panels (always built; they make
 // no network call), and in With others mode the shared departure (src/sim/shared.ts) with its clock, the account and
 // live channels (src/app/online.ts: the departure's, the car's while aboard, or the party's own), the others drawn
-// (src/render/others.ts, through the crowd's view), the seats they hold left free, where this player rides told to the server every few seconds
+// (src/render/people/others.ts, through the crowd's view), the seats they hold left free, where this player rides told to the server every few seconds
 // (for "join a player"), Skip as a hop to an earlier departure, a full train opening another copy, and the travelling
 // party: a player who joins another's journey follows their departure, copy and train until they leave the party, and
 // a lead may take the party onto its own clock (where the faster rates and Skip work as in Solo) and back.
 // Solo is the default and stays exactly as it was: no Together is made, so nothing here runs.
 import type * as THREE from 'three';
-import type { CrowdView } from './render/crowd.ts';
+import type { CrowdView } from './render/people/crowd.ts';
 import { frameXZ, type Journey, type Snapshot } from './sim/journey.ts';
 import type { Plan } from './sim/day.ts';
 import type { RouteDef } from './sim/types.ts';
@@ -17,7 +17,7 @@ import {
 } from './sim/shared.ts';
 import { Online, dropRide, loadMode, loadRide, othersOffered, saveGuest, saveRide, loadOpen, type Whereabouts } from './app/online.ts';
 import { load, save, drop } from './app/storage.ts';
-import { OtherPlayers, type OtherView } from './render/others.ts';
+import { OtherPlayers, type OtherView } from './render/people/others.ts';
 import type { TrainView, Ground } from './render/train.ts';
 import { buildAccount, type AccountUi } from './ui/account.ts';
 import { buildFriends } from './ui/friends.ts';

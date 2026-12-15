@@ -1,6 +1,6 @@
 // The other passengers: people wait on Stockport's platform and are drawn; more are aboard once the train has left
 // than came in; the carriage near Piccadilly has people drawn in it; the whole frame stays within the draw budget.
-// Covers: src/sim/crowd.ts src/data/crowd.json src/render/crowd.ts
+// Covers: src/sim/crowd.ts src/data/crowd.json src/render/people/crowd.ts
 export default async function ({ open, ok }) {
   const { ctx, page, errs } = await open({ width: 1000, height: 700 }, { seed: 1 });
   try {

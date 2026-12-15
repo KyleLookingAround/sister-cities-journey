@@ -426,7 +426,7 @@ Object.assign(MOMENTS, {
   'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
   'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
   'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
-  // the player's own figure (src/render/avatar.ts): seated beside the window from outside, waiting on the platform,
+  // the player's own figure (src/render/people/avatar.ts): seated beside the window from outside, waiting on the platform,
   // stepping off at Piccadilly, walking the concourse, and the look picker in the settings
   'avatar-seat': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 9); } },
   'avatar-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase', 6); } },

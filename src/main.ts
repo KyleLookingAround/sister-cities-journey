@@ -18,7 +18,7 @@ import { Sky } from './render/sky.ts';
 import { skyOf } from './page/sky.ts';
 import { dressingOf } from './page/dressing.ts';
 import { tripOf } from './page/trip.ts';
-import { Avatar } from './render/avatar.ts';
+import { Avatar } from './render/people/avatar.ts';
 import { packAvatar } from './sim/avatar.ts';
 import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
