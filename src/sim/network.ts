@@ -572,30 +572,24 @@ function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
 
 /** m beyond a station's roof, along the track, that a tunnel under it is still the station's. */
 const COVER_EASE = 10;
-/** A station under its own roof isn't a tunnel: OpenStreetMap tags the tracks under a terminus's train shed or
- *  canopies tunnel=yes (London Paddington's, Victoria's), which would darken the platform like a bore and hide the sky.
- *  On a train's line, each tunnel loses the stretch alongside a station's shed and canopies (their outlines' corners
- *  put on the track, within 60 m of it), and a tunnel with a mouth among a station's platforms the stretch alongside
- *  them (a terminus's roof that isn't mapped: Victoria's); what's left of it stays a tunnel, and a bore going on
- *  through a station's platforms at both ends (an underground station's) keeps them. By rule, from the stations' data; a
- *  metro's stations underground keep their halls (src/render/line/tunnels.ts, hallsOf). */
-function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
-  if (leg.mode || !leg.features.some(f => f.kind === 'tunnel')) return;
-  const R = 6371000, rad = Math.PI / 180, lat0 = leg.track[0]![0], k = Math.cos(lat0 * rad) * R * rad;
-  const xy = (q: [number, number]): [number, number] => [(q[1] - leg.track[0]![1]) * k, (q[0] - lat0) * R * rad];
-  const T = leg.track.map(xy), S: number[] = [0];
+/** Where a point (lat, lon) is along a track (m from its start), if within 60 m of it, else null: of the segments as
+ *  near, the first in the track's order (coverStations; test/along.test.ts holds it to measuring every segment). */
+export function alongOf(track: [number, number][]): (q: [number, number]) => number | null {
+  const R = 6371000, rad = Math.PI / 180, lat0 = track[0]![0], k = Math.cos(lat0 * rad) * R * rad;
+  const xy = (q: [number, number]): [number, number] => [(q[1] - track[0]![1]) * k, (q[0] - lat0) * R * rad];
+  const T = track.map(xy), S: number[] = [0];
   for (let i = 1; i < T.length; i++) S.push(S[i - 1]! + Math.hypot(T[i]![0] - T[i - 1]![0], T[i]![1] - T[i - 1]![1]));
-  // (the segments by the 200 m cells their bounds cross: a point looks only at those in its cell and the eight round it,
+  // (the segments by the 60 m cells their bounds cross: a point looks only at those in its cell and the eight round it,
   // in order, which hold every segment within 60 m of it; a skeleton leg runs the length of the country)
-  const C = 200, cells = new Map<number, number[]>(), key = (i: number, j: number) => i * 1_000_003 + j;
+  const C = 60, cells = new Map<number, number[]>(), key = (i: number, j: number) => i * 1_000_003 + j;
   for (let i = 1; i < T.length; i++) {
     const [ax, ay] = T[i - 1]!, [bx, by] = T[i]!;
     for (let ci = Math.floor(Math.min(ax, bx) / C); ci <= Math.floor(Math.max(ax, bx) / C); ci++) for (let cj = Math.floor(Math.min(ay, by) / C); cj <= Math.floor(Math.max(ay, by) / C); cj++) {
       const l = cells.get(key(ci, cj)); if (l) l.push(i); else cells.set(key(ci, cj), [i]);
     }
-  }
+}
   // where a point is along the track, if within 60 m of it
-  const along = (q: [number, number]): number | null => {
+  return (q: [number, number]): number | null => {
     const [x, y] = xy(q); let best: number | null = null, bd = 60;
     const ci = Math.floor(x / C), cj = Math.floor(y / C), near = new Set<number>();
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of cells.get(key(ci + a, cj + b)) ?? []) near.add(i);
@@ -605,6 +599,18 @@ function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
     }
     return best;
   };
+}
+
+/** A station under its own roof isn't a tunnel: OpenStreetMap tags the tracks under a terminus's train shed or
+ *  canopies tunnel=yes (London Paddington's, Victoria's), which would darken the platform like a bore and hide the sky.
+ *  On a train's line, each tunnel loses the stretch alongside a station's shed and canopies (their outlines' corners
+ *  put on the track, within 60 m of it), and a tunnel with a mouth among a station's platforms the stretch alongside
+ *  them (a terminus's roof that isn't mapped: Victoria's); what's left of it stays a tunnel, and a bore going on
+ *  through a station's platforms at both ends (an underground station's) keeps them. By rule, from the stations' data; a
+ *  metro's stations underground keep their halls (src/render/line/tunnels.ts, hallsOf). */
+function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
+  if (leg.mode || !leg.features.some(f => f.kind === 'tunnel')) return;
+  const along = alongOf(leg.track);
   // (a roof covers what it's over; a station's platforms cover a tunnel that ends among them, a terminus's tracks
   // under a roof that isn't mapped, but not a bore going on through both ends, an underground station's)
   const covers: { c0: number; c1: number; roof: boolean; used?: boolean }[] = [];
