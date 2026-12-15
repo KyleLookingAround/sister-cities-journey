@@ -529,8 +529,11 @@ function buildTracks(ctx: LineCtx): void {
     }
   }
 
-  const bedMat = matte('ballast', '#8a847a', bedTex(), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  const shoulderMat = matte('ballast-shoulder', '#857d72', ballastTex());
+  // (pushed back a step of depth, not by its slope: by its slope as well, far down a straight line at a grazing angle the
+  // push outgrew the bed's 0.3 m over tier 0's ground, and the ground drew over the far bed, Dublin to Cork, 15 December)
+  const bedMat = matte('ballast', '#8a847a', bedTex(), { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 1 });
+  bedSun(bedMat);
+  const shoulderMat = matte('ballast-shoulder', '#857d72', ballastTex()); bedSun(shoulderMat);
   const headMat = shiny('rail-head', '#d7dade', { shininess: 90, specular: new THREE.Color(0x9a9a9a) });
   const bodyMat = matte('rail-web', '#4a3a30');
   const sleeperMat = matte('sleeper', '#a9a49a', concreteTex());
@@ -559,6 +562,18 @@ function buildTracks(ctx: LineCtx): void {
     lod.addLevel(near, 0); lod.addLevel(mid, M.sleeperLod + CELL * 0.5); lod.addLevel(far, M.railLod);
     c.add(lod);
   }
+}
+
+/** The share of the sun's direct light the painted bed and its shoulders take. Near, the track is seen at a grazing angle as sleepers'
+ *  tops and their faces, and the faces and the gaps between take little of the sun; the far bed is flat and faced the
+ *  sun whole, so in clear sun it stood a third lighter than the near track it hands over to (Dublin to Cork on a clear
+ *  morning, 15 December; under cloud the sky's light is most of both, and they matched). */
+const BED_SUN = 0.4;
+function bedSun(mat: THREE.MeshLambertMaterial): void {
+  if (mat.userData.bedSun) return; mat.userData.bedSun = true;
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => { prev(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${BED_SUN.toFixed(2)};`); };
+  mat.customProgramCacheKey = () => prevKey() + '|bed-sun';
 }
 
 interface Frame { s: number; x: number; z: number; dx: number; dz: number; y: number; rx: number; rz: number }
