@@ -12,10 +12,10 @@
 // Merged per 500 m chunk of the line (or per square on a skeleton line), drawn only within SHOW m of the train: the
 // static parts in one mesh by vertex colour, the lamps in two, the booms one instanced mesh.
 import * as THREE from 'three';
-import type { FeatureDef } from '../sim/types.ts';
-import type { BuildStyle } from '../sim/packs.ts';
+import type { FeatureDef } from '../../sim/types.ts';
+import type { BuildStyle } from '../../sim/packs.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
-import { mapColor } from './palette.ts';
+import { mapColor } from '../palette.ts';
 
 type XZ = { x: number; z: number };
 /** A level crossing as the renderers place it: where it is, the road's direction (unit, x and z), its width, and its kit. */

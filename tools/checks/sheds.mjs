@@ -3,7 +3,7 @@
 // Bristol Temple Meads' curved one, Manchester Piccadilly's four spans, Cork Kent's); and a platform mapped with a
 // shelter has its glass shelter (Preda on the Albula, an island and a side platform with the track drawn a metre off);
 // and no errors. Screenshots in build/check/.
-// Covers: src/render/stations.ts
+// Covers: src/render/line/stations.ts
 import { join } from 'node:path';
 
 // (each with the least glass that covers it, about half what's drawn: a shed drawn only as a sliver, where an

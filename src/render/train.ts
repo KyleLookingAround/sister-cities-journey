@@ -387,7 +387,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     shell.box(L / 2, L / 2 + 5.4, sec.bottom, sec.bottom + 0.02, -hw * 0.9, hw * 0.9, roofC);
   } else if (hung) {
     // a suspension railway's car: no underframe or bogies, but a hanger at each end of the section up from the roof to
-    // its running gear on the beam (src/render/line.ts, buildBeam; SUSPENDED_BEAM over the rail level)
+    // its running gear on the beam (src/render/line/line.ts, buildBeam; SUSPENDED_BEAM over the rail level)
     for (const e of [-1, 1]) {
       const x = e * (L / 2 - 2.4);
       shell.box(x - 0.18, x + 0.18, sec.crown - 0.05, SUSPENDED_BEAM + 0.2, -0.16, 0.16, under);

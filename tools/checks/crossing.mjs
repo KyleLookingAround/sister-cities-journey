@@ -5,7 +5,7 @@
 // world is back; crossing into France the welcome is said in French then English, after the train is out of the tunnel;
 // and once in France the clock in the HUD shows French time, an hour on from London's, said once after the welcome;
 // and no errors. Screenshots of a failure go to build/check/.
-// Covers: src/sim/condense.ts src/sim/borders.ts src/sim/zones.ts src/data/countries/zones.json src/ui/hud.ts src/render/tunnels.ts src/render/signs.ts src/data/countries/borders.json src/data/countries/signs.json src/data/network/corridors/london-st-pancras-international-paris-gare-du-nord.json src/data/network/corridors/paris-gare-du-nord-london-st-pancras-international.json src/data/regions/london-paris/** tools/build-line.mjs tools/line/core.mjs
+// Covers: src/sim/condense.ts src/sim/borders.ts src/sim/zones.ts src/data/countries/zones.json src/ui/hud.ts src/render/line/tunnels.ts src/render/line/signs.ts src/data/countries/borders.json src/data/countries/signs.json src/data/network/corridors/london-st-pancras-international-paris-gare-du-nord.json src/data/network/corridors/paris-gare-du-nord-london-st-pancras-international.json src/data/regions/london-paris/** tools/build-line.mjs tools/line/core.mjs
 const FROM = 'london-st-pancras-international', TO = 'paris-gare-du-nord';
 
 export default async function ({ open, ok, side }) {

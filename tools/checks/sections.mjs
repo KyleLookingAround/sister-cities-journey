@@ -1,4 +1,4 @@
-// A line drawn in sections draws the same whichever order they're built in (src/render/line.ts: each section claims its
+// A line drawn in sections draws the same whichever order they're built in (src/render/line/line.ts: each section claims its
 // tracks and stations the first time it's built, after the sections of the legs before it nearby, and keeps them), on a
 // short line (Stockport to Piccadilly, its long neighbours sectioned) and a long one (Bristol Temple Meads to London
 // Paddington, 190 km, in sections throughout, its tracks streamed in as the train nears them). At the start screen every
@@ -14,7 +14,7 @@
 // legs, each one section, not yet built: they must be by then); and on Stockport to Piccadilly every station, landmark
 // and signal has the owner it has with the legs up to 15 km built whole (window.__lineWhole), as before they were
 // sectioned. Screenshots of a failure go to build/check/.
-// Covers: src/render/line.ts src/render/stations.ts src/render/landmarks.ts src/render/lineside.ts src/render/shared-kits.ts src/page/line.ts src/page/hooks.ts src/app/network.ts
+// Covers: src/render/line/line.ts src/render/line/stations.ts src/render/line/landmarks.ts src/render/line/lineside.ts src/render/line/shared-kits.ts src/page/line.ts src/page/hooks.ts src/app/network.ts
 const JOURNEYS = [['stockport', 'piccadilly'], ['bristol-temple-meads', 'london-paddington']];
 
 /** What the scene draws of each station and signal, and the stations' owners: any drawn twice or owned twice (a leg's

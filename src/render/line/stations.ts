@@ -6,16 +6,16 @@
 // by the line are drawn here too (the world leaves OSM's buildings within 8 m of the line, and its roofs, to the line).
 // Merged per station and material; nothing here allocates per frame.
 import * as THREE from 'three';
-import type { PlaceDef, PlatformDef, StructureDef } from '../sim/types.ts';
-import { mapColor } from './palette.ts';
+import type { PlaceDef, PlatformDef, StructureDef } from '../../sim/types.ts';
+import { mapColor } from '../palette.ts';
 import { signStyle, type SignStyle } from './signs.ts';
-import { EDGE } from '../sim/units.ts';
+import { EDGE } from '../../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
 import { Path2, Builder, PAVE, brickTex, concreteTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
-import { farByName } from './view/cull.ts';
-import { markLit } from './lit.ts';
+import { farByName } from '../view/cull.ts';
+import { markLit } from '../lit.ts';
 import { clockTex, stationBoardTex } from './boards.ts';
-import { boardKit, departuresAt } from '../sim/boards.ts';
+import { boardKit, departuresAt } from '../../sim/boards.ts';
 
 type XZ = { x: number; z: number };
 /** The places already drawn for each route: a station is drawn once, by the first rail leg whose tracks reach it (a
@@ -96,7 +96,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.mullion, matte('facade-frame', '#c9ced2'), 'facade-frames');
   add(k.slate, matte('shed-slate', '#737a80', undefined, { side: THREE.DoubleSide }), 'shed-slate');
   if (k.sign.count) add(k.sign, new THREE.MeshBasicMaterial({ map: signAtlas(who), toneMapped: false }), 'platform-signs');
-  // the departure board and the clock on each platform, in the country's look (src/render/boards.ts)
+  // the departure board and the clock on each platform, in the country's look (src/render/line/boards.ts)
   if (k.depBoard.count) {
     const kit = boardKit(who.id), deps = departuresAt(ctx.route, id), [h = '0', m = '0'] = (ctx.route.start ?? '00:00').split(':');
     add(k.depBoard, new THREE.MeshBasicMaterial({ map: stationBoardTex(`${who.id}:${id}`, who.id, kit.words.title, deps, +h * 3600 + +m * 60), toneMapped: false }), 'departure-board');

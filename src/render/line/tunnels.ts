@@ -8,10 +8,10 @@
 // the scene's light, the fog and the world drop away in a tunnel, the carriage's lamps and the night windows take over;
 // a seam's jump (src/sim/condense.ts) lands in the same bore further on.
 import * as THREE from 'three';
-import { darkSpans } from '../sim/condense.ts';
-import type { FeatureDef, MetroStyle, RailLegDef } from '../sim/types.ts';
+import { darkSpans } from '../../sim/condense.ts';
+import type { FeatureDef, MetroStyle, RailLegDef } from '../../sim/types.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
-import { mapColor } from './palette.ts';
+import { mapColor } from '../palette.ts';
 
 /** Tunnels shorter than this (m) stay open: a covered way or a road over the line, whose ground the elevation models
  *  rarely show (shared with the formation, src/render/terrain.ts). */

@@ -6,10 +6,10 @@
 // junctions and the stairs' feet open into the subway. Rules for any station whose walkable areas go below platform
 // level; merged per material. Nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
-import type { PlaceDef, WalkAreaDef } from '../sim/types.ts';
-import { mapColor } from './palette.ts';
+import type { PlaceDef, WalkAreaDef } from '../../sim/types.ts';
+import { mapColor } from '../palette.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
-import { farByName } from './view/cull.ts';
+import { farByName } from '../view/cull.ts';
 
 type XZ = { x: number; z: number };
 /** Platform top over the rail, m (as stations.ts draws it). */

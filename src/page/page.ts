@@ -18,7 +18,7 @@ import type { EyeRig } from '../render/view/camera.ts';
 import type { OutsideRig } from '../render/view/outside.ts';
 import type { Sound } from '../render/sound/sound.ts';
 import type { World } from '../render/world.ts';
-import type { TunnelDark } from '../render/tunnels.ts';
+import type { TunnelDark } from '../render/line/tunnels.ts';
 import type { LegsView } from '../render/legs.ts';
 import type { TrafficView } from '../render/traffic.ts';
 import type { TramHold } from '../render/tram-hold.ts';

@@ -19,10 +19,10 @@
 // walls that fades with height, by the shared NIGHT uniform. One mesh per material for all of them on a leg; a few
 // thousand triangles each.
 import * as THREE from 'three';
-import type { FeatureDef } from '../sim/types.ts';
+import type { FeatureDef } from '../../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, brickTex, matte, shiny, type LineCtx } from './linekit.ts';
-import { mapColor } from './palette.ts';
-import { NIGHT } from './scene.ts';
+import { mapColor } from '../palette.ts';
+import { NIGHT } from '../scene.ts';
 
 type XZ = { x: number; z: number };
 
@@ -64,7 +64,7 @@ export function shapedPoints(features: FeatureDef[], xz: (lat: number, lon: numb
 export function addShapes(k: ShapeKit, g: THREE.Object3D, far = 0): void {
   for (const [b, mat, name] of shapeParts(k)) { const mesh = b.mesh(mat, name); if (mesh) { mesh.castShadow = false; mesh.receiveShadow = true; if (far) mesh.userData.far = far; g.add(mesh); } }
 }
-/** A kit's builders with their materials and names (to merge them elsewhere: src/render/shared-kits.ts). */
+/** A kit's builders with their materials and names (to merge them elsewhere: src/render/line/shared-kits.ts). */
 export function shapeParts(k: ShapeKit): [Builder, THREE.Material, string][] {
   const m = shapeMaterials();
   return [[k.stone, m.stone, 'landmark:stone'], [k.sand, m.sand, 'landmark:sandstone'], [k.brick, m.brick, 'landmark:brick'], [k.mill, m.mill, 'landmark:mill'],

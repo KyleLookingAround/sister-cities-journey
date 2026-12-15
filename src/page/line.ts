@@ -1,9 +1,9 @@
-// The line for the route as drawn now (src/render/line.ts): built once the start's tiles are in, its sections built
+// The line for the route as drawn now (src/render/line/line.ts): built once the start's tiles are in, its sections built
 // round the camera and dropped far off a few times a second, the stations' shelters dressed with posters as they come,
 // and dropped whole at a frame seam (docs/decisions/ADR-2026-12-06-frame-seams.md). Read from the page's live parts.
 import type * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
-import { buildLine, updateLine, FIRST_REACH } from '../render/line.ts';
+import { buildLine, updateLine, FIRST_REACH } from '../render/line/line.ts';
 import { shelterAdverts, type DecalAtlas, type Decor } from '../render/decals.ts';
 import { oneSetOfStations } from './startup.ts';
 import type { Page } from './page.ts';
@@ -18,17 +18,17 @@ export interface LineDeps {
 
 /** The line: `make` builds it, `tick` streams its sections, `drop` frees it (true if one was built). */
 export function lineOf(pg: Page, d: LineDeps): { make(): void; tick(x: number, z: number, dt: number, all?: boolean, reach?: number): void; drop(): boolean; readonly root: THREE.Group | null } {
-  /** The line for the route as drawn now (src/render/line.ts), its sections round the camera (all it can see) built at
+  /** The line for the route as drawn now (src/render/line/line.ts), its sections round the camera (all it can see) built at
    *  once, with the rail's level as it is, before the start screen. */
   function makeLine(): void {
     try { const line = oneSetOfStations(buildLine(d.lineRoute(pg.route), pg.ground, { decor: d.decor, atlas: d.atlas }, { whole: !!(window as { __lineWhole?: boolean }).__lineWhole })); pg.scene.add(line); dressShelters(line); pg.culler.scan(line); lineRoot = line; lineTick(pg.camera.position.x, pg.camera.position.z, 1, true, FIRST_REACH, true); } catch (e) { console.warn('the line could not be built', e); }
   }
-  /** The stations' glass shelters' adshel posters (src/render/stations.ts records each shelter's frame on its station group's
+  /** The stations' glass shelters' adshel posters (src/render/line/stations.ts records each shelter's frame on its station group's
    *  userData.stops), once a group, as the line's sections are built. */
   function dressShelters(g: THREE.Object3D): void {
     g.traverse(o => { if (o.userData.stops?.length && !o.userData.dressed && o.name.startsWith('station:')) { o.userData.dressed = true; try { shelterAdverts(o as THREE.Group, d.decor, d.atlas, pg.route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } } });
   }
-  /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
+  /** A long leg's sections built round the camera and dropped far off (src/render/line/line.ts, updateLine), a few times a
    *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
   let lineRoot: THREE.Group | null = null, lineAcc = 1;
   function lineTick(x: number, z: number, dt: number, all = false, reach?: number, now = false): void {

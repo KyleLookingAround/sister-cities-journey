@@ -3,7 +3,7 @@
 // (Dublin Heuston to Cork Kent), the track's colour sampled on screen about 50, 150, 250 and 400 m from the camera stays
 // within a fifth of its brightness (the step the owner saw was over a third), so the hand-over from the drawn sleepers to the painted bed doesn't show; the
 // painted ballast averages its token; and no errors. Screenshots in build/check/.
-// Covers: src/render/linekit.ts src/render/line.ts
+// Covers: src/render/line/linekit.ts src/render/line/line.ts
 import { join } from 'node:path';
 
 const VIEWS = [

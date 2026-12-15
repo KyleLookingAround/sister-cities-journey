@@ -1,7 +1,7 @@
 // A route's tracks as OpenStreetMap maps them, kept in a file of their own beside the route
 // (data/routes/<route>.tracks.json, written by tools/osm-to-tracks.mjs; in the network, tracks/<corridor>.json, set on each rail leg by src/sim/network.ts) and merged into each rail leg as its
 // network here, so the route and its tracks can be rebuilt apart; and the network's pieces joined into continuous
-// strands through the switches, smoothed, for the renderer (src/render/line.ts) and the tests. Pure data in, data out.
+// strands through the switches, smoothed, for the renderer (src/render/line/line.ts) and the tests. Pure data in, data out.
 import type { LatLon, TrackNetDef } from './types.ts';
 import { toXZ, type XZ } from './geo.ts';
 

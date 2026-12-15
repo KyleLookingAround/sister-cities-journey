@@ -9,7 +9,7 @@
 // one-way streets going only their way and the cars at their kerbs facing it. And on the Metrolink, lights where it
 // runs through a junction and the other trams never in each other.
 // Shots in build/check/.
-// Covers: src/render/roads.ts src/render/road-junctions.ts src/render/tram-hold.ts src/render/junctions.ts
+// Covers: src/render/roads.ts src/render/road-junctions.ts src/render/tram-hold.ts src/render/line/junctions.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {

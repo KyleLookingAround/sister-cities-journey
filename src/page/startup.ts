@@ -29,7 +29,7 @@ export const compiled = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   check();
 });
 
-/** Each station is drawn once a route, by the first rail leg whose tracks reach it (src/render/stations.ts,
+/** Each station is drawn once a route, by the first rail leg whose tracks reach it (src/render/line/stations.ts,
  *  stationsDrawn), so every leg's set is its own stations: an empty set is all that goes (keeping only the first leg's
  *  set lost the journey's own stations whenever another line's leg came first: Piccadilly to Stockport had none). */
 export function oneSetOfStations(line: THREE.Group): THREE.Group {

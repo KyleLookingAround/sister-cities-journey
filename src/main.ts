@@ -1,5 +1,5 @@
 // The page: joins the sim, the world and the panels. It draws the morning's departures from the seed (src/sim/day.ts),
-// builds the scene, the world (src/render/world.ts) and the line (src/render/line.ts), puts the chosen train on its
+// builds the scene, the world (src/render/world.ts) and the line (src/render/line/line.ts), puts the chosen train on its
 // track, and runs the loop: the clock moves the journey on, the train and the passenger's eyes follow it, the sound
 // and the HUD are told. The start screen sits over the live platform until Start. A reload carries on where it was
 // (twin-towns-save-v1). For the checks and shots: window.__seed seeds it, window.__alter (or ?alter=1) forces the

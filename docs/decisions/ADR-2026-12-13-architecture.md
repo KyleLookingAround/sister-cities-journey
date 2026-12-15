@@ -86,6 +86,9 @@ beyond the approved list (ajv, madge).
   - `src/render/view/` (slice-polish; `outside.ts` and `clearance.ts` area-review's, `ahead.ts` streaming's): the eyes,
     the maths of looking, the Outside camera and what it keeps clear of, the ground under a walk, distance culling and the
     way ahead for streaming (from `src/render/`, 15 December).
+  - `src/render/line/` (slice-polish; `lineside.ts` canopy's, `junctions.ts` junctions', `tunnels.ts` and `boards.ts`
+    architecture's): the railway, its tracks, overhead, stations, landmarks, lineside, tunnels, level crossings, signs and
+    boards, and the stations' subways and concourses (from `src/render/`, 15 December).
 
 ### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
 
