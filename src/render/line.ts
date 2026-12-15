@@ -412,7 +412,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   } : undefined;
   const packs = dress?.decor.packs, styleAt = packs ? (x: number, z: number) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined;
   const ctx: LineCtx = { route, leg, ground, styleAt, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk, block,
-    shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round((s + sh0) / SH)))] === 1, ...(street ? { street } : {}) };
+    from: sh0, shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round((s + sh0) / SH)))] === 1, ...(street ? { street } : {}) };
   // a low-floor tram's rails, street, buffers and wires drawn LOW_FLOOR above its rail level (src/sim/units.ts), so its
   // stops, drawn as ever over the rail level, are low kerbs
   const lift = leg.mode === 'tram' && lowFloor(leg.service) ? LOW_FLOOR : 0;
@@ -748,13 +748,22 @@ function buildOle(ctx: LineCtx): void {
     }
     return true;
   };
+  // (each span's portal aimed where the leg's chainage, from its own start, passes 12 m into the span, so a mast stands
+  // in the same place whether the leg was built whole or in sections cut anywhere; refused there, 8 m on, within the span)
+  const from = ctx.from ?? 0, chain = (s: number) => { const p = t0.path.at(s); return ctx.main.nearest(p.x, p.z).s + from; };
+  let t0 = wired[0]!;
   for (const t of wired) {
-    const L = t.path.length, r = regs.get(t)!;
-    let s = Math.min(12, L / 2);
-    while (s < L - 3) {
-      const by = r.filter(v => Math.abs(v - s) < every * 0.5);
-      if (by.length) { s = Math.max(...by) + every; continue; }
-      s = portal(t, s) ? s + every : s + 8;
+    const L = t.path.length, r = regs.get(t)!; t0 = t;
+    const aims: number[] = [];
+    let s0 = 0, k0 = Math.floor((chain(0) - 12) / every);
+    for (let s = 2; s <= L; s += 2) {
+      const k = Math.floor((chain(Math.min(s, L)) - 12) / every);
+      if (k !== k0) aims.push(s0 + (s - s0) / 2);
+      s0 = s; k0 = k;
+    }
+    for (const a of aims) {
+      if (a < 3 || a > L - 3 || r.some(v => Math.abs(v - a) < every * 0.5)) continue;
+      for (let s = a; s < Math.min(L - 3, a + every * 0.5); s += 8) if (portal(t, s)) break;
     }
   }
   const steelMat = matte('ole', '#9aa1a6'), insMat = matte('insulator', '#7a5a46');

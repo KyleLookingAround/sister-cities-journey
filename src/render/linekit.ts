@@ -321,6 +321,9 @@ export interface LineCtx {
   route: RouteDef; leg: RailLegDef; ground: GroundLike;
   /** The region's style pack at a point (its bridges' materials, src/sim/packs.ts), where the page has the packs. */
   styleAt?: (x: number, z: number) => BuildStyle;
+  /** Where this group's main track starts along its leg (a section's cut; 0 for a leg built whole): what's placed by
+   *  rule along the leg (the overhead's portals) is placed on the leg's chainage, wherever a build cut it. */
+  from?: number;
   /** Whether the railway at chainage s was already drawn by a leg before this one (its lineside things are that leg's). */
   shared?: (s: number) => boolean;
   /** Whether (x, z) is where a tram runs in the street (its rails set in the paving: no ballast, sleepers, fences or
