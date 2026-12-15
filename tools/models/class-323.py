@@ -10,7 +10,7 @@
 # car, the cab at +x; y up from the rail; z across, +z the right side), turned to Blender's z-up as it's built and back
 # to glTF's y-up by the exporter.
 #
-# The parts, each a node the page finds by name (src/render/unit-model.ts), with materials named by the colour tokens
+# The parts, each a node the page finds by name (src/render/traffic/unit-model.ts), with materials named by the colour tokens
 # (--map-<name> in src/ui/styles/tokens.css) so the livery stays data:
 #   cab-shell cab-inside cab-glass cab-lights cab-head cab-tail   a driving car, its cab at +x
 #   mid-shell mid-inside mid-glass mid-lights                     the middle car, with its pantograph

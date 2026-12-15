@@ -578,7 +578,7 @@ const COVER_EASE = 10;
  *  put on the track, within 60 m of it), and a tunnel with a mouth among a station's platforms the stretch alongside
  *  them (a terminus's roof that isn't mapped: Victoria's); what's left of it stays a tunnel, and a bore going on
  *  through a station's platforms at both ends (an underground station's) keeps them. By rule, from the stations' data; a
- *  metro's stations underground keep their halls (src/render/tunnels.ts, hallsOf). */
+ *  metro's stations underground keep their halls (src/render/line/tunnels.ts, hallsOf). */
 function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
   if (leg.mode || !leg.features.some(f => f.kind === 'tunnel')) return;
   const R = 6371000, rad = Math.PI / 180, lat0 = leg.track[0]![0], k = Math.cos(lat0 * rad) * R * rad;

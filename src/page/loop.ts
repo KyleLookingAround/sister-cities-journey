@@ -15,11 +15,11 @@ import { beat, fps } from '../app/vitals.ts';
 import { Governor } from '../app/governor.ts';
 import { pixelCap, wantsShadows } from '../app/prefs.ts';
 import { SURFACE } from '../render/scene.ts';
-import { TunnelDark, hallsOf } from '../render/tunnels.ts';
+import { TunnelDark, hallsOf } from '../render/line/tunnels.ts';
 import { mapColor } from '../render/palette.ts';
-import { SHELL_LAYER, insideUnderpass } from '../render/underpass.ts';
-import { tickBoards } from '../render/boards.ts';
-import { updateCrossings } from '../render/junctions.ts';
+import { SHELL_LAYER, insideUnderpass } from '../render/line/underpass.ts';
+import { tickBoards } from '../render/line/boards.ts';
+import { updateCrossings } from '../render/line/junctions.ts';
 import { sheetsOpen } from '../ui/sheet.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { CrowdUpdate } from '../render/people/crowd.ts';
@@ -29,7 +29,7 @@ import type { Page } from './page.ts';
 
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
 export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRate: Rate | null; readonly tunnels: TunnelDark | null; readonly drawn: boolean; readonly overShown: boolean; pose: number[] | null } {
-  /** How dark the tunnels along the passenger's train's track are, made again for each train (src/render/tunnels.ts;
+  /** How dark the tunnels along the passenger's train's track are, made again for each train (src/render/line/tunnels.ts;
    *  the bores themselves are drawn with the line). */
   let tunnels: TunnelDark | null = null, tunnelsOf: Journey | null = null;
   const TUNNEL_DARK = mapColor('tunnel-dark', '#0d0d0c').clone();
@@ -40,7 +40,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
     return tunnels;
   }
-  /** Inside a subway's shell the camera draws only what's in it (src/render/underpass.ts SHELL_LAYER): the subway and its
+  /** Inside a subway's shell the camera draws only what's in it (src/render/line/underpass.ts SHELL_LAYER): the subway and its
    *  stairs, the people, their posters and the lights. Nothing outside can show through or poke in (the track's bed over
    *  the ceiling, the station building's walls down to the street), whatever the distance culler shows or hides. */
   let overShown = true;
@@ -136,7 +136,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // the road traffic, after the train is placed: it waits behind it where they share a street
     pg.roads.setTrain(pg.j.track, pg.snap.s, pg.j.length); pg.roads.update(pg.camera.position.x, pg.camera.position.z, pg.snap.clock);
     tv.setDoors(pg.snap.doors, pg.snap.doorSide);
-    // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
+    // how dark it is where the passenger's car is, in a tunnel (src/render/line/tunnels.ts): where the camera is, so the outside
     // views keep the daylight and the hillside the train has gone into
     const tn = tunnelsFor(pg.j);
     // (on a platform underground, a metro's station hall: its own light, and the world above hidden)
@@ -199,7 +199,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (pg.people) pg.people.group.visible = true;
     if (pg.people) { ca.t = pg.T; ca.real = real; ca.cam = pg.camera.position; ca.frames = pg.j.frames; ca.cars = tv.cars; ca.train = tv.group; ca.rain = pg.weatherView.rain; pg.people.update(ca); }
     pg.traffic.update(pg.snap.clock, pg.camera.position, pg.ground, real);
-    // (and not inside a station's subway, src/render/underpass.ts: nor the station buildings over it, whose walls come
+    // (and not inside a station's subway, src/render/line/underpass.ts: nor the station buildings over it, whose walls come
     // down to the street the subway runs under)
     const inShell = pg.outside.blend < 0.5 && insideUnderpass(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z);
     if (pg.world) pg.world.group.visible = dark < 0.98 && !(inHall && pg.outside.blend < 0.5) && !inShell;

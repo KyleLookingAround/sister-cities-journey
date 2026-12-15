@@ -6,10 +6,10 @@
 // junctions and the stairs' feet open into the subway. Rules for any station whose walkable areas go below platform
 // level; merged per material. Nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
-import type { PlaceDef, WalkAreaDef } from '../sim/types.ts';
-import { mapColor } from './palette.ts';
+import type { PlaceDef, WalkAreaDef } from '../../sim/types.ts';
+import { mapColor } from '../palette.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
-import { farByName } from './view/cull.ts';
+import { farByName } from '../view/cull.ts';
 
 type XZ = { x: number; z: number };
 /** Platform top over the rail, m (as stations.ts draws it). */
@@ -193,7 +193,7 @@ function carrierOf(ctx: LineCtx, pl: PlaceDef, ways: Way[]): (self: Way, p: XZ, 
   }) || (!waysOnly && floors.some(f => Math.abs(f.level - lv) < 0.6 && inPoly(p, f.poly)));
 }
 
-/** Plain stretches of subway wall at least `width` m long, for posters and paint (src/render/decals.ts): each one's
+/** Plain stretches of subway wall at least `width` m long, for posters and paint (src/render/art/decals.ts): each one's
  *  middle, the floor's height there, the wall's direction along and its face's normal (into the subway). */
 export function subwayWalls(ctx: LineCtx, pl: PlaceDef, width: number): { x: number; z: number; y: number; ux: number; uz: number; nx: number; nz: number }[] {
   const ways = waysOf(ctx, pl), holes = stairHoles(ctx, pl), carries = carrierOf(ctx, pl, ways), out: ReturnType<typeof subwayWalls> = [];

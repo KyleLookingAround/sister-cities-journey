@@ -5,7 +5,7 @@
 // found when the group began and sent to their owners, which warn until fixed); a moderate or minor one
 // is listed as a warning (passing, with what and where), so the panel's owner (docs/owners/) can take it up. The 3D view
 // itself (the canvas) is left out: axe has nothing to say about a WebGL scene.
-// Covers: @page src/ui/** src/ui/styles/** src/main.ts index.html src/render/legs.ts
+// Covers: @page src/ui/** src/ui/styles/** src/main.ts index.html src/render/traffic/legs.ts
 import { join } from 'node:path';
 
 const AXE = 'node_modules/axe-core/axe.min.js';

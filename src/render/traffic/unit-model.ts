@@ -11,9 +11,9 @@
 // the same few calls as today's. The far file (<model>-far.glb, a quarter of the triangles) draws a car's shell beyond
 // FAR m and the seats seen from another car.
 import * as THREE from 'three';
-import { mapColor } from './palette.ts';
+import { mapColor } from '../palette.ts';
 import type { TrainView } from './train.ts';
-import { seatsOf, type UnitSpec } from '../sim/units.ts';
+import { seatsOf, type UnitSpec } from '../../sim/units.ts';
 
 const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
 
@@ -24,7 +24,7 @@ export const wantsModel = (spec: UnitSpec): boolean =>
 interface Parts { [name: string]: THREE.BufferGeometry }
 const loaded = new Map<string, Promise<{ near: Parts; far: Parts }>>();
 
-/** The shade baked into the inside's vertex colours, as the procedural train bakes its own (src/render/train.ts). */
+/** The shade baked into the inside's vertex colours, as the procedural train bakes its own (src/render/traffic/train.ts). */
 function bake(nx: number, ny: number, nz: number, y: number, top: number): number {
   const up = Math.max(0, Math.min(1, y / top)), ao = 0.6 + 0.4 * Math.pow(up, 0.7);
   return ao * (ny > 0.5 ? 1.0 : ny < -0.5 ? 0.62 : 0.84 + 0.05 * nx + 0.03 * nz);

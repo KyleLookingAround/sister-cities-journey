@@ -1,6 +1,6 @@
 // The decal atlas as painted for a journey, for a human to look at: node tools/atlas.mjs [from to ...] [--low]. Builds
 // nothing; run npm run build first. Serves dist/, opens each journey (seed 1, the route's date), waits for the line and
-// writes the atlas canvas (src/render/decals.ts: every poster, piece of graffiti, mural and sign painted for it) to
+// writes the atlas canvas (src/render/art/decals.ts: every poster, piece of graffiti, mural and sign painted for it) to
 // build/atlas/<from>-<to>.png, printing how full it is. Pairs default to Stockport to Piccadilly, Cadolzburg to
 // Nuremberg, Béziers to Agde and Thusis to St. Moritz. Uses CHROMIUM_PATH when set; ATLAS_DIST serves another build,
 // ATLAS_OUT writes elsewhere.

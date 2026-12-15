@@ -5,7 +5,7 @@
 //   cutting   the inner faces of a cutting's retaining walls, every 8 m slot
 //   bridge    an overbridge's fascia over the line, both faces
 //   hoarding  poster boards at the back of each platform, every 12 m where the platform's back isn't another track
-//   subway    a station's subway walls (src/render/underpass.ts's plain stretches)
+//   subway    a station's subway walls (src/render/line/underpass.ts's plain stretches)
 //   terrace / wall / shop   the world's buildings within reach of the line as their squares load (WorldDecals): the
 //             backs of terraces and the sides of mills and sheds facing the line, and a fascia over unnamed shops
 // Each is merged per 500 m chunk (or per square), one material, hidden beyond FAR_BY (Low keeps about half the slots). The atlas draws each decal once,
@@ -13,24 +13,24 @@
 // ahead from samples along the line, and a square loaded later reuses what's painted, so a phone never re-uploads
 // it mid-journey. Nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
-import type { PlaceDef } from '../sim/types.ts';
-import { toLatLon, toXZ } from '../sim/geo.ts';
-import { Track } from '../sim/route.ts';
-import { decalFor, shopFor, unit, weekOf, type Context, type Decal, type LatLon, type Packs, type Spot } from '../sim/packs.ts';
-import { Builder, type LineCtx } from './linekit.ts';
-import { bridgeFrame } from './landmarks.ts';
-import { subwayWalls } from './underpass.ts';
-import { hallsOf } from './tunnels.ts';
-import { farLimit } from './view/cull.ts';
-import { mapColor } from './palette.ts';
-import { NIGHT } from './scene.ts';
-import { family } from './art/fonts.ts';
-import { drawMotif, useMotifs } from './art/motifs.ts';
-import { paintPoster, posterVariant } from './art/posters.ts';
-import { paintGraffiti } from './art/graffiti.ts';
-import { paintMural } from './art/murals.ts';
-import type { WorldSquare, Piece } from './world/tiles.ts';
-import { SQUARE } from './world/tiles.ts';
+import type { PlaceDef } from '../../sim/types.ts';
+import { toLatLon, toXZ } from '../../sim/geo.ts';
+import { Track } from '../../sim/route.ts';
+import { decalFor, shopFor, unit, weekOf, type Context, type Decal, type LatLon, type Packs, type Spot } from '../../sim/packs.ts';
+import { Builder, type LineCtx } from '../line/linekit.ts';
+import { bridgeFrame } from '../line/landmarks.ts';
+import { subwayWalls } from '../line/underpass.ts';
+import { hallsOf } from '../line/tunnels.ts';
+import { farLimit } from '../view/cull.ts';
+import { mapColor } from '../palette.ts';
+import { NIGHT } from '../scene.ts';
+import { family } from './fonts.ts';
+import { drawMotif, useMotifs } from './motifs.ts';
+import { paintPoster, posterVariant } from './posters.ts';
+import { paintGraffiti } from './graffiti.ts';
+import { paintMural } from './murals.ts';
+import type { WorldSquare, Piece } from '../world/tiles.ts';
+import { SQUARE } from '../world/tiles.ts';
 
 /** What the page gives the view to dress a place: the packs, and a point's context (its packs, the map round it,
  *  the date and the weather; `extra` the surface's own tags). */
@@ -179,7 +179,7 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
 }
 /** m beyond which a shelter's posters aren't drawn. */
 const ADSHEL_FAR = 45;
-/** Adshel posters on a bus leg's shelters (src/render/bus.ts records each stop's frame on its group's userData.stops:
+/** Adshel posters on a bus leg's shelters (src/render/traffic/bus.ts records each stop's frame on its group's userData.stops:
  *  x, z, its angle along the road, its foot's height and which side): a lit poster on each shelter's end panel facing the
  *  traffic, the packs' station posters (backlit, glowing at night), one mesh on the stops' group. */
 export function shelterAdverts(stops: THREE.Group, decor: Decor, atlas: DecalAtlas, origin: LatLon): void {
@@ -514,7 +514,7 @@ export class WorldDecals {
   private painted: { x: number; z: number; use: string; d: Decal }[] = [];
   /** The named places' signs painted ahead, where they stand. */
   private named: { x: number; z: number; d: Decal }[] = [];
-  constructor(private route: import('../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
+  constructor(private route: import('../../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
     this.group.name = 'world-decals'; useMotifs(decor.packs);
     this.tracks = route.legs.filter(l => l.kind === 'rail').map(l => new Track((l as { track: [number, number][] }).track, route.origin));
   }

@@ -4,18 +4,18 @@
 // OSM places on that level as units with their names on the fascia (one canvas atlas for all); the travelators and
 // escalators along OSM's conveying ways (a dark belt between glass balustrades); the walkways above platform level
 // along the station's paths (the bridge to platforms 13 and 14) as a glazed deck; hanging signs for 13 and 14 along the
-// way; and the departure boards in the station's country's look (src/render/boards.ts), redrawn when the departures change (a missed connection
+// way; and the departure boards in the station's country's look (src/render/line/boards.ts), redrawn when the departures change (a missed connection
 // shows "Departed"). Built once the ground under it is in; merged by material; nothing allocates per frame.
 import * as THREE from 'three';
-import type { ConcourseDef, PlaceDef, RouteDef } from '../sim/types.ts';
-import { toXZ } from '../sim/geo.ts';
-import { PLATFORM } from '../sim/units.ts';
-import { mapColor } from './palette.ts';
-import { selfLit } from './materials.ts';
-import type { Ground } from './train.ts';
+import type { ConcourseDef, PlaceDef, RouteDef } from '../../sim/types.ts';
+import { toXZ } from '../../sim/geo.ts';
+import { PLATFORM } from '../../sim/units.ts';
+import { mapColor } from '../palette.ts';
+import { selfLit } from '../materials.ts';
+import type { Ground } from '../traffic/train.ts';
 import { drawBoard } from './boards.ts';
 import { signStyle } from './signs.ts';
-import { boardKit, type BoardKit } from '../sim/boards.ts';
+import { boardKit, type BoardKit } from '../../sim/boards.ts';
 
 type C = THREE.Color;
 type XZ = { x: number; z: number };
@@ -62,7 +62,7 @@ function tileTex(): THREE.Texture {
 /** One board's lines: time, destination, platform, expected. */
 export interface BoardRow { time: string; dest: string; plat: string; exp: string; late?: boolean }
 
-/** A departure board's canvas in the station's country's look (src/render/boards.ts), redrawn on set(). */
+/** A departure board's canvas in the station's country's look (src/render/line/boards.ts), redrawn on set(). */
 export class BoardFace {
   readonly tex: THREE.CanvasTexture; private cv: HTMLCanvasElement; private key = '';
   constructor(private kit: BoardKit = boardKit('nr'), w = 1024, h = 512) { this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; this.set('Departures', [], ''); }

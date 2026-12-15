@@ -322,7 +322,7 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
       if (c2) parts.corridors[id] = c2;
       if (t) {
         trackIndex.set(id, t); const net: TrackNetDef = { pieces: [], nodes: [] }; parts.tracks[id] = net; target(id, net);
-        // the chunks round the start; a short line's all (it's drawn whole at once, src/render/line.ts)
+        // the chunks round the start; a short line's all (it's drawn whole at once, src/render/line/line.ts)
         const p0 = NET.places[c.from], ref = c2?.paths[c2.ref], len = ref?.stations[ref.stations.length - 1]?.at ?? Infinity;
         await Promise.all(Object.keys(t.chunks).filter(k => len < SHORT_LINE || (p0 && chunkAway(t, k, p0.lat, p0.lon) < START_TRACKS)).map(k => trackChunk(id, k)));
       }

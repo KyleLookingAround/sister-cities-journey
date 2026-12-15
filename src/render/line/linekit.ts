@@ -1,13 +1,13 @@
-// The line's shared kit for src/render/line.ts, stations.ts and landmarks.ts: the materials (colours from the tokens,
+// The line's shared kit for src/render/line/line.ts, stations.ts and landmarks.ts: the materials (colours from the tokens,
 // through palette.ts) and the small textures painted on canvases (ballast and the track bed, brick, concrete, tactile
 // paving, coping), a geometry builder that collects triangles into one buffer, and the frame along a track. Nothing
 // here changes the journey; the textures' speckle uses Math.random, cosmetic only.
 import * as THREE from 'three';
-import type { BuildStyle } from '../sim/packs.ts';
-import { mapColor } from './palette.ts';
-import type { RailLegDef, RouteDef } from '../sim/types.ts';
-import type { Track } from '../sim/route.ts';
-import type { EndKind } from '../sim/tracks.ts';
+import type { BuildStyle } from '../../sim/packs.ts';
+import { mapColor } from '../palette.ts';
+import type { RailLegDef, RouteDef } from '../../sim/types.ts';
+import type { Track } from '../../sim/route.ts';
+import type { EndKind } from '../../sim/tracks.ts';
 
 /** The line's measures, m (the real ones, from memory of UK practice unless said). */
 export const M = {
@@ -304,7 +304,7 @@ export class Path2 {
 
 // ---- what the line's builders share ----
 
-/** The ground the line stands on (src/render/line.ts's Ground). */
+/** The ground the line stands on (src/render/line/line.ts's Ground). */
 export interface GroundLike { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number;
   /** Whether nothing grows at (x, z): water, the sea, a beach (where the page knows). */
   bare?(x: number, z: number): boolean }

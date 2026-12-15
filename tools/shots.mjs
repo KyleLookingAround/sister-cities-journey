@@ -54,7 +54,7 @@
 //             in the Greifenstein tunnel looking ahead, running in
 //   upstairs, downstairs, duplex-outside  a double-deck TGV from Agde to Béziers: seated upstairs and downstairs looking
 //             out, and Outside alongside it (phone and desktop)
-//   culture-* the culture packs' decals (src/render/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
+//   culture-* the culture packs' decals (src/render/art/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
@@ -254,7 +254,7 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
     [`review-${r}-outside`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.66); j.outside(true, 'alongside', 55);") },
     [`review-${r}-high`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.33); j.outside(true, 'high', 170);") },
     [`review-${r}-town`]: { only, init, wait: 3000, go: new Function('j', "j.jumpToEvent('end', -30);") },
-    // the departure board and clock on the first platform (src/render/boards.ts), the camera stood in front of the nearest
+    // the departure board and clock on the first platform (src/render/line/boards.ts), the camera stood in front of the nearest
     [`review-${r}-board`]: { only, init, wait: 4000, go: new Function('j', "j.jumpToEvent('arrive', -40); setTimeout(() => window.__view.boardPose(5.5), 1500);") },
     [`review-${r}-dusk`]: { only, init, when: 'dusk', wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.5); ${lookOut}`) },
   });
@@ -528,7 +528,7 @@ for (const [way, wi] of Object.entries(SLICE_WAYS)) {
     [`slice-${way}-fast`]: { only: ['phone', 'desktop'], init, wait: 2500, go: new Function('j', `const r = j.runs().find(x => /avanti|crosscountry|express|transpennine/i.test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); } j.jumpTo(j.timeNear(53.409374, -2.165779, 0)); ${lookOut}`) },
   });
 }
-// Stockport's subway (src/render/underpass.ts), the walk's first frame inside it, along it, each opening (the stairs off
+// Stockport's subway (src/render/line/underpass.ts), the walk's first frame inside it, along it, each opening (the stairs off
 // it) and up the flight to the platform; and the viaduct from high over the M60 (one arch over its lanes)
 Object.assign(MOMENTS, {
   ...Object.fromEntries([['first', 0], ['along', 0.15], ['opening', 0.6], ['stairs', 0.7], ['top', 0.78]].map(([n, f]) =>

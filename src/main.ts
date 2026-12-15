@@ -1,5 +1,5 @@
 // The page: joins the sim, the world and the panels. It draws the morning's departures from the seed (src/sim/day.ts),
-// builds the scene, the world (src/render/world.ts) and the line (src/render/line.ts), puts the chosen train on its
+// builds the scene, the world (src/render/world.ts) and the line (src/render/line/line.ts), puts the chosen train on its
 // track, and runs the loop: the clock moves the journey on, the train and the passenger's eyes follow it, the sound
 // and the HUD are told. The start screen sits over the live platform until Start. A reload carries on where it was
 // (twin-towns-save-v1). For the checks and shots: window.__seed seeds it, window.__alter (or ?alter=1) forces the
@@ -38,7 +38,7 @@ import { dayOf } from './sim/daily.ts';
 import { DAILY_EVERY } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
 import { framesOf } from './sim/legs.ts';
-import { LegsView } from './render/legs.ts';
+import { LegsView } from './render/traffic/legs.ts';
 import { buildWays, connectionBoard } from './ui/legs.ts';
 import { cultureLines } from './app/facts.ts';
 import { shareUrl, seedAsked } from './app/share.ts';
@@ -47,7 +47,7 @@ import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, boardOthers } from './sim/traffic.ts';
-import { TrafficView } from './render/traffic.ts';
+import { TrafficView } from './render/traffic/traffic.ts';
 import { toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang, drivesLeft } from './sim/borders.ts';
@@ -61,7 +61,7 @@ import { dressHalls, dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { OVERTURE_CREDIT } from './render/device/overture.ts';
-import { shelterAdverts } from './render/decals.ts';
+import { shelterAdverts } from './render/art/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook } from './render/regionlook.ts';
 import { landLookup } from './render/land.ts';
@@ -241,7 +241,7 @@ function draw(): boolean {
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
 void Promise.all([lineReady, framed]).then(() => compiled(renderer, scene, camera)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
 const legs = new LegsView(scene, route, skies.env, wantsShadows(prefs), ground);
-// adshel posters on the bus legs' shelters (src/render/decals.ts), in the decals' atlas
+// adshel posters on the bus legs' shelters (src/render/art/decals.ts), in the decals' atlas
 legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } };
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
  *  for the picker and the Daily journey), then the files for the other times of day, in the background. */

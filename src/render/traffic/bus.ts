@@ -8,12 +8,12 @@
 // bus leg: a pole, its flag and a glass shelter at each, a red "Rail Replacement" board at a coach's. One merged mesh a
 // material; nothing allocates per frame.
 import * as THREE from 'three';
-import { mapColor } from './palette.ts';
-import { glassy, selfLit } from './materials.ts';
-import { LANE, type BusSpec } from '../sim/bus.ts';
-import type { BusLegDef } from '../sim/types.ts';
-import type { Track } from '../sim/route.ts';
-import { toXZ } from '../sim/geo.ts';
+import { mapColor } from '../palette.ts';
+import { glassy, selfLit } from '../materials.ts';
+import { LANE, type BusSpec } from '../../sim/bus.ts';
+import type { BusLegDef } from '../../sim/types.ts';
+import type { Track } from '../../sim/route.ts';
+import { toXZ } from '../../sim/geo.ts';
 
 type C = THREE.Color;
 const col = (name: string, fb: string) => mapColor(name, fb);
@@ -294,7 +294,7 @@ export function buildStops(leg: BusLegDef, origin: { lat: number; lon: number },
     const x = p.x - p.dz * side * off, z = p.z + p.dx * side * off;
     out.push({ x, z, ang: Math.atan2(-p.dz, p.dx), y: roadY.at(s + offset) + 0.12, side });
   }
-  // each stop's frame, for what dresses the stops (the decals' adshel posters, src/render/decals.ts)
+  // each stop's frame, for what dresses the stops (the decals' adshel posters, src/render/art/decals.ts)
   g.userData.stops = leg.replacement ? [] : out.map(o => ({ ...o }));
   // one merged mesh: each stop's parts in its own frame (x along the road, z out from it)
   for (const o of out) {

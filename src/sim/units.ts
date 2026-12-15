@@ -1,5 +1,5 @@
 // The units the passenger rides, as plain numbers both the sim (where the doors are, where people sit, the passenger's
-// walk to a seat) and the view (what's drawn, src/render/train.ts) read, so the two always agree. Each is a stand-in
+// walk to a seat) and the view (what's drawn, src/render/traffic/train.ts) read, so the two always agree. Each is a stand-in
 // from memory of the real trains rather than drawings: car length, the doors (pairs of sliding doors a third of the
 // way along, or single plug doors at the car ends), the seats (2+3 or 2+2, in facing bays with or without tables, or
 // airline rows), the windows (one a bay, or the Pendolino's small ones on their own spacing), the nose and the livery.
@@ -57,7 +57,7 @@ export interface UnitSpec {
   livery: { body: string; lower: string; band: string; door: string; roof: string; seat: string; seatHead: string };
   note: string;
   /** A model built in Blender for this unit (tools/models/<model>.py, public/models/<model>.glb), drawn in place of
-   *  the procedural body when the page asks for it (src/render/unit-model.ts). */
+   *  the procedural body when the page asks for it (src/render/traffic/unit-model.ts). */
   model?: string;
 }
 
@@ -222,7 +222,7 @@ function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
  *  (its line's rail level is ROAD below the road, src/sim/stops.ts), the upper deck 1.95 m over it under a roof about
  *  4.4 m up; a door at the front, one in the middle and one at the back, the stair at the back; upstairs every seat faces
  *  forwards, 2+2 from the windscreen back, the passenger's the front one (pickSeat); drawn with a glazed front on both
- *  decks and no train's nose (src/render/train.ts). */
+ *  decks and no train's nose (src/render/traffic/train.ts). */
 function busUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
   const ROAD = 0.765, car = 11.2, lower = ROAD + 0.34, upper = lower + 1.95;
   // the seats from the windows (two rows to a window, one at each half), so a window seat looks out of glass, not at
@@ -238,7 +238,7 @@ function busUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
 }
 
 /** A suspension railway's car (docs/DESIGN.md, Trams and metros): Wuppertal's Schwebebahn by reference (its newest cars,
- *  no one model): two sections of 12 m, 2.2 m across, hung from the beam over its roof (src/render/train.ts draws the
+ *  no one model): two sections of 12 m, 2.2 m across, hung from the beam over its roof (src/render/traffic/train.ts draws the
  *  hangers, no bogies under it), two double doors a section on each side (its stations' platforms are on one side),
  *  2+1 seats in bays, big windows and a cab at each end with a wide windscreen, its front seat the best (UnitSpec.best).
  *  Its line's rail level is the car's, as a tram's, the beam SUSPENDED_BEAM over it. */
@@ -255,7 +255,7 @@ function suspendedUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
 /** A ferry (docs/DESIGN.md, Trams and metros): a passenger boat by reference (a Mersey ferry's shape, no one boat): a
  *  saloon 36 m long and 9 m across on a dark hull, its deck 2 m over the water (its line's rail level is the water's),
  *  a glazed front and big windows down each side, side doors amidships, rows of seats facing forwards across it, the
- *  passenger's in the front row (pickSeat); the hull's pointed bow is drawn round it (src/render/train.ts). */
+ *  passenger's in the front row (pickSeat); the hull's pointed bow is drawn round it (src/render/traffic/train.ts). */
 function ferryUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
   const car = 36, floor = 2.0, rows: Row[] = [];
   for (let u = car / 2 - 1.2; u > -car / 2 + 2; u -= 1.0) if (Math.abs(u) > 2.4) rows.push({ u, facing: 1, table: false });

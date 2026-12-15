@@ -1,9 +1,9 @@
 // Everything moving on the line but the passenger's own train: the day's other trains on their lanes
 // (src/sim/traffic.ts), the trains on the board not chosen on their runs, and on a tram line the other trams held at
-// the street's lights and behind the tram ahead (src/render/tram-hold.ts). Read from the page's live parts.
+// the street's lights and behind the tram ahead (src/render/traffic/tram-hold.ts). Read from the page's live parts.
 import { planStand, trafficAt } from '../sim/traffic.ts';
-import { modelKey, ruleKey, type Mover } from '../render/traffic.ts';
-import { TramHold } from '../render/tram-hold.ts';
+import { modelKey, ruleKey, type Mover } from '../render/traffic/traffic.ts';
+import { TramHold } from '../render/traffic/tram-hold.ts';
 import type { Page } from './page.ts';
 
 /** The movers: `set` gives the traffic view them for the train chosen now. */
@@ -14,7 +14,7 @@ export function moversOf(pg: Page): { set(): void; readonly tramHold: TramHold |
   function set(): void {
     const ms: Mover[] = pg.trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: pg.lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
     const stand = planStand(pg.plans);
-    // a tram line's other trams also stop at the street's lights and keep behind the tram ahead (src/render/tram-hold.ts)
+    // a tram line's other trams also stop at the street's lights and keep behind the tram ahead (src/render/traffic/tram-hold.ts)
     const tmp0 = { s: 0, v: 0, a: 0 }, trams = pg.j.leg.mode === 'tram' ? new TramHold(pg.plans.flatMap(p => {
       const pj = p.journey; if (!pj) return []; const st = stand(p);
       return [{ id: 'plan:' + p.state.id, track: pj.track, length: pj.length, dep: pj.start + pj.stops[0]!.dep, own: p === pg.plan,

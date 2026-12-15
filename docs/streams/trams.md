@@ -24,6 +24,8 @@ Transit and road traffic: trams, metros, buses, ferries, the suspension railway,
 
 ## Found
 
+**Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/traffic.ts`, `bus.ts`, `roads.ts` and `road-junctions.ts` are now in `src/render/traffic/` (with `tram-hold.ts`). The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
+
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `countryPack` (src/sim/borders.ts; `drivesLeft` beside it stays), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 
 - Working out the junctions when squares come or go takes up to about 50 ms at the viaduct (1,900 streets) on this machine; if it shows as a hitch on phones it can be done per square.

@@ -6,7 +6,7 @@
 // limit (src/render/view/cull.ts), from the bounds of what the block holds.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { farLimit } from './view/cull.ts';
+import { farLimit } from '../view/cull.ts';
 
 /** m: the side of a block (two of the line's chunks). */
 export const SHARED_BLOCK = 2500;

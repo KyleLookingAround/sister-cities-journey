@@ -9,7 +9,7 @@
 // one-way streets going only their way and the cars at their kerbs facing it. And on the Metrolink, lights where it
 // runs through a junction and the other trams never in each other.
 // Shots in build/check/.
-// Covers: src/render/roads.ts src/render/road-junctions.ts src/render/tram-hold.ts src/render/junctions.ts
+// Covers: src/render/traffic/roads.ts src/render/traffic/road-junctions.ts src/render/traffic/tram-hold.ts src/render/line/junctions.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -141,7 +141,7 @@ export default async function ({ open, ok, side, out }) {
       const pk = await page.evaluate(() => window.__view.parkedStats());
       ok('roads: cars parked at the kerbs and in the car parks, none on the track', pk.kerb >= 20 && pk.lot >= 1 && pk.onTrack === 0, JSON.stringify(pk));
       await page.screenshot({ path: join(out, 'roads-viaduct.png') });
-      // the junctions round it (src/render/road-junctions.ts): vehicles queued at the lights and giving way, and none
+      // the junctions round it (src/render/traffic/road-junctions.ts): vehicles queued at the lights and giving way, and none
       // standing in each other where streets cross (every frame of 20 journey seconds looked at in the page, by its
       // clock, so a slow machine looks at the same stretch)
       await page.evaluate(() => {
@@ -189,7 +189,7 @@ export default async function ({ open, ok, side, out }) {
       const seen = await page.evaluate(() => window.__tramLook);
       ok('roads: traffic round the tram in the street', seen.done && seen.frames >= 20 && seen.drawn > 0, JSON.stringify(seen));
       ok('roads: none of it where the tram is', seen.clashFrames === 0, JSON.stringify(seen));
-      // the line's other trams (src/render/tram-hold.ts): lights where the line runs through a junction, and never one
+      // the line's other trams (src/render/traffic/tram-hold.ts): lights where the line runs through a junction, and never one
       // tram standing in another on the track (held behind the one ahead, the one ahead of the passenger's kept ahead)
       ok('roads: the other trams stop at the lights and never run into each other', seen.trams > 0 && seen.lights >= 1 && seen.overlap <= 0.5, JSON.stringify(seen));
       await page.screenshot({ path: join(out, 'roads-tram.png') });

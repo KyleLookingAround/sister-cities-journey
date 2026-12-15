@@ -85,6 +85,8 @@ Kept to an hour's work. Until then the game stays on the shared project.
 
 ## Found
 
+**Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/others.ts` is now `src/render/people/others.ts`, beside the crowd that draws it. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
+
 **Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used `saveMode`, `saveOpen` and `MODE_KEY` (src/app/online.ts): nothing called them once `buildAccountUi` went. knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `buildAccountUi` (src/together.ts, with `saveMode`, `saveOpen` and `Mode` dropped from its import of src/app/online.ts), in line with the account path going, so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.

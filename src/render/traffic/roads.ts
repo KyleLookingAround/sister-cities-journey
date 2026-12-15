@@ -9,7 +9,7 @@
 //     night, a third of them on Low
 //   - each way on its own side of the road (the country's: left in Britain and Ireland), at the class's speed give or
 //     take a sixth; a bus now and then on the main roads, vans among the cars
-//   - at a level crossing whose barriers are down (src/render/junctions.ts) the traffic coming to it queues back from
+//   - at a level crossing whose barriers are down (src/render/line/junctions.ts) the traffic coming to it queues back from
 //     its stop line, 6.5 m a vehicle, and goes on when they lift
 //   - where the passenger's train shares the street (a tram running along it, or a train over a crossing), the
 //     vehicles in a lane it fills (within half its width and a car's of the lane's middle) wait behind it, queued 6.5 m
@@ -17,9 +17,9 @@
 // One instanced mesh (one draw call): the car's shape, a van and a bus it scaled, the body in the vehicle's colour and
 // the glass dark; matrices written in place, nothing made in the frame loop, hidden when none is near.
 import * as THREE from 'three';
-import type { WorldSquare } from './world/tiles.ts';
-import { eachCrossing, crossingsVersion, type CrossingKit } from './junctions.ts';
-import { mapColor } from './palette.ts';
+import type { WorldSquare } from '../world/tiles.ts';
+import { eachCrossing, crossingsVersion, type CrossingKit } from '../line/junctions.ts';
+import { mapColor } from '../palette.ts';
 import { junctionStops, nextGreen, type JStop, type Sig } from './road-junctions.ts';
 import type { TrackLight } from './tram-hold.ts';
 

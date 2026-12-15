@@ -14,13 +14,13 @@
 // A skeleton line drawn by rule (tier0: Stockport to Hazel Grove as the skeleton import gives it, flat, nearing
 // Davenport): 188 calls and 0.82M triangles on a phone, 216 and 0.89M on desktop when added.
 // Since the backbone (tools/build-lines.mjs) the Crewe line and the line out of Piccadilly run through Stockport too,
-// each track drawn once (src/render/line.ts, onceOnly) and the lines not ridden keeping their beds nearer in: looking
+// each track drawn once (src/render/line/line.ts, onceOnly) and the lines not ridden keeping their beds nearer in: looking
 // south as the Voyager runs in, their junctions are in view, 287 calls on a phone and 327 on desktop at most seen, and
 // Stockport's platform 1.31M triangles on desktop.
 // With the map's buildings from OpenFreeMap (tier0-osm; the rule-made towns if the network won't give them): 185 and
 // 0.76M on a phone, 212 and 0.92M on desktop. A journey from the tiled line onto it as a skeleton one (tier0-mixed):
 // 195 and 1.04M on a phone, 227 and 1.21M on desktop.
-// The Albula's 62 km leg is streamed in sections with its fine ground round the camera (src/render/line.ts): 228 to
+// The Albula's 62 km leg is streamed in sections with its fine ground round the camera (src/render/line/line.ts): 228 to
 // 232 calls on desktop.
 // A miss names the three costliest parts.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs

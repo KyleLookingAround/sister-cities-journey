@@ -70,7 +70,7 @@ export interface PlaceDef {
   ele?: number;
   /** Its minimum connection time, minutes (the national timetable's interchange time). */
   mct?: number;
-  /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
+  /** A big station's concourse, for the page to draw (src/render/line/concourse.ts). */
   concourse?: ConcourseDef;
   /** Where a passenger can walk in the station, and the places to walk to (the place's file in src/data/network/places/, from tools/osm-to-walkable.mjs;
    *  merged by src/sim/walkable.ts). */
@@ -420,7 +420,7 @@ export interface CallDef {
  *  the water, its stops piers: the Mersey Ferry). A corridor without one is a railway. */
 export type TransitMode = 'tram' | 'metro' | 'bus' | 'ferry' | 'suspended';
 /** How a network's underground stations look (a pack's `metro`, src/sim/packs.ts, metroStyleAt; drawn by
- *  src/render/tunnels.ts): the walls' finish ('bevel' tiles as Paris's, square 'flat' tiles, enamel 'panel's), the tokens
+ *  src/render/line/tunnels.ts): the walls' finish ('bevel' tiles as Paris's, square 'flat' tiles, enamel 'panel's), the tokens
  *  (--map-<name>) for the walls, the ceiling, a frieze along the walls, the name plates and their lettering, a white
  *  rule round the plate, and capitals. Each field from the deepest pack that gives it. */
 export interface MetroStyle { tiles?: 'bevel' | 'flat' | 'panel'; wall?: string; ceiling?: string; band?: string; plate?: string; plateText?: string; frame?: boolean; caps?: boolean; note?: string }
