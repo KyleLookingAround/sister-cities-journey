@@ -63,7 +63,7 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
-const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -533,146 +533,15 @@ function osmTrees(key, els, osm) {
   return out.filter(t => t.h >= 3).slice(0, 4000);
 }
 
-/** A building on a higher layer whose middle is inside a lower one stands on its roof (a tower on a bus station's deck, a
- * pavilion on a roof park): its walls start at the host's top. Hosts are in the same square. */
-function standOn(list) {
-  let n = 0;
-  for (const d of list) {
-    const layer = +(d.tags.layer ?? 0); if (d.part || layer < 1) continue;
-    const hosts = list.filter(h => h !== d && !h.canopy && !h.part && +(h.tags.layer ?? 0) < layer && area(h.ring) > area(d.ring) * 1.2 && inside(d.rect.x, d.rect.z, h.ring));
-    if (!hosts.length) continue;
-    const host = hosts.sort((a, b) => area(a.ring) - area(b.ring))[0];
-    d.lift += host.h + host.lift; d.on = host.id; n++;
-  }
-  return n;
-}
-/** OSM's roof gardens and parks: leisure=garden or park on a layer above the ground, or garden:type=roof_garden. */
-const isRoofGarden = t => t['garden:type'] === 'roof_garden' || (+(t.layer ?? 0) >= 1 && (['garden', 'park'].includes(t.leisure) || ['grass', 'flowerbed', 'meadow'].includes(t.landuse)));
 function roofGardens(els) {
   const nodes = new Map(); for (const e of els) if (e.type === 'node') nodes.set(e.id, e);
   const out = [], seen = new Set();
   for (const e of els) {
-    if (e.type !== 'way' || !e.tags || !isRoofGarden(e.tags) || seen.has(e.id) || e.nodes[0] !== e.nodes[e.nodes.length - 1]) continue; seen.add(e.id);
+    if (e.type !== 'way' || !e.tags || !PIECES.isRoofGarden(e.tags) || seen.has(e.id) || e.nodes[0] !== e.nodes[e.nodes.length - 1]) continue; seen.add(e.id);
     const ring = e.nodes.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon)); if (ring.length >= 4) out.push({ id: e.id, ring: ring.slice(0, -1) });
   }
   return out;
 }
-/** A flat roof 15% or more of which is roof garden is a green roof (top g). */
-function greenRoofs(list, gardens) {
-  let n = 0;
-  for (const d of list) {
-    if (d.canopy || d.part || d.roof !== 'f' || area(d.ring) < 150) continue;
-    const near = gardens.filter(g => g.some(([x, z]) => inside(x, z, d.ring))); if (!near.length) continue;
-    let tot = 0, hit = 0;
-    const R = (d.rect.w + d.rect.d) / 2;
-    for (let x = d.rect.x - R; x <= d.rect.x + R; x += 3) for (let z = d.rect.z - R; z <= d.rect.z + R; z += 3) {
-      if (!inside(x, z, d.ring)) continue; tot++; if (near.some(g => inside(x, z, g))) hit++;
-    }
-    if (tot && hit / tot >= 0.15) { d.top = 'g'; d.green = hit / tot; n++; }
-  }
-  return n;
-}
-
-/** A house whose outline isn't nearly a rectangle (a terrace's back wing, an L-shaped semi) as rectangles: the biggest
- * that fits inside it first (the house, which keeps its nodes, so it can still join its row), then up to two more (the
- * outrigger behind it, a side extension), each its own roof, so a narrower wing has a lower ridge as it really does. */
-const CELL = 0.5;
-function splitHouse(d) {
-  const r = d.rect, ux = Math.cos(r.yaw), uz = Math.sin(r.yaw);
-  const W = Math.max(1, Math.round(r.w / CELL)), D = Math.max(1, Math.round(r.d / CELL)), grid = new Uint8Array(W * D);
-  let filled = 0;
-  for (let b = 0; b < D; b++) for (let a = 0; a < W; a++) {
-    const s = -r.w / 2 + (a + 0.5) * CELL, q = -r.d / 2 + (b + 0.5) * CELL;
-    if (inside(r.x + ux * s - uz * q, r.z + uz * s + ux * q, d.ring)) { grid[b * W + a] = 1; filled++; }
-  }
-  const out = [];
-  for (let n = 0; n < 3 && filled > 0; n++) {
-    // the largest rectangle of filled cells (each row's histogram of heights, and a stack)
-    const hist = new Int32Array(W); let best = null;
-    for (let b = 0; b < D; b++) {
-      for (let a = 0; a < W; a++) hist[a] = grid[b * W + a] === 1 ? hist[a] + 1 : 0;
-      const st = [];
-      for (let a = 0; a <= W; a++) {
-        const hh = a < W ? hist[a] : 0; let start = a;
-        while (st.length && st[st.length - 1][1] >= hh) { const [s0, h0] = st.pop(); const ar = h0 * (a - s0); if (!best || ar > best.ar) best = { ar, a0: s0, a1: a, b0: b - h0 + 1, b1: b + 1 }; start = s0; }
-        st.push([start, hh]);
-      }
-    }
-    if (!best || best.ar * CELL * CELL < (n ? 7 : 20) || Math.min(best.a1 - best.a0, best.b1 - best.b0) * CELL < 2.2) break;
-    for (let b = best.b0; b < best.b1; b++) for (let a = best.a0; a < best.a1; a++) if (grid[b * W + a] === 1) { grid[b * W + a] = 2; filled--; }
-    const sm = -r.w / 2 + (best.a0 + best.a1) / 2 * CELL, qm = -r.d / 2 + (best.b0 + best.b1) / 2 * CELL;
-    let w = (best.a1 - best.a0) * CELL, dd = (best.b1 - best.b0) * CELL, yaw = r.yaw;
-    if (dd > w) { [w, dd] = [dd, w]; yaw = (yaw + Math.PI / 2) % Math.PI; }
-    const rect = { x: r.x + ux * sm - uz * qm, z: r.z + uz * sm + ux * qm, w, d: dd, yaw };
-    const cu = Math.cos(yaw), cz = Math.sin(yaw), A = w / 2, B = dd / 2;
-    const ring = [[rect.x - cu * A + cz * B, rect.z - cz * A - cu * B], [rect.x + cu * A + cz * B, rect.z + cz * A - cu * B], [rect.x + cu * A - cz * B, rect.z + cz * A + cu * B], [rect.x - cu * A - cz * B, rect.z - cz * A + cu * B]];
-    if (area(ring) < 0) ring.reverse();
-    out.push({ ...d, rect, ring, fill: 1, nodes: n ? [] : d.nodes, wing: n > 0, h: n ? Math.max(2.5, d.h - 0.4) : d.h, roof: d.roof === 'f' ? 'f' : n ? 'p' : d.roof });
-  }
-  return out.length ? out : [d];
-}
-
-/** Join terraces: rectangles sharing a wall, alike, into rows that stay nearly rectangles. */
-function join_(list) {
-  const parent = list.map((_, k) => k), find = k => parent[k] === k ? k : (parent[k] = find(parent[k]));
-  const byNode = new Map();
-  list.forEach((b, k) => { for (const n of b.nodes) { if (!byNode.has(n)) byNode.set(n, []); byNode.get(n).push(k); } });
-  const shared = new Map();
-  for (const ks of byNode.values()) for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) { const key = ks[a] < ks[b] ? `${ks[a]},${ks[b]}` : `${ks[b]},${ks[a]}`; shared.set(key, (shared.get(key) ?? 0) + 1); }
-  const angle = (a, b) => { const d = Math.abs(((a - b) % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2)); return Math.min(d, Math.PI / 2 - d); };
-  for (const [key, n] of shared) {
-    if (n < 2) continue;
-    const [a, b] = key.split(',').map(Number), A = list[a], B = list[b];
-    if (A.fill < 0.8 || B.fill < 0.8 || A.roof !== B.roof || Math.abs(A.h - B.h) > 1.6 || angle(A.rect.yaw, B.rect.yaw) > 0.2) continue;
-    parent[find(a)] = find(b);
-  }
-  const groups = new Map(); list.forEach((_, k) => { const r = find(k); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(k); });
-  const out = [];
-  for (const ks of groups.values()) {
-    if (ks.length === 1) { out.push(list[ks[0]]); continue; }
-    // along the row's own direction, each house in turn while the row stays nearly a rectangle
-    const all = ks.flatMap(k => list[k].ring), R = minRect(all), ux = Math.cos(R.yaw), uz = Math.sin(R.yaw);
-    const order = ks.map(k => [k, list[k].rect.x * ux + list[k].rect.z * uz]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
-    let run = [];
-    const flush = () => {
-      if (!run.length) return;
-      if (run.length === 1) { out.push(list[run[0]]); run = []; return; }
-      const pts = run.flatMap(k => list[k].ring), r = minRect(pts), m = list[run[0]];
-      const hs = run.map(k => list[k].h).sort((a, b) => a - b);
-      out.push({ ...m, ring: hull(pts), rect: r, fill: 1, h: hs[hs.length >> 1], flags: run.reduce((f, k) => f | list[k].flags, 0), joined: run.length });
-      run = [];
-    };
-    for (const k of order) {
-      const next = [...run, k], pts = next.flatMap(q => list[q].ring), r = minRect(pts), ar = next.reduce((s, q) => s + area(list[q].ring), 0);
-      if (run.length && ar / (r.w * r.d) < 0.86) { flush(); run = [k]; } else run = next;
-    }
-    flush();
-  }
-  return out;
-}
-
-/** Houses' kinds once they're in rows: three or more joined a terrace (a pitched roof along the row, unless OSM says
- * otherwise), two a pair of semis (hipped, unless OSM says otherwise), one as tagged. And which long side is the front,
- * where a street runs along one side and not the other (flags 16: the side towards +across, (-sin yaw, cos yaw); 32:
- * the other), for the doors and bay windows. */
-function rowKinds(pieces, streets, style) {
-  const segs = []; for (const s of streets) for (let k = 1; k < s.pts.length; k++) segs.push([...s.pts[k - 1], ...s.pts[k]]);
-  const dist = (x, z) => { let m = Infinity; for (const [ax, az, bx, bz] of segs) {
-    if (Math.max(ax, bx) < x - 60 || Math.min(ax, bx) > x + 60 || Math.max(az, bz) < z - 60 || Math.min(az, bz) > z + 60) continue;
-    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2));
-    m = Math.min(m, Math.hypot(ax + ex * t - x, az + ez * t - z));
-  } return m; };
-  for (const p of pieces) {
-    if (!p.house || p.wing) continue;
-    const n = p.joined ?? 1;
-    if (n >= 3) p.kind = 't'; else if (n === 2 && p.kind !== 't') p.kind = 's';
-    if (p.flags & 4 && p.roof !== 'f') { p.roof = p.kind === 's' ? 'h' : p.kind === 't' ? 'p' : p.roof; p.top = BUILD.colourByRule(p.tags, p.kind, p.roof, p.h + p.lift, style, p.id).top; }
-    if (p.fill < 0.8) continue;
-    const r = p.rect, nx = -Math.sin(r.yaw), nz = Math.cos(r.yaw), a = dist(r.x + nx * r.d / 2, r.z + nz * r.d / 2), b = dist(r.x - nx * r.d / 2, r.z - nz * r.d / 2);
-    if (Math.min(a, b) < 35 && Math.abs(a - b) > 1.5) p.flags |= a < b ? 16 : 32;
-  }
-}
-
 /** The chimneys OSM has (man_made=chimney, a mill's or a works'), in the square: where, how tall (OSM's height, else the
  * LIDAR's highest return over it less the ground, else 30 m) and how wide at the foot. */
 function chimneysOf(key, els) {
@@ -794,7 +663,7 @@ function cover(key, els) {
   const line = ids => ids.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon));
   const areas = [], streets = [], seen = new Set(), onStreet = new Set();
   const area = (id, ids, t) => {
-    const cls = AREA.find(([f]) => f(t))?.[1]; if (!cls || seen.has(id) || isRoofGarden(t)) return; seen.add(id);   // (a roof garden is its building's roof: greenRoofs)
+    const cls = AREA.find(([f]) => f(t))?.[1]; if (!cls || seen.has(id) || PIECES.isRoofGarden(t)) return; seen.add(id);   // (a roof garden is its building's roof: greenRoofs)
     if (ids[0] !== ids[ids.length - 1]) return;
     const r = clip(simplify(line(ids).slice(0, -1), 1.0), x0, z0, x1, z1); if (r.length >= 3 && Math.abs(area_(r)) > 40) areas.push({ cls, ring: r, a: Math.abs(area_(r)) });
   };
@@ -910,11 +779,11 @@ for (const key of [...squares].sort()) {
   const style = styleFor(key);
   const described = raw.map(b => { const d = describe(b, style); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
-  const stood = standOn(described), green = greenRoofs(described, [...allGardens.values()]);
-  const split = described.flatMap(d => d.house && d.fill < 0.8 && area(d.ring) < 320 ? splitHouse(d) : [d]);
-  const pieces = join_(split);
+  const stood = PIECES.standOn(described), green = PIECES.greenRoofs(described, [...allGardens.values()]);
+  const split = described.flatMap(d => d.house && d.fill < 0.8 && area(d.ring) < 320 ? PIECES.splitHouse(d) : [d]);
+  const pieces = PIECES.joinRows(split);
   const cov = cover(key, els);
-  rowKinds(pieces, cov.streets, style);
+  PIECES.rowKinds(pieces, cov.streets, style);
   if (fromCanopy) { const [ci, cj] = key.split('_').map(Number); trees = canopyTrees(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), ci, cj); canopyUsed++; }
   const chimneys = chimneysOf(key, els);
   const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;

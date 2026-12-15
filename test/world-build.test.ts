@@ -52,3 +52,27 @@ test("a building's colours: its tags first, else its place's style pack for what
   // a tall block glass and concrete where the pack says nothing of tall ones
   for (let i = 0; i < 20; i++) assert.ok(['g', 'c', 'u'].includes(colourByRule({}, 'a', 'f', 40, stockport, i).wall));
 });
+
+test("the passes over a square's buildings: rows joined, wings split, one standing on another's roof", async () => {
+  const { joinRows, splitHouse, standOn, rowKinds } = await import('../src/world/build/pieces.ts');
+  const { minRect } = await import('../src/world/build/geometry.ts');
+  const house = (id: number, x0: number, nodes: number[], extra: Partial<Parameters<typeof standOn>[0][number]> = {}) => {
+    const ring: [number, number][] = [[x0, 0], [x0 + 5, 0], [x0 + 5, 9], [x0, 9]];
+    return { id, tags: { building: 'house' }, ring, nodes, rect: minRect(ring), fill: 1, h: 6, lift: 0, rise: 0, roof: 'p' as const, wall: 'b', top: 'l', flags: 4, kind: 'h' as const, house: true, ...extra };
+  };
+  // four houses in a row, each sharing two nodes with the next
+  const row = [house(1, 0, [1, 2, 3, 4]), house(2, 5, [3, 4, 5, 6]), house(3, 10, [5, 6, 7, 8]), house(4, 15, [7, 8, 9, 10])];
+  const joined = joinRows(row);
+  assert.equal(joined.length, 1, 'one row'); assert.equal(joined[0]!.joined, 4); assert.ok(Math.abs(joined[0]!.rect.w - 20) < 0.01);
+  rowKinds(joined, [], {});
+  assert.equal(joined[0]!.kind, 't', 'four joined are a terrace');
+  // an L-shaped house: its main block and its back wing
+  const L: [number, number][] = [[0, 0], [8, 0], [8, 6], [4, 6], [4, 12], [0, 12]];
+  const parts = splitHouse({ ...house(5, 0, [1]), ring: L, rect: minRect(L), fill: 0.75 });
+  assert.equal(parts.length, 2); assert.ok(parts[1]!.wing && parts[1]!.h < parts[0]!.h, 'the wing lower');
+  // a pavilion on a deck's roof
+  const deck = { ...house(6, 0, []), ring: [[0, 0], [60, 0], [60, 40], [0, 40]] as [number, number][], h: 8, house: false };
+  deck.rect = minRect(deck.ring);
+  const pav = { ...house(7, 20, []), tags: { building: 'yes', layer: '1' }, house: false };
+  assert.equal(standOn([deck, pav]), 1); assert.equal(pav.lift, 8); assert.equal(pav.on, 6);
+});
