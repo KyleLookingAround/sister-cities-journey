@@ -8,7 +8,10 @@ import { join } from 'node:path';
 
 const VIEWS = [
   { name: 'Settle to Carlisle by Horton (built)', from: 'settle', to: 'carlisle', at: [54.1489, -2.2925] },
-  { name: 'Dublin Heuston to Cork Kent (tier 0)', from: 'dublin-heuston', to: 'cork-kent', at: null },
+  // (a day, an hour and the weather pinned, so the far samples don't turn on where rain streaks fall or how the light lies;
+  // and three tenths of the way, where the line runs straight away from the camera: at half way it curves across the
+  // view, its bed under a pixel high past 250 m and the sight lines to it crossing the bushes inside the curve)
+  { name: 'Dublin Heuston to Cork Kent (tier 0)', from: 'dublin-heuston', to: 'cork-kent', at: null, t: 0.3, pin: { date: '2026-07-15', when: 'morning', weather: 'clear' } },
 ];
 // (from over the track just behind the train, looking back down the line, 4 m up: 50 m is in the near detail, 150 m
 // about where it hands over to the painted bed, 250 and 400 m the painted bed far off; the near one and two of the
@@ -22,10 +25,10 @@ export default async function ({ open, ok, side, out }) {
   await side(...VIEWS.map(v => async () => {
     const { ctx, page, errs } = await open({ width: 900, height: 900 }, { seed: 1 });
     try {
-      await ctx.addInitScript(([f, t]) => { window.__from = f; window.__to = t; }, [v.from, v.to]);
+      await ctx.addInitScript(([f, t, pin]) => { window.__from = f; window.__to = t; if (pin) { window.__date = pin.date; window.__when = pin.when; window.__weather = pin.weather; } }, [v.from, v.to, v.pin ?? null]);
       await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 180000 }).catch(() => {});
       await page.evaluate(() => window.__view?.ready).catch(() => {});
-      await page.evaluate(at => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpTo(at ? j.timeNear(at[0], at[1], -40) : j.duration * 0.5); window.__view.poseAhead(-10, 4, 600); }, v.at);
+      await page.evaluate(([at, t]) => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpTo(at ? j.timeNear(at[0], at[1], -40) : j.duration * t); window.__view.poseAhead(-10, 4, 600); }, [v.at, v.t ?? 0.5]);
       const sample = async () => {
         const sets = await page.evaluate(d => window.__view.trackOnScreen(d), DISTS);
         const shot = await page.screenshot({ path: join(out, `track-${v.from}.png`) });

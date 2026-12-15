@@ -59,7 +59,7 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 | --- | --- | --- |
 | junctions | `stream/junctions` | `session_01T2czAH24agaX7665y5JUpL` |
 | skeleton-europe | `stream/skeleton-europe` | `session_01T2czAFeYFCKymWtgdFta51` |
-| cities | `stream/cities` | `session_01T2czAL3v2xtdKTNz55t39e` |
+| cities | `stream/cities` | `session_01T2czAKCCL6yKdJo9tepqgr` (fresh on 15 December for the Blender trial; the earlier session, `session_01T2czAL3v2xtdKTNz55t39e`, ran out of disk for bpy) |
 | slice-polish (also `src/render/line/line.ts`) | `stream/slice-polish` | `session_01T2czAJEsn8BiXxrrLXeh25` |
 | trams | `stream/trams` | `session_01T2czAH9Hem3aEqTUskCh9B` |
 | artwork, and the journey and station pages | `stream/artwork` | `session_01T2czAGLa2qHkGqpQPvZKJj` |

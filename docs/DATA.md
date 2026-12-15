@@ -2,6 +2,10 @@
 
 Everything drawn is built from open data by the tools in `tools/`, in each route's frame: metres east (x) and south (z) of the route's origin, on a flat projection about it (`src/sim/geo.ts`), with heights (y) in metres above Ordnance Datum. Nothing is moved or stretched round the line.
 
+## Units built in Blender (the trial, from 8 December 2026)
+
+The owner's trial of Blender as a build tool for the trains (docs/ROADMAP.md, R24): never at runtime, only its exported glTF ships. Headless Blender is the `bpy` module: `pip install bpy==5.3.1` (Python 3.13, about 1.1 GB; a virtual environment keeps it apart). `node tools/models/build.mjs class-323 [--python <path>]` (or `$BPY_PYTHON`) writes the unit's spec from `src/sim/units.ts` (the numbers the sim seats people by), runs `tools/models/class-323.py` in Blender to build the unit from it and export glTF, then compresses it with gltfpack (meshopt, a dev dependency) into `public/models/class-323.glb` and a quarter-detail `class-323-far.glb` for far cars; the page loads them with three's own GLTFLoader and MeshoptDecoder. Dimensions and details from public specifications and photographs (Wikimedia Commons, Panoramax), as reference only, never traced or shipped; what's from memory says so in the unit's note.
+
 ## Licences and attributions
 
 These must stay with the data and on the page's credits:
