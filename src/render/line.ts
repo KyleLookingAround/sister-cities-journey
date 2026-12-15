@@ -750,10 +750,14 @@ function buildOle(ctx: LineCtx): void {
   };
   // (each span's portal aimed where the leg's chainage, from its own start, passes 12 m into the span, so a mast stands
   // in the same place whether the leg was built whole or in sections cut anywhere; refused there, 8 m on, within the span)
-  const from = ctx.from ?? 0, chain = (s: number) => { const p = t0.path.at(s); return ctx.main.nearest(p.x, p.z).s + from; };
-  let t0 = wired[0]!;
+  // (the chainage read every CH m along the track and drawn straight between: each read is a search of the leg)
+  const from = ctx.from ?? 0, CH = 50;
+  let tab: number[] = [], tabL = 0;
+  const chain = (s: number) => { const k = Math.min(tab.length - 2, Math.floor(s / CH)), a = tab[k]!, b = tab[k + 1]!, w = Math.min(tabL, (k + 1) * CH) - k * CH; return w > 0 ? a + (b - a) * (s - k * CH) / w : a; };
   for (const t of wired) {
-    const L = t.path.length, r = regs.get(t)!; t0 = t;
+    const L = t.path.length, r = regs.get(t)!; tabL = L;
+    tab = Array.from({ length: Math.ceil(L / CH) + 1 }, (_, k) => { const p = t.path.at(Math.min(k * CH, L)); return ctx.main.nearest(p.x, p.z).s + from; });
+    if (tab.length < 2) tab.push(tab[0]!);
     const aims: number[] = [];
     let s0 = 0, k0 = Math.floor((chain(0) - 12) / every);
     for (let s = 2; s <= L; s += 2) {
