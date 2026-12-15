@@ -95,3 +95,30 @@ export function clipLine(pts: readonly P2[], x0: number, z0: number, x1: number,
   if (cur) out.push(cur);
   return out.filter(l => l.length >= 2 && l.reduce((s, p, i) => i ? s + Math.hypot(p[0] - l[i - 1]![0], p[1] - l[i - 1]![1]) : 0, 0) >= 1.5);
 }
+
+/** Lines (a boundary's, a hedge's: x and z pairs) with what lies within `clear` m of a track left out, by `track` (m from
+ *  the nearest track at a point): each step read every metre, a line split where it crosses, the pieces under 2 m dropped. */
+export function clearOfTrack<T extends { pts: Float32Array }>(lines: readonly T[], track: (x: number, z: number) => number, clear: number): T[] {
+  const out: T[] = [];
+  for (const l of lines) {
+    // (nowhere near, as it is: every point of a step is within half its length of an end, so a step whose nearer end is
+    // further than `clear` and half its length can't come within it)
+    const p = l.pts, d = (k: number) => track(p[k]!, p[k + 1]!); let away = p.length < 4 ? d(0) > clear : true;
+    for (let k = 2; k + 1 < p.length && away; k += 2) if (Math.min(d(k - 2), d(k)) - Math.hypot(p[k]! - p[k - 2]!, p[k + 1]! - p[k - 1]!) / 2 <= clear) away = false;
+    if (away) { out.push(l); continue; }
+    let run: number[] = [];
+    const flush = () => { let len = 0; for (let k = 2; k < run.length; k += 2) len += Math.hypot(run[k]! - run[k - 2]!, run[k + 1]! - run[k - 1]!); if (run.length >= 4 && len >= 2) out.push({ ...l, pts: Float32Array.from(run) }); run = []; };
+    for (let k = 0; k + 1 < p.length; k += 2) {
+      const bx = p[k]!, bz = p[k + 1]!;
+      if (k === 0) { if (track(bx, bz) > clear) run.push(bx, bz); continue; }
+      const ax = p[k - 2]!, az = p[k - 1]!, n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+      for (let q = 1; q <= n; q++) {
+        const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n, ok = track(x, z) > clear;
+        if (ok) { if (!run.length) run.push(x, z); else if (q === n) run.push(x, z); }
+        else if (run.length) { run.push(ax + (bx - ax) * (q - 1) / n, az + (bz - az) * (q - 1) / n); flush(); }
+      }
+    }
+    flush();
+  }
+  return out;
+}
