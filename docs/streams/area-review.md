@@ -29,6 +29,8 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
+- (15 December) Paddington: the approach tracks, platforms and train shed don't draw (golden gwml-paddington-shed, -platform). Caused by 83018127, the long line's sections decided before any is built: reverting it alone brings them back. For architecture.
+
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `PRESETS` (src/render/outside.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 
