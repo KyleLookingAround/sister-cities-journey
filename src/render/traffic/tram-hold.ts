@@ -1,12 +1,12 @@
 // The other trams drawn on the passenger's line (docs/DESIGN.md, Road traffic: trams): each runs its own journey (the
 // day's other runs of the leg, src/sim/day.ts), and here, drawn only, it also stops at the street's traffic lights
-// where its track passes a junction that has them (src/render/road-junctions.ts, the same lights the road traffic
+// where its track passes a junction that has them (src/render/traffic/road-junctions.ts, the same lights the road traffic
 // obeys), on the stage of the street it runs along (or, crossing one, the other stage), and keeps behind the tram
 // ahead of it on the track, a tram's length and 15 m back. A wait at the lights delays the rest of its run by as long;
 // the tram ahead it only follows. Pure: a function of the clock and the runs, the same moment the same trams. Nothing
 // here changes the journey, the passenger's own tram included (it doesn't wait).
 import { nextGreen, type Sig } from './road-junctions.ts';
-import type { Track } from '../sim/route.ts';
+import type { Track } from '../../sim/route.ts';
 
 /** A run drawn: its track, length, and where it is along it at a clock time (its journey, free of the lights). */
 export interface TramRun { id: string; track: Track; length: number; dep: number; s(clock: number): number; on(clock: number): boolean; own?: boolean }

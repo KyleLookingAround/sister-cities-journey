@@ -12,10 +12,10 @@
 // Merged per 500 m chunk of the line (or per square on a skeleton line), drawn only within SHOW m of the train: the
 // static parts in one mesh by vertex colour, the lamps in two, the booms one instanced mesh.
 import * as THREE from 'three';
-import type { FeatureDef } from '../sim/types.ts';
-import type { BuildStyle } from '../sim/packs.ts';
+import type { FeatureDef } from '../../sim/types.ts';
+import type { BuildStyle } from '../../sim/packs.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
-import { mapColor } from './palette.ts';
+import { mapColor } from '../palette.ts';
 
 type XZ = { x: number; z: number };
 /** A level crossing as the renderers place it: where it is, the road's direction (unit, x and z), its width, and its kit. */
@@ -260,7 +260,7 @@ export function buildCrossings(ctx: LineCtx, styleAt?: (x: number, z: number) =>
 const KITS = new Set<CrossingKit>();
 export const registerKit = (k: CrossingKit): void => { KITS.add(k); kitsVersion++; };
 /** Every level crossing in the scene, and whether its barriers are down (the road traffic stops for them,
- *  src/render/roads.ts); a version that changes when the crossings in the scene do. */
+ *  src/render/traffic/roads.ts); a version that changes when the crossings in the scene do. */
 export function eachCrossing(fn: (c: CrossingAt, kit: CrossingKit, i: number) => void): void { for (const k of KITS) k.each(fn); }
 let kitsVersion = 0;
 export const crossingsVersion = (): number => kitsVersion;

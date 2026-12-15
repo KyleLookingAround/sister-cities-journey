@@ -18,7 +18,7 @@ import {
 import { Online, dropRide, loadMode, loadRide, othersOffered, saveGuest, saveRide, loadOpen, type Whereabouts } from './app/online.ts';
 import { load, save, drop } from './app/storage.ts';
 import { OtherPlayers, type OtherView } from './render/people/others.ts';
-import type { TrainView, Ground } from './render/train.ts';
+import type { TrainView, Ground } from './render/traffic/train.ts';
 import { buildAccount, type AccountUi } from './ui/account.ts';
 import { buildFriends } from './ui/friends.ts';
 import { h } from './ui/dom.ts';

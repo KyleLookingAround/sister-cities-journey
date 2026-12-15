@@ -13,7 +13,7 @@ import { mapColor } from './palette.ts';
 import { NIGHT, SURFACE, type SceneParts } from './scene.ts';
 import type { Sky } from './sky.ts';
 import { litMeshes } from './lit.ts';
-import type { Ground } from './train.ts';
+import type { Ground } from './traffic/train.ts';
 import { rainAt, type Weather } from '../sim/weather.ts';
 import { toXZ } from '../sim/geo.ts';
 import { PLATFORM } from '../sim/units.ts';

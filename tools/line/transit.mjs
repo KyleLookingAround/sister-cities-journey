@@ -363,7 +363,7 @@ export function buildTransit(ctx) {
   for (let i = 1; i < stations.length; i++) if (stations[i].at <= stations[i - 1].at) stations[i].at = stations[i - 1].at + 1;
   // landmarks by rule, as a railway's (tools/line/core.mjs): what OpenStreetMap links to Wikidata and stands out within
   // 700 m of the line, from the map round it (ctx.around); a lattice tower (man_made=tower, tower:construction=lattice:
-  // the Eiffel Tower) drawn as one by src/render/landmarks.ts, the rest the world's
+  // the Eiffel Tower) drawn as one by src/render/line/landmarks.ts, the rest the world's
   if (ctx.around) {
     const nodes = new Map(ctx.around.filter(e => e.type === 'node').map(e => [e.id, e]));
     const STANDS = t => t.amenity === 'place_of_worship' || ['castle', 'tower', 'monument', 'fort', 'city_gate', 'aqueduct'].includes(t.historic) || ['tower', 'lighthouse', 'windmill', 'water_tower'].includes(t.man_made) || t.leisure === 'stadium' || ['cathedral', 'church'].includes(t.building) || t.tourism === 'attraction';
@@ -388,7 +388,7 @@ export function buildTransit(ctx) {
       feats.push({ id: slug(t.name), kind: 'landmark', name: t.name, from: Math.round(q.s), to: Math.round(q.s), at: { lat: r6(c[0]), lon: r6(c[1]) },
         ...(q.d < 450 ? { worth: true } : {}), detail: { ...(Number.isFinite(h) ? { height: h } : {}), ...(lattice ? { shape: 'lattice' } : {}) },
         ...(pts.length > 2 ? { path: pts.map(([a, b]) => [r6(a), r6(b)]) } : {}), osm: `${e.type}/${e.id}`,
-        note: `${ctx.src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and stands out, within 700 m of the line${lattice ? '; a lattice tower, drawn as one by rule (src/render/landmarks.ts), its 3D parts left out of the world (tools/osm-to-world.mjs)' : ''}.` });
+        note: `${ctx.src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and stands out, within 700 m of the line${lattice ? '; a lattice tower, drawn as one by rule (src/render/line/landmarks.ts), its 3D parts left out of the world (tools/osm-to-world.mjs)' : ''}.` });
     }
     feats.sort((a, b) => a.from - b.from || a.to - b.to || a.id.localeCompare(b.id));
   }

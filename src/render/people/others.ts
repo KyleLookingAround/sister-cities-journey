@@ -12,7 +12,7 @@ import type { CrowdEntry, Look } from '../../sim/crowd.ts';
 import type { Spot } from '../../sim/shared.ts';
 import { unpackAvatar, type AvatarLook } from '../../sim/avatar.ts';
 import type { CrowdView } from './crowd.ts';
-import type { TrainView, Ground } from '../train.ts';
+import type { TrainView, Ground } from '../traffic/train.ts';
 
 const MAX = 32, LABEL_NEAR = 30, ID0 = 4064;   // ids for the crowd view's per-figure easing, clear of the crowd's own
 

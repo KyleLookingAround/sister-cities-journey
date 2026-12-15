@@ -2,8 +2,8 @@
 // neighbouring lines of the four-track railway, sidings and junctions (leg.lines), each as ballast, concrete sleepers
 // at their real 650 mm spacing and flat-bottom rails with a polished head; the overhead line equipment over the
 // electrified ones (portals, drop tubes and registration arms, the contact and catenary wires and their droppers);
-// and the stations (src/render/stations.ts), landmarks (src/render/landmarks.ts) and lineside things (signals,
-// troughs, cabinets, scrub: src/render/lineside.ts) along it.
+// and the stations (src/render/line/stations.ts), landmarks (src/render/line/landmarks.ts) and lineside things (signals,
+// troughs, cabinets, scrub: src/render/line/lineside.ts) along it.
 // Everything is cut into 100 m cells, each its own group, so frustum culling stays local; within a cell a LOD keeps the
 // sleepers and the rails' full profile near the camera only (M.sleeperLod); the rails' heads, merged per 1 km block, to M.railLod; beyond
 // that the track bed's painted sleepers and rails stand in, blurred smoothly by the mipmaps. Instanced and merged
@@ -12,23 +12,23 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import type { RailLegDef, RouteDef, TrackNetDef } from '../sim/types.ts';
-import { toXZ, toLatLon } from '../sim/geo.ts';
-import { Track, runIds, runOf } from '../sim/route.ts';
-import { strands } from '../sim/tracks.ts';
-import { mapColor } from './palette.ts';
+import type { RailLegDef, RouteDef, TrackNetDef } from '../../sim/types.ts';
+import { toXZ, toLatLon } from '../../sim/geo.ts';
+import { Track, runIds, runOf } from '../../sim/route.ts';
+import { strands } from '../../sim/tracks.ts';
+import { mapColor } from '../palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
-import { ROAD } from '../sim/stops.ts';
-import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
+import { ROAD } from '../../sim/stops.ts';
+import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../../sim/units.ts';
 import { buildLandmarks, claimLandmarks, landmarkOwners } from './landmarks.ts';
 import { newSharedKits, type SharedKits } from './shared-kits.ts';
 import { buildCrossings } from './junctions.ts';
-import { buildStyleAt } from '../sim/packs.ts';
+import { buildStyleAt } from '../../sim/packs.ts';
 import { buildLineside, claimSignals, signalOwnersOf } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
-import { farByName, farLimit } from './view/cull.ts';
-import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
+import { farByName, farLimit } from '../view/cull.ts';
+import { buildDecals, type DecalAtlas, type Decor } from '../art/decals.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean;
   /** Whether nothing grows at (x, z): water, the sea, a beach (the world's bareAt). */
@@ -124,16 +124,16 @@ function claimLeg(route: RouteDef, leg: RailLegDef, main: Track): Claim {
 }
 
 /** The track(s), OLE, stations and landmarks for every rail leg: a short one built now, a long one in sections as the
- *  camera nears them (updateLine); with `dress`, the culture packs' decals along it (src/render/decals.ts; the page
+ *  camera nears them (updateLine); with `dress`, the culture packs' decals along it (src/render/art/decals.ts; the page
  *  seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }, opts: { whole?: boolean } = {}): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
-  // the structures and churches of every leg and section, merged per block (src/render/shared-kits.ts)
+  // the structures and churches of every leg and section, merged per block (src/render/line/shared-kits.ts)
   const kits = newSharedKits(route.legs); root.add(kits.group); root.userData.kits = kits;
   const sections: Section[] = [];
   // (each leg's claims at its turn: those up to LONG in the journey's order, then the longer, the order they were decided
   // in when only the longer were sectioned; with `whole`, for the checks, the legs up to LONG built whole as then)
-  // (a leg built whole claims first what the sections of the legs before it near it would: src/render/line.ts, claimSection)
+  // (a leg built whole claims first what the sections of the legs before it near it would: src/render/line/line.ts, claimSection)
   const later: { leg: RailLegDef; main: Track; cuts: number[]; g: THREE.Group; order: number }[] = [];
   route.legs.forEach((leg, i) => {
     if (leg.kind !== 'rail') return;
@@ -177,7 +177,7 @@ function claimBefore(sections: Section[], order: number, box: readonly number[])
  *  it in the journey's order near it claims its own): the sections of the legs before it near it first, so what several
  *  legs map is the first's in the journey's order whatever order they're built in; then its tracks (the leg's network
  *  within it, less what's claimed already) and the stations along it no other has, whose platforms its tracks reach
- *  (within 40 m, as src/render/stations.ts asks; a station with no platforms mapped, any). */
+ *  (within 40 m, as src/render/line/stations.ts asks; a station with no platforms mapped, any). */
 function claimSection(sections: Section[], sc: Section): void {
   if (sc.places !== null) return;
   sc.places = [];
@@ -288,7 +288,7 @@ export function lineOwners(root: THREE.Object3D, claim = false): { stations: Rec
 
 /** A leg built as one section claims what building it whole claims, in that order: where a leg before it drew the
  *  railway along it, its named landmarks off that, its network less what's drawn, then every station not yet drawn
- *  whose platforms its tracks come within 40 m of (or with none mapped), as src/render/stations.ts takes them. */
+ *  whose platforms its tracks come within 40 m of (or with none mapped), as src/render/line/stations.ts takes them. */
 function claimWhole(sc: Section): void {
   const route = sc.route, leg = sc.leg, main = sc.claim.main;
   sc.claim.sharedAt.set(sharedAlong(route, main));

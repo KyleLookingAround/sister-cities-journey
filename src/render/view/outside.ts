@@ -9,7 +9,7 @@
 // trees, and back down when it comes out. Switching eases the camera between the eyes and here. It only moves the
 // camera: nothing here changes the journey.
 import * as THREE from 'three';
-import type { Ground } from '../train.ts';
+import type { Ground } from '../traffic/train.ts';
 import { DEG, Flick, clamp, ease, glide, smooth, wrap, zoomShift } from './look.ts';
 import type { OutsideLike } from './camera.ts';
 

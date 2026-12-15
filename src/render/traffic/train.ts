@@ -12,11 +12,11 @@
 // sky's reflection. The people aboard are drawn by src/render/people/crowd.ts.
 // Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
 import * as THREE from 'three';
-import { mapColor } from './palette.ts';
-import { glassy, selfLit, soften } from './materials.ts';
-import type { Track, TrackPoint } from '../sim/route.ts';
-import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
-import type { Journey } from '../sim/journey.ts';
+import { mapColor } from '../palette.ts';
+import { glassy, selfLit, soften } from '../materials.ts';
+import type { Track, TrackPoint } from '../../sim/route.ts';
+import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../../sim/units.ts';
+import type { Journey } from '../../sim/journey.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
@@ -387,7 +387,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     shell.box(L / 2, L / 2 + 5.4, sec.bottom, sec.bottom + 0.02, -hw * 0.9, hw * 0.9, roofC);
   } else if (hung) {
     // a suspension railway's car: no underframe or bogies, but a hanger at each end of the section up from the roof to
-    // its running gear on the beam (src/render/line.ts, buildBeam; SUSPENDED_BEAM over the rail level)
+    // its running gear on the beam (src/render/line/line.ts, buildBeam; SUSPENDED_BEAM over the rail level)
     for (const e of [-1, 1]) {
       const x = e * (L / 2 - 2.4);
       shell.box(x - 0.18, x + 0.18, sec.crown - 0.05, SUSPENDED_BEAM + 0.2, -0.16, 0.16, under);
@@ -685,7 +685,7 @@ export class TrainView {
   }
 
   /** Newspapers left in one car, on seats (seat index of seatsOf) or on the table in front of one: folded papers lying
-   *  at a slant, their front pages the sheet's cells left to right (src/render/decals.ts, paperSheet); merged into one
+   *  at a slant, their front pages the sheet's cells left to right (src/render/art/decals.ts, paperSheet); merged into one
    *  mesh drawn with the car's inside, so one draw, and only near. */
   addPapers(car: number, sheet: THREE.Texture, papers: { seat: number; yaw: number; table?: boolean }[]): void {
     const cv = this.cars[car], seats = seatsOf(this.spec, car), n = papers.length; if (!cv || !n) return;

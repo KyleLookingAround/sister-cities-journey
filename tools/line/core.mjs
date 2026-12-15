@@ -813,7 +813,7 @@ function featuresOf(c) {
         osm: `${e.type}/${e.id}`, note: `${src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and is a ${t.amenity ?? t.historic ?? t.man_made ?? t.leisure ?? t.building ?? t.tourism ?? t.power} within 700 m of the line.` };
       if (!f.worth) delete f.worth;
       if (pts.length > 2) f.path = pts.map(p => ll(p.x, p.z));
-      // a church drawn by the church kit (src/render/landmark-shapes.ts): its tower only where the map shows one
+      // a church drawn by the church kit (src/render/line/landmark-shapes.ts): its tower only where the map shows one
       if (f.detail.shape === 'church') delete f.detail.shape;
       if (e.type === 'way' && pts.length > 2 && isChurch(t)) {
         const inside = [...ways.values(), ...nodes.values()].filter(x => x !== e && x.tags && (x.type === 'node' ? P(x.id) : null)).filter(x => { const p = P(x.id); return p && inRingXZ(pts, p.x, p.z); }).map(x => x.tags);

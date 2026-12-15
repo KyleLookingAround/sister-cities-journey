@@ -7,8 +7,8 @@
 // the Swiss, a minute for the rest) and a station's board when its first train has gone: a few small canvases a
 // second at most, nothing per frame.
 import * as THREE from 'three';
-import { mapColor } from './palette.ts';
-import { boardKit, fmtTime, infoOf, type BoardKit, type ClockLook, type Departure } from '../sim/boards.ts';
+import { mapColor } from '../palette.ts';
+import { boardKit, fmtTime, infoOf, type BoardKit, type ClockLook, type Departure } from '../../sim/boards.ts';
 
 const hex = (name: string, fb: string): string => '#' + mapColor(name, fb).getHexString();
 const SANS = '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif', MONO = 'ui-monospace, Menlo, "DejaVu Sans Mono", monospace';

@@ -87,10 +87,10 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
           if (via.length) { pts.splice(k + 1, 0, ...via); segArea.splice(k + 1, 0, ...via.map(() => segArea[k]!)); }
         }
         // start a little way in from the exit, along the first stretch (the exit is the way's end, where its end wall
-        // stands: src/render/underpass.ts), so the walk begins inside, facing along it
+        // stands: src/render/line/underpass.ts), so the walk begins inside, facing along it
         if (pts.length > 1) { const a = pts[0]!, b = pts[1]!, L = Math.hypot(b.x - a.x, b.z - a.z), d = Math.min(START_IN, L * 0.4); if (L > 0.5) { a.x += (b.x - a.x) * d / L; a.z += (b.z - a.z) * d / L; } }
         // below the platforms, each point on the centre line of the way it's in (the subway or flight the station draws
-        // round its line, src/render/underpass.ts), so the walk keeps clear of both walls at every corner
+        // round its line, src/render/line/underpass.ts), so the walk keeps clear of both walls at every corner
         const lines = w.areas.filter(a => a.along && Array.isArray(a.level) && Math.min(a.level[0], a.level[1]) <= -1 && /^(subway|stairs|ramp|walkway)$/.test(a.kind))
           .map(a => { const A = xz(a.along![0]), B = xz(a.along![1]); return { A, B, half: (a.kind === 'stairs' ? 2.8 : 3.6) / 2 + 0.6 }; });
         for (let k = 0; k < pts.length; k++) {

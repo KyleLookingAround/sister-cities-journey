@@ -11,7 +11,7 @@ import { gradeAt } from '../sim/packs.ts';
 import { toLatLon } from '../sim/geo.ts';
 import { PACKS } from '../app/packs.ts';
 import { wantsShadows } from '../app/prefs.ts';
-import { TrainView } from '../render/train.ts';
+import { TrainView } from '../render/traffic/train.ts';
 import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
 import type { Page } from './page.ts';

@@ -6,7 +6,7 @@
 // below ground and back in the open stretch; it reaches Plärrer. Stockport to St Peter's Square: the train, the walk out
 // of sight to the tram stop at Piccadilly, then the tram, end to end. Sheffield's Supertram, the West Midlands Metro, the
 // Paris Métro from under Gare du Nord and the Blackpool tram along the Promenade ride to their ends. Shots of each in build/check/.
-// Covers: tools/line/transit.mjs tools/build-transit.mjs src/render/tier0/ground.ts src/sim/crowd.ts src/sim/stops.ts src/sim/network.ts src/sim/units.ts src/render/train.ts src/render/line.ts src/render/linekit.ts src/render/stations.ts src/render/tunnels.ts src/render/lineside.ts src/render/stops.ts src/ui/picker.ts src/data/network/** src/main.ts
+// Covers: tools/line/transit.mjs tools/build-transit.mjs src/render/tier0/ground.ts src/sim/crowd.ts src/sim/stops.ts src/sim/network.ts src/sim/units.ts src/render/traffic/train.ts src/render/line/line.ts src/render/line/linekit.ts src/render/line/stations.ts src/render/line/tunnels.ts src/render/line/lineside.ts src/render/stops.ts src/ui/picker.ts src/data/network/** src/main.ts
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../build/check');

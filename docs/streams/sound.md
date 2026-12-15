@@ -31,6 +31,8 @@ Already in, switched off: the sea's rules (`beds()` in `mix.ts`: `bedSurf` by th
 
 ## Found
 
+**Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/sound.ts`, `sfx.ts` and `soundscape/*` are now in `src/render/sound/` (the soundscape's files directly in it); `tools/listen.mjs` reads either path at an older ref. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
+
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `sirenOf` (src/render/soundscape/packs.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 
 - Freesound's search wants short queries ("rain roof", not "rain on roof") and its previews (128 kbit/s MP3) are enough for 48 kbit/s mono beds. In ffmpeg, one input split into two trims came out empty; reading the file twice works.

@@ -3,14 +3,14 @@
 // string course and parapets, and the other viaducts (the brick arches into Piccadilly) wherever the rail stands well
 // above the ground; the girder underbridges; every road bridge over the line (brick arches where OSM says arch, else a
 // beam deck on brick abutments), at its real skew; and the Stockport Pyramid from its OSM footprint (the world skips
-// it); the other named landmarks by shape (src/render/landmark-shapes.ts); a viaduct whose detail says lit floodlit at
+// it); the other named landmarks by shape (src/render/line/landmark-shapes.ts); a viaduct whose detail says lit floodlit at
 // night. Merged per material.
 import * as THREE from 'three';
-import type { FeatureDef, RailLegDef } from '../sim/types.ts';
+import type { FeatureDef, RailLegDef } from '../../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
-import { mapColor } from './palette.ts';
-import { farLimit } from './view/cull.ts';
-import { NIGHT } from './scene.ts';
+import { mapColor } from '../palette.ts';
+import { farLimit } from '../view/cull.ts';
+import { NIGHT } from '../scene.ts';
 import { addShapes, drawShape, flood, shapeKit, shapeParts, type ShapeKit } from './landmark-shapes.ts';
 import { SHARED_BLOCK, sharedKitsOf } from './shared-kits.ts';
 
@@ -30,7 +30,7 @@ type KitAt = (x: number, z: number) => Kit;
 const LANDMARKS_DRAWN = new WeakMap<object, Map<string, string>>();
 const ownersOf = (legs: object) => { let o = LANDMARKS_DRAWN.get(legs); if (!o) { o = new Map(); LANDMARKS_DRAWN.set(legs, o); } return o; };
 /** A leg's claim to the named landmarks it names, made at its turn in the journey's order before any of it is built
- *  (src/render/line.ts, a leg drawn in sections): the same as its building would make, but not hostage to when its
+ *  (src/render/line/line.ts, a leg drawn in sections): the same as its building would make, but not hostage to when its
  *  sections are built. */
 /** Each named landmark's leg on a journey (for the checks). */
 export const landmarkOwners = (legs: object): Record<string, string> => Object.fromEntries(ownersOf(legs));
@@ -48,7 +48,7 @@ export function claimLandmarks(legs: object, leg: RailLegDef, shared?: (s: numbe
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
   // a kit for each block the structures stand in, and one for the landmarks drawn whole
-  // (merged with every other line's in the scene, per block: src/render/shared-kits.ts)
+  // (merged with every other line's in the scene, per block: src/render/line/shared-kits.ts)
   const block = (x: number, z: number) => `${Math.floor(x / SHARED_BLOCK)},${Math.floor(z / SHARED_BLOCK)}`;
   const kits = new Map<string, { k: Kit; x: number; z: number }>(), whole = newKit();
   const kitAt: KitAt = (x, z) => { const key = block(x, z); let b = kits.get(key); if (!b) { b = { k: newKit(), x, z }; kits.set(key, b); } return b.k; };
@@ -65,7 +65,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     // drawn once: a structure on railway a leg before this one drew is that leg's (a long line's sections over
     // Stockport Viaduct, built after the line into Piccadilly)
     if (ctx.shared && [f.from, (f.from + f.to) / 2, f.to].every(s => ctx.shared!(s))) continue;
-    // (a suspension railway's "bridge" is its beam, src/render/line.ts: no deck or arches under it)
+    // (a suspension railway's "bridge" is its beam, src/render/line/line.ts: no deck or arches under it)
     if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, kitAt); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
     else if (f.kind === 'overbridge') overLine(ctx, f, kitAt);
     else if (f.kind === 'cutting') cutting(ctx, f, kitAt);
@@ -73,7 +73,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     else if ((f.kind === 'landmark' || f.detail?.shape === 'pyramid') && once(f)) { drawn.push(f.id); }
     else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, whole.glass, g); drawn.push(f.id); }
     else if (f.detail?.shape === 'lattice') { lattice(ctx, f, g); drawn.push(f.id); }
-    // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
+    // the other named landmarks by their shape's kit (src/render/line/landmark-shapes.ts: the clock tower, the church, the
     // mill, the glass tower, the old station), the world's own block for each left out
     else if (f.kind === 'landmark' && drawShape(ctx, f, f.detail?.shape === 'church' ? churchAt(f) : sk)) drawn.push(f.id);
   }
@@ -312,7 +312,7 @@ function extentAcross(poly: XZ[], p: XZ, W: XZ): [number, number] | null {
 // ---- bridges over the line ----
 /** Where an overbridge stands across the line: its middle C, the road's direction R (skewed, to the right of travel)
  *  and the track's T, its width across (along R) and the clear span over the tracks, the rail, its top and soffit,
- *  its deck's width along T, and whether it's an arch. The decals (src/render/decals.ts) paint its faces from this. */
+ *  its deck's width along T, and whether it's an arch. The decals (src/render/art/decals.ts) paint its faces from this. */
 export function bridgeFrame(ctx: LineCtx, f: FeatureDef): { C: XZ; R: XZ; T: XZ; across: number; inner: number; rail: number; top: number; soffit: number; deckW: number; isArch: boolean; l: number; r: number; sin: number } {
   const { mainPath, ground } = ctx;
   const sm = (f.from + f.to) / 2, p = mainPath.at(sm), T = { x: p.dx, z: p.dz };

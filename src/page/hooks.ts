@@ -9,10 +9,10 @@ import { meetings, planStand } from '../sim/traffic.ts';
 import type { Rate } from '../app/clock.ts';
 import { SURFACE } from '../render/scene.ts';
 import type { Preset } from '../render/view/outside.ts';
-import { insideUnderpass, underpassClearance, underpassShells } from '../render/underpass.ts';
+import { insideUnderpass, underpassClearance, underpassShells } from '../render/line/underpass.ts';
 import { perfReport } from '../render/perf.ts';
-import { crossingsInScene } from '../render/junctions.ts';
-import { lineInventory, lineOwners } from '../render/line.ts';
+import { crossingsInScene } from '../render/line/junctions.ts';
+import { lineInventory, lineOwners } from '../render/line/line.ts';
 import { GROUND } from '../render/land.ts';
 import type { Page } from './page.ts';
 
@@ -65,7 +65,7 @@ export function installHooks(pg: Page): void {
     legs: () => ({ bus: { ...pg.legs.bus, pax: { ...pg.legs.bus.pax } }, pax: { ...pg.legs.pax }, fade: pg.legs.fade, caption: pg.legs.caption }),
   };
   window.__view = {
-    // (the road traffic drawn now: src/render/roads.ts)
+    // (the road traffic drawn now: src/render/traffic/roads.ts)
     roads: () => pg.roads.drawn,
     /** (how many of them stand where the passenger's train is: none, they wait behind it) */
     roadClash: () => pg.roads.clashes(),
@@ -85,7 +85,7 @@ export function installHooks(pg: Page): void {
     land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z)) }),
     /** The player's own figure and whether it was drawn (for the checks). */
     avatar: () => ({ drawn: !!pg.people?.me && pg.people.group.visible, where: pg.avatar.entry.where, u: pg.avatar.entry.u, v: pg.avatar.entry.v, y: pg.avatar.entry.y ?? null, sit: pg.avatar.entry.sit, seat: pg.avatar.entry.seat, cam: pg.camera.position.toArray(), h: pg.onRail() ? pg.snap.pax.h : pg.legs.pax.h, count: pg.people?.drawn ?? 0 }),
-    /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
+    /** The tunnel round the train (src/render/line/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
     tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.car]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
     /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
     streaming: () => ({ behind: pg.world?.behind() ?? false, held: pg.heldRate }),
@@ -96,7 +96,7 @@ export function installHooks(pg: Page): void {
     /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
     remakeWorld: () => pg.remakeWorld(pg.route),
     /** The frame drawn now (with ?frames=1), and whether a seam's world is still loading. */
-    /** What the line's built sections drew, and whose each station, landmark and signal is (src/render/line.ts). */
+    /** What the line's built sections drew, and whose each station, landmark and signal is (src/render/line/line.ts). */
     lineInventory: () => pg.lineRoot ? lineInventory(pg.lineRoot) : null,
     lineOwners: (claim = false) => pg.lineRoot ? lineOwners(pg.lineRoot, claim) : null,
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
@@ -178,7 +178,7 @@ export function installHooks(pg: Page): void {
         pg.pose = [ex, ry + up, ez, lx, ry + up - 3, lz];
       },
     },
-    /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
+    /** The level crossings in the scene (src/render/line/junctions.ts), nearest the train first, in lat/lon. */
     /** The scene, for the checks that look at what's drawn (read only). */
     scene: () => pg.scene,
     /** Points on the line's track (the train's own, clear of the train) at about each distance from the camera, on
@@ -201,9 +201,9 @@ export function installHooks(pg: Page): void {
         return pts;
       });
     },
-    /** Inside a station's subway (src/render/underpass.ts): whether the camera is, and the shells drawn. */
+    /** Inside a station's subway (src/render/line/underpass.ts): whether the camera is, and the shells drawn. */
     subway: () => ({ inside: insideUnderpass(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z), clear: underpassClearance(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z), world: pg.world?.group.visible ?? null, over: pg.overShown, shells: underpassShells() }),
-    /** The named landmarks drawn on the journey's legs (src/render/landmarks.ts), by feature id. */
+    /** The named landmarks drawn on the journey's legs (src/render/line/landmarks.ts), by feature id. */
     landmarks: () => { const out: string[] = []; pg.scene.traverse(o => { if (o.name === 'landmarks' && Array.isArray(o.userData.drawn)) out.push(...(o.userData.drawn as string[])); }); return [...new Set(out)]; },
     crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, pg.route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - pg.trainAt.x, c.z - pg.trainAt.z) })).sort((a, b) => a.d - b.d),
     /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */

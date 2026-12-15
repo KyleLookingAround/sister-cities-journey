@@ -53,7 +53,7 @@ export const SIZES = [
 export async function settle(page, max = 90000, slow = 1) {
   const t0 = Date.now(); max *= slow; let last = -1, steady = 0;
   while (Date.now() - t0 < max) {
-    // the world's tiles, and a long leg's sections of track (src/render/line.ts) still to build
+    // the world's tiles, and a long leg's sections of track (src/render/line/line.ts) still to build
     const w = await page.evaluate(() => { const s = window.__view?.stats()?.world; return s ? { ...s, pending: (s.pending ?? 0) + (window.__lineWaiting ?? 0) } : null; }).catch(() => null);
     const n = w?.tiles ?? 0;
     steady = n === last && !w?.pending ? steady + 1 : 0; last = n;

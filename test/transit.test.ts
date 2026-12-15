@@ -6,7 +6,7 @@ import { net, routeOf } from './net.ts';
 import { plan, morning } from '../src/sim/network.ts';
 import { Journey } from '../src/sim/journey.ts';
 import { dressStops } from '../src/sim/stops.ts';
-import { hallsOf } from '../src/render/tunnels.ts';
+import { hallsOf } from '../src/render/line/tunnels.ts';
 import { DEFAULT_SEAT, lowFloor, pickSeat, rideCar, seatsOf, unitFor } from '../src/sim/units.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { RailLegDef, WalkLegDef } from '../src/sim/types.ts';

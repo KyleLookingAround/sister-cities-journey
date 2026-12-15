@@ -19,7 +19,7 @@ import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
 import { SURFACE } from './scene.ts';
 import { GROUND, groundDefaults } from './land.ts';
-import { BORE_MIN } from './tunnels.ts';
+import { BORE_MIN } from './line/tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
 import { runIds, runOf } from '../sim/route.ts';

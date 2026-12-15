@@ -34,7 +34,7 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Found
 
-**Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used the `STOP_BACK` export from src/render/tram-hold.ts (the constant stays, used in its file). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
+**Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used the `STOP_BACK` export from src/render/traffic/tram-hold.ts (the constant stays, used in its file). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `firstTrainLeg` (src/sim/legs.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 

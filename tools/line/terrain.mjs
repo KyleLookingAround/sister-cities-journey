@@ -379,7 +379,7 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // a suspension railway's (its car's level, src/sim/units.ts, SUSPENDED_RISE): over the ground under it, which stays
   if (hung.has(id)) for (let k = 0; k < n; k++) r[k] += SUSPENDED_RISE;
   // what the rail is in at each sample, for the formation: 1 in a tunnel of 80 m or more (the hill stays over it, as
-  // src/render/tunnels.ts's BORE_MIN), 2 on a viaduct (the ground under it is never raised)
+  // src/render/line/tunnels.ts's BORE_MIN), 2 on a viaduct (the ground under it is never raised)
   const inside = new Uint8Array(n);
   if (hung.has(id)) inside.fill(2);
   for (const f of structures) { if (f.kind === 'tunnel' && f.to - f.from < 80) continue; const k0 = Math.max(0, Math.ceil((f.from + (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)), k1 = Math.min(n - 1, Math.floor((f.to - (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)); for (let k = k0; k <= k1; k++) inside[k] = f.kind === 'tunnel' ? 1 : 2; }

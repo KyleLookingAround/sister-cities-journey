@@ -1,4 +1,4 @@
-// A church's shape from OpenStreetMap, for the church kit (src/render/landmark-shapes.ts): which places of worship are
+// A church's shape from OpenStreetMap, for the church kit (src/render/line/landmark-shapes.ts): which places of worship are
 // drawn as a church (a Christian one, or a building tagged church, chapel or cathedral; never a mosque, temple or
 // synagogue, whose look the kit doesn't have), its stone, and its tower only where the map shows one (a bell tower or
 // a tower part inside the footprint, or the church's own tower tags), at the tower's mapped height or 24 m by rule.

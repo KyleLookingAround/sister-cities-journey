@@ -11,7 +11,7 @@
 //   own (off the platforms and the concourse, or above or below them: the footbridge, the subway, ramps, stairs,
 //   travelators) as a corridor 4.2 m wide, rising from the height at one end to the other.
 // - barriers: the gateline along the concourse's side facing the platforms (a cabinet every 0.9 m, a passage between
-//   each and a wide gate every eighth, as src/render/concourse.ts draws it), and one across the way to any platform
+//   each and a wide gate every eighth, as src/render/line/concourse.ts draws it), and one across the way to any platform
 //   that's reached from the concourse without passing it (Piccadilly's 13 and 14: from memory, see its note).
 //   A station with no concourse mapped (Stockport) walks by its own footways instead: OSM's indoor, tunnel and
 //   level-tagged footways and steps in the station, each node's height from its way's level (a stair's end on a
@@ -35,7 +35,7 @@ const { withConnections } = await import('../src/sim/connections.ts');
 
 const TODAY = '2026-12-06';
 // the ground and the rail's level (src/data/terrain: the Environment Agency's LIDAR, the base and the fine tiles), for
-// footways the map gives no level; the platform's top over the rail (src/render/stations.ts)
+// footways the map gives no level; the platform's top over the rail (src/render/line/stations.ts)
 const { Heights } = await import('../src/render/terrain.ts');
 const GROUND = (() => {
   try {
@@ -142,7 +142,7 @@ for (const [id, radius] of Object.entries(STATIONS)) {
         if (Math.floor(s / 0.9) % 8 === 4) continue;   // that cabinet isn't there: the wide gate runs from the one before
         gates.push([r2(s + 0.25), r2(Math.floor(next / 0.9) % 8 === 4 ? next + 0.9 : next)]);
       }
-      barriers.push({ id: `gateline-${k + 1}`, line: [ll(sd.a), ll(sd.b)], level: 0, gates, between: ['concourse', 'platform-ends'], note: 'The gateline along the concourse\'s side facing the platforms (src/render/concourse.ts draws it): gates are the passages along the line, metres from its first point.' });
+      barriers.push({ id: `gateline-${k + 1}`, line: [ll(sd.a), ll(sd.b)], level: 0, gates, between: ['concourse', 'platform-ends'], note: 'The gateline along the concourse\'s side facing the platforms (src/render/line/concourse.ts draws it): gates are the passages along the line, metres from its first point.' });
     });
     // the platform ends: from the gateline out to just past the nearest platform ends
     if (sides.length) {

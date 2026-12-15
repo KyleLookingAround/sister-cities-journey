@@ -8,7 +8,7 @@
 // camera clear of its walls; Heaton Chapel and Levenshulme walked into by their own mapped ways; the train beside a drawn
 // platform at every call both ways; staying on the platform after arriving, with the trains on from here; and no errors
 // anywhere.
-// Covers: tools/line/stopping.mjs src/data/network/network.json tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts src/ui/onward.ts
+// Covers: tools/line/stopping.mjs src/data/network/network.json tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/line/underpass.ts src/render/world/under.ts src/render/line/landmarks.ts src/render/line/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts src/ui/onward.ts
 const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
 const WAYS = [
   { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
@@ -33,7 +33,7 @@ export default async function ({ open, ok, side }) {
         j.jumpTo(w.tReady + 1); await wait(200); const ready = j.snapshot();
         const stops = j.stops(), arrive = j.events().find(e => e.kind === 'arrive');
         // the ride: a dozen moments from boarding to the far end, every one in the train's phases in order
-        // (the landmarks gathered along it: a line over 3 km is built in sections near the train, src/render/line.ts)
+        // (the landmarks gathered along it: a line over 3 km is built in sections near the train, src/render/line/line.ts)
         const phases = [], order = ['waiting', 'arriving', 'boarding', 'seated', 'alighting', 'arrived'], seen = new Set(window.__view.landmarks());
         for (let k = 0; k <= 12; k++) { j.jumpTo(arrive.t + (j.duration - arrive.t) * k / 12); await wait(120); phases.push(j.phase); window.__view.landmarks().forEach(l => seen.add(l)); }
         const inOrder = phases.every((p, k) => k === 0 || order.indexOf(p) >= order.indexOf(phases[k - 1]));
@@ -61,7 +61,7 @@ export default async function ({ open, ok, side }) {
       ok(`slice: ${tag} no errors`, !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   }),
-  // Stockport's subway a closed shell (src/render/underpass.ts): the walk starts inside it, the world and the station
+  // Stockport's subway a closed shell (src/render/line/underpass.ts): the walk starts inside it, the world and the station
   // buildings over it hidden whenever the camera is in it, and the camera never within 0.5 m of a wall
   async () => {
     const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, walkIn: true, date: '2026-07-15' });

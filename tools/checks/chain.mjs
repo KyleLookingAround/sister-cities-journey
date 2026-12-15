@@ -4,7 +4,7 @@
 // 16x. Each step hands over to the next (the last half minute of each played), every train after a walk leaves (it
 // isn't waiting for one that has gone), the walk's card clears once the train is under way, and the arrival card shows;
 // and no errors (the shader of the street lamps' pools among them). A shot of each end in build/check/.
-// Covers: src/sim/legs.ts src/sim/network.ts src/sim/skeleton.ts src/render/legs.ts src/render/world/lamps.ts
+// Covers: src/sim/legs.ts src/sim/network.ts src/sim/skeleton.ts src/render/traffic/legs.ts src/render/world/lamps.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {

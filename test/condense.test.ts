@@ -72,7 +72,7 @@ test('crossing a border: the welcome in the country\'s languages, then the train
 });
 
 test('station signs by country, a place\'s own on top', async () => {
-  const { signStyle } = await import('../src/render/signs.ts');
+  const { signStyle } = await import('../src/render/line/signs.ts');
   assert.equal(signStyle('lille-europe', 'fr-FR').platform, 'Voie');
   assert.equal(signStyle('bruxelles-midi', 'fr-BE').id, 'sncb');
   assert.equal(signStyle('stockport', 'en-GB').id, 'avanti');
