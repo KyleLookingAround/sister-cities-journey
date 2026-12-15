@@ -31,13 +31,6 @@ export class SharedKits {
     const under = (o: object) => { for (let p = o as THREE.Object3D | null; p; p = p.parent) if (p === root) return true; return false; };
     for (const s of this.slots.values()) for (const [o, l] of s.parts) if (under(o)) { for (const g of l) g.dispose(); s.parts.delete(o); s.dirty = true; this.dirty = true; }
   }
-  /** What an owner under `root` handed in: vertices by piece name (for the checks: a section rebuilt hands in the same). */
-  piecesOf(root: THREE.Object3D): Record<string, number> {
-    const under = (o: object) => { for (let p = o as THREE.Object3D | null; p; p = p.parent) if (p === root) return true; return false; };
-    const out: Record<string, number> = {};
-    for (const s of this.slots.values()) for (const [o, l] of s.parts) if (under(o)) for (const g of l) out[s.name] = (out[s.name] ?? 0) + (g.getAttribute('position')?.count ?? 0);
-    return out;
-  }
   /** Merge the blocks changed since the last call; true when any changed (rescan the culler). */
   flush(): boolean {
     if (!this.dirty) return false; this.dirty = false;

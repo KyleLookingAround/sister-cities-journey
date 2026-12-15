@@ -841,3 +841,10 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Golden views:** all 8 tier 0 views (7 changed, 1 same), then a third of the rest (11 changed, 3 slight), none failed. The sizes match round 33's (tier0-aveiro-station 54.1, tier0-crossing-traffic 29.2, channel-portal 32.3).
   - tier0-larisa-station and tier0-liguria-shore: the near roads, pavements and a car park are sharp, and the sea and shore are as before. Larisa has a long low wall in the same red as Aveiro's (the minor note of round 33).
 - **Regions:** no new regions or skeleton lines.
+
+## Round 36 (15 December, 06:00)
+
+- **Merged:** the long line's sections decided before any is built (architecture, 83018127), the rail level and trackDistance made faster with the same answers, the skeleton folded more cheaply, and the page's code preloaded.
+- **Golden views, a third (--quick, 14):** 10 changed, 4 slight, none failed.
+- **Found, serious (architecture):** gwml-paddington-shed (7.2 → 32.4) and gwml-paddington-platform (19 → 25.4). Paddington's approach tracks, platforms and train shed are gone, grass in their place, and it repeats on a second render. With 83018127 alone reverted locally, all of it comes back. It's on the coordinator's branch (a6af6347), not on main. Sent to architecture and the coordinator. Hold main until it's fixed.
+- The other changes are the sizes of round 35's (channel-portal 33.8, albula-landwasser-along 26.9).
