@@ -676,7 +676,7 @@ How it scales: an icon is a named exception in data on top of the rules (`docs/S
 - **Surprise me** (new): with 26,000 stations on the network, a button that picks a journey with a direct train, a good scenery score and a place you've never been, and sets the season to its best.
 - **See the line before you go** (new): the picker shows a line's slit-scan strip (from `tools/linestrip.mjs`) so you can see the sea, the moors or the viaduct before choosing.
 - **Plan it like a real traveller** (**built** 29 November: "Fastest", "Fewest changes", a searchable picker, saved and iconic journeys); next, a departure time and "Most scenic".
-- **Sleeper trains** (in part 1 December: sleepers run once a night in the skeleton; the berth and the night condensed still to do): the Caledonian Sleeper, the Nightjet; the night condenses and you wake to a new country.
+- **Sleeper trains** (now R26, night trains across Europe, 15 December; in part 1 December: sleepers run once a night in the skeleton; the berth and the night condensed still to do): the Caledonian Sleeper, the Nightjet; the night condenses and you wake to a new country.
 - **Eurostar through the Channel Tunnel** (**built** 29 November: St Pancras to Paris, condensed, dark in the tunnel, welcomed in French): twenty minutes of dark, then France and the announcements in French.
 - **Ferry crossings**: walk the deck, the White Cliffs falling away, gulls *(roadmap: ferries)*.
 - **High speed** (a generic high-speed train and sitting upstairs **built** 29 November): the speed display in the carriage at 300 km/h, the upper deck of a TGV over vineyards *(roadmap: double-deck)*.
@@ -758,7 +758,7 @@ On the roadmap as R21, parked. A real route at its most spectacular moment, from
 **For later, once their lines exist**:
 - **Monsoon on the Konkan**: India's coast line in July, Dudhsagar Falls by the bridge (after India lands).
 - **Cherry blossom week**: a Japanese line in sakura season, with petals and lanterns, only in the real season (Japan's forecast dates by latitude).
-- **The grand sleeper**: a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own.
+- **The grand sleeper** (in R26, step 6): a period sleeper through the Alps, Paris to Venice by the Simplon, under a name of its own.
 - **Steam days**: a line as it was, such as the Settle–Carlisle in the 1930s, from historic maps (OpenHistoricalMap, old OS sheets, licences to check).
 - **Under the Milky Way**: Adelaide to Darwin across the outback under the real night sky, from a star catalogue such as Hipparcos for the real stars (after Australia lands).
 - **Northern lights in Norway**: the Ofoten line from Narvik, and Bergen to Oslo.

@@ -6,7 +6,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 - **Paused**: every stream stopped on 8 December when the week's usage ran out, and restarted on 12 December with three at once (ideas, area-review, canopy).
 
-- **Now**, in order (reordered 13 December): a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), what looks wrong fixed everywhere (R2, each area), and the world built on the device (R13, world-on-device). The default journey (R1) moved to Later on the owner's word. Next leads with the release (R10).
+- **Now**, in order (reordered 13 December): a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), what looks wrong fixed everywhere (R2, each area), and the world built on the device (R13, world-on-device). The default journey (R1) moved to Later on the owner's word. Next leads with the night trains (R26, the owner's choice on 15 December), then the release (R10).
 - **Just landed** (8 December, before the pause): Australia, the USA and Canada on the skeleton, with journeys over several days (R6); the detail pack of Overture buildings and a built line drawn from the open map on the device, as a local proof (R13); GHSL sizing tier-0 towns; recorded sound beds behind a setting, levelled to one loudness (R4); the pages' structured data, HTML and link checks, Lighthouse, AVIF and WebP pictures and Wikidata facts (R19); axe, the first-load weigh and weekly dependency updates in the Checks (R10); vineyards and orchards in rows, tree species from forest inventories, autumn cereal in thin rows; the tram's lights held red while it waits.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions** (8 December): the logbook (R20, with R14); themed journeys, neon nights among them, parked and reusable as data (R21); a growing, curated list of iconic journeys, each passing area-review's rating before it shows. 7 December: reports (R16), a better multiplayer mode (R17), start near me (R18), a page for every journey and station (R19), the name kept, a supporter slot, Mapterhorn in the build tools.
@@ -109,7 +109,23 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 
 ## Next
 
-In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each. There's room for one more.
+In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each. Full at six since the night trains (R26) joined on 15 December.
+
+### R26. Night trains across Europe
+
+- **Why**: the owner, 15 December 2026 (relayed), choosing from the coordinator's big ideas: "night trains". Earlier, on night routes: "I want them to really shine if we do add any". Falling asleep in one country and waking in another is the journey only a train gives, and the world has to be worth looking at in the dark for it to work.
+- **Owner**: the coordinator, with cities (the berth, in Blender), art-direction (the dark world), skeleton-europe (sleeper services and calls) and sound.
+- **Status**: agreed 15 December; next after the work in hand. In part already: sleepers run once a night in the skeleton (1 December).
+- **Steps**:
+  1. **The berth**: a first-person sleeper cabin and its window, on either side of the line, with a real carriage type per operator (the Caledonian Sleeper's, a Nightjet's). Cities' Blender work, first in its rotation when it starts.
+  2. **The night condensed**: the hours between the last lit town and dawn pass quickly; the train slows to real time for lit stations, the border and the dawn. Seeded, and the view never skipped. The same pacing rule can later serve any long journey.
+  3. **The dark world**: lit windows, street lamps, stations lit at night, and stars where the sky is dark (art-direction has lit windows and street lamps next under R24, step 9). The town glow on the horizon from NASA Black Marble, already approved in the Tools table for how lit each town is at night.
+  4. **Waking somewhere new**: the dawn over a different country, the announcements in its language, and the arrival at its time in the service pattern (the logbook's "a sleeper's 07:30 arrival", R14).
+  5. **Calls as sleepers make them**: pick-up-only and set-down-only stops for sleepers and international trains, as service-pattern data (until now *suggested* under R6).
+  6. **The first journeys**, from what's built or close: the Caledonian Sleeper (Euston to Fort William and Inverness), a Nightjet, then the grand sleeper (Paris to Venice by the Simplon, under a name of its own, from R21's ideas). Each passes the iconic rating before it shows in Iconic.
+- **Not used**: real published timetables (GTFS). Service patterns stay data, made up but realistic, as now.
+- **Done when**: a player can board the Caledonian Sleeper at Euston, see the lit towns and the dark Highlands from the berth with the night passing quickly, and wake to the dawn and the right announcements before Fort William, on a phone.
+- **Links**: docs/IDEAS.md (Sleeper trains, The grand sleeper, Night lights), R14, R21, R24.
 
 ### R10. The first shareable release (sharing the link; no set date)
 
@@ -477,7 +493,7 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 | ffmpeg loudness levelling | Even levels across sounds | sound | R4 |
 | Freesound, CC0 only | Recorded beds | sound | R4, R21 |
 | Piper (trial) | Text-to-speech for announcements | sound | R4, R6, R22 |
-| Yale Bright Star Catalogue | The real night sky | art-direction | R21 |
+| Yale Bright Star Catalogue | The real night sky | art-direction | R21, R26 |
 | fast-check | Property tests for the sim (clocks, chains, seams) | skeleton-europe | R3, R5, R14, R15, R22 |
 | axe | Accessibility checks | pipeline | R10, R15, R19, R20 |
 | The bundle size watch | Keeps the page small | pipeline | R10, R13, R15 |
@@ -487,7 +503,7 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 | Planetiler | Vector tiles and PMTiles from OSM in minutes | world-on-device | R13 |
 | Copernicus GLO-30 | A second heights fallback | world-on-device | R13 |
 | GHSL (JRC, CC BY 4.0) | Built-up density and height: towns' character and crowds by rule | world-on-device | R6, R8, R13 |
-| NASA Black Marble | How lit each town is at night | world-on-device | R8 |
+| NASA Black Marble | How lit each town is at night | world-on-device | R8, R26 |
 | OS OpenMap Local (OGL) | Britain's buildings where OSM lacks them | junctions | R7 |
 | PDAL | LIDAR point clouds to building heights | junctions | R7 |
 | Natural Earth (public domain) | Coastlines and borders; the logbook's map, offline | slice-polish | R14, R20, R22, R24 |
@@ -638,6 +654,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Night trains** (15 December, relayed): "night trains", chosen from the coordinator's big ideas: night trains across Europe, next after the work in hand (R26).
 - **Where the built data lives** (13 December, relayed): "yes". The built data bundle (the data the tools generate, out of git from now on) goes in GitHub release assets, not a data/ prefix in the bucket. The pipeline stream builds it after steps 1 to 3 (R25, step 6).
 - **Two more yeses** (13 December, relayed): "yes" to chrome-launcher and esbuild as direct dev tools (the checks and the sound tools already used them; cc487fe2); and "yes" to deleting the switched-off account sign-in path, meaning the repository code and the deployed signup and where functions. No auth setting changes and no existing auth user is touched. The online stream does it when it next runs (R17).
 - **The world on the device into Now** (13 December, to the ideas stream): "move the world on the device into Now". R13 joins Now after R2.
