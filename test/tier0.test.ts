@@ -10,6 +10,7 @@ import { toLatLon, toXZ } from '../src/sim/geo.ts';
 import { decodeGrid, Heights } from '../src/render/terrain.ts';
 import { tier0Ground } from '../src/render/tier0/ground.ts';
 import { sceneryFor } from '../src/render/tier0/scenery.ts';
+import { clearOfTrack } from '../src/world/build/geometry.ts';
 import { buildStyleAt, type Packs } from '../src/sim/packs.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -249,4 +250,17 @@ test('a station with no built-up entry keeps its town by settlement and platform
   const route = skel;
   const before = townsOf(route).map(t => [t.id, t.size, t.reach]);
   for (const [id, , reach] of before) { const pl = route.places[id as string]!; assert.equal(pl.builtup, undefined); assert.ok(reach === [380, 700, 1100, 1700][sizeOf(pl)]); }
+});
+
+test("the map's boundaries and hedges are cut where they cross the line, not where they run beside it", () => {
+  const track = (_x: number, z: number) => Math.abs(z);   // a straight line along z = 0
+  const across = { kind: 'w', h: 1.2, pts: Float32Array.from([10, -40, 10, 40]) };
+  const beside = { kind: 'f', h: 1.4, pts: Float32Array.from([-50, 5, 50, 5]) };
+  const down = { kind: 'f', h: 1.4, pts: Float32Array.from([-50, 0.7, 50, 0.7]) };
+  const out = clearOfTrack([across, beside, down], track, 3.5);
+  assert.equal(out.length, 3, 'the crossing boundary in two pieces, the lineside fence whole, the one down the line gone');
+  const pieces = out.filter(l => l.kind === 'w');
+  assert.equal(pieces.length, 2);
+  for (const l of pieces) for (let k = 1; k < l.pts.length; k += 2) assert.ok(Math.abs(l.pts[k]!) > 3.4, 'no point of it within the bed');
+  assert.deepEqual([...out.find(l => l.kind === 'f')!.pts], [-50, 5, 50, 5]);
 });
