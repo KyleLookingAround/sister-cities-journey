@@ -12,7 +12,6 @@ import type { Preset } from '../render/outside.ts';
 import { insideUnderpass, underpassClearance, underpassShells } from '../render/underpass.ts';
 import { perfReport } from '../render/perf.ts';
 import { crossingsInScene } from '../render/junctions.ts';
-import { lineInventory, lineOwners } from '../render/line.ts';
 import { GROUND } from '../render/land.ts';
 import type { Page } from './page.ts';
 
@@ -96,9 +95,6 @@ export function installHooks(pg: Page): void {
     /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
     remakeWorld: () => pg.remakeWorld(pg.route),
     /** The frame drawn now (with ?frames=1), and whether a seam's world is still loading. */
-    /** What the line's built sections drew, and whose each station, landmark and signal is (src/render/line.ts). */
-    lineInventory: () => pg.lineRoot ? lineInventory(pg.lineRoot) : null,
-    lineOwners: () => pg.lineRoot ? lineOwners(pg.lineRoot) : null,
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
     stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
     /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
