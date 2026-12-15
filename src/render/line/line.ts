@@ -28,7 +28,7 @@ import { buildStyleAt } from '../../sim/packs.ts';
 import { buildLineside, claimSignals, signalOwnersOf } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from '../view/cull.ts';
-import { buildDecals, type DecalAtlas, type Decor } from '../decals.ts';
+import { buildDecals, type DecalAtlas, type Decor } from '../art/decals.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean;
   /** Whether nothing grows at (x, z): water, the sea, a beach (the world's bareAt). */
@@ -124,7 +124,7 @@ function claimLeg(route: RouteDef, leg: RailLegDef, main: Track): Claim {
 }
 
 /** The track(s), OLE, stations and landmarks for every rail leg: a short one built now, a long one in sections as the
- *  camera nears them (updateLine); with `dress`, the culture packs' decals along it (src/render/decals.ts; the page
+ *  camera nears them (updateLine); with `dress`, the culture packs' decals along it (src/render/art/decals.ts; the page
  *  seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }, opts: { whole?: boolean } = {}): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';

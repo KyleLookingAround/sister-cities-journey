@@ -685,7 +685,7 @@ export class TrainView {
   }
 
   /** Newspapers left in one car, on seats (seat index of seatsOf) or on the table in front of one: folded papers lying
-   *  at a slant, their front pages the sheet's cells left to right (src/render/decals.ts, paperSheet); merged into one
+   *  at a slant, their front pages the sheet's cells left to right (src/render/art/decals.ts, paperSheet); merged into one
    *  mesh drawn with the car's inside, so one draw, and only near. */
   addPapers(car: number, sheet: THREE.Texture, papers: { seat: number; yaw: number; table?: boolean }[]): void {
     const cv = this.cars[car], seats = seatsOf(this.spec, car), n = papers.length; if (!cv || !n) return;

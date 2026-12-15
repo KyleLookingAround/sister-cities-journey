@@ -13,24 +13,24 @@
 // ahead from samples along the line, and a square loaded later reuses what's painted, so a phone never re-uploads
 // it mid-journey. Nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
-import type { PlaceDef } from '../sim/types.ts';
-import { toLatLon, toXZ } from '../sim/geo.ts';
-import { Track } from '../sim/route.ts';
-import { decalFor, shopFor, unit, weekOf, type Context, type Decal, type LatLon, type Packs, type Spot } from '../sim/packs.ts';
-import { Builder, type LineCtx } from './line/linekit.ts';
-import { bridgeFrame } from './line/landmarks.ts';
-import { subwayWalls } from './line/underpass.ts';
-import { hallsOf } from './line/tunnels.ts';
-import { farLimit } from './view/cull.ts';
-import { mapColor } from './palette.ts';
-import { NIGHT } from './scene.ts';
-import { family } from './art/fonts.ts';
-import { drawMotif, useMotifs } from './art/motifs.ts';
-import { paintPoster, posterVariant } from './art/posters.ts';
-import { paintGraffiti } from './art/graffiti.ts';
-import { paintMural } from './art/murals.ts';
-import type { WorldSquare, Piece } from './world/tiles.ts';
-import { SQUARE } from './world/tiles.ts';
+import type { PlaceDef } from '../../sim/types.ts';
+import { toLatLon, toXZ } from '../../sim/geo.ts';
+import { Track } from '../../sim/route.ts';
+import { decalFor, shopFor, unit, weekOf, type Context, type Decal, type LatLon, type Packs, type Spot } from '../../sim/packs.ts';
+import { Builder, type LineCtx } from '../line/linekit.ts';
+import { bridgeFrame } from '../line/landmarks.ts';
+import { subwayWalls } from '../line/underpass.ts';
+import { hallsOf } from '../line/tunnels.ts';
+import { farLimit } from '../view/cull.ts';
+import { mapColor } from '../palette.ts';
+import { NIGHT } from '../scene.ts';
+import { family } from './fonts.ts';
+import { drawMotif, useMotifs } from './motifs.ts';
+import { paintPoster, posterVariant } from './posters.ts';
+import { paintGraffiti } from './graffiti.ts';
+import { paintMural } from './murals.ts';
+import type { WorldSquare, Piece } from '../world/tiles.ts';
+import { SQUARE } from '../world/tiles.ts';
 
 /** What the page gives the view to dress a place: the packs, and a point's context (its packs, the map round it,
  *  the date and the weather; `extra` the surface's own tags). */
@@ -514,7 +514,7 @@ export class WorldDecals {
   private painted: { x: number; z: number; use: string; d: Decal }[] = [];
   /** The named places' signs painted ahead, where they stand. */
   private named: { x: number; z: number; d: Decal }[] = [];
-  constructor(private route: import('../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
+  constructor(private route: import('../../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
     this.group.name = 'world-decals'; useMotifs(decor.packs);
     this.tracks = route.legs.filter(l => l.kind === 'rail').map(l => new Track((l as { track: [number, number][] }).track, route.origin));
   }

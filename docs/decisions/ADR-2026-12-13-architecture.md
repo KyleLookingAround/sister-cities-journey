@@ -92,6 +92,8 @@ beyond the approved list (ajv, madge).
   - `src/render/traffic/` (trams; `train.ts` cities', `legs.ts` slice-polish's, `tram-hold.ts` architecture's): the
     trains, the trams held at the lights, the buses and the journey's bus legs, the roads, their junctions and their
     traffic (from `src/render/`, 15 December).
+  - `src/render/art/` (artwork): the culture packs' decals join the painted art they place (`decals.ts`, from
+    `src/render/`, 15 December).
 
 ### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
 

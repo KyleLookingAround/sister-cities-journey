@@ -54,7 +54,7 @@
 //             in the Greifenstein tunnel looking ahead, running in
 //   upstairs, downstairs, duplex-outside  a double-deck TGV from Agde to Béziers: seated upstairs and downstairs looking
 //             out, and Outside alongside it (phone and desktop)
-//   culture-* the culture packs' decals (src/render/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
+//   culture-* the culture packs' decals (src/render/art/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)

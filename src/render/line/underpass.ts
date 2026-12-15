@@ -193,7 +193,7 @@ function carrierOf(ctx: LineCtx, pl: PlaceDef, ways: Way[]): (self: Way, p: XZ, 
   }) || (!waysOnly && floors.some(f => Math.abs(f.level - lv) < 0.6 && inPoly(p, f.poly)));
 }
 
-/** Plain stretches of subway wall at least `width` m long, for posters and paint (src/render/decals.ts): each one's
+/** Plain stretches of subway wall at least `width` m long, for posters and paint (src/render/art/decals.ts): each one's
  *  middle, the floor's height there, the wall's direction along and its face's normal (into the subway). */
 export function subwayWalls(ctx: LineCtx, pl: PlaceDef, width: number): { x: number; z: number; y: number; ux: number; uz: number; nx: number; nz: number }[] {
   const ways = waysOf(ctx, pl), holes = stairHoles(ctx, pl), carries = carrierOf(ctx, pl, ways), out: ReturnType<typeof subwayWalls> = [];

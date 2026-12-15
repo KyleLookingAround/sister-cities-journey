@@ -4,7 +4,7 @@
 import type * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
 import { buildLine, updateLine, FIRST_REACH } from '../render/line/line.ts';
-import { shelterAdverts, type DecalAtlas, type Decor } from '../render/decals.ts';
+import { shelterAdverts, type DecalAtlas, type Decor } from '../render/art/decals.ts';
 import { oneSetOfStations } from './startup.ts';
 import type { Page } from './page.ts';
 

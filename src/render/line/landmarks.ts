@@ -312,7 +312,7 @@ function extentAcross(poly: XZ[], p: XZ, W: XZ): [number, number] | null {
 // ---- bridges over the line ----
 /** Where an overbridge stands across the line: its middle C, the road's direction R (skewed, to the right of travel)
  *  and the track's T, its width across (along R) and the clear span over the tracks, the rail, its top and soffit,
- *  its deck's width along T, and whether it's an arch. The decals (src/render/decals.ts) paint its faces from this. */
+ *  its deck's width along T, and whether it's an arch. The decals (src/render/art/decals.ts) paint its faces from this. */
 export function bridgeFrame(ctx: LineCtx, f: FeatureDef): { C: XZ; R: XZ; T: XZ; across: number; inner: number; rail: number; top: number; soffit: number; deckW: number; isArch: boolean; l: number; r: number; sin: number } {
   const { mainPath, ground } = ctx;
   const sm = (f.from + f.to) / 2, p = mainPath.at(sm), T = { x: p.dx, z: p.dz };

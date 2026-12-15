@@ -31,7 +31,7 @@ import type { buildOverheard } from '../ui/overheard.ts';
 import type { Sheet } from '../ui/sheet.ts';
 import type { Clearance } from '../render/view/clearance.ts';
 import type { Culler } from '../render/view/cull.ts';
-import type { WorldDecals } from '../render/decals.ts';
+import type { WorldDecals } from '../render/art/decals.ts';
 import type { RegionLook } from '../render/regionlook.ts';
 import type { Sky } from '../render/sky.ts';
 import type { Together } from '../together.ts';

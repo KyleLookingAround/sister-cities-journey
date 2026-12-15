@@ -294,7 +294,7 @@ export function buildStops(leg: BusLegDef, origin: { lat: number; lon: number },
     const x = p.x - p.dz * side * off, z = p.z + p.dx * side * off;
     out.push({ x, z, ang: Math.atan2(-p.dz, p.dx), y: roadY.at(s + offset) + 0.12, side });
   }
-  // each stop's frame, for what dresses the stops (the decals' adshel posters, src/render/decals.ts)
+  // each stop's frame, for what dresses the stops (the decals' adshel posters, src/render/art/decals.ts)
   g.userData.stops = leg.replacement ? [] : out.map(o => ({ ...o }));
   // one merged mesh: each stop's parts in its own frame (x along the road, z out from it)
   for (const o of out) {
