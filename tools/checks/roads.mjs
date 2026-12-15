@@ -97,7 +97,12 @@ export default async function ({ open, ok, side, out }) {
       await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__tier === 0, null, { timeout: 90000, polling: 250 });
       await page.evaluate(() => window.__view.ready);
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('feature:stockport-viaduct', -5); });
-      await page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+      // (the streets and kerbs round the start are waited for, once more if they're slow; if they still aren't all in, the
+      // look goes ahead and its lines say so, as the reason for any it fails)
+      const settle = () => page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 120000, polling: 500 }).then(() => true, () => false);
+      const settled = await settle() || await settle();
+      const world = await page.evaluate(() => { const w = window.__view.stats().world; return { pending: w?.pending ?? null, squares: w?.osm?.squares ?? null }; });
+      const loaded = settled ? `settled (squares ${world.squares})` : `the world hadn't finished loading (pending ${world.pending}, squares ${world.squares})`;
       await page.evaluate(() => {
         const j = window.__journey, w = window, t0 = j.snapshot().clock; w.__owLook = { frames: 0, streets: 0, most: 0, with: 0, against: 0, parkedWith: 0, parkedAgainst: 0, done: false };
         const look = () => {
@@ -118,8 +123,10 @@ export default async function ({ open, ok, side, out }) {
       const ow = await page.evaluate(() => window.__owLook);
       // (counted from where each stands, a vehicle of a street meeting or running beside a one-way one can be taken for
       // its own: a few in a hundred are allowed, where one going the wrong way would be half of them)
-      ok('roads (tier 0): traffic on the one-way streets goes only their way', ow.done && ow.streets > 0 && ow.most >= 3 && ow.against <= ow.with * 0.02, JSON.stringify(ow));
-      ok('roads (tier 0): cars parked at their kerbs face their way', ow.parkedWith >= 3 && ow.parkedAgainst === 0, JSON.stringify(ow));
+      ok('roads (tier 0): traffic on the one-way streets goes only their way', ow.done && ow.streets > 0 && ow.most >= 3 && ow.against <= ow.with * 0.02, `${loaded}; ${JSON.stringify(ow)}`);
+      // (kerb cars on one-way streets are in view mostly in the opening frames: car parks take most of the parked cars drawn)
+      const fewParked = ow.parkedWith >= 3 ? '' : settled ? 'no kerb cars on one-way streets in view; ' : 'too few seen because ';
+      ok('roads (tier 0): cars parked at their kerbs face their way', ow.parkedWith >= 3 && ow.parkedAgainst === 0, `${fewParked}${loaded}; ${JSON.stringify(ow)}`);
       ok('roads (tier 0): no errors on the one-way streets', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
   };

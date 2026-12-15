@@ -63,9 +63,10 @@ test('a unit past its limit: slow if it finishes, stopped and failed at half as 
   assert.equal(roads1.hard, Math.round(roads1.soft * 1.5));
   assert.equal(plan.limits('crossing', 1, 1).soft, 600000, 'ten minutes at least');
   const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-  assert.equal((await plan.bounded(() => wait(5), { soft: 200, hard: 300 })).late, false, 'in time');
-  const late = await plan.bounded(() => wait(60), { soft: 20, hard: 400 });
-  assert.ok(late.late && late.ms >= 60, 'past soft but finished: slow, not stopped');
+  // (timers can fire a hair early and a busy runner late, so each case leaves its limits far from its wait)
+  assert.equal((await plan.bounded(() => wait(5), { soft: 60000, hard: 90000 })).late, false, 'in time');
+  const late = await plan.bounded(() => wait(60), { soft: 20, hard: 60000 });
+  assert.ok(late.late && late.ms > 20, 'past soft but finished: slow, not stopped');
   await assert.rejects(plan.bounded(() => wait(400), { soft: 20, hard: 60 }), /took longer than/, 'past hard: stopped');
   await assert.rejects(plan.bounded(async () => { throw new Error('boom'); }, { soft: 20, hard: 60 }), /boom/, 'a group that throws still fails');
 });

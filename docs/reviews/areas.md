@@ -834,3 +834,10 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Merged:** the ground's cover painted in a background worker, cloud shadows drifting under broken cloud, and the start-up file split into page modules (sky, world, dressing, trip).
 - **Golden views, a third (--quick, 14):** 12 changed, 2 slight, none failed. The changes are the same size as round 33's against the same references (channel-portal 32.2, albula-landwasser-along 26), so the cover painted in the worker looks as it did. Nothing new to report.
 - **Regions:** no new regions or skeleton lines.
+
+## Round 35 (15 December, 00:00)
+
+- **Merged:** tier 0's sky openness read every 8 m and blended, its map tiles asked for alongside the heights, water waited for along the first 800 m only, the shared building geometry and format, and data bundle 3430a93405b4.
+- **Golden views:** all 8 tier 0 views (7 changed, 1 same), then a third of the rest (11 changed, 3 slight), none failed. The sizes match round 33's (tier0-aveiro-station 54.1, tier0-crossing-traffic 29.2, channel-portal 32.3).
+  - tier0-larisa-station and tier0-liguria-shore: the near roads, pavements and a car park are sharp, and the sea and shore are as before. Larisa has a long low wall in the same red as Aveiro's (the minor note of round 33).
+- **Regions:** no new regions or skeleton lines.
