@@ -23,6 +23,8 @@
 // The Albula's 62 km leg is streamed in sections with its fine ground round the camera (src/render/line/line.ts): 228 to
 // 232 calls on desktop.
 // A miss names the three costliest parts.
+// Each moment also prints each renderer system's share of the frame (window.__view.systems(), src/render/system.ts): its ms
+// a frame and its draw calls and triangles, for the review; printed, not judged.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs
 import { MOMENTS, measure } from '../perf.mjs';
 
@@ -64,6 +66,9 @@ export async function run({ open, ok, side, slow }, names) {
           const top = r.rows.slice(0, 3).map(x => `${x.key} ${x.calls}/${x.triangles}`).join(', ');
           ok(`perf: ${name} ${m} within ${calls} calls and ${(tris / 1e6).toFixed(2)}M triangles`, r.info.calls <= calls && r.info.triangles <= tris,
             `${r.info.calls} calls, ${r.info.triangles} triangles (shadow ${r.shadow.calls}); most: ${top}`);
+          // each system's share (src/render/system.ts): ms a frame, calls/triangles; printed, not judged
+          const sys = await page.evaluate(() => window.__view.systems?.() ?? null).catch(() => null);
+          if (sys) console.log(`perf: ${name} ${m} systems  ${sys.filter(x => x.ms >= 0.05 || x.calls).map(x => `${x.name} ${x.ms} ms ${x.calls}/${Math.round(x.triangles / 1000)}k`).join(', ')}`);
         }
         ok(`perf: ${name}${way ? ' ' + way : ''} no page errors`, errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
