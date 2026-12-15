@@ -48,7 +48,7 @@ export interface Look {
 }
 
 /** The share of people with each: hat, scarf and umbrella drawn into the look here; the rest the renderer's cosmetic
- *  choices from the look (src/render/crowd.ts). */
+ *  choices from the look (src/render/people/crowd.ts). */
 export interface Dress { hat: number; scarf: number; umbrella: number; cap: number; glasses: number; headphones: number; coffee: number; phone: number }
 
 export interface CrowdDemand {

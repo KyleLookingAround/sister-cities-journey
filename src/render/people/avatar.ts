@@ -1,13 +1,13 @@
-// The player's own figure, in the outside view: the crowd's jointed body (src/render/crowd.ts) in the look they chose
+// The player's own figure, in the outside view: the crowd's jointed body (src/render/people/crowd.ts) in the look they chose
 // (src/sim/avatar.ts), placed from the same state the eyes use (the journey's pax and seat, or the eyes' own spot on
 // foot), so it's exactly where the player is: standing on the platform, walking, boarding and alighting, in the vestibule,
 // seated in their seat facing the right way. It's one more entry in the crowd's list, so it costs one more instance
 // of each part and no more draws; it isn't drawn in first person, so the eyes never see inside their own head. The
 // entry is reused: nothing is allocated in the loop. Nothing here changes the journey.
-import type { Journey, Pax, Snapshot } from '../sim/journey.ts';
-import type { CrowdEntry, Look } from '../sim/crowd.ts';
-import { carMiddle } from '../sim/units.ts';
-import { avatarOf, type AvatarLook } from '../sim/avatar.ts';
+import type { Journey, Pax, Snapshot } from '../../sim/journey.ts';
+import type { CrowdEntry, Look } from '../../sim/crowd.ts';
+import { carMiddle } from '../../sim/units.ts';
+import { avatarOf, type AvatarLook } from '../../sim/avatar.ts';
 
 export class Avatar {
   readonly entry: CrowdEntry;

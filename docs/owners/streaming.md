@@ -4,4 +4,4 @@ What the streaming stream owns (docs/OWNERS.md has the rules; the owning stream 
 
 | Area | Owner | Paths |
 | --- | --- | --- |
-| Loading and the service worker | streaming (closed: the coordinator) | `src/boot.ts`, `src/ui/loading.ts`, `src/app/retry.ts`, `src/render/ahead.ts`, `public/sw.js`, `tools/loadtime.mjs`, the chunking in `vite.config.ts` |
+| Loading and the service worker | streaming (closed: the coordinator) | `src/boot.ts`, `src/ui/loading.ts`, `src/app/retry.ts`, `src/render/view/ahead.ts`, `public/sw.js`, `tools/loadtime.mjs`, the chunking in `vite.config.ts` |

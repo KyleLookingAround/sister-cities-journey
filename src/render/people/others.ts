@@ -1,4 +1,4 @@
-// Other real players, drawn by the crowd's view (src/render/crowd.ts) with the same jointed figures as everyone else,
+// Other real players, drawn by the crowd's view (src/render/people/crowd.ts) with the same jointed figures as everyone else,
 // in their own coat: seated in their seat in the right car of the same train, standing or walking in it, or on foot
 // on a platform; each with a small name over their head (and "waves", or the set phrase they chose, for a moment).
 // Players on another train in the same departure aren't drawn (only the passenger's own train is), but count towards
@@ -6,13 +6,13 @@
 // crowd's entries (CrowdEntry, role 'player'); the seats they hold are kept out of the crowd's choice by the sim
 // (Journey's `avoid`, through Crowd.addExternal). The entries are reused: nothing is allocated in the loop.
 import * as THREE from 'three';
-import { CUSHION, PLATFORM, carMiddle } from '../sim/units.ts';
-import type { Journey } from '../sim/journey.ts';
-import type { CrowdEntry, Look } from '../sim/crowd.ts';
-import type { Spot } from '../sim/shared.ts';
-import { unpackAvatar, type AvatarLook } from '../sim/avatar.ts';
+import { CUSHION, PLATFORM, carMiddle } from '../../sim/units.ts';
+import type { Journey } from '../../sim/journey.ts';
+import type { CrowdEntry, Look } from '../../sim/crowd.ts';
+import type { Spot } from '../../sim/shared.ts';
+import { unpackAvatar, type AvatarLook } from '../../sim/avatar.ts';
 import type { CrowdView } from './crowd.ts';
-import type { TrainView, Ground } from './train.ts';
+import type { TrainView, Ground } from '../train.ts';
 
 const MAX = 32, LABEL_NEAR = 30, ID0 = 4064;   // ids for the crowd view's per-figure easing, clear of the crowd's own
 

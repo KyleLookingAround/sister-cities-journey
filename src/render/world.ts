@@ -23,7 +23,7 @@ import { demLoaded } from './tier0/dem.ts';
 import { Tier0Stream } from './tier0/stream.ts';
 import { sceneryFor, stationBuildings } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
-import { TrackAhead } from './ahead.ts';
+import { TrackAhead } from './view/ahead.ts';
 import { retrying } from '../app/retry.ts';
 import { hostedText } from './world/hosted.ts';
 

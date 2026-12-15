@@ -1,13 +1,13 @@
-// The ground under a walk, for the eyes (src/render/camera.ts takes heights from a Ground): through a station the walk's
+// The ground under a walk, for the eyes (src/render/view/camera.ts takes heights from a Ground): through a station the walk's
 // heights are above platform level, so the line's own Ground serves; out in the street they're the terrain's, taken
 // straight across each bridge the path crosses (the terrain model has none), and at a bus stop the road's level
 // beside the kerb. Each answers as a Ground whose railLevel is the walking surface less a platform's height, since the
 // eyes add that back. Nothing here changes the journey.
-import type { Walk } from '../sim/walk.ts';
-import { PLATFORM } from '../sim/units.ts';
-import type { Ground } from './train.ts';
-import type { RoadLevel } from './bus.ts';
-import type { Track } from '../sim/route.ts';
+import type { Walk } from '../../sim/walk.ts';
+import { PLATFORM } from '../../sim/units.ts';
+import type { Ground } from '../train.ts';
+import type { RoadLevel } from '../bus.ts';
+import type { Track } from '../../sim/route.ts';
 
 /** The street under a walk: the terrain at each point of its path (straight across its bridges), between them by the
  *  nearest segment. Read again every few seconds as finer terrain comes in. */

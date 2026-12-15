@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { FeatureDef, RailLegDef, SignalDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
 import { Builder, concreteTex, matte, palesTex, type LineCtx } from './linekit.ts';
-import { farLimit } from './cull.ts';
+import { farLimit } from './view/cull.ts';
 import { weathered } from './materials.ts';
 import { foliageAt } from '../sim/foliage.ts';
 
@@ -96,7 +96,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
     }
   }
   const leaf = new THREE.IcosahedronGeometry(1, 1);
-  // per 500 m chunk, each hidden beyond SCRUB_FAR (src/render/cull.ts)
+  // per 500 m chunk, each hidden beyond SCRUB_FAR (src/render/view/cull.ts)
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, ms: THREE.Matrix4[], name: string, colours?: THREE.Color[]) => {
     const by = new Map<THREE.Group, number[]>();
     ms.forEach((mm, i) => { const k = ctx.chunk(mm.elements[12]!, mm.elements[14]!); let a = by.get(k); if (!a) { a = []; by.set(k, a); } a.push(i); });

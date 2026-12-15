@@ -9,7 +9,7 @@
 // built and of the skeleton, are ride-lines' (split from this group on 14 December 2026 with the coordinator's
 // agreement while its owner, skeleton-europe, was away: it had outgrown its time limit). Screenshots of a failure go to
 // build/check/.
-// Covers: @page @sim src/boot.ts src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts src/ui/loading.ts index.html
+// Covers: @page @sim src/boot.ts src/render/train.ts src/render/view/camera.ts src/render/sky.ts src/render/sound/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/view/walk.ts src/ui/legs.ts src/ui/loading.ts index.html
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {

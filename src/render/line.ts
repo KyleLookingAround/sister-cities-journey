@@ -27,7 +27,7 @@ import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside, claimSignals, signalOwnersOf } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
-import { farByName, farLimit } from './cull.ts';
+import { farByName, farLimit } from './view/cull.ts';
 import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean;
@@ -809,7 +809,7 @@ function buildOle(ctx: LineCtx): void {
     }
   }
   const steelMat = matte('ole', '#9aa1a6'), insMat = matte('insulator', '#7a5a46');
-  // masts and booms are a few pixels wide at most beyond OLE_FAR, insulators beyond INSULATOR_FAR (src/render/cull.ts)
+  // masts and booms are a few pixels wide at most beyond OLE_FAR, insulators beyond INSULATOR_FAR (src/render/view/cull.ts)
   for (const [c, b] of steel) { const m = b.mesh(steelMat, 'ole'); if (m) c.add(farLimit(m, OLE_FAR)); }
   for (const [c, b] of insul) { const m = b.mesh(insMat, 'insulators'); if (m) c.add(farLimit(m, INSULATOR_FAR)); }
 
