@@ -17,7 +17,7 @@ import type { RouteDef } from '../sim/types.ts';
 import { addPhoto, listPhotos, type Photo } from '../app/album.ts';
 import { pageFor, findPage, everFound, noteFound, noteTicket, noteArrived, noteDaily, type JournalPage } from '../app/journal.ts';
 import { GuardView } from '../render/guard.ts';
-import { Sfx } from '../render/sfx.ts';
+import { Sfx } from '../render/sound/sfx.ts';
 import './styles/aboard.css';
 
 export interface AboardDeps {

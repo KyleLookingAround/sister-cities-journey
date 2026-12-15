@@ -16,7 +16,7 @@ import type { CrowdView } from '../render/crowd.ts';
 import type { Avatar } from '../render/avatar.ts';
 import type { EyeRig } from '../render/camera.ts';
 import type { OutsideRig } from '../render/outside.ts';
-import type { Sound } from '../render/sound.ts';
+import type { Sound } from '../render/sound/sound.ts';
 import type { World } from '../render/world.ts';
 import type { TunnelDark } from '../render/tunnels.ts';
 import type { LegsView } from '../render/legs.ts';

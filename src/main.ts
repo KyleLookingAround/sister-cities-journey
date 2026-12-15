@@ -22,7 +22,7 @@ import { Avatar } from './render/avatar.ts';
 import { packAvatar } from './sim/avatar.ts';
 import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
-import { Sound } from './render/sound.ts';
+import { Sound } from './render/sound/sound.ts';
 import { createWorld } from './render/world.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';

@@ -26,10 +26,12 @@ const PICK = {
 const names = argv.length ? argv : Object.keys(PICK);
 const BASE = { place: 'carriage', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 1, doors: 0, curve: 0, rain: 0, wind: 3, night: 0 };
 
-/** The engine and the mix bundled from a directory holding src/render/soundscape/ and src/data/soundscape.json. */
+/** The engine and the mix bundled from a directory holding src/render/sound/ (src/render/soundscape/ before 15 December
+ *  2026) and src/data/soundscape.json. */
 async function bundleFrom(dir) {
+  const at = existsSync(join(dir, 'src/render/sound/engine.ts')) ? 'src/render/sound' : 'src/render/soundscape';
   const r = await build({
-    stdin: { contents: `import { Engine } from './src/render/soundscape/engine.ts'; import { mixFor } from './src/render/soundscape/mix.ts'; window.__sb = { Engine, mixFor };`, resolveDir: dir, loader: 'ts' },
+    stdin: { contents: `import { Engine } from './${at}/engine.ts'; import { mixFor } from './${at}/mix.ts'; window.__sb = { Engine, mixFor };`, resolveDir: dir, loader: 'ts' },
     bundle: true, format: 'iife', write: false, loader: { '.json': 'json' }, logLevel: 'silent',
   });
   return r.outputFiles[0].text;
@@ -37,7 +39,7 @@ async function bundleFrom(dir) {
 /** The soundscape's files as they were at a ref, in a scratch directory. */
 function checkout(ref) {
   const dir = mkdtempSync(join(tmpdir(), 'listen-'));
-  const files = execFileSync('git', ['ls-tree', '-r', '--name-only', ref, 'src/render/soundscape', 'src/data/soundscape.json'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const files = execFileSync('git', ['ls-tree', '-r', '--name-only', ref, 'src/render/sound', 'src/render/soundscape', 'src/data/soundscape.json'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
   for (const f of files) { mkdirSync(join(dir, dirname(f)), { recursive: true }); writeFileSync(join(dir, f), execFileSync('git', ['show', `${ref}:${f}`], { cwd: root })); }
   return dir;
 }

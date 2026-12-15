@@ -1,4 +1,4 @@
-// The soundscape on its own, rendered faster than real time: bundles the engine and the mix (src/render/soundscape/)
+// The soundscape on its own, rendered faster than real time: bundles the engine and the mix (src/render/sound/)
 // with esbuild, renders scenes in headless Chromium's OfflineAudioContext (the mix set every 50 ms, as on the page,
 // through the page's compressor and limiter) and measures each (tools/audio-analyse.mjs), whole and layer by layer.
 //   node tools/sound-bench.mjs [scene ...]      scenes below; --layers also measures each layer alone; --light for Light
@@ -10,7 +10,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { analyse } from './audio-analyse.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
-/** The scenes: what the passenger hears from (src/render/soundscape/mix.ts Listen), over the base below. */
+/** The scenes: what the passenger hears from (src/render/sound/mix.ts Listen), over the base below. */
 export const SCENES = {
   seated: { place: 'carriage', speed: 20, accel: 0 },
   braking: { place: 'carriage', speed: 14, accel: -0.7 },
@@ -32,7 +32,7 @@ const LAYERS = ['rumble', 'roar', 'air', 'motor', 'diesel', 'tilt', 'squeal', 'h
 /** Bundle the engine for the page. */
 export async function bundle() {
   const r = await build({
-    stdin: { contents: `import { Engine } from './src/render/soundscape/engine.ts'; import { mixFor, blankMix } from './src/render/soundscape/mix.ts'; window.__sb = { Engine, mixFor, blankMix };`, resolveDir: root, loader: 'ts' },
+    stdin: { contents: `import { Engine } from './src/render/sound/engine.ts'; import { mixFor, blankMix } from './src/render/sound/mix.ts'; window.__sb = { Engine, mixFor, blankMix };`, resolveDir: root, loader: 'ts' },
     bundle: true, format: 'iife', write: false, loader: { '.json': 'json' }, logLevel: 'silent',
   });
   return r.outputFiles[0].text;

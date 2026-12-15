@@ -5,7 +5,7 @@
 // cab, middle, front cab) and part (body, glass, lamps), so every train of a kind is three or so draw calls however
 // many there are. A Class 66 and its wagons (containers, or stone in hoppers) are built here, from memory. Each frame
 // puts every car near enough on its own two bogies on the rails, and notes a train passing close by the camera, for the
-// whoosh and the pressure wave (src/render/sound.ts). Drawn, so nothing here changes the journey.
+// whoosh and the pressure wave (src/render/sound/sound.ts). Drawn, so nothing here changes the journey.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapColor } from './palette.ts';

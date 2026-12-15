@@ -79,6 +79,8 @@ beyond the approved list (ajv, madge).
   `src/data` and itself, never three, the panels, the app, the renderer, the document or fetch; `src/sim` and `src/data`
   don't import it, and the renderer, the workers (its `square` job) and the tools do.
 - The render systems' boundaries (job 5's folders) are added here as the folders are made, with their owners.
+  - `src/render/sound/` (sound): the soundscape's engine, mix and packs, the page's sound and the effects (from
+    `src/render/soundscape/`, `sound.ts` and `sfx.ts`, 15 December).
 
 ### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
 
