@@ -39,8 +39,9 @@ if (!existsSync(script)) { console.error(`no ${script} yet`); process.exit(1); }
 const python = opt('--python', process.env.BPY_PYTHON ?? 'python3');
 execFileSync(python, [script, '--spec', specFile, '--out', raw], { stdio: 'inherit' });
 
-// 3. compressed for the page, and a lower-detail copy for far cars (about a quarter of the triangles)
-const pack = (o, extra) => execFileSync(join(root, 'node_modules/.bin/gltfpack'), ['-i', raw, '-o', o, '-cc', ...extra], { stdio: 'inherit' });
+// 3. compressed for the page, and a lower-detail copy for far cars (about a quarter of the triangles), keeping the
+// parts' node names and the materials' token names, which the page finds them by (src/render/unit-model.ts)
+const pack = (o, extra) => execFileSync(join(root, 'node_modules/.bin/gltfpack'), ['-i', raw, '-o', o, '-cc', '-kn', '-km', ...extra], { stdio: 'inherit' });
 const near = join(pub, `${unit}.glb`), far = join(pub, `${unit}-far.glb`);
 pack(near, []); pack(far, ['-si', '0.25']);
 for (const f of [raw, near, far]) console.log(`  ${f.replace(root + '/', '')}: ${(statSync(f).size / 1024).toFixed(0)} KB`);

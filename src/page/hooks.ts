@@ -87,6 +87,8 @@ export function installHooks(pg: Page): void {
     avatar: () => ({ drawn: !!pg.people?.me && pg.people.group.visible, where: pg.avatar.entry.where, u: pg.avatar.entry.u, v: pg.avatar.entry.v, y: pg.avatar.entry.y ?? null, sit: pg.avatar.entry.sit, seat: pg.avatar.entry.seat, cam: pg.camera.position.toArray(), h: pg.onRail() ? pg.snap.pax.h : pg.legs.pax.h, count: pg.people?.drawn ?? 0 }),
     /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
     tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.car]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
+    /** The passenger's train's model built in Blender, once it's in (src/render/unit-model.ts), else null. */
+    model: (): string | null => (pg.train?.group.userData.model as string | undefined) ?? null,
     /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
     streaming: () => ({ behind: pg.world?.behind() ?? false, held: pg.heldRate }),
     /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */

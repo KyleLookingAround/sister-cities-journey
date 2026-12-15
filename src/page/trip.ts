@@ -12,6 +12,7 @@ import { toLatLon } from '../sim/geo.ts';
 import { PACKS } from '../app/packs.ts';
 import { wantsShadows } from '../app/prefs.ts';
 import { TrainView } from '../render/train.ts';
+import { useModel, wantsModel } from '../render/unit-model.ts';
 import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
 import type { Page } from './page.ts';
@@ -56,6 +57,8 @@ export function tripOf(pg: Page, d: TripDeps): {
     train?.dispose(); train = new TrainView(j.unit, d.env(), wantsShadows(pg.prefs)); pg.scene.add(train.group);
     pg.weatherView.hookTrain(train.glass, train.paint);
     d.placePapers();
+    // the unit built in Blender, on trial behind ?model=1 (src/render/unit-model.ts)
+    if (wantsModel(j.unit)) void useModel(train);
   }
   /** Take a train: by its id, else by its service pattern's (the first of it: a time of day moves the ids). */
   function choose(id: string | undefined, pattern?: string | null): void {

@@ -56,6 +56,9 @@ export interface UnitSpec {
   /** The livery's tokens (--map-<name> colours, src/ui/styles/tokens.css): body, lower, band, doors, roof, seats. */
   livery: { body: string; lower: string; band: string; door: string; roof: string; seat: string; seatHead: string };
   note: string;
+  /** A model built in Blender for this unit (tools/models/<model>.py, public/models/<model>.glb), drawn in place of
+   *  the procedural body when the page asks for it (src/render/unit-model.ts). */
+  model?: string;
 }
 
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
@@ -372,7 +375,7 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     return enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate'));
   if (cls === 323 && rule.kind === 'stopping')
-    return enlarge(thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate'));
+    return { ...enlarge(thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate')), model: 'class-323' };
   return null;
 }
 

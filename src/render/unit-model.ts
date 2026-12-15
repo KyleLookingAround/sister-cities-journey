@@ -1,0 +1,154 @@
+// A unit built in Blender (the owner's trial, docs/ROADMAP.md R24; tools/models/build.mjs): its glTF, compressed with
+// meshopt, loaded by three's own GLTFLoader and MeshoptDecoder (no runtime dependency) and put into the passenger's
+// train in place of the procedural body, car by car, keeping everything the train does: its materials (the weather's
+// glass and paint), where each car is placed, the doors opening on the platform side, the insides drawn only near, the
+// seats in full only in the car the camera is in or beside. Behind a switch: the unit's spec names its model
+// (UnitSpec.model) and the page asks with ?model=1, so today's train stays the default while the owner judges the trial.
+//
+// The file's nodes (tools/models/class-323.py): cab-* and mid-* for a driving car (its cab at +x; the rear one turned
+// round) and a middle car, door-leaf and door-pane, one seat and a table one metre across. Their materials are named
+// by the colour tokens (--map-<name>), turned into vertex colours here, so a livery stays data and each car draws in
+// the same few calls as today's. The far file (<model>-far.glb, a quarter of the triangles) draws a car's shell beyond
+// FAR m and the seats seen from another car.
+import * as THREE from 'three';
+import { mapColor } from './palette.ts';
+import type { TrainView } from './train.ts';
+import { seatsOf, type UnitSpec } from '../sim/units.ts';
+
+const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
+
+/** Whether the page asks for the units built in Blender (?model=1), for a unit that has one. */
+export const wantsModel = (spec: UnitSpec): boolean =>
+  !!spec.model && typeof location !== 'undefined' && new URLSearchParams(location.search).get('model') === '1';
+
+interface Parts { [name: string]: THREE.BufferGeometry }
+const loaded = new Map<string, Promise<{ near: Parts; far: Parts }>>();
+
+/** The shade baked into the inside's vertex colours, as the procedural train bakes its own (src/render/train.ts). */
+function bake(nx: number, ny: number, nz: number, y: number, top: number): number {
+  const up = Math.max(0, Math.min(1, y / top)), ao = 0.6 + 0.4 * Math.pow(up, 0.7);
+  return ao * (ny > 0.5 ? 1.0 : ny < -0.5 ? 0.62 : 0.84 + 0.05 * nx + 0.03 * nz);
+}
+
+/** Every mesh under a node merged into one geometry in the node's frame: float positions, normals, uvs, and colours
+ *  from the materials' token names. */
+function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
+  const node = root.getObjectByName(name); if (!node) throw new Error(`unit model: no ${name}`);
+  const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [];
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  node.traverse(o => {
+    const mesh = o as THREE.Mesh; if (!mesh.isMesh) return;
+    m.multiplyMatrices(inv, mesh.matrixWorld); nm.getNormalMatrix(m);
+    const g = mesh.geometry, pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), uv = g.getAttribute('uv');
+    const mat = mesh.material as THREE.MeshStandardMaterial, c = mapColor(mat.name, '#' + mat.color.getHexString()), base = P.length / 3;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m); P.push(v.x, v.y, v.z);
+      if (nrm) { v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
+      U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0); C.push(c.r, c.g, c.b);
+    }
+    const idx = g.getIndex();
+    if (idx) for (let i = 0; i < idx.count; i++) I.push(base + idx.getX(i)); else for (let i = 0; i < pos.count; i++) I.push(base + i);
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  out.setIndex(I); out.computeBoundingSphere(); return out;
+}
+
+/** The model's parts, near and far, loaded once a page. */
+function load(model: string): Promise<{ near: Parts; far: Parts }> {
+  let p = loaded.get(model);
+  if (!p) {
+    p = (async () => {
+      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+      const read = async (file: string): Promise<Parts> => {
+        const gltf = await loader.loadAsync(`${base}models/${file}`), root = gltf.scene; root.updateMatrixWorld(true);
+        const parts: Parts = {};
+        root.traverse(o => { if (o.name && /^(cab|mid|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name); });
+        // the loader's own geometry and materials are copied out; let them go
+        root.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); } });
+        return parts;
+      };
+      const [near, far] = await Promise.all([read(`${model}.glb`), read(`${model}-far.glb`)]);
+      return { near, far };
+    })();
+    loaded.set(model, p);
+  }
+  return p;
+}
+
+/** Join geometries, each moved by its matrix, into one; colours multiplied by `shade` where given. */
+function join(items: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[], shade?: (n: THREE.Vector3, p: THREE.Vector3) => number): THREE.BufferGeometry {
+  const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const { g, m } of items) {
+    nm.getNormalMatrix(m);
+    const pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), uv = g.getAttribute('uv'), col = g.getAttribute('color'), idx = g.getIndex()!, base = P.length / 3;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m); n.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize();
+      P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); U.push(uv.getX(i), uv.getY(i));
+      const k = shade ? shade(n, v) : 1; C.push(col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+    }
+    for (let i = 0; i < idx.count; i++) I.push(base + idx.getX(i));
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  out.setIndex(I); out.computeBoundingSphere(); return out;
+}
+
+/** Put the unit's Blender model into the train, once it's loaded; true when it's in. The procedural train shows
+ *  meanwhile, and stays if the files don't load. */
+export async function useModel(train: TrainView): Promise<boolean> {
+  const spec = train.spec; if (!spec.model) return false;
+  let parts: { near: Parts; far: Parts };
+  try { parts = await load(spec.model); } catch (e) { console.warn('unit model:', e); return false; }
+  if (!train.group.parent) return false;   // replaced while it loaded
+  const { near, far } = parts, mine: THREE.BufferGeometry[] = [], I = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI);
+  const warm = mapColor('cabin-warm', '#fff1dc'), w = (warm.r + warm.g + warm.b) / 3;
+  const keep = <T extends THREE.BufferGeometry>(g: T): T => { mine.push(g); return g; };
+  // shared by every car: the door's leaf and pane, the seat near and far
+  const seatShade = (n: THREE.Vector3, p: THREE.Vector3) => bake(n.x, n.y, n.z, p.y, spec.ceiling) * w;
+  const leaf = keep(join([{ g: near['door-leaf']!, m: I }])), pane = keep(join([{ g: near['door-pane']!, m: I }]));
+  const seatNear = keep(join([{ g: near['seat']!, m: I }], seatShade)), seatFar = keep(join([{ g: far['seat']!, m: I }], seatShade));
+  for (const [k, car] of train.cars.entries()) {
+    const cab = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0, pre = cab ? 'cab' : 'mid', m = cab === -1 ? turn : I;
+    const byName = (n: string) => car.group.getObjectByName(n) as THREE.Mesh;
+    const part = (src: Parts, n: string) => src[`${pre}-${n}`];
+    // the shell: near, and the far file's beyond FAR m (one drawn at a time)
+    const shell = byName('shell'), nearShell = keep(join([{ g: part(near, 'shell')!, m }])), farShell = keep(join([{ g: part(far, 'shell')!, m }]));
+    const lod = new THREE.LOD(); lod.name = 'shell';
+    const farMesh = new THREE.Mesh(farShell, shell.material); farMesh.castShadow = shell.castShadow; farMesh.receiveShadow = shell.receiveShadow;
+    shell.geometry = nearShell; shell.name = 'shell-near'; farMesh.name = 'shell-far';
+    car.group.remove(shell); lod.addLevel(shell, 0); lod.addLevel(farMesh, FAR); car.group.add(lod);
+    // the inside, with the tables at their bays, shaded as the procedural train's is
+    const seats = seatsOf(spec, k), tables: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[] = [], tabled = new Set<number>();
+    for (const st of seats) if (st.table && st.facing === 1) {
+      const c = st.u + 0.7, key = Math.round(c * 10) * (st.v < spec.aisleV ? -1 : 1); if (tabled.has(key)) continue; tabled.add(key);
+      const left = st.v < spec.aisleV, za = left ? -spec.inW + 0.02 : spec.aisleV + 0.24, zb = left ? spec.aisleV - 0.24 : spec.inW - 0.02;
+      tables.push({ g: near['table']!, m: new THREE.Matrix4().makeTranslation(c, spec.floor, (za + zb) / 2).multiply(new THREE.Matrix4().makeScale(1, 1, zb - za)) });
+    }
+    const shade = (n: THREE.Vector3, p: THREE.Vector3) => bake(n.x, n.y, n.z, p.y - spec.floor, spec.ceiling) * w;
+    byName('inside').geometry = keep(join([{ g: part(near, 'inside')!, m }, ...tables], shade));
+    byName('glass').geometry = keep(join([{ g: part(near, 'glass')!, m }]));
+    const lamp = cab === 1 ? part(near, 'head') : cab === -1 ? part(near, 'tail') : undefined;
+    byName('head-lamps').geometry = keep(join([{ g: part(near, 'lights')!, m }, ...(lamp ? [{ g: lamp, m }] : [])]));
+    // the seats, one instanced draw each, from the sim's own seat list; the far file's for the plainer ones
+    const place = seats.map(st => new THREE.Matrix4().makeTranslation(st.u, spec.floor, st.v).multiply(st.facing < 0 ? turn : I));
+    const instanced = (g: THREE.BufferGeometry, old: THREE.Mesh, name: string) => {
+      const im = new THREE.InstancedMesh(g, old.material, place.length);
+      place.forEach((mx, i) => im.setMatrixAt(i, mx)); im.computeBoundingSphere(); im.name = name; im.visible = old.visible;
+      car.group.remove(old); car.group.add(im); return im;
+    };
+    const fullSeats = instanced(seatNear, car.seats, 'seats'), loSeats = instanced(seatFar, car.seatsLo, 'seats-far');
+    car.inside[car.inside.indexOf(car.seats)] = fullSeats; car.seats = fullSeats; car.seatsLo = loSeats;
+    // the door leaves and their panes: the same instances, opened by the train as before
+    car.leaves.geometry = leaf; car.panes.geometry = pane;
+  }
+  train.group.addEventListener('removed', () => { for (const g of mine) g.dispose(); });
+  train.group.userData.model = spec.model;
+  return true;
+}
+
