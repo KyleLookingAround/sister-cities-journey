@@ -1,7 +1,7 @@
 // The first slice, Stockport to Manchester Piccadilly and back (docs/reviews/slice-2026-11-30.md), at every time of day
 // with the weather choices between them: the walk in from the entrance (Stockport's subway, Piccadilly's concourse)
 // to the train's platform; the wait there; the ride end to end with the train's stops in order; every named landmark
-// of the line drawn both ways (Stockport Viaduct, the Pyramid, the Town Hall, St Mary's, Hat Works, Mayfield, Beetham
+// of the line drawn both ways along the ride (Stockport Viaduct, the Pyramid, the Town Hall, St Mary's, Hat Works, Mayfield, Beetham
 // Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
 // in leaf in July and turned in November; the M60, Heaton Lane and the Mersey under the viaduct drawn as road and
 // water; Stockport's subway a closed shell the walk starts inside, with nothing of the world seen from it and the
@@ -33,8 +33,9 @@ export default async function ({ open, ok, side }) {
         j.jumpTo(w.tReady + 1); await wait(200); const ready = j.snapshot();
         const stops = j.stops(), arrive = j.events().find(e => e.kind === 'arrive');
         // the ride: a dozen moments from boarding to the far end, every one in the train's phases in order
-        const phases = [], order = ['waiting', 'arriving', 'boarding', 'seated', 'alighting', 'arrived'];
-        for (let k = 0; k <= 12; k++) { j.jumpTo(arrive.t + (j.duration - arrive.t) * k / 12); await wait(120); phases.push(j.phase); }
+        // (the landmarks gathered along it: a line over 3 km is built in sections near the train, src/render/line.ts)
+        const phases = [], order = ['waiting', 'arriving', 'boarding', 'seated', 'alighting', 'arrived'], seen = new Set(window.__view.landmarks());
+        for (let k = 0; k <= 12; k++) { j.jumpTo(arrive.t + (j.duration - arrive.t) * k / 12); await wait(120); phases.push(j.phase); window.__view.landmarks().forEach(l => seen.add(l)); }
         const inOrder = phases.every((p, k) => k === 0 || order.indexOf(p) >= order.indexOf(phases[k - 1]));
         // stepping off: where they stood up, and where they are once arrived (walked clear along the platform)
         const end = j.events().find(e => e.kind === 'end'), stand = j.duration - 12;
@@ -46,7 +47,7 @@ export default async function ({ open, ok, side }) {
         j.jumpTo(j.duration + 600); await wait(1500);
         const on = { t: j.t, d: j.duration, where: j.snapshot().pax.where, card: !!document.querySelector('.mini-slot:not([hidden]) .onward'), rows: document.querySelectorAll('.onward .dep').length, at: document.querySelector('.onward .ow-at')?.textContent ?? '' };
         return { w, at0: at0.where, mid: { where: mid.where, walking: !!mid.walking }, ready: { where: ready.pax.where, phase: ready.phase }, stops: stops.map(s => s.name), platform: stops[0]?.platform, phases, inOrder,
-          arrived: off1.phase, offWhere: off1.pax.where, walked, on, landmarks: window.__view.landmarks(), weather: window.__view.weather(), hud: j.hud() };
+          arrived: off1.phase, offWhere: off1.pax.where, walked, on, landmarks: [...seen], weather: window.__view.weather(), hud: j.hud() };
       });
       ok(`slice: ${tag} walks in from the entrance by the station's way through`, s.w && s.w.by === 'walkable' && s.at0 === 'world' && s.mid.where === 'world', JSON.stringify({ by: s.w?.by, kinds: s.w?.kinds, at0: s.at0 }));
       ok(`slice: ${tag} waits on the train's platform before it comes in`, s.ready.where === 'platform' && s.ready.phase === 'waiting' && s.w.platform === `Platform ${String(s.platform).split(';')[0]}`, `${JSON.stringify(s.ready)} ${s.w?.platform} / ${s.platform}`);
