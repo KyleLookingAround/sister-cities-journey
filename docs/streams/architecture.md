@@ -34,6 +34,8 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 
 ## Found
 
+**The slice's landmarks read too early on a slow runner (15 December 2026).** World-on-device's run 49616891437 failed slice once (Piccadilly to Stockport, the Stockport end's landmarks missing) and passed on retry. Not a claim falling between sections: it didn't reproduce in a run of all eight rides at 4x CPU here, the missing set was exactly the far end's, and an ordering gap would fail every time. The check read 120 ms after each jump, before the sections at Stockport were built (one a frame, each once the rail's level under it is in). It now waits until none within sight is still to build (`window.__lineWaiting`) before it reads.
+
 **Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used the `STOP_BACK` export from src/render/traffic/tram-hold.ts (the constant stays, used in its file). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `firstTrainLeg` (src/sim/legs.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
