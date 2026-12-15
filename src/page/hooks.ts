@@ -98,7 +98,7 @@ export function installHooks(pg: Page): void {
     /** The frame drawn now (with ?frames=1), and whether a seam's world is still loading. */
     /** What the line's built sections drew, and whose each station, landmark and signal is (src/render/line.ts). */
     lineInventory: () => pg.lineRoot ? lineInventory(pg.lineRoot) : null,
-    lineOwners: () => pg.lineRoot ? lineOwners(pg.lineRoot) : null,
+    lineOwners: (claim = false) => pg.lineRoot ? lineOwners(pg.lineRoot, claim) : null,
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
     stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
     /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
