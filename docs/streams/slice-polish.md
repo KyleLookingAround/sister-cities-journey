@@ -30,6 +30,8 @@ Not mine, noted: Levenshulme's Stockport Road stair is enclosed because OSM maps
 
 ## Found
 
+**Your renderer files moved (architecture, job 5, 15 December 2026).** `crowd.ts`, `avatar.ts` and `guard.ts` are in `src/render/people/`; `camera.ts`, `look.ts`, `walk.ts` and `cull.ts` in `src/render/view/`; `line.ts`, `linekit.ts`, `stations.ts`, `landmarks.ts`, `landmark-shapes.ts`, `shared-kits.ts`, `signs.ts`, `underpass.ts` and `concourse.ts` in `src/render/line/`; `legs.ts` in `src/render/traffic/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
+
 **Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used `bodyLength` (src/sim/units.ts). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
 
 - Victoria's platform canopy reads as brick underneath (victoria-platform): its OSM material is brick or the canopy takes the brick token; to look at in stations.ts.
