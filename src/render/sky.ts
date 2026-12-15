@@ -7,6 +7,7 @@
 // Languedoc. Drawn, so nothing here changes the journey. Colours from the --map-* tokens.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
+import { SURFACE } from './scene.ts';
 import { sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
@@ -114,6 +115,8 @@ export class Sky {
     this.u.zenith.value.copy(this.base.zenith).lerp(zg, c * 0.92).lerp(zn, night);
     this.u.horizon.value.copy(this.base.horizon).lerp(hg, c * 0.85).lerp(hn, night).lerp(dg, dusk * 0.28);
     this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar(1 - c * 0.85);
+    // (the haze over the land glows towards the sun as the sky does, src/render/materials.ts weathered)
+    SURFACE.skyGlow.value.copy(this.u.glow.value); SURFACE.sunDir.value.copy(this.dir);
     this.u.disc.value = 1 - Math.min(1, Math.max(0, (c - 0.35) / 0.4));
     // the sun's own colour: warmer as it nears the horizon (through more air), white-gold high up
     const low = 1 - Math.min(1, Math.max(0, this.dir.y / 0.35));

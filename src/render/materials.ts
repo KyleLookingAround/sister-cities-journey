@@ -60,7 +60,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
   if (mat.userData.weathered) return mat;
   mat.userData.weathered = true;
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uCloudShade: SURFACE.cloudShade, uCloudCover: SURFACE.cloudCover, uCloudOff: SURFACE.cloudOff, uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
+  const uniforms = { uSunDir: SURFACE.sunDir, uSkyGlow: SURFACE.skyGlow, uCloudShade: SURFACE.cloudShade, uCloudCover: SURFACE.cloudCover, uCloudOff: SURFACE.cloudOff, uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
@@ -73,7 +73,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 #endif
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
-uniform float uCloudShade; uniform float uCloudCover; uniform vec2 uCloudOff;
+uniform float uCloudShade; uniform float uCloudCover; uniform vec2 uCloudOff; uniform vec3 uSunDir; uniform vec3 uSkyGlow;
 uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
 // (how much snow lies on this pixel, for what's painted after it to lay it again: the crags, src/render/terrain.ts)
 float gSnowLie = 0.0;
@@ -107,6 +107,16 @@ if (uCloudShade > 0.0) {
   float k = mix(1.0 + 0.3 * uCloudShade, 1.0 - 0.75 * uCloudShade, under);
   reflectedLight.directDiffuse *= k; reflectedLight.directSpecular *= k;
 }`);
+    // the haze glows towards the sun as the sky does (the same warm brightening, src/render/sky.ts), so the far hills
+    // melt into the light against a low sun at golden hour rather than standing flat grey against it. What's drawn
+    // after (the valleys' blue distance, src/render/terrain.ts skyShade) takes the same colour.
+    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+vec3 gFogCol = fogColor;
+{ vec3 fd = normalize(vWxP - cameraPosition); float fs = max(dot(fd, uSunDir), 0.0);
+  gFogCol += uSkyGlow * (pow(fs, 6.0) * 0.14 + pow(fs, 40.0) * 0.1) * (1.0 - 0.5 * clamp(fd.y, 0.0, 1.0)); }
+#define fogColor gFogCol
+#endif
+#include <fog_fragment>`);
   };
   mat.customProgramCacheKey = () => prevKey() + (o.steep ? '|weathered-steep' : '|weathered');
   mat.needsUpdate = true;
