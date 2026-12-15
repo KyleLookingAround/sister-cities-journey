@@ -92,20 +92,22 @@ function onceOnly(route: RouteDef, net: TrackNetDef): TrackNetDef {
 
 /** A leg is drawn in sections of about SECTION m of its chainage, each built when the camera comes within SHOW m of it
  *  and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once), those
- *  within FIRST_REACH (SHOW) of the camera before the start screen and the rest behind it. A leg up to SHORT m is built whole.
+ *  within FIRST_REACH (SHOW) of the camera before the start screen and the rest behind it. A leg up to SHORT m is one
+ *  section, the leg whole, built by the same rule (so a short leg out of sight, Oxford Road's two at Piccadilly from
+ *  Stockport, is no longer built before the start screen: 2.7 s of the line's 7.7 s at 4x CPU, 15 December).
  *  Each cut is moved to the nearest place at least CUT_CLEAR m from every station the leg calls at or passes and
  *  outside every feature's span (CUT_EDGE m spare), so no station, platform or structure is ever split: halving a station
  *  was what cost a sectioned short line its draw calls (two halves of Stockport to Piccadilly cost 22 more at Stockport),
  *  and why legs up to 15 km were built whole before the start screen until 14 December (Stockport to Piccadilly's 10 km
  *  was a 5 s task on a phone before it could show). A leg longer than LONG with no safe place for a cut is cut where the
- *  even spacing falls, as before; a shorter one goes without that cut, and with none is built whole. What a sectioned
+ *  even spacing falls, as before; a shorter one goes without that cut, and with none is one section. What a sectioned
  *  leg draws of what it shares with other legs is claimed in the journey's order whatever order it's built in (Claim,
  *  claimSection): Piccadilly is the journey's own leg's, as when it was built whole. */
 const LONG = 15000, SHORT = 3000, SECTION = 2500, SHOW = 3200, DROP = 5500, CUT_CLEAR = 400, CUT_EDGE = 20;
 /** m round the camera built at once before the start screen (all it can see: nothing comes into view once the player
  *  has pressed start); the rest a section at a time behind it, nearest first. */
 export const FIRST_REACH = SHOW;
-interface Section { route: RouteDef; leg: RailLegDef; claim: Claim; order: number; net?: TrackNetDef; places: string[] | null; ground: Ground; dress?: { decor: Decor; atlas: DecalAtlas }; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null }
+interface Section { route: RouteDef; leg: RailLegDef; claim: Claim; order: number; whole?: boolean; net?: TrackNetDef; places: string[] | null; ground: Ground; dress?: { decor: Decor; atlas: DecalAtlas }; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null }
 
 /** A leg drawn in sections: its own track, and where along it a leg before it drew the railway (every SH m, filled in
  *  for each section as it's claimed, claimSection). */
@@ -136,8 +138,11 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
   route.legs.forEach((leg, i) => {
     if (leg.kind !== 'rail') return;
     const main = new Track(leg.track, route.origin), cuts = main.length > (opts.whole ? LONG : SHORT) ? cutsOf(leg, main.length) : [];
-    if (!cuts.length) { claimBefore(sections, i, boxOf(main, 0, main.length)); root.add(buildLeg(route, leg, ground, dress)); return; }
+    if (!cuts.length && opts.whole) { claimBefore(sections, i, boxOf(main, 0, main.length)); root.add(buildLeg(route, leg, ground, dress)); return; }
     const g = new THREE.Group(); g.name = `line:${leg.id}`; root.add(g);
+    // (a leg with no cuts: one section, the leg whole, built as the others are when the camera nears it; its claims as
+    // building it whole makes them, at its turn: claimSection)
+    if (!cuts.length) { claimSignals(route.legs, leg); sections.push({ route, leg, claim: { main, sharedAt: new Uint8Array(Math.ceil(main.length / SH) + 1) }, order: i, whole: true, ground, ...(dress ? { dress } : {}), parent: g, a: 0, b: main.length, box: boxOf(main, 0, main.length), group: null, places: null }); return; }
     if (main.length > LONG) { later.push({ leg, main, cuts, g, order: route.legs.length + i }); return; }
     sectionsOf(leg, main, cuts, g, claimLeg(route, leg, main), i);
   });
@@ -177,6 +182,7 @@ function claimSection(sections: Section[], sc: Section): void {
   if (sc.places !== null) return;
   sc.places = [];
   claimBefore(sections, sc.order, sc.box);
+  if (sc.whole) { claimWhole(sc); return; }
   // where a leg before it drew the railway along it, then its named landmarks there (as a leg built whole decides them)
   const c = sc.claim, k0 = Math.floor(sc.a / SH), k1 = Math.min(c.sharedAt.length - 1, Math.ceil(sc.b / SH));
   for (let k = k0; k <= k1; k++) { const p = c.main.at(k * SH); c.sharedAt[k] = drawnNear(sc.route, p.x, p.z, 2) ? 1 : 0; }
@@ -237,7 +243,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     // start's own, with the level as it is, as a leg built whole before the start screen always was
     if (!now && sc.ground.railIn && !sc.ground.railIn(...sc.box)) { waiting++; continue; }
     claimSection(sections, sc);
-    const leg = clipLeg(sc.route, sc.leg, sc.a, sc.b, sc.net).leg;
+    const leg = sc.whole ? (sc.net ? { ...sc.leg, network: sc.net } : sc.leg) : clipLeg(sc.route, sc.leg, sc.a, sc.b, sc.net).leg;
     const r: RouteDef = { ...sc.route, places: Object.fromEntries(sc.places!.map(p => [p, sc.route.places[p]!])) };
     const g = buildLeg(r, leg, sc.ground, sc.dress, { sharedAt: sc.claim.sharedAt, from: sc.a }); g.name = `section:${Math.round(sc.a)}`;
     sc.parent.add(g); sc.group = g; added(g); built++;
@@ -278,6 +284,26 @@ export function lineOwners(root: THREE.Object3D, claim = false): { stations: Rec
   for (const c of root.children) if (c.name.startsWith('line:') && !parents.has(c as THREE.Group)) c.traverse(o => { if (o.name.startsWith('station:')) own(o.name.slice(8), c.name.slice(5)); });
   for (const sc of sections) for (const p of sc.places ?? []) own(p, sc.leg.id);
   return { stations, landmarks: landmarkOwners(route.legs), signals: signalOwnersOf(route.legs) };
+}
+
+/** A leg built as one section claims what building it whole claims, in that order: where a leg before it drew the
+ *  railway along it, its named landmarks off that, its network less what's drawn, then every station not yet drawn
+ *  whose platforms its tracks come within 40 m of (or with none mapped), as src/render/stations.ts takes them. */
+function claimWhole(sc: Section): void {
+  const route = sc.route, leg = sc.leg, main = sc.claim.main;
+  sc.claim.sharedAt.set(sharedAlong(route, main));
+  const shared = (s: number) => sc.claim.sharedAt[Math.max(0, Math.min(sc.claim.sharedAt.length - 1, Math.round(s / SH)))] === 1;
+  claimLandmarks(route.legs, leg, shared);
+  if (leg.network) sc.net = onceOnly(route, leg.network);
+  const index = new TrackIndex(tracksOf(route, leg, sc.net, main, new Path2(leg.track.map(([la, lo]) => toXZ(la, lo, route.origin)))));
+  const drawn = stationsDrawn(route);
+  for (const [id, pl] of Object.entries(route.places)) {
+    if (!pl.platforms?.length && !pl.structures?.length) continue;
+    if (drawn.has(id)) continue;
+    const pts = (pl.platforms ?? []).flatMap(p => p.outline ?? []).map(([la, lo]) => toXZ(la, lo, route.origin));
+    if (pts.length && !pts.some(q => index.nearest(q.x, q.z, 40))) continue;
+    drawn.add(id); sc.places!.push(id);
+  }
 }
 
 /** Whether a feature is a section's from a to b along a leg `length` long: a point within it, a span reaching into it
@@ -336,24 +362,16 @@ function clipLeg(route: RouteDef, leg: RailLegDef, a: number, b: number, claimed
   return { leg: out, places };
 }
 
-/** A leg's group: built whole, or (with `claimed`) a section of one, its network the tracks its leg claimed and where
- *  its leg shares the railway decided then (from: the section's start along the leg). */
-function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }, claimed?: { sharedAt: Uint8Array; from: number }): THREE.Group {
-  const g = new THREE.Group(); g.name = `line:${leg.id}`;
+/** A leg's tracks as drawn: every track OSM maps along it, joined into strands through the switches (src/sim/tracks.ts),
+ *  where it has its network (`net`, what of it is the leg's to draw); else the default run whole, then each other
+ *  run's stretches more than 1.5 m from what's drawn already, then the neighbouring lines. */
+function tracksOf(route: RouteDef, leg: RailLegDef, net: TrackNetDef | undefined, main: Track, mainPath: Path2): DrawnTrack[] {
   const xz = (lat: number, lon: number) => toXZ(lat, lon, route.origin);
-  const main = new Track(leg.track, route.origin);
   const toPath = (pts: [number, number][]) => new Path2(pts.map(([lat, lon]) => xz(lat, lon)));
-  const mainPath = toPath(leg.track);
-
-  // the tracks: every track OSM maps along the leg, joined into strands through the switches (src/sim/tracks.ts),
-  // where the leg has its network; else the default run whole, then each other run's stretches more than 1.5 m from
-  // what's drawn already, then the neighbouring lines
-  // where along it a leg before this one already drew the railway (its lineside things are that leg's): every 20 m
-  const sharedAt = claimed ? claimed.sharedAt : sharedAlong(route, main), sh0 = claimed ? claimed.from : 0;
   const tracks: DrawnTrack[] = [];
-  if (leg.network) {
+  if (net) {
     // beds sink a little more for each track lower in precedence, so where tracks meet they never fight for depth
-    strands(claimed ? leg.network : onceOnly(route, leg.network), route.origin).forEach((st, i) => tracks.push({ path: new Path2(st.pts), kind: i === 0 ? 'run' : 'line', electrified: st.electrified, ref: st.ref, service: st.service, covered: st.covered, tunnel: st.tunnel, sink: st.rank * 0.012 + (i % 6) * 0.002, ends: st.ends }));
+    strands(net, route.origin).forEach((st, i) => tracks.push({ path: new Path2(st.pts), kind: i === 0 ? 'run' : 'line', electrified: st.electrified, ref: st.ref, service: st.service, covered: st.covered, tunnel: st.tunnel, sink: st.rank * 0.012 + (i % 6) * 0.002, ends: st.ends }));
   } else {
     // (a line that says nothing of its wires is wired, but never a bus's road or a ferry's course)
     const wiredDefault: [number, boolean][] = [[0, leg.mode !== 'bus' && leg.mode !== 'ferry']];
@@ -372,6 +390,24 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     }
     for (const l of leg.lines ?? []) tracks.push({ path: toPath(l.points), kind: 'line', electrified: !!l.electrified, ref: l.ref, service: l.service, covered: l.covered, tunnel: l.tunnel, sink: l.service ? 0.03 : 0.015 });
   }
+  return tracks;
+}
+
+/** A leg's group: built whole, or (with `claimed`) a section of one, its network the tracks its leg claimed and where
+ *  its leg shares the railway decided then (from: the section's start along the leg). */
+function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }, claimed?: { sharedAt: Uint8Array; from: number }): THREE.Group {
+  const g = new THREE.Group(); g.name = `line:${leg.id}`;
+  const xz = (lat: number, lon: number) => toXZ(lat, lon, route.origin);
+  const main = new Track(leg.track, route.origin);
+  const toPath = (pts: [number, number][]) => new Path2(pts.map(([lat, lon]) => xz(lat, lon)));
+  const mainPath = toPath(leg.track);
+
+  // the tracks: every track OSM maps along the leg, joined into strands through the switches (src/sim/tracks.ts),
+  // where the leg has its network; else the default run whole, then each other run's stretches more than 1.5 m from
+  // what's drawn already, then the neighbouring lines
+  // where along it a leg before this one already drew the railway (its lineside things are that leg's): every 20 m
+  const sharedAt = claimed ? claimed.sharedAt : sharedAlong(route, main), sh0 = claimed ? claimed.from : 0;
+  const tracks = tracksOf(route, leg, claimed ? leg.network : leg.network && onceOnly(route, leg.network), main, mainPath);
 
   // across the formation: the outermost tracks within 25 m, every 20 m of the main track's chainage
   const STEP = 20, nF = Math.ceil(main.length / STEP) + 1, fmin = new Float32Array(nF).fill(-0), fmax = new Float32Array(nF).fill(0);
@@ -750,10 +786,14 @@ function buildOle(ctx: LineCtx): void {
   };
   // (each span's portal aimed where the leg's chainage, from its own start, passes 12 m into the span, so a mast stands
   // in the same place whether the leg was built whole or in sections cut anywhere; refused there, 8 m on, within the span)
-  const from = ctx.from ?? 0, chain = (s: number) => { const p = t0.path.at(s); return ctx.main.nearest(p.x, p.z).s + from; };
-  let t0 = wired[0]!;
+  // (the chainage read every CH m along the track and drawn straight between: each read is a search of the leg)
+  const from = ctx.from ?? 0, CH = 50;
+  let tab: number[] = [], tabL = 0;
+  const chain = (s: number) => { const k = Math.min(tab.length - 2, Math.floor(s / CH)), a = tab[k]!, b = tab[k + 1]!, w = Math.min(tabL, (k + 1) * CH) - k * CH; return w > 0 ? a + (b - a) * (s - k * CH) / w : a; };
   for (const t of wired) {
-    const L = t.path.length, r = regs.get(t)!; t0 = t;
+    const L = t.path.length, r = regs.get(t)!; tabL = L;
+    tab = Array.from({ length: Math.ceil(L / CH) + 1 }, (_, k) => { const p = t.path.at(Math.min(k * CH, L)); return ctx.main.nearest(p.x, p.z).s + from; });
+    if (tab.length < 2) tab.push(tab[0]!);
     const aims: number[] = [];
     let s0 = 0, k0 = Math.floor((chain(0) - 12) / every);
     for (let s = 2; s <= L; s += 2) {

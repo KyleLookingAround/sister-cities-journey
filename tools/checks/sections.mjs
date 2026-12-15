@@ -9,7 +9,9 @@
 // end's station is drawn; every section dropped and built again draws the same pieces (its meshes, its pieces of the
 // shared blocks, its stations, named landmarks and signals); and throughout, every station has one owner and no station
 // or signal is drawn twice (each end's sections compared on its second and third visits: built first before the start screen at
-// the rail's level as it was then, or before the ground's cover round them was in, they're built again on their own); and on Stockport to Piccadilly every station, landmark
+// the rail's level as it was then, or before the ground's cover round them was in, they're built again on their own); at every visit, once the view
+// settles, every section within sight is built (the first jump, to Piccadilly right after the start, finds Oxford Road's two short
+// legs, each one section, not yet built: they must be by then); and on Stockport to Piccadilly every station, landmark
 // and signal has the owner it has with the legs up to 15 km built whole (window.__lineWhole), as before they were
 // sectioned. Screenshots of a failure go to build/check/.
 // Covers: src/render/line.ts src/render/stations.ts src/render/landmarks.ts src/render/lineside.ts src/render/shared-kits.ts src/page/line.ts src/page/hooks.ts src/app/network.ts
@@ -66,6 +68,17 @@ export default async function ({ open, ok, side }) {
       for (const end of ['start', 'end', 'start', 'end', 'start', 'end']) {
         await page.evaluate(e => { const j = window.__journey; j.jumpTo(e === 'end' ? j.duration : 0); }, end);
         await page.waitForTimeout(1000); await idle();
+        // (every section within sight built once the view settles, a leg built as one section among them: the first
+        // jump, to the far end right after the start, finds Oxford Road's two legs at Piccadilly not yet built)
+        const sight = await page.evaluate(() => {
+          let root = null; window.__view.scene().traverse(o => { if (o.userData?.sections) root = o; });
+          const { x, z } = window.__view.camera(), all = root?.userData.sections ?? [];
+          const d = s => Math.hypot(Math.max(s.box[0] - x, 0, x - s.box[2]), Math.max(s.box[1] - z, 0, z - s.box[3]));
+          const near = all.filter(s => d(s) <= 3000);
+          return { near: near.length, missing: near.filter(s => !s.group).map(s => `${s.leg.id}@${Math.round(s.a)}`), whole: near.filter(s => s.whole).map(s => `${s.leg.id}${s.group ? '' : ' (missing)'}`) };
+        });
+        const wantWhole = FROM === 'stockport' && end === 'end' ? ['piccadilly-oxford-road', 'oxford-road-piccadilly'] : [];
+        ok(`sections: ${name}, at its ${end} every section within sight is built once the view settles${wantWhole.length ? ', Oxford Road\'s two legs among them' : ''}`, sight.near > 0 && !sight.missing.length && wantWhole.every(id => sight.whole.includes(id)), JSON.stringify(sight));
         seen[end].push(await page.evaluate(() => window.__view.lineInventory()));
         const h = await page.evaluate(here), want = end === 'end' ? TO : FROM;
         ok(`sections: ${name}, at its ${end} a section where the train is draws track and ${want}'s station is drawn`, (!h.rails.length || h.rails.some(r => r > 0)) && h.stations.includes(want), JSON.stringify(h));
