@@ -104,11 +104,14 @@ export class RailLine {
   private cellD = new Map<number, Float64Array>();
   /** each filled cell's nearest distance from its centre (to know which a stretch added can change) */
   private near = new Map<number, number>();
-  private static CELL = 200;
+  /** (a cell's size sets how many segments a look goes through, about every one within its half diagonal of its middle,
+   *  and how many cells' lists are made: 50 m cells over a 200 m grid took the least, 35% less than 200 over 1000, at
+   *  Stockport's start at 4x CPU, the answers the same, 15 December) */
+  private static CELL = 50;
   /** Each segment filed under the GRID m cells its box touches, so a cell's list looks only round it (list): every
    *  segment of the line was measured for every cell asked for, most of the rail level's time (14 December). */
   private grid = new Map<number, number[]>();
-  private static GRID = 1000;
+  private static GRID = 200;
   /** list's marks of the segments it has measured for a cell (a stamp a cell), and their distances. */
   private stamp = new Int32Array(0); private dist = new Float64Array(0); private stamped = 0;
   constructor(rail: TerrainData['rail']) {
