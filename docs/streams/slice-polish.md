@@ -30,6 +30,8 @@ Not mine, noted: Levenshulme's Stockport Road stair is enclosed because OSM maps
 
 ## Found
 
+- **Changed in your files by world-on-device, 15 December (a fix the track check needed)**: the track bed's material in src/render/line.ts (`bedMat`) now has `polygonOffsetFactor: 0` (units 1 kept), was 1. The slope's share grew with the grazing angle far down a straight line until it outweighed the bed's 0.3 m over tier 0's ground, and the ground drew over the far bed (Dublin to Cork past a level crossing, 9a9431b9). Golden on 10 views with track in shot: 7 the same, 3 slight, no speckle by eye.
+
 **Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used `bodyLength` (src/sim/units.ts). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
 
 - Victoria's platform canopy reads as brick underneath (victoria-platform): its OSM material is brick or the canopy takes the brick token; to look at in stations.ts.
