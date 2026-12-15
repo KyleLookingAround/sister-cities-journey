@@ -1,11 +1,11 @@
 // The ground the views stand things on (the world's heights, flat before there is one) and what dresses the world's
 // squares as they come: local culture on the walls (src/render/decals.ts), the crowns and roofs the Outside camera
-// keeps clear of (src/render/view/clearance.ts) and the road traffic on the streets round the line (src/render/roads.ts).
+// keeps clear of (src/render/view/clearance.ts) and the road traffic on the streets round the line (src/render/traffic/roads.ts).
 // Made once, added to the scene and given the start's world; each new world is given them too (src/page/seams.ts).
 import { Clearance } from '../render/view/clearance.ts';
 import { DecalAtlas, WorldDecals, type Decor } from '../render/decals.ts';
-import { RoadTraffic } from '../render/roads.ts';
-import type { Ground } from '../render/train.ts';
+import { RoadTraffic } from '../render/traffic/roads.ts';
+import type { Ground } from '../render/traffic/train.ts';
 import { PACKS, contextFor, spotsFor } from '../app/packs.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';

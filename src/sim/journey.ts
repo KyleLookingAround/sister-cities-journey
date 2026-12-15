@@ -35,7 +35,7 @@ const LEAD_MAX = 150, LEAD_MIN = 90;   // s the passenger waits on the platform 
 export const HOLD_BACK = 1500;      // m short of the last stop a train held for the headway stands (before Ardwick, where the lines close up)
 const MIN_DWELL_FIRST = 45, MIN_DWELL = 30, MAX_WAIT = 60;
 /** A tram at the street's lights: the chance they're red as it comes (about a stage's share), and the wait then (s,
- *  drawn between): never more than a stage, well short of a cycle (64 s and more, src/render/road-junctions.ts). The
+ *  drawn between): never more than a stage, well short of a cycle (64 s and more, src/render/traffic/road-junctions.ts). The
  *  run times carry the average cost, with the braking and pulling away, 14 s a set (tools/line/transit.mjs, SIGNAL_WAIT). */
 const SIGNAL_RED = 0.45, SIGNAL_MIN = 4, SIGNAL_MAX = 40;
 /** A string's hash (FNV-1a), for a leg's own numbers. */

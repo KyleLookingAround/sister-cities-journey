@@ -179,7 +179,7 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
 }
 /** m beyond which a shelter's posters aren't drawn. */
 const ADSHEL_FAR = 45;
-/** Adshel posters on a bus leg's shelters (src/render/bus.ts records each stop's frame on its group's userData.stops:
+/** Adshel posters on a bus leg's shelters (src/render/traffic/bus.ts records each stop's frame on its group's userData.stops:
  *  x, z, its angle along the road, its foot's height and which side): a lit poster on each shelter's end panel facing the
  *  traffic, the packs' station posters (backlit, glowing at night), one mesh on the stops' group. */
 export function shelterAdverts(stops: THREE.Group, decor: Decor, atlas: DecalAtlas, origin: LatLon): void {

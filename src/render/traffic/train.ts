@@ -12,11 +12,11 @@
 // sky's reflection. The people aboard are drawn by src/render/people/crowd.ts.
 // Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
 import * as THREE from 'three';
-import { mapColor } from './palette.ts';
-import { glassy, selfLit, soften } from './materials.ts';
-import type { Track, TrackPoint } from '../sim/route.ts';
-import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
-import type { Journey } from '../sim/journey.ts';
+import { mapColor } from '../palette.ts';
+import { glassy, selfLit, soften } from '../materials.ts';
+import type { Track, TrackPoint } from '../../sim/route.ts';
+import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../../sim/units.ts';
+import type { Journey } from '../../sim/journey.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 

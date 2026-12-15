@@ -1,6 +1,6 @@
 // The other trains on the line, drawn: the timetabled traffic (src/sim/traffic.ts) on its lanes, and the trains the
 // passenger didn't choose on their own runs, standing at their platforms and running their journeys. Exteriors only,
-// cheap: each unit's cars are the passenger's train's own models (src/render/train.ts) with the doors shut and the
+// cheap: each unit's cars are the passenger's train's own models (src/render/traffic/train.ts) with the doors shut and the
 // glass dark (lit warm at night through the scene's `night` uniform), one instanced mesh for each kind of car (rear
 // cab, middle, front cab) and part (body, glass, lamps), so every train of a kind is three or so draw calls however
 // many there are. A Class 66 and its wagons (containers, or stone in hoppers) are built here, from memory. Each frame
@@ -8,10 +8,10 @@
 // whoosh and the pressure wave (src/render/sound/sound.ts). Drawn, so nothing here changes the journey.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mapColor } from './palette.ts';
+import { mapColor } from '../palette.ts';
 import { carGeometry, leafGeometry, leafMatrix, poseAt, BOGIE_IN, type Ground } from './train.ts';
-import { trainRule, unitFor, type UnitSpec } from '../sim/units.ts';
-import type { Track, TrackPoint } from '../sim/route.ts';
+import { trainRule, unitFor, type UnitSpec } from '../../sim/units.ts';
+import type { Track, TrackPoint } from '../../sim/route.ts';
 
 /** Where a mover's s is: a track, and its chainage at s. */
 export interface Path { track: Track; chain(s: number): number }

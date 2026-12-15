@@ -65,7 +65,7 @@ export function installHooks(pg: Page): void {
     legs: () => ({ bus: { ...pg.legs.bus, pax: { ...pg.legs.bus.pax } }, pax: { ...pg.legs.pax }, fade: pg.legs.fade, caption: pg.legs.caption }),
   };
   window.__view = {
-    // (the road traffic drawn now: src/render/roads.ts)
+    // (the road traffic drawn now: src/render/traffic/roads.ts)
     roads: () => pg.roads.drawn,
     /** (how many of them stand where the passenger's train is: none, they wait behind it) */
     roadClash: () => pg.roads.clashes(),

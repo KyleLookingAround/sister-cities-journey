@@ -8,12 +8,12 @@
 // bus leg: a pole, its flag and a glass shelter at each, a red "Rail Replacement" board at a coach's. One merged mesh a
 // material; nothing allocates per frame.
 import * as THREE from 'three';
-import { mapColor } from './palette.ts';
-import { glassy, selfLit } from './materials.ts';
-import { LANE, type BusSpec } from '../sim/bus.ts';
-import type { BusLegDef } from '../sim/types.ts';
-import type { Track } from '../sim/route.ts';
-import { toXZ } from '../sim/geo.ts';
+import { mapColor } from '../palette.ts';
+import { glassy, selfLit } from '../materials.ts';
+import { LANE, type BusSpec } from '../../sim/bus.ts';
+import type { BusLegDef } from '../../sim/types.ts';
+import type { Track } from '../../sim/route.ts';
+import { toXZ } from '../../sim/geo.ts';
 
 type C = THREE.Color;
 const col = (name: string, fb: string) => mapColor(name, fb);

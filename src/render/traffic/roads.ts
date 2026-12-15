@@ -17,9 +17,9 @@
 // One instanced mesh (one draw call): the car's shape, a van and a bus it scaled, the body in the vehicle's colour and
 // the glass dark; matrices written in place, nothing made in the frame loop, hidden when none is near.
 import * as THREE from 'three';
-import type { WorldSquare } from './world/tiles.ts';
-import { eachCrossing, crossingsVersion, type CrossingKit } from './line/junctions.ts';
-import { mapColor } from './palette.ts';
+import type { WorldSquare } from '../world/tiles.ts';
+import { eachCrossing, crossingsVersion, type CrossingKit } from '../line/junctions.ts';
+import { mapColor } from '../palette.ts';
 import { junctionStops, nextGreen, type JStop, type Sig } from './road-junctions.ts';
 import type { TrackLight } from './tram-hold.ts';
 

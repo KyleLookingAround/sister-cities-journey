@@ -4,7 +4,7 @@ import type * as THREE from 'three';
 import type { Journey } from '../sim/journey.ts';
 import { toXZ } from '../sim/geo.ts';
 import { PLATFORM } from '../sim/units.ts';
-import type { Ground } from '../render/train.ts';
+import type { Ground } from '../render/traffic/train.ts';
 import { platformGround } from '../render/view/walk.ts';
 import { walkDeck } from '../render/line/underpass.ts';
 import type { Page } from './page.ts';

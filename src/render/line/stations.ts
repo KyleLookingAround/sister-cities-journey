@@ -42,7 +42,7 @@ export function buildStations(ctx: LineCtx): THREE.Group {
 
 interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder; facade: Builder; mullion: Builder; sign: Builder; slate: Builder; fascia: Builder; depBoard: Builder; clock: Builder }
 
-/** Each glass shelter's frame as a bus stop's is (src/render/bus.ts, its group's userData.stops): x, z, its angle along
+/** Each glass shelter's frame as a bus stop's is (src/render/traffic/bus.ts, its group's userData.stops): x, z, its angle along
  *  the platform, its foot's height and which side its back is, the shelter running 4 m back along it from the frame and
  *  out from 0.1 to 1.05 m, so what dresses a bus stop's shelters (the decals' adshel posters) dresses these the same. */
 export interface ShelterFrame { x: number; z: number; ang: number; y: number; side: number }

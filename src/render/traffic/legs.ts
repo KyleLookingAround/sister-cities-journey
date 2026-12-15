@@ -1,22 +1,22 @@
 // The view of a journey's legs that aren't a train (src/sim/legs.ts): the walks and the buses. It keeps a bus or coach
-// (src/render/bus.ts) and its stops for each bus leg, the street's level under each walk (src/render/view/walk.ts), and
+// (src/render/traffic/bus.ts) and its stops for each bus leg, the street's level under each walk (src/render/view/walk.ts), and
 // Piccadilly's concourse (src/render/line/concourse.ts) with its departure boards; and each frame of a walk or bus step it
 // asks the sim where the passenger and the bus are, places the bus, puts the eyes there (src/render/view/camera.ts: drag to
 // look round, walking bobs), tells the sound, and says the step's announcements as their moments pass. The trains
 // stay with the page's own loop. Reads the sim, never changes it.
 import * as THREE from 'three';
-import { farLimit } from './view/cull.ts';
-import type { Trip, Step } from '../sim/legs.ts';
-import { blankBusSnap, type BusSnap } from '../sim/bus.ts';
-import type { Pax } from '../sim/journey.ts';
-import type { RouteDef } from '../sim/types.ts';
+import { farLimit } from '../view/cull.ts';
+import type { Trip, Step } from '../../sim/legs.ts';
+import { blankBusSnap, type BusSnap } from '../../sim/bus.ts';
+import type { Pax } from '../../sim/journey.ts';
+import type { RouteDef } from '../../sim/types.ts';
 import { BusView, RoadLevel, buildStops } from './bus.ts';
-import { buildConcourse, type Concourse } from './line/concourse.ts';
-import { streetGround, kerbGround } from './view/walk.ts';
-import type { EyeRig } from './view/camera.ts';
+import { buildConcourse, type Concourse } from '../line/concourse.ts';
+import { streetGround, kerbGround } from '../view/walk.ts';
+import type { EyeRig } from '../view/camera.ts';
 import type { Ground } from './train.ts';
-import type { Sound } from './sound/sound.ts';
-import { boardRows } from '../ui/legs.ts';
+import type { Sound } from '../sound/sound.ts';
+import { boardRows } from '../../ui/legs.ts';
 
 const DEG = Math.PI / 180;
 /** m from its bounds beyond which the concourse (an interior) isn't drawn (src/render/view/cull.ts). */

@@ -89,12 +89,15 @@ beyond the approved list (ajv, madge).
   - `src/render/line/` (slice-polish; `lineside.ts` canopy's, `junctions.ts` junctions', `tunnels.ts` and `boards.ts`
     architecture's): the railway, its tracks, overhead, stations, landmarks, lineside, tunnels, level crossings, signs and
     boards, and the stations' subways and concourses (from `src/render/`, 15 December).
+  - `src/render/traffic/` (trams; `train.ts` cities', `legs.ts` slice-polish's, `tram-hold.ts` architecture's): the
+    trains, the trams held at the lights, the buses and the journey's bus legs, the roads, their junctions and their
+    traffic (from `src/render/`, 15 December).
 
 ### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
 
 - **The side of the road is data.** `src/data/countries/borders.json` lists the countries that drive on the left;
   `drivesLeft(code)` (`src/sim/borders.ts`) reads it, for the road traffic (`src/main.ts`) and the bus's lane
-  (`src/sim/bus.ts` `laneOffset`, drawn by `src/render/bus.ts`). The page had tested lower-case codes against
+  (`src/sim/bus.ts` `laneOffset`, drawn by `src/render/traffic/bus.ts`). The page had tested lower-case codes against
   borders.ts's upper case, so Britain's traffic drove on the right (`test/driving-side.test.ts`).
 - **Fewer frames where the view is behind the panels**: about 20 a second under any sheet during the ride
   (`sheetsOpen()`, `src/ui/sheet.ts`), timed by `performance.now()`, only once the world and the line round the camera

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import type { Pax, PlatformFrame } from '../../sim/journey.ts';
 import { frameXZ } from '../../sim/journey.ts';
-import type { Ground } from '../train.ts';
+import type { Ground } from '../traffic/train.ts';
 import { PLATFORM } from '../../sim/units.ts';
 import { DEG, Flick, clamp, clampZoom, zoomRange, ease, glide, keyVelocity, limitMove, limitsFor, pinchZoom, radPerPx, snapPart, springBack, stick, wheelFactor, wrap, deviceLook, smooth, type Limits, type Look } from './look.ts';
 
@@ -187,7 +187,7 @@ export class EyeRig {
     this.place = place; this.rest.yaw = restYaw; this.rest.pitch = restPitch;
     this.from.yaw = this.look.yaw; this.from.pitch = this.look.pitch; this.easeT = 0; this.easeDur = EASE; this.gliding = false; this.flick.reset();
   }
-  /** A new place for a walk or a bus step (src/render/legs.ts): eases to its natural look, the way given, and keeps the
+  /** A new place for a walk or a bus step (src/render/traffic/legs.ts): eases to its natural look, the way given, and keeps the
    *  last seat's side for the window preset. Standing places have no seat limits; a bus seat is 'seated'. */
   settle(place: string, rest: Look): void {
     const seated = place === 'seated';

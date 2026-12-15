@@ -5,8 +5,8 @@
 // eyes add that back. Nothing here changes the journey.
 import type { Walk } from '../../sim/walk.ts';
 import { PLATFORM } from '../../sim/units.ts';
-import type { Ground } from '../train.ts';
-import type { RoadLevel } from '../bus.ts';
+import type { Ground } from '../traffic/train.ts';
+import type { RoadLevel } from '../traffic/bus.ts';
 import type { Track } from '../../sim/route.ts';
 
 /** The street under a walk: the terrain at each point of its path (straight across its bridges), between them by the

@@ -12,7 +12,7 @@ import { toXZ } from '../../sim/geo.ts';
 import { PLATFORM } from '../../sim/units.ts';
 import { mapColor } from '../palette.ts';
 import { selfLit } from '../materials.ts';
-import type { Ground } from '../train.ts';
+import type { Ground } from '../traffic/train.ts';
 import { drawBoard } from './boards.ts';
 import { signStyle } from './signs.ts';
 import { boardKit, type BoardKit } from '../../sim/boards.ts';

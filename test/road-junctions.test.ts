@@ -1,8 +1,8 @@
-// The road traffic's junctions (src/render/road-junctions.ts): where streets cross or one ends on another, lights or
+// The road traffic's junctions (src/render/traffic/road-junctions.ts): where streets cross or one ends on another, lights or
 // giving way, and the lights' stages, from streets laid out by hand.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { junctionStops, green, nextGreen, ALL_RED, type JWay } from '../src/render/road-junctions.ts';
+import { junctionStops, green, nextGreen, ALL_RED, type JWay } from '../src/render/traffic/road-junctions.ts';
 
 let next = 1;
 function way(w: number, pts: number[], ow = false): JWay {
