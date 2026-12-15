@@ -2,8 +2,8 @@
 // the route's frame; from a point and a heading, the samples on the nearest leg in the direction of travel, up to a
 // distance. The world asks for what lies there (terrain chunks, the heights round skeleton lines) before the train gets
 // there, the distance set by the time it will take at the current speed and rate, not by a fixed reach.
-import type { RouteDef } from '../sim/types.ts';
-import { toXZ } from '../sim/geo.ts';
+import type { RouteDef } from '../../sim/types.ts';
+import { toXZ } from '../../sim/geo.ts';
 
 const STEP = 500;   // m between samples
 

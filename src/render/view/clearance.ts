@@ -1,9 +1,9 @@
-// What stands up out of the ground near a point, for the Outside camera (src/render/outside.ts): every tree crown and
+// What stands up out of the ground near a point, for the Outside camera (src/render/view/outside.ts): every tree crown and
 // building of the world squares in (the same decoded squares the world draws, given through World.dress), each roof as
 // drawn (the data's rise, else the drawing's own, riseOf), in a grid of CELL m cells, so the camera can keep itself and
 // its line of sight to the train clear of crowns and roofs as it does of the ground. Plain numbers, no meshes: a square
 // adds a few hundred entries when it loads and drops them when it goes.
-import { riseOf, type WorldSquare } from './world/tiles.ts';
+import { riseOf, type WorldSquare } from '../world/tiles.ts';
 
 const CELL = 24;   // m: a grid cell
 /** The tallest thing a building or tree can be counted as, m over the ground (a mast or a tower block is left to the far view). */

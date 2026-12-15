@@ -4,4 +4,4 @@ What the area-review stream owns (docs/OWNERS.md has the rules; the owning strea
 
 | Area | Owner | Paths |
 | --- | --- | --- |
-| Area review findings, the review tools and the Outside camera | area-review | `docs/reviews/**`, `docs/REVIEW-TOOLS.md`, `tools/golden.mjs`, `tools/golden.json`, `tools/golden/**`, `tools/digest.mjs` (its Flaky checks section reads `tools/flakes.mjs`, the pipeline's), `tools/review/**`, `tools/map.mjs`, `tools/where.mjs`, `tools/linestrip.mjs`, the `review-*` moments in `tools/shots.mjs`, `src/render/outside.ts`, `src/render/clearance.ts`, `test/map.test.ts` |
+| Area review findings, the review tools and the Outside camera | area-review | `docs/reviews/**`, `docs/REVIEW-TOOLS.md`, `tools/golden.mjs`, `tools/golden.json`, `tools/golden/**`, `tools/digest.mjs` (its Flaky checks section reads `tools/flakes.mjs`, the pipeline's), `tools/review/**`, `tools/map.mjs`, `tools/where.mjs`, `tools/linestrip.mjs`, the `review-*` moments in `tools/shots.mjs`, `src/render/view/outside.ts`, `src/render/view/clearance.ts`, `test/map.test.ts` |

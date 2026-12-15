@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEG, Flick, clampZoom, deviceLook, glide, glideDistance, limitMove, limitsFor, pinchZoom, radPerPx, seatYaw, snapPart, springBack, stick, wheelFactor, zoomShift, wrap, ZOOM_EYES, zoomRange } from '../src/render/look.ts';
+import { DEG, Flick, clampZoom, deviceLook, glide, glideDistance, limitMove, limitsFor, pinchZoom, radPerPx, seatYaw, snapPart, springBack, stick, wheelFactor, zoomShift, wrap, ZOOM_EYES, zoomRange } from '../src/render/view/look.ts';
 
 const L = () => ({ yawMin: 0, yawMax: 0, pitchMin: 0, pitchMax: 0 });
 

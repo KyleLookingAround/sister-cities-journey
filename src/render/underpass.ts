@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { PlaceDef, WalkAreaDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
-import { farByName } from './cull.ts';
+import { farByName } from './view/cull.ts';
 
 type XZ = { x: number; z: number };
 /** Platform top over the rail, m (as stations.ts draws it). */

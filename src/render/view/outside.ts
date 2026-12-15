@@ -9,11 +9,11 @@
 // trees, and back down when it comes out. Switching eases the camera between the eyes and here. It only moves the
 // camera: nothing here changes the journey.
 import * as THREE from 'three';
-import type { Ground } from './train.ts';
+import type { Ground } from '../train.ts';
 import { DEG, Flick, clamp, ease, glide, smooth, wrap, zoomShift } from './look.ts';
 import type { OutsideLike } from './camera.ts';
 
-/** What stands over the ground near a point (src/render/clearance.ts): m above the ground, within `pad` m. */
+/** What stands over the ground near a point (src/render/view/clearance.ts): m above the ground, within `pad` m. */
 export interface Above { above(x: number, z: number, pad?: number): number }
 
 export type Preset = 'alongside' | 'high' | 'chase';
@@ -23,7 +23,7 @@ const CLEARANCE = 2.5, EASE = 1.2;
 // the ground, and the camera this much clear of the ground besides (over the crowns of the hillside's trees)
 // the line of sight to the train: samples along it, the clearance each keeps over the ground, the most the camera rises for it
 const SIGHT_STEPS = 8, SIGHT_CLEAR = 1.5, SIGHT_MAX = 120;
-// crowns and roofs (src/render/clearance.ts): how near one counts at the camera, how far over it the camera keeps, and
+// crowns and roofs (src/render/view/clearance.ts): how near one counts at the camera, how far over it the camera keeps, and
 // the share of the sight line nearest the train left out (the lineside trees the train passes under its own crowns)
 const CROWN_PAD = 2, CROWN_CLEAR = 1.5, SIGHT_NEAR = 0.2;
 const BORE_PITCH = 40 * DEG, BORE_DIST = 110, BORE_LIFT = 4, BORE_CLEAR = 24, BORE_DEPTH = 3;
@@ -147,7 +147,7 @@ export class OutsideRig implements OutsideLike {
     // kept below the line of sight: sampled along the line, the camera rises by what the worst sample needs (a
     // shortfall at a fraction t of the way needs 1/t of it at the camera), easing up quickly and back down slowly
     const gx = this.v.x, gz = this.v.z, R = 4;
-    // and over any crown or roof within a couple of metres of the camera (src/render/clearance.ts), not inside it
+    // and over any crown or roof within a couple of metres of the camera (src/render/view/clearance.ts), not inside it
     const gy0 = Math.max(ground.heightAt(gx, gz), ground.heightAt(gx + R, gz), ground.heightAt(gx - R, gz), ground.heightAt(gx, gz + R), ground.heightAt(gx, gz - R));
     const over = clear ? clear.above(gx, gz, CROWN_PAD) : 0;
     const floor = gy0 + Math.max(CLEARANCE + BORE_CLEAR * u, over > 0 ? over + CROWN_CLEAR : 0);

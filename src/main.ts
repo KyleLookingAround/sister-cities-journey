@@ -20,8 +20,8 @@ import { dressingOf } from './page/dressing.ts';
 import { tripOf } from './page/trip.ts';
 import { Avatar } from './render/people/avatar.ts';
 import { packAvatar } from './sim/avatar.ts';
-import { EyeRig } from './render/camera.ts';
-import { OutsideRig, type Preset } from './render/outside.ts';
+import { EyeRig } from './render/view/camera.ts';
+import { OutsideRig, type Preset } from './render/view/outside.ts';
 import { Sound } from './render/sound/sound.ts';
 import { createWorld } from './render/world.ts';
 import { h } from './ui/dom.ts';
@@ -53,7 +53,7 @@ import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang, drivesLeft } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi } from './together.ts';
-import { Culler } from './render/cull.ts';
+import { Culler } from './render/view/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
 import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
@@ -209,7 +209,7 @@ const seams = seamsOf(page, {
 seams.first(scene); onTracks(p => seams.world?.addTracks(p));
 screen.progress('terrain', 1);
 if (seams.world) { const w = seams.world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
-// small static things hidden far off (src/render/cull.ts)
+// small static things hidden far off (src/render/view/cull.ts)
 const culler = new Culler();
 // the ground, and what dresses the world's squares: the walls' decals, the clearance, the road traffic (src/page/dressing.ts)
 const { ground, decor, atlas, worldDecals, clearance, roads } = dressingOf(page, drivesLeft(countryOfPlace(journey.from)));
