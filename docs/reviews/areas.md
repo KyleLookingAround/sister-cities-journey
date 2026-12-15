@@ -848,3 +848,10 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Golden views, a third (--quick, 14):** 10 changed, 4 slight, none failed.
 - **Found, serious (architecture):** gwml-paddington-shed (7.2 → 32.4) and gwml-paddington-platform (19 → 25.4). Paddington's approach tracks, platforms and train shed are gone, grass in their place, and it repeats on a second render. With 83018127 alone reverted locally, all of it comes back. It's on the coordinator's branch (a6af6347), not on main. Sent to architecture and the coordinator. Hold main until it's fixed.
 - The other changes are the sizes of round 35's (channel-portal 33.8, albula-landwasser-along 26.9).
+
+## Round 37 (15 December, 12:00)
+
+- **Merged:** architecture's fix for round 36: a long line's tracks and stations are claimed section by section again, and each section keeps its claim. There's a new check of Bristol to Paddington's sections, both ends.
+- **Paddington confirmed fixed:** the approach tracks, platforms and train shed draw again. gwml-paddington-shed is at 6.7 and gwml-paddington-platform at 10.1, both under where they were before round 36. Round 36's finding is closed.
+- **Golden views, a third (--quick, 14):** 10 changed, 4 slight, none failed. The sizes match round 35's.
+- **Regions:** no new regions or skeleton lines.

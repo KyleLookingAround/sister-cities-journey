@@ -39,7 +39,9 @@ export const NIGHT = { value: 0 };
  *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
  *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. And how
  *  blue the far hills' haze is (0 under cloud and at night, about 1 on a clear day: src/render/terrain.ts skyShade). */
-export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 }, haze: { value: 0 }, cloudShade: { value: 0 }, cloudCover: { value: 0 }, cloudOff: { value: new THREE.Vector2() } };
+export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 }, haze: { value: 0 }, cloudShade: { value: 0 }, cloudCover: { value: 0 }, cloudOff: { value: new THREE.Vector2() },
+  /** The sun's direction and the sky's glow round it (src/render/sky.ts sets them), for the haze's glow towards the sun. */
+  sunDir: { value: new THREE.Vector3(0, 1, 0) }, skyGlow: { value: new THREE.Color(0, 0, 0) } };
 /** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
  *  rims and wraps (src/render/materials.ts); set with the light each frame. */
 export const FILL = { value: new THREE.Color(1, 1, 1) };
