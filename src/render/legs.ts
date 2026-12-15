@@ -15,7 +15,7 @@ import { buildConcourse, type Concourse } from './concourse.ts';
 import { streetGround, kerbGround } from './walk.ts';
 import type { EyeRig } from './camera.ts';
 import type { Ground } from './train.ts';
-import type { Sound } from './sound.ts';
+import type { Sound } from './sound/sound.ts';
 import { boardRows } from '../ui/legs.ts';
 
 const DEG = Math.PI / 180;

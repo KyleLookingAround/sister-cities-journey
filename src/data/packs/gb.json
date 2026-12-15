@@ -1013,7 +1013,7 @@
   {
    "kind": "chime",
    "name": "national-rail",
-   "note": "The three-note chime before a station announcement: a hook for src/render/sound.ts (not played from here yet)."
+   "note": "The three-note chime before a station announcement: a hook for src/render/sound/sound.ts (not played from here yet)."
   },
   {
    "kind": "siren",

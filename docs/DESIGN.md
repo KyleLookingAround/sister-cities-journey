@@ -392,7 +392,7 @@ Each service's state is drawn from the journey's seed when it starts (the owner,
 
 ## Sound
 
-Synthesised in the page by a soundscape engine (`src/render/soundscape/`; recordings only as the optional beds below): every continuous layer is built once when the sound starts and only steered after, its targets worked out from the journey state twenty times a second by a pure mix (`mix.ts`, tested), with nothing allocated per frame and the context suspended while the page is hidden.
+Synthesised in the page by a soundscape engine (`src/render/sound/`; recordings only as the optional beds below): every continuous layer is built once when the sound starts and only steered after, its targets worked out from the journey state twenty times a second by a pure mix (`mix.ts`, tested), with nothing allocated per frame and the context suspended while the page is hidden.
 
 - **Places**: an open platform, under a canopy, a train shed (the canopies and sheds from the stations' OSM outlines), a concourse, the carriage, the vestibule, the outside view, the street. Each has its bed and its echo: a procedurally made stereo impulse response per space (`reverb.ts`), two convolvers cross-faded as the place changes.
 - **The unit** (`src/sim/units.ts`): an electric's whine rising with speed (loud pulling away, softer braking), a Voyager's diesel throb idling at stations and revving with the notch, a Pendolino's whine and tilt hum.

@@ -1,14 +1,14 @@
-// The soundscape's pure parts (src/render/soundscape/): noise that loops cleanly and is softer than white, control
+// The soundscape's pure parts (src/render/sound/): noise that loops cleanly and is softer than white, control
 // curves that wander without a grid, echoes that decay and are as loud as each other, the mix's promises (quiet at
 // rest, the carriage's high-cut, little air hiss, squeal only on tight curves, quieter at night, Light lighter, nothing
 // allocated per call), the line's curves and switches from the real tracks, the stations' roofs, and the packs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brown, pink, wander } from '../src/render/soundscape/noise.ts';
-import { impulse, SPACES } from '../src/render/soundscape/reverb.ts';
-import { blankMix, mixFor, spaceFor, unitKind, type Listen } from '../src/render/soundscape/mix.ts';
-import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed } from '../src/render/soundscape/acoustics.ts';
-import { birdsOf, chimeNotes, countryOf } from '../src/render/soundscape/packs.ts';
+import { brown, pink, wander } from '../src/render/sound/noise.ts';
+import { impulse, SPACES } from '../src/render/sound/reverb.ts';
+import { blankMix, mixFor, spaceFor, unitKind, type Listen } from '../src/render/sound/mix.ts';
+import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed } from '../src/render/sound/acoustics.ts';
+import { birdsOf, chimeNotes, countryOf } from '../src/render/sound/packs.ts';
 import { Track } from '../src/sim/route.ts';
 import { toLatLon } from '../src/sim/geo.ts';
 import type { RailLegDef } from '../src/sim/types.ts';
@@ -185,7 +185,7 @@ test('Speaker: the lows a phone can\'t play turned down and cut, the mids left; 
 });
 
 test('ears adapt: a steady layer eases about 3 dB over three minutes, a new or louder one is heard afresh, quiet recovers', async () => {
-  const { EarAdapt, ADAPT_FLOOR, ADAPT_SECS } = await import('../src/render/soundscape/mix.ts');
+  const { EarAdapt, ADAPT_FLOOR, ADAPT_SECS } = await import('../src/render/sound/mix.ts');
   const ears = new EarAdapt(), ride = () => mixFor({ ...base, speed: 30, mode: 'calm' });
   const first = ears.apply(ride(), 0.05).roar;
   let m = ride();

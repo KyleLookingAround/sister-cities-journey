@@ -1,4 +1,4 @@
-// The journey's sound: a front on the soundscape engine (src/render/soundscape/), which makes everything in the browser
+// The journey's sound: a front on the soundscape engine (src/render/sound/), which makes everything in the browser
 // with the Web Audio API from noise and oscillators (no recordings to license): the train by its unit (an electric's
 // whine, a Voyager's diesel throb, a Pendolino's tilt hum), its rumble and roll rising with speed, the line under it
 // (squeal on tight curves, clatter over the points at a station's throat, the hollow of a viaduct), passing trains, the
@@ -10,14 +10,14 @@
 // it. Everything passes a compressor and a limiter. It starts only after a tap (the browser's rule), follows the mute,
 // volume and detail settings, sleeps while the page is hidden, and changes nothing: it reads what the sim says and is
 // told of events.
-import type { Announcement } from '../sim/journey.ts';
-import type { Track } from '../sim/route.ts';
-import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../sim/types.ts';
-import type { Engine } from './soundscape/engine.ts';
-import { BEDS } from './soundscape/packs.ts';
-import { blankMix, EarAdapt, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './soundscape/mix.ts';
-import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './soundscape/acoustics.ts';
-import { birdsOf, chimeNotes, countryOf } from './soundscape/packs.ts';
+import type { Announcement } from '../../sim/journey.ts';
+import type { Track } from '../../sim/route.ts';
+import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../../sim/types.ts';
+import type { Engine } from './engine.ts';
+import { BEDS } from './packs.ts';
+import { blankMix, EarAdapt, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './mix.ts';
+import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './acoustics.ts';
+import { birdsOf, chimeNotes, countryOf } from './packs.ts';
 
 export interface Hearing {
   /** Train speed (m/s) and acceleration (m/s², negative braking). */
@@ -57,7 +57,7 @@ export class Sound {
   private master: GainNode | null = null; private duck: GainNode | null = null; private events: GainNode | null = null; private chimes: GainNode | null = null;
   private engine: Engine | null = null;
   /** The engine's code, fetched on the first start (its own chunk: not in the page's first load). */
-  private engineCode: typeof import('./soundscape/engine.ts') | null = null;
+  private engineCode: typeof import('./engine.ts') | null = null;
   /** Ears adapt (mix.ts EarAdapt): steady layers ease down after a few minutes; new ones are heard afresh. */
   private ears = new EarAdapt();
   /** The recorded beds: wanted (the setting), and each decoded once, kept for a rebuild. */
@@ -105,7 +105,7 @@ export class Sound {
   }
   private build(): void {
     if (!this.ctx || !this.duck) return;
-    if (!this.engineCode) { void import('./soundscape/engine.ts').then(m => { this.engineCode = m; this.build(); }).catch(e => console.warn('the sound could not be loaded', e)); return; }
+    if (!this.engineCode) { void import('./engine.ts').then(m => { this.engineCode = m; this.build(); }).catch(e => console.warn('the sound could not be loaded', e)); return; }
     this.engine?.dispose();
     this.engine = new this.engineCode.Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
     this.engine.setBirds(birdsOf(this.where, this.habitat, true));

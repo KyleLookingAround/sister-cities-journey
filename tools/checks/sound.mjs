@@ -4,7 +4,7 @@
 // with the journey, it follows the ride (seated in the carriage, then on the platform), the place and space it reports
 // change with it, it starts in Calm on headphones (a desktop), the Sound mix setting switches it to Full and Sound output to Speaker, the Sound detail setting rebuilds it
 // as Light, and nothing errs.
-// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts public/sound/**
+// Covers: src/render/sound/sound.ts src/render/sound/engine.ts src/render/sound/mix.ts src/render/sound/noise.ts src/render/sound/reverb.ts src/render/sound/acoustics.ts src/render/sound/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts public/sound/**
 import { bundle, render, SCENES } from '../sound-bench.mjs';
 import { analyse } from '../audio-analyse.mjs';
 import { readFileSync } from 'node:fs';

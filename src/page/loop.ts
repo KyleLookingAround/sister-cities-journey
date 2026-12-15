@@ -23,7 +23,7 @@ import { updateCrossings } from '../render/junctions.ts';
 import { sheetsOpen } from '../ui/sheet.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { CrowdUpdate } from '../render/crowd.ts';
-import type { Hearing } from '../render/sound.ts';
+import type { Hearing } from '../render/sound/sound.ts';
 import type { Together } from '../together.ts';
 import type { Page } from './page.ts';
 
