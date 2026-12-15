@@ -23,11 +23,15 @@ import type { Town } from '../../sim/tier0.ts';
 import type { Bound, Cover, Gate, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
 import type { RealSquare } from './osm.ts';
 import { STOREY, pickWeighted as pick } from '../../world/build/buildings.ts';
+import { clearOfTrack } from '../../world/build/geometry.ts';
 
 const SQ = 1000;
 const BLOCK_U = 92, BLOCK_V = 72;     // m: a town block along the line and across it
 const STREET = 8, MAIN = 11;          // m: a street's width, the main street's
 const CLEAR_BUILD = 16, CLEAR_GREEN = 9, CLEAR_STREET = 14;
+/** m from a track's middle that a mapped boundary, hedge or gate is cut back to: the bed and a little (a lineside fence
+ *  stands further off; a field's edge mapped across the line, or a fence drawn down it, is cut where it crosses). */
+const CLEAR_BOUND = 3.5;
 const URBAN = 0.14;                   // built-up from here
 
 /** What the scenery reads: the towns, how far a point is from a track (Infinity beyond 40 m), and the style there. */
@@ -238,7 +242,10 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
   const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real ? pieces : [], clear: (x, z) => (inWater(x, z) ? 0 : ctx.track(x, z)), style: F,
     ...(surveyed ? { ...(surveyed.band > 0 ? { skipTreesNear: { dist: surveyed.near ?? ctx.track, band: surveyed.band } } : {}), noHedges: !surveyed.ruleHedges } : {}) });
-  if (surveyed) { for (let k = 0; k < surveyed.trees.length; k++) trees.push(surveyed.trees[k]!); for (const h of surveyed.hedges) hedges.push(h); }
+  // (the map's boundaries and hedges cut where they cross the line: a field's edge mapped across the railway stood on the
+  // track as a row of bushes, Dublin to Cork past Thurles, 15 December)
+  const bounds = surveyed ? clearOfTrack(surveyed.bounds, ctx.track, CLEAR_BOUND) : [], gates = surveyed ? surveyed.gates.filter(g => ctx.track(g.x, g.z) > CLEAR_BOUND) : [];
+  if (surveyed) { for (let k = 0; k < surveyed.trees.length; k++) trees.push(surveyed.trees[k]!); for (const h of clearOfTrack(surveyed.hedges, ctx.track, CLEAR_BOUND)) hedges.push(h); }
   for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
   for (const h of canopy.hedges) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
@@ -270,8 +277,9 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   }
   // the big areas first, so a church's yard draws over a field
   return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}),
-    ...(surveyed?.bounds.length ? { bounds: surveyed.bounds } : {}), ...(surveyed?.gates.length ? { gates: surveyed.gates } : {}) };
+    ...(bounds.length ? { bounds } : {}), ...(gates.length ? { gates } : {}) };
 }
+
 
 /** Whether a point is inside one of the route's stations' mapped buildings, train sheds or signal boxes (PlaceDef.
  *  structures, drawn by src/render/stations.ts), for SceneryCtx.station: looked up afresh whenever the route's places

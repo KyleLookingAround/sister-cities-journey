@@ -16,6 +16,7 @@ import { lineInRing } from '../canopy-rule.ts';
 export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 't' | 'y' | 'v' | 'g';
 /** Each kind's usual height, m (src/world/build/rules.ts; a front wall is lower: FRONT_H). */
 import { BOUND_H } from '../../world/build/rules.ts';
+import { clearOfTrack } from '../../world/build/geometry.ts';
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
 
 type Weights = Record<string, number>;
@@ -117,6 +118,9 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
     return false;
   };
   // ---- field edges ----
+  // (each stopping at the railway's land, RAIL_EDGE: a field mapped across the line had its edge stand on the track as a
+  // row of bushes, Dublin to Cork past Thurles, 15 December)
+  const edges: Bound[] = [];
   const seen = new Set<string>(), q = (v: number) => Math.round(v * 2);
   for (const c of sq.cover) {
     if (c.cls !== 'f') continue;
@@ -146,18 +150,20 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
       if (k === gateAt) {
         // a five-bar gate (GATE m) in the middle of the edge, the boundary either side of it
         const t0 = 0.5 - GATE / 2 / L, t1 = 0.5 + GATE / 2 / L, gx0 = ax + (bx - ax) * t0, gz0 = az + (bz - az) * t0, gx1 = ax + (bx - ax) * t1, gz1 = az + (bz - az) * t1;
-        out.push({ kind, h: bh, pts: line(ax, az, gx0, gz0) }, { kind, h: bh, pts: line(gx1, gz1, bx, bz) }, { kind: 't', h: 1.15, pts: line(gx0, gz0, gx1, gz1) });
-      } else out.push({ kind, h: bh, pts: line(ax, az, bx, bz) });
+        edges.push({ kind, h: bh, pts: line(ax, az, gx0, gz0) }, { kind, h: bh, pts: line(gx1, gz1, bx, bz) }, { kind: 't', h: 1.15, pts: line(gx0, gz0, gx1, gz1) });
+      } else edges.push({ kind, h: bh, pts: line(ax, az, bx, bz) });
       // a hedgerow's trees, every so many metres along it (the pack's fields.treeEvery), each its own height and spread
       if (kind === 'h' || kind === 'e') {
         const every = st.treeEvery ?? 50;
         for (let q = every * (0.3 + hash(Math.round(ax), Math.round(az), 9) * 0.6); q < L; q += every * (0.7 + hash(Math.round(q), Math.round(ax + az), 10) * 0.6)) {
           const x = ax + (bx - ax) * q / L, z = az + (bz - az) * q / L, u = hash(Math.round(x * 3), Math.round(z * 3), 11);
+          if (ctx.rail(x, z) < RAIL_EDGE) continue;
           trees.push(x, z, 9 + u * 7, 3 + hash(Math.round(z * 3), Math.round(x * 3), 12) * 2);
         }
       }
     }
   }
+  for (const e of clearOfTrack(edges, ctx.rail, RAIL_EDGE)) out.push(e);
   // ---- gardens ----
   const pieceCells = new Map<string, number[]>(), PC = 25;
   sq.pieces.forEach((p, i) => {
