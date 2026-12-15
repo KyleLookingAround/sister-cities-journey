@@ -38,6 +38,9 @@ export function claimLandmarks(legs: object, leg: RailLegDef, shared?: (s: numbe
   const owner = ownersOf(legs);
   for (const f of leg.features) {
     if (!f.detail?.shape || (shared && [f.from, (f.from + f.to) / 2, f.to].every(s => shared(s)))) continue;
+    // (as buildLandmarks takes them: a structure the line stands on or passes under, or a cutting, is never claimed)
+    if (((f.kind === 'viaduct' || f.kind === 'bridge') && leg.mode !== 'suspended') || f.kind === 'overbridge' || f.kind === 'cutting') continue;
+    if (f.kind !== 'landmark' && f.detail.shape !== 'pyramid') continue;
     const key = f.osm ?? f.id; if (!owner.has(key)) owner.set(key, leg.id);
   }
 }

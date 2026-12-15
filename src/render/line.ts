@@ -116,7 +116,7 @@ const SH = 20;
 function sharedAlong(route: RouteDef, main: Track): Uint8Array { return Uint8Array.from({ length: Math.ceil(main.length / SH) + 1 }, (_, k) => { const p = main.at(k * SH); return drawnNear(route, p.x, p.z, 2) ? 1 : 0; }); }
 /** A sectioned leg's claim (in the journey's order, as building it whole would have made it): its tracks, where it
  *  shares the railway, its named landmarks and signals, and the stations its own tracks reach (a platform within 40 m,
- *  as src/render/stations.ts asks; a station with no platforms mapped, within 400 m of the leg). */
+ *  as src/render/stations.ts asks; a station with no platforms mapped, wherever it is, as a leg built whole takes it). */
 function claimLeg(route: RouteDef, leg: RailLegDef, main: Track): Claim {
   const sharedAt = sharedAlong(route, main), shared = (s: number) => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1;
   const network = leg.network ? onceOnly(route, leg.network) : undefined;
@@ -143,7 +143,7 @@ function claimLeg(route: RouteDef, leg: RailLegDef, main: Track): Claim {
   for (const [id, pl] of Object.entries(route.places)) {
     if ((!pl.platforms?.length && !pl.structures?.length) || drawn.has(id)) continue;
     const pts = (pl.platforms ?? []).flatMap(p => p.outline ?? []).map(([lat, lon]) => toXZ(lat, lon, o));
-    if (pts.length ? !pts.some(q => near(q.x, q.z, 40)) : (() => { const p = toXZ(pl.lat, pl.lon, o), q = main.nearest(p.x, p.z); return Math.abs(q.offset) >= 400; })()) continue;
+    if (pts.length && !pts.some(q => near(q.x, q.z, 40))) continue;
     drawn.add(id); places.add(id);
   }
   return { ...(network ? { network } : {}), sharedAt, places };
