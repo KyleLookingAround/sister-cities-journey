@@ -117,7 +117,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
   function frame(now: number): void {
     requestAnimationFrame(frame);
     if (calm()) return;
-    beat(now);
+    beat(now); pg.systems.frame();
     const real = pg.clock.real(window.__frameT ?? now);
     const dt = pg.started && !pg.swapping ? pg.clock.sim(real) : 0;
     if (pg.together && !pg.together.canSpeed() && pg.clock.rate !== 1) pg.clock.rate = 1;   // the public world runs at true pace
@@ -132,9 +132,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     const tv = pg.train!;
     // the train, its doors and who's aboard
     tv.group.visible = pg.snap.visible;
-    tv.place(pg.j.track, pg.snap.s, pg.ground, pg.camera.position);
+    pg.systems.begin('train'); tv.place(pg.j.track, pg.snap.s, pg.ground, pg.camera.position); pg.systems.end();
     // the road traffic, after the train is placed: it waits behind it where they share a street
-    pg.roads.setTrain(pg.j.track, pg.snap.s, pg.j.length); pg.roads.update(pg.camera.position.x, pg.camera.position.z, pg.snap.clock);
+    pg.systems.begin('traffic'); pg.roads.setTrain(pg.j.track, pg.snap.s, pg.j.length); pg.roads.update(pg.camera.position.x, pg.camera.position.z, pg.snap.clock); pg.systems.end();
     tv.setDoors(pg.snap.doors, pg.snap.doorSide);
     // how dark it is where the passenger's car is, in a tunnel (src/render/line/tunnels.ts): where the camera is, so the outside
     // views keep the daylight and the hillside the train has gone into
@@ -185,20 +185,20 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // the sky, the sun, the fog, the world round the camera
     skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(pg.snap.clock); }
     tickBoards(pg.snap.clock);
-    pg.sky.update(pg.camera, real);
+    pg.systems.begin('light'); pg.sky.update(pg.camera, real);
     pg.regionLook.update(pg.camera.position.x, pg.camera.position.z, performance.now(), real, pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z));   // cosmetic: when to look
-    pg.parts.setSun(pg.sky.dir, pg.camera.position, pg.sky.daylight * (1 - dark));
+    pg.parts.setSun(pg.sky.dir, pg.camera.position, pg.sky.daylight * (1 - dark)); pg.systems.end();
     pg.parts.fog.color.copy(pg.sky.horizon).lerp(TUNNEL_DARK, dark); (pg.scene.background as THREE.Color).copy(pg.parts.fog.color);
     // the weather and the night over that, and the other trains
     const heading = here;
     carHalf.set(pg.j.unit.car / 2, pg.j.unit.floor + pg.j.unit.ceiling + 0.75, pg.j.unit.halfW + 0.06);
     wa.clock = pg.snap.clock; wa.t = pg.T; wa.sky = pg.sky; wa.cam = pg.camera.position; wa.speed = pg.snap.v; wa.dirX = heading.dx; wa.dirZ = heading.dz;
     wa.inside = p.where === 'train' && pg.outside.blend < 0.5; wa.onPlatform = p.where === 'platform'; wa.car = car.group; wa.carHalf = carHalf; wa.real = real; wa.dark = dark;
-    pg.weatherView.update(wa);
+    pg.systems.begin('weather'); pg.weatherView.update(wa); pg.systems.end();
     pg.traffic.setNight(pg.weatherView.night, 0.15 + 0.85 * Math.min(1, pg.sky.daylight * 1.3));
     if (pg.people) pg.people.group.visible = true;
-    if (pg.people) { ca.t = pg.T; ca.real = real; ca.cam = pg.camera.position; ca.frames = pg.j.frames; ca.cars = tv.cars; ca.train = tv.group; ca.rain = pg.weatherView.rain; pg.people.update(ca); }
-    pg.traffic.update(pg.snap.clock, pg.camera.position, pg.ground, real);
+    pg.systems.begin('people'); if (pg.people) { ca.t = pg.T; ca.real = real; ca.cam = pg.camera.position; ca.frames = pg.j.frames; ca.cars = tv.cars; ca.train = tv.group; ca.rain = pg.weatherView.rain; pg.people.update(ca); } pg.systems.end();
+    pg.systems.begin('traffic'); pg.traffic.update(pg.snap.clock, pg.camera.position, pg.ground, real); pg.systems.end();
     // (and not inside a station's subway, src/render/line/underpass.ts: nor the station buildings over it, whose walls come
     // down to the street the subway runs under)
     const inShell = pg.outside.blend < 0.5 && insideUnderpass(pg.camera.position.x, pg.camera.position.y, pg.camera.position.z);
@@ -206,7 +206,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // (the sky too, deep in a tunnel and inside the subway: its background shows through the windows and the ends)
     pg.sky.shown = dark < 0.98 && !inShell;
     showOverShell(!inShell); if (inShell) (pg.scene.background as THREE.Color).copy(SHELL_BG);
-    pg.worldDecals.update(pg.camera.position);
+    pg.systems.begin('ground'); pg.worldDecals.update(pg.camera.position);
     if (pg.world) {
       const d = here;
       const along = p.where === 'train' || (p.where === 'platform' && (pg.snap.phase === 'waiting' || pg.snap.phase === 'arriving'));
@@ -214,13 +214,14 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
       else pg.world.update(pg.camera.position.x, pg.camera.position.z, along ? d.dx : pg.rig.forward.x, along ? d.dz : pg.rig.forward.z);
     }
     // the level crossings' barriers and lamps, by where the passenger's train is
-    updateCrossings(pg.trainAt.x, pg.trainAt.z, real, now / 1000);
+    pg.systems.end();
+    pg.systems.begin('line'); updateCrossings(pg.trainAt.x, pg.trainAt.z, real, now / 1000); pg.systems.end();
     // the subway: dark while out of sight
     pg.hud.fade(p.fade, pg.snap.caption);
-    pg.lineTick(pg.camera.position.x, pg.camera.position.z, real);
-    pg.culler.update(pg.camera.position, real);
+    pg.systems.begin('line'); pg.lineTick(pg.camera.position.x, pg.camera.position.z, real); pg.systems.end();
+    pg.systems.begin('view'); pg.culler.update(pg.camera.position, real); pg.systems.end();
     if (pg.together) { ta.j = pg.j; ta.run = pg.plan.state.id; ta.snap = pg.snap; ta.train = tv; ta.ground = pg.ground; ta.people = pg.people; ta.camera = pg.camera; ta.forward = pg.rig.forward; ta.ui = pg.ui; ta.real = real; ta.rate = pg.started && !pg.clock.paused ? pg.clock.rate : 0; pg.together.frame(ta); }
-    if (pg.draw()) pg.renderer.render(pg.scene, pg.camera);
+    pg.systems.begin('render'); if (pg.draw()) pg.renderer.render(pg.scene, pg.camera); pg.systems.end();
     pg.aboard.afterRender();
     if (!drawn) { drawn = true; pg.mark('frame'); document.documentElement.dataset.sim = 'ready'; pg.firstFrame(); if (pg.showWhatsNew) setTimeout(() => { if (!pg.started) pg.news.open(); }, 700); }
     if (!pg.started) return;
@@ -235,7 +236,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     ha.speed = pg.snap.v; ha.accel = pg.snap.a; ha.inside = inside; ha.viaduct = f?.kind === 'viaduct'; ha.dist = inside ? 0 : tmpV.distanceTo(pg.camera.position); ha.station = pg.snap.phase !== 'seated' || pg.snap.doors > 0; ha.rate = pg.clock.rate;
     ha.place = pg.outside.blend >= 0.5 ? 'outside' : pl; ha.x = pg.camera.position.x; ha.z = pg.camera.position.z; ha.fx = camDir.x; ha.fz = camDir.z; ha.unit = pg.j.unit.id;
     ha.track = pg.j.track; ha.net = pg.j.leg.network; ha.s = pg.snap.s; ha.hx = heading.dx; ha.hz = heading.dz; ha.feature = f?.kind ?? null; ha.doors = pg.snap.doors; ha.night = pg.weatherView.night; ha.wind = pg.weather.wind; ha.rain = pg.weatherView.rain;
-    pg.sound.update(ha, real);
+    pg.systems.begin('sound'); pg.sound.update(ha, real); pg.systems.end();
     for (const pb of pg.traffic.passes) if (dt < 2) pg.sound.passBy(pb.dur, pb.speed, inside);
     if (pg.snap.doors > 0 && lastDoors === 0 && dt < 2) pg.sound.doors(true, inside);
     if (pg.snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) pg.sound.doors(false, inside);

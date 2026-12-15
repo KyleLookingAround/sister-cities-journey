@@ -94,6 +94,10 @@ beyond the approved list (ajv, madge).
     traffic (from `src/render/`, 15 December).
   - `src/render/art/` (artwork): the culture packs' decals join the painted art they place (`decals.ts`, from
     `src/render/`, 15 December).
+  - Each system's shape and budget: `src/render/system.ts` (architecture). `RenderSystem` (start, update, tidy up) for a
+    system to take as it's next worked on; `SYSTEMS` names them and the scene's top-level groups each draws; the loop
+    times each one's part of the frame (`SystemClock`, begin and end where it already calls it) and
+    `window.__view.systems()` reports ms, draw calls and triangles per system (15 December).
 
 ### The loop's cost (the audit of 13 December, architecture's items and online's item 1)
 
