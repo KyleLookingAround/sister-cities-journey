@@ -6,7 +6,7 @@
 // it); the other named landmarks by shape (src/render/landmark-shapes.ts); a viaduct whose detail says lit floodlit at
 // night. Merged per material.
 import * as THREE from 'three';
-import type { FeatureDef } from '../sim/types.ts';
+import type { FeatureDef, RailLegDef } from '../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
 import { farLimit } from './cull.ts';
@@ -28,6 +28,22 @@ const newKit = (): Kit => ({ masonry: new Builder(), lit: new Builder(), brick: 
 type KitAt = (x: number, z: number) => Kit;
 /** The named landmarks already drawn on a journey (by its legs), by OSM way or id. */
 const LANDMARKS_DRAWN = new WeakMap<object, Map<string, string>>();
+const ownersOf = (legs: object) => { let o = LANDMARKS_DRAWN.get(legs); if (!o) { o = new Map(); LANDMARKS_DRAWN.set(legs, o); } return o; };
+/** A leg's claim to the named landmarks it names, made at its turn in the journey's order before any of it is built
+ *  (src/render/line.ts, a leg drawn in sections): the same as its building would make, but not hostage to when its
+ *  sections are built. */
+/** Each named landmark's leg on a journey (for the checks). */
+export const landmarkOwners = (legs: object): Record<string, string> => Object.fromEntries(ownersOf(legs));
+export function claimLandmarks(legs: object, leg: RailLegDef, shared?: (s: number) => boolean): void {
+  const owner = ownersOf(legs);
+  for (const f of leg.features) {
+    if (!f.detail?.shape || (shared && [f.from, (f.from + f.to) / 2, f.to].every(s => shared(s)))) continue;
+    // (as buildLandmarks takes them: a structure the line stands on or passes under, or a cutting, is never claimed)
+    if (((f.kind === 'viaduct' || f.kind === 'bridge') && leg.mode !== 'suspended') || f.kind === 'overbridge' || f.kind === 'cutting') continue;
+    if (f.kind !== 'landmark' && f.detail.shape !== 'pyramid') continue;
+    const key = f.osm ?? f.id; if (!owner.has(key)) owner.set(key, leg.id);
+  }
+}
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
@@ -41,8 +57,8 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const sk = shapeKit(), drawn: string[] = [], churches = new Map<string, { k: ShapeKit; x: number; z: number }>();
   const churchAt = (f: FeatureDef) => { const a = f.at ? ctx.xz(f.at.lat, f.at.lon) : f.path?.[0] ? ctx.xz(...f.path[0]) : { x: 0, z: 0 }, key = block(a.x, a.z); let b = churches.get(key); if (!b) { b = { k: shapeKit(), x: a.x, z: a.z }; churches.set(key, b); } return b.k; };
   // each named landmark owned by the first leg that names it (kept, so a long leg's section rebuilt draws it again)
-  let owner = LANDMARKS_DRAWN.get(ctx.route.legs); if (!owner) { owner = new Map(); LANDMARKS_DRAWN.set(ctx.route.legs, owner); }
-  const once = (f: FeatureDef): boolean => { if (!f.detail?.shape) return false; const key = f.osm ?? f.id, o = owner!.get(key); if (o === undefined) { owner!.set(key, ctx.leg.id); return false; } return o !== ctx.leg.id; };
+  const owner = ownersOf(ctx.route.legs);
+  const once = (f: FeatureDef): boolean => { if (!f.detail?.shape) return false; const key = f.osm ?? f.id, o = owner.get(key); if (o === undefined) { owner.set(key, ctx.leg.id); return false; } return o !== ctx.leg.id; };
   // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
   g.userData.drawn = drawn;
   for (const f of ctx.leg.features) {
