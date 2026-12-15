@@ -148,6 +148,7 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 1. One world builder, steps 4–6 (steps 1–3 built; step 6 waits on the line, its views and its MB going to the coordinator first).
 2. Boundary walls' material from the packs, as a rule (area review round 33: Aveiro's walls draw in red brick, where Portugal's are mostly rendered white or stone), after the builder.
 3. Overture on by default once its settle time on Dawlish holds.
+4. The painted track bed a little light at 400 m in clear sun (the track check's Dublin view, spread 0.176 against 0.2, 15 December): its mipmaps average the painted sleepers, lighter than the ballast, into the bed. Paint bedTex's average down to the near track's (src/render/linekit.ts) rather than turn BED_SUN further.
 
 Earlier (8 December):
 
