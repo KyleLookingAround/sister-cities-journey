@@ -11,9 +11,18 @@
 //   node tools/loadtime.mjs --again         a returning player: the second visit, with the device's cache
 //   node tools/loadtime.mjs --again --next  ... to the journey the first visit fetched ahead (the Daily journey)
 //   node tools/loadtime.mjs --ride          also ride a minute at 16x and report what streams in then
+//   node tools/loadtime.mjs --h1            served over HTTP/1.1, not HTTP/2 (the default, as GitHub Pages serves it,
+//                                           over TLS with a throwaway certificate): over HTTP/1.1 a browser opens 6
+//                                           connections a host, so a hundred small files queue and a journey's time is
+//                                           overstated (by up to 12 s on Fast 3G, 14 December); before then every
+//                                           number was HTTP/1.1's
 import { chromium } from 'playwright';
 import { throttle as throttleCpu } from './throttle.mjs';
 import { createServer } from 'node:http';
+import { createSecureServer } from 'node:http2';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
@@ -31,10 +40,12 @@ export const FAST3G = { offline: false, latency: 562.5, downloadThroughput: 1.6e
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
 
-/** The built page served from dist/ under its base path, gzipped where Pages would; returns its address. */
-export async function serve() {
+/** The built page served from dist/ under its base path, gzipped where Pages would; returns its address. With h2,
+ *  over HTTP/2 with a throwaway self-signed certificate (the browser launched with --ignore-certificate-errors, H2_ARGS). */
+export const H2_ARGS = ['--ignore-certificate-errors'];
+export async function serve({ h2 = false } = {}) {
   const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1], zipped = new Map();
-  const server = createServer((req, res) => {
+  const handler = (req, res) => {
     try {
       const path = decodeURIComponent(req.url.split('?')[0]);
       if (!path.startsWith(base)) { res.writeHead(404); res.end(); return; }
@@ -47,9 +58,15 @@ export async function serve() {
       res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream', ...(gz ? { 'content-encoding': 'gzip' } : {}), 'cache-control': 'no-store' });
       res.end(body);
     } catch { res.writeHead(404); res.end(); }
-  });
+  };
+  let server;
+  if (h2) {
+    const d = mkdtempSync(join(tmpdir(), 'loadtime-')), key = join(d, 'key.pem'), cert = join(d, 'cert.pem');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '1', '-subj', '/CN=127.0.0.1'], { stdio: 'ignore' });
+    server = createSecureServer({ key: readFileSync(key), cert: readFileSync(cert), allowHTTP1: true }, handler);
+  } else server = createServer(handler);
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  return { server, url: `http://127.0.0.1:${server.address().port}${base}` };
+  return { server, url: `${h2 ? 'https' : 'http'}://127.0.0.1:${server.address().port}${base}` };
 }
 
 /** One journey's load: ms to the start screen, bytes and requests before it (and after it, riding, with ride). */
@@ -126,8 +143,8 @@ export async function again(browser, url, [from, to], { throttle = null, other =
 
 const kb = b => `${(b / 1024).toFixed(0)} kB`;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { server, url } = await serve(), exe = process.env.CHROMIUM_PATH;
-  const browser = throttleCpu(await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] }));
+  const h2 = !args.includes('--h1'), { server, url } = await serve({ h2 }), exe = process.env.CHROMIUM_PATH;
+  const browser = throttleCpu(await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', ...(h2 ? H2_ARGS : [])] }));
   const nets = args.includes('--fast') ? [['unthrottled', null]] : args.includes('--slow') ? [['Fast 3G', FAST3G]] : [['unthrottled', null], ['Fast 3G', FAST3G]];
   if (args.includes('--again')) {
     for (const j of JOURNEYS.filter(j => !only || j.some(x => x.includes(only)))) for (const [name, t] of nets) {

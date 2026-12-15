@@ -112,13 +112,25 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   // one id per station, built winning: a skeleton station within 150 m of a built one (400 m with the name alike, "&"
   // and "and" the same) is that station, by the skeleton builder's own rule, for skeletons made before the built line
   // (a transit run's stops: any place already there, a station or another stop, the national skeleton's too)
-  const stops = idx.placeKind === 'stop', builtSt = Object.entries(net.places).filter(([, p]) => stops || (p.kind === 'station' && !skel.has(p.region)));
-  // (by cell, about a kilometre square, so each station looks only at those near it)
-  const order = new Map(builtSt.map(([id], k) => [id, k]));
-  const bCell = (lat: number, lon: number) => `${Math.round(lat * 100)},${Math.round(lon * 60)}`, byCell = new Map<string, [string, PlaceDef][]>();
-  for (const e of builtSt) { const k = bCell(e[1].lat, e[1].lon); const l = byCell.get(k); if (l) l.push(e); else byCell.set(k, [e]); }
+  const stops = idx.placeKind === 'stop';
+  // (by cell, about a kilometre square, so each station looks only at those near it; the places there as the call
+  // begins, in the network's order. Only the cells this index's places look in are filled, and none for an index with
+  // no places (the national skeleton's stations, its country files): every place in the network was filled for every
+  // index, each transit run's and each country's, most of the after-start fold, 14 December)
+  const cellOf = (a: number, b: number) => (a + 20000) * 100000 + (b + 20000);
+  const wanted = new Set<number>();
+  for (const pl of idx.places ?? []) { const a = Math.round(pl[2] * 100), b = Math.round(pl[3] * 60); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) wanted.add(cellOf(a + i, b + j)); }
+  const order = new Map<string, number>(), byCell = new Map<number, [string, PlaceDef][]>();
+  if (wanted.size) {
+    let k = 0;
+    for (const id in net.places) {
+      const p = net.places[id]!; if (!(stops || (p.kind === 'station' && !skel.has(p.region)))) continue;
+      const n = k++, c = cellOf(Math.round(p.lat * 100), Math.round(p.lon * 60)); if (!wanted.has(c)) continue;
+      order.set(id, n); const l = byCell.get(c); if (l) l.push([id, p]); else byCell.set(c, [[id, p]]);
+    }
+  }
   const builtNear = (lat: number, lon: number): [string, PlaceDef][] => { const out: [string, PlaceDef][] = [], a = Math.round(lat * 100), b = Math.round(lon * 60);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(byCell.get(`${a + i},${b + j}`) ?? []));
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(byCell.get(cellOf(a + i, b + j)) ?? []));
     return out.sort((p, q) => order.get(p[0])! - order.get(q[0])!); };
   const alias = ALIAS.get(net) ?? new Map<string, string>(); ALIAS.set(net, alias);
   // and one station, one place within the skeleton too (its builder's rule, tools/build-network.mjs, for skeletons made
@@ -151,12 +163,12 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
     const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
     if (net.places[id]) { if (!skel.has(net.places[id]!.region)) listed(id); continue; }
-    const twin = builtNear(lat, lon).find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
+    const sn = slugOf(name), twin = builtNear(lat, lon).find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]); if (d < 150) return true; if (d >= 400) return false; const bn = slugOf(b.name); return sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid); });
     if (twin) { alias.set(id, twin[0]); listed(twin[0]); continue; }
-    const as = alt ?? [], same = nearMine(lat, lon).find(m => metres([lat, lon], [m.lat, m.lon]) < 400 && ((!!crs && m.crs === crs) || m.name === name || m.alt.includes(name) || as.includes(m.name)));
+    const as = alt ?? [], same = nearMine(lat, lon).find(m => ((!!crs && m.crs === crs) || m.name === name || m.alt.includes(name) || as.includes(m.name)) && metres([lat, lon], [m.lat, m.lon]) < 400);
     if (same && !(as.includes(same.name) && !same.alt.includes(name))) { alias.set(id, same.id); continue; }
     if (same) { delete net.places[same.id]; alias.set(same.id, id); for (const [k, v] of alias) if (v === same.id) alias.set(k, id); const c = mine.get(cell(same.lat, same.lon))!; c.splice(c.indexOf(same), 1); }
-    const k = cell(lat, lon); mine.set(k, [...(mine.get(k) ?? []), { id, name, lat, lon, crs: crs ?? '', alt: as }]);
+    const k = cell(lat, lon), cl = mine.get(k), me = { id, name, lat, lon, crs: crs ?? '', alt: as }; if (cl) cl.push(me); else mine.set(k, [me]);
     const r = idx.regions[region], lang = r?.lang ?? idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
     net.places[id] = { name, lat, lon, lang, region, kind: idx.placeKind ?? 'station', ...(alt?.length ? { alt } : {}), ...(st?.length ? { settlement: st[1] ? { kind: st[0]!, population: st[1] } : { kind: st[0]! } } : {}), ...(ele !== undefined ? { ele } : {}) };
   }

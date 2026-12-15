@@ -47,15 +47,19 @@ export function stationIndex(net: NetworkDef, listed: ReadonlySet<string> = new 
   // built in detail or outline: a skeleton region (tier 0, or bare: no tiles) is drawn by rule round its lines
   // (docs/decisions/ADR-2026-11-29-tiers.md)
   const outline = (region: string) => { const r = net.regions[region]; return !!r && (r.tier === 0 || !!r.bare); };
-  const top = (m?: Map<string, number>) => [...(m ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
+  const top = (m?: Map<string, number>): string[] => (m ? [...m.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k) : []);
   const out: Station[] = [];
+  // (each name folded once, and each region's name once for all its stations: a third of the time for ~43,000 places)
+  const nearOf = new Map<string, string[]>();
   for (const [id, p] of Object.entries(net.places)) {
     if (!called.has(id) && !listed.has(id)) continue;
     const under = p.area ?? p.region, regionName = net.regions[under]?.name ?? under, alt = p.alt ?? [];
+    let near = nearOf.get(regionName); if (!near) { near = fold(regionName).split(' ').filter(Boolean); nearOf.set(regionName, near); }
+    const full = [p.name, ...alt].map(fold);
     // its country: its region's (a skeleton region says), else the most of the operators calling there
     out.push({ id, name: p.name, alt, region: under, regionName, country: net.regions[under]?.country ?? top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
       modes: [...(modes.get(id) ?? [])].sort(), stop: p.kind === 'stop',
-      words: [p.name, ...alt].flatMap(n => fold(n).split(' ')).filter(Boolean), near: fold(regionName).split(' ').filter(Boolean), full: [p.name, ...alt].map(fold) });
+      words: full.flatMap(n => n.split(' ')).filter(Boolean), near: [...near], full });
   }
   return out;
 }

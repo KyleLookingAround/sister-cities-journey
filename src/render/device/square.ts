@@ -58,18 +58,36 @@ export function deviceSquares(opts: { origin: { lat: number; lon: number }; styl
 
 /** How far a point is from the nearest of these tracks (x, z points), m, for the squares' rules: exact within `reach`
  *  m, Infinity beyond where no track is that near. Each segment is filed under every 100 m cell within `reach` of it,
- *  so a look reads one cell's. */
+ *  so a look reads one cell's. The cells are made a 2 km tile at a time, the first time a point in it is asked for
+ *  (each segment filed first under the tiles its cells fall in): a long journey's whole track filed up front was
+ *  seconds and much garbage before the start screen (Plymouth to Inverness, 14 December), and a cell holds the same
+ *  segments in the same order either way. */
 export function trackDistance(tracks: { x: number; z: number }[][], reach = 320): (x: number, z: number) => number {
-  const C = 100, cells = new Map<number, number[]>(), key = (i: number, j: number) => (i + 30000) * 60000 + (j + 30000);
+  const C = 100, PER = 20, cells = new Map<number, number[]>(), key = (i: number, j: number) => (i + 30000) * 60000 + (j + 30000);
+  const tiles = new Map<number, number[]>(), made = new Set<number>(), tkey = (I: number, J: number) => (I + 3000) * 6000 + (J + 3000);
   for (const t of tracks) for (let q = 1; q < t.length; q++) {
     const a = t[q - 1]!, b = t[q]!;
-    for (let i = Math.floor((Math.min(a.x, b.x) - reach) / C); i <= Math.floor((Math.max(a.x, b.x) + reach) / C); i++)
-      for (let j = Math.floor((Math.min(a.z, b.z) - reach) / C); j <= Math.floor((Math.max(a.z, b.z) + reach) / C); j++) {
-        const k = key(i, j); let c = cells.get(k); if (!c) { c = []; cells.set(k, c); } c.push(a.x, a.z, b.x, b.z);
-      }
+    const i0 = Math.floor((Math.min(a.x, b.x) - reach) / C), i1 = Math.floor((Math.max(a.x, b.x) + reach) / C);
+    const j0 = Math.floor((Math.min(a.z, b.z) - reach) / C), j1 = Math.floor((Math.max(a.z, b.z) + reach) / C);
+    for (let I = Math.floor(i0 / PER); I <= Math.floor(i1 / PER); I++) for (let J = Math.floor(j0 / PER); J <= Math.floor(j1 / PER); J++) {
+      const k = tkey(I, J); let l = tiles.get(k); if (!l) { l = []; tiles.set(k, l); } l.push(a.x, a.z, b.x, b.z);
+    }
   }
+  /** A tile's cells: its segments filed under each of its cells within `reach` of them, in the tracks' order. */
+  const make = (I: number, J: number): void => {
+    const k = tkey(I, J); made.add(k); const l = tiles.get(k); if (!l) return;
+    for (let s = 0; s < l.length; s += 4) {
+      const ax = l[s]!, az = l[s + 1]!, bx = l[s + 2]!, bz = l[s + 3]!;
+      const i0 = Math.max(I * PER, Math.floor((Math.min(ax, bx) - reach) / C)), i1 = Math.min(I * PER + PER - 1, Math.floor((Math.max(ax, bx) + reach) / C));
+      const j0 = Math.max(J * PER, Math.floor((Math.min(az, bz) - reach) / C)), j1 = Math.min(J * PER + PER - 1, Math.floor((Math.max(az, bz) + reach) / C));
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c0 = key(i, j); let c = cells.get(c0); if (!c) { c = []; cells.set(c0, c); } c.push(ax, az, bx, bz); }
+    }
+    tiles.delete(k);
+  };
   return (x, z) => {
-    const c = cells.get(key(Math.floor(x / C), Math.floor(z / C))); if (!c) return Infinity;
+    const i = Math.floor(x / C), j = Math.floor(z / C), I = Math.floor(i / PER), J = Math.floor(j / PER);
+    if (!made.has(tkey(I, J))) make(I, J);
+    const c = cells.get(key(i, j)); if (!c) return Infinity;
     let best = Infinity;
     for (let k = 0; k < c.length; k += 4) {
       const ax = c[k]!, az = c[k + 1]!, dx = c[k + 2]! - ax, dz = c[k + 3]! - az, L = dx * dx + dz * dz;

@@ -139,6 +139,28 @@ function generated(): Plugin {
   };
 }
 
+// The page's main code (src/main.ts, imported by src/boot.ts once the journey's terrain is in) fetched from the start, at
+// low priority, as a modulepreload in index.html: on a phone's connection its download (about 200 KB) was on the critical
+// path, a couple of seconds after the terrain, before anything could run. Only the game's page; nothing is run early.
+function preloadMain(): Plugin {
+  let base = '/';
+  return {
+    name: 'twin-towns-preload-main', apply: 'build',
+    configResolved(c) { base = c.base; },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle || !/index\.html$/.test(ctx.filename)) return html;
+        const chunks = Object.values(ctx.bundle).filter((c): c is Extract<typeof c, { type: 'chunk' }> => c.type === 'chunk');
+        const main = chunks.find(c => c.facadeModuleId?.endsWith('/src/main.ts')); if (!main) return html;
+        // (its own chunk only: what it imports boot fetches itself first, the world and three, at full priority)
+        const files = [main.fileName].filter(f => !html.includes(f));
+        return { html, tags: files.map(f => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: base + f }, injectTo: 'head' as const })) };
+      },
+    },
+  };
+}
+
 // GitHub Pages serves the site under /sister-cities-journey/
 // the commit the page is built from, for "Report a problem" (src/app/report.ts): CI's, else the checkout's, else 'dev'
 const commit = (): string => {
@@ -162,5 +184,5 @@ export default defineConfig({
     // two pages: the game and the Coverage page, which has its own script and styles and adds nothing to the game's
     rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), coverage: fileURLToPath(new URL('coverage.html', import.meta.url)) }, output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
   },
-  plugins: [generated(), chunkedBases(), dropNotes(), dataFiles()],
+  plugins: [generated(), chunkedBases(), dropNotes(), dataFiles(), preloadMain()],
 });

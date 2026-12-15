@@ -93,15 +93,22 @@ export function loadSkeleton(last?: Partial<Choice>): Promise<void> {
     if (idx) try { IDX = idx; addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
     fresh(); skeletonIn = folded;
   })();
+  const keys = Object.keys(TRANSIT).sort();
+  // with no journey asked for (after the start screen, the picker's whole list): every country's stations
+  if (!last) return skeletonLoaded.then(() => stationsOf(allStationCountries())).then(() => foldTransit(keys));
+  const { from, to } = asked(last);
+  // where each end is, by its id, while the brief comes
+  const endsIn = Promise.all([from, ...(to ? [to] : [])].map(whereIs));
   return skeletonLoaded.then(async () => {
-    const keys = Object.keys(TRANSIT).sort();
-    // with no journey asked for (after the start screen, the picker's whole list): every country's stations
-    if (!last) { await stationsOf(allStationCountries()); return foldTransit(keys); }
-    const { from, to } = asked(last);
-    // the journey's countries' stations first (where each end is, by its id, then the countries between them)
-    const ends = await Promise.all([from, ...(to ? [to] : [])].map(whereIs));
+    // the journey's countries' stations first (its ends', then the countries between them); their places, lines and
+    // transit runs fetched with them, all together, and folded after them in the same order as ever
+    const ends = await endsIn;
     const [a, b] = [ends[0] ?? '', ends[1] ?? ends[0] ?? ''];
-    await stationsOf([...new Set([...ends.filter((c): c is string => !!c), ...(IDX && a ? countriesBetween(IDX, a, b) : [])])]);
+    const ccs = [...new Set([...ends.filter((c): c is string => !!c), ...(IDX && a ? countriesBetween(IDX, a, b) : [])])];
+    for (const c of ccs) { void linesFile(c); void placesFile(c); }
+    const want = new Set(ccs.map(c => c.toUpperCase()));
+    fetchTransit(keys.filter(k => want.has(transitKey(k).split('-')[0]!.toUpperCase())));
+    await stationsOf(ccs);
     if (!NET.places[from] || (to !== undefined && !NET.places[to])) return foldTransit(keys);
     const cc = new Set([countryOf(from), ...(to ? [countryOf(to)] : []), ...countriesFor(from, to ?? from)].map(c => c.toUpperCase()));
     return foldTransit(keys.filter(k => cc.has(transitKey(k).split('-')[0]!.toUpperCase())));
@@ -137,13 +144,25 @@ async function stationsOf(ccs: string[]): Promise<void> {
   try { addSkeleton(NET, idx); } catch (e) { console.warn('the skeleton stations could not be folded in', e); }
   fresh();
 }
-const transitIn = new Map<string, Promise<SkeletonIndexDef | null>>();
+const transitIn = new Map<string, Promise<SkeletonIndexDef | null>>(), transitQueued = new Set<string>();
+/** Start fetching these transit runs (each once); foldTransit folds them, in order. */
+function fetchTransit(keys: string[]): void {
+  for (const k of keys) if (!transitIn.has(k)) transitIn.set(k, retrying(TRANSIT[k]!, 4, 800, `transit ${k}`).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; }));
+}
+const linesFiles = new Map<string, Promise<SkeletonLinesDef | null>>(), placesFiles = new Map<string, Promise<SkeletonPlacesDef | null>>();
+/** A country's skeleton lines and places files, each fetched once (and early: loadSkeleton starts them with its stations). */
+const linesFile = (cc: string): Promise<SkeletonLinesDef | null> => {
+  let p = linesFiles.get(cc); if (!p) { const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`]; p = f ? retrying(f) : Promise.resolve(null); linesFiles.set(cc, p); } return p;
+};
+const placesFile = (cc: string): Promise<SkeletonPlacesDef | null> => {
+  let p = placesFiles.get(cc); if (!p) { const f = SKELETON_PLACES[`../data/network/skeleton/places/${cc}.json`]; p = f ? retrying(f) : Promise.resolve(null); placesFiles.set(cc, p); } return p;
+};
 let folding: Promise<void> = Promise.resolve();
 /** The transit runs given fetched together and folded in after the national skeleton, in order, the stations and
  *  destinations made again once at the end. */
 function foldTransit(keys: string[]): Promise<void> {
-  const fresh1 = keys.filter(k => !transitIn.has(k));
-  for (const k of fresh1) transitIn.set(k, retrying(TRANSIT[k]!, 4, 800, `transit ${k}`).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; }));
+  // (each run folded once: queued here, in the order asked; fetched already if loadSkeleton started it)
+  const fresh1 = keys.filter(k => !transitQueued.has(k)); for (const k of fresh1) transitQueued.add(k); fetchTransit(fresh1);
   folding = folding.then(async () => {
     for (const k of fresh1) try { const ti = await transitIn.get(k); if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
     if (fresh1.length) fresh();
@@ -151,7 +170,7 @@ function foldTransit(keys: string[]): Promise<void> {
   return Promise.all(keys.map(k => transitIn.get(k))).then(() => folding);
 }
 /** Whether the skeleton and every transit run are folded in (the picker's whole list). */
-export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitIn.has(k)) && (IDX?.stationCount === undefined || allStationCountries().every(c => stationsIn.has(c)));
+export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitQueued.has(k)) && (IDX?.stationCount === undefined || allStationCountries().every(c => stationsIn.has(c)));
 const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
 /** A place's country: its region's, else its language's (a built place: de-DE). */
 export const countryOf = (id: string): string => { const p = NET.places[id]; return (p && (NET.regions[p.region]?.country ?? p.lang.split('-')[1])) ?? ''; };
@@ -166,9 +185,10 @@ export function loadLinesFor(from: string, to: string): Promise<void> {
   const rail = Promise.all(countriesFor(from, to).map(cc => {
     let p = linesLoaded.get(cc);
     if (!p) {
-      const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`], fp = SKELETON_PLACES[`../data/network/skeleton/places/${cc}.json`];
-      // (its stations first: its lines and places name them by their place in the index)
-      p = f && IDX ? stationsOf([cc]).then(() => Promise.all([fp ? retrying(fp) : Promise.resolve(null), retrying(f)]))
+      const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`];
+      // (its stations first: its lines and places name them by their place in the index; all three fetched together)
+      const both = Promise.all([placesFile(cc), linesFile(cc)]);
+      p = f && IDX ? stationsOf([cc]).then(() => both)
         .then(([pl, l]) => { if (pl) addSkeletonPlaces(NET, IDX!, pl); if (l) addSkeletonLines(NET, IDX!, l); fresh(); })
         .catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
       linesLoaded.set(cc, p);
