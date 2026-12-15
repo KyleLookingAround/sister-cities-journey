@@ -5,13 +5,13 @@ import type { Journey } from '../sim/journey.ts';
 import { toXZ } from '../sim/geo.ts';
 import { PLATFORM } from '../sim/units.ts';
 import type { Ground } from '../render/train.ts';
-import { platformGround } from '../render/walk.ts';
+import { platformGround } from '../render/view/walk.ts';
 import { walkDeck } from '../render/underpass.ts';
 import type { Page } from './page.ts';
 
 /** The walk in's ground and its floor, for the page's journeys. */
 export function walkInFloor(pg: Page): { walkInGround(jj: Journey): Ground; walkDeckFor(jj: Journey): void } {
-  /** The walk in through a station stands on the level of the platform it ends on (src/render/walk.ts platformGround). */
+  /** The walk in through a station stands on the level of the platform it ends on (src/render/view/walk.ts platformGround). */
   const walkInGrounds = new WeakMap<Journey, Ground>();
   function walkInGround(jj: Journey): Ground {
     const end = jj.walkIn?.walk?.points.at(-1); if (!end) return pg.ground;

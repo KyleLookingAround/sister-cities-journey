@@ -12,7 +12,7 @@ import { signStyle, type SignStyle } from './signs.ts';
 import { EDGE } from '../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
 import { Path2, Builder, PAVE, brickTex, concreteTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
-import { farByName } from './cull.ts';
+import { farByName } from './view/cull.ts';
 import { markLit } from './lit.ts';
 import { clockTex, stationBoardTex } from './boards.ts';
 import { boardKit, departuresAt } from '../sim/boards.ts';

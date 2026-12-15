@@ -21,7 +21,7 @@ import { Builder, type LineCtx } from './linekit.ts';
 import { bridgeFrame } from './landmarks.ts';
 import { subwayWalls } from './underpass.ts';
 import { hallsOf } from './tunnels.ts';
-import { farLimit } from './cull.ts';
+import { farLimit } from './view/cull.ts';
 import { mapColor } from './palette.ts';
 import { NIGHT } from './scene.ts';
 import { family } from './art/fonts.ts';

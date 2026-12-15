@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { FeatureDef, RailLegDef } from '../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
-import { farLimit } from './cull.ts';
+import { farLimit } from './view/cull.ts';
 import { NIGHT } from './scene.ts';
 import { addShapes, drawShape, flood, shapeKit, shapeParts, type ShapeKit } from './landmark-shapes.ts';
 import { SHARED_BLOCK, sharedKitsOf } from './shared-kits.ts';
@@ -19,7 +19,7 @@ type V2 = [number, number];
 
 interface Kit { masonry: Builder; lit: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
 
-/** How far off the line's structures are drawn, by part (src/render/cull.ts): the brick of a viaduct or a bridge (its
+/** How far off the line's structures are drawn, by part (src/render/view/cull.ts): the brick of a viaduct or a bridge (its
  *  bulk, what reads from far), its stone copings and string courses, and its deck, road and girders. Each structure is
  *  built in 1 km cells, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
  *  Levenshulme) costs nothing; the named landmarks seen from afar (the Pyramid, the shapes' kits) are always drawn. */

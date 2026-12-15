@@ -9,7 +9,7 @@
 // light strips, luggage racks, seats with backs, headrests and moquette (a small canvas texture), tables at some bays,
 // grab handles, yellow poles at the vestibules and end walls; lit by baked vertex shading (soft corners, darker low
 // down, warm from above) rather than the sun, so it reads as a lit interior by day. Glass has a slight tint and the
-// sky's reflection. The people aboard are drawn by src/render/crowd.ts.
+// sky's reflection. The people aboard are drawn by src/render/people/crowd.ts.
 // Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';

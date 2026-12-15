@@ -8,7 +8,7 @@
 // one held past __slowLoad) or a failed one (the game's code failing to arrive) always offers a way back: Pick another
 // journey, which loads the usual one. A returning player's start comes from the device's cache: the same journey again,
 // and the one fetched ahead while the first visit sat on the start screen.
-// Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
+// Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/view/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
 import { FAST3G, again, measure, serve } from '../loadtime.mjs';
 
 const BUDGET = Number(process.env.STREAM_BUDGET_S) || 72;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW

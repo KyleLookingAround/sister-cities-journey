@@ -3,10 +3,10 @@
 // pieces of one material, from all the lines drawn near it, are one mesh: a draw call a material a block, however many
 // lines share the block (the other ways' lines into Piccadilly, a long line's sections). A section dropped takes its
 // pieces out and its blocks are merged again; nothing changes in the frame loop. Each mesh keeps its kind's distance
-// limit (src/render/cull.ts), from the bounds of what the block holds.
+// limit (src/render/view/cull.ts), from the bounds of what the block holds.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { farLimit } from './cull.ts';
+import { farLimit } from './view/cull.ts';
 
 /** m: the side of a block (two of the line's chunks). */
 export const SHARED_BLOCK = 2500;

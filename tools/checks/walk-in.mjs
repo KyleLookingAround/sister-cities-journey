@@ -5,7 +5,7 @@
 // says "Platform N" and lands there; the crowd is about on the way in; a forced platform alteration still takes them
 // on to the new platform; the setting (Walk in through the station) off starts on the platform, and is kept; and
 // nothing errs, at phone sizes too.
-// Covers: src/sim/walkin.ts src/sim/walk.ts src/sim/walkable.ts src/sim/journey.ts src/sim/crowd.ts src/render/crowd.ts src/render/legs.ts src/main.ts src/ui/sheets.ts src/app/prefs.ts
+// Covers: src/sim/walkin.ts src/sim/walk.ts src/sim/walkable.ts src/sim/journey.ts src/sim/crowd.ts src/render/people/crowd.ts src/render/legs.ts src/main.ts src/ui/sheets.ts src/app/prefs.ts
 const STATIONS = [
   { from: 'stockport', to: 'piccadilly', by: 'walkable', kinds: ['subway', 'stairs'] },
   { from: 'piccadilly', to: 'oxford-road', by: 'walkable', kinds: ['concourse', 'bridge'] },

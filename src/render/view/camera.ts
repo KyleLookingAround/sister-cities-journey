@@ -1,6 +1,6 @@
 // The passenger's eyes. The sim says where they are (on a platform, walking through the station, or in the train) and
 // which way their body faces; this adds where they're looking. Drag (touch or mouse) to look round, and the view
-// glides on a moment after you let go; how far a swipe turns follows the screen's width (src/render/look.ts). Pinch
+// glides on a moment after you let go; how far a swipe turns follows the screen's width (src/render/view/look.ts). Pinch
 // or the wheel to zoom (the field of view; outside, the distance, about the pinch or the pointer), double-tap to
 // swing between looking out of the window and looking ahead, the arrow keys or WASD to look, + and - to zoom, V for
 // the outside view, F for free look there, C for window and ahead, a gamepad's right stick to look and its left
@@ -11,10 +11,10 @@
 // reached, a turn to sit) is eased out rather than shown. Riding, the view sways on curves and bumps a little with
 // speed, unless the player asks for reduced motion. Nothing here changes the journey.
 import * as THREE from 'three';
-import type { Pax, PlatformFrame } from '../sim/journey.ts';
-import { frameXZ } from '../sim/journey.ts';
-import type { Ground } from './train.ts';
-import { PLATFORM } from '../sim/units.ts';
+import type { Pax, PlatformFrame } from '../../sim/journey.ts';
+import { frameXZ } from '../../sim/journey.ts';
+import type { Ground } from '../train.ts';
+import { PLATFORM } from '../../sim/units.ts';
 import { DEG, Flick, clamp, clampZoom, zoomRange, ease, glide, keyVelocity, limitMove, limitsFor, pinchZoom, radPerPx, snapPart, springBack, stick, wheelFactor, wrap, deviceLook, smooth, type Limits, type Look } from './look.ts';
 
 const FOV_MIN = 30, FOV_MAX = 85;
@@ -22,7 +22,7 @@ const EASE = 1.4;          // s to ease to a new natural look
 const PRESET_EASE = 0.7;   // s to swing to the window or ahead
 const TAP_MS = 260, TAP_PX = 10, DOUBLE_MS = 340, DOUBLE_PX = 42, DRAG_PX = 4;
 
-/** What the eyes drive while the outside view is on (src/render/outside.ts). Angles are radians of drag. */
+/** What the eyes drive while the outside view is on (src/render/view/outside.ts). Angles are radians of drag. */
 export interface OutsideLike {
   on: boolean;
   grab(): void; drag(dx: number, dy: number, dt: number, at: number): void; release(at: number): void;

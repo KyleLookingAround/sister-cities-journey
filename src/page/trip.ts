@@ -12,7 +12,7 @@ import { toLatLon } from '../sim/geo.ts';
 import { PACKS } from '../app/packs.ts';
 import { wantsShadows } from '../app/prefs.ts';
 import { TrainView } from '../render/train.ts';
-import { CrowdView } from '../render/crowd.ts';
+import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
 import type { Page } from './page.ts';
 

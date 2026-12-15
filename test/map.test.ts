@@ -17,13 +17,13 @@ test('builds quickly, with a node of every kind', () => {
 });
 
 test('owners from the owners table, and the directory\'s extras over it', () => {
-  assert.equal(m.nodes['file:src/render/clearance.ts'].owner, 'area-review');
+  assert.equal(m.nodes['file:src/render/view/clearance.ts'].owner, 'area-review');
   assert.equal(m.nodes['file:src/render/line.ts'].owner, 'slice-polish');
   assert.match(m.nodes['stream:area-review'].session ?? '', /^session_/);
 });
 
 test('imports, the groups that cover a file and the tests that import it', () => {
-  assert.ok(has('file:src/render/clearance.ts', 'imports', 'file:src/render/world/tiles.ts'));
+  assert.ok(has('file:src/render/view/clearance.ts', 'imports', 'file:src/render/world/tiles.ts'));
   assert.ok(has('group:junctions', 'covers', 'file:src/render/world/bridges.ts'));
   assert.ok(has('test:test/packs.test.ts', 'covers', 'file:src/sim/packs.ts'));
   assert.ok(has('file:src/sim/packs.ts', 'defines', 'symbol:buildStyleAt'));

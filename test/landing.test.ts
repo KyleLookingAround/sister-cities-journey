@@ -116,7 +116,7 @@ test('a red full Check names the change most likely to have done it', async () =
     const { suspects } = await import(join(root, 'tools/land.mjs'));
     const changes = [
       { name: 'stream/docs 1111111', files: ['docs/streams/x.md'] },
-      { name: 'stream/camera 2222222', files: ['src/render/camera.ts'] },
+      { name: 'stream/camera 2222222', files: ['src/render/view/camera.ts'] },
       { name: 'stream/harness 3333333', files: ['tools/check.mjs'] },
       { name: 'stream/sound 4444444', files: ['src/sound/bells.ts', 'tools/checks/sound.mjs'] },
     ];

@@ -8,7 +8,7 @@ import { toXZ, toLatLon } from '../sim/geo.ts';
 import { meetings, planStand } from '../sim/traffic.ts';
 import type { Rate } from '../app/clock.ts';
 import { SURFACE } from '../render/scene.ts';
-import type { Preset } from '../render/outside.ts';
+import type { Preset } from '../render/view/outside.ts';
 import { insideUnderpass, underpassClearance, underpassShells } from '../render/underpass.ts';
 import { perfReport } from '../render/perf.ts';
 import { crossingsInScene } from '../render/junctions.ts';

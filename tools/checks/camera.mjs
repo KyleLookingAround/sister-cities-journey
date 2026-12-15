@@ -4,7 +4,7 @@
 // drag that starts on the HUD never turns the camera, and the page never scrolls. On a phone, a pinch zooms, a
 // double-tap swings between the window and ahead, tilt adds to the look, and the settings offer the sensitivity, the
 // vertical invert and the tilt.
-// Covers: @page src/render/camera.ts src/render/outside.ts src/render/look.ts src/ui/hud.ts src/ui/sheets.ts src/app/prefs.ts src/ui/styles/ride.css
+// Covers: @page src/render/view/camera.ts src/render/view/outside.ts src/render/view/look.ts src/ui/hud.ts src/ui/sheets.ts src/app/prefs.ts src/ui/styles/ride.css
 export default async function ({ open, ok, side }) {
   // a click that waits for nothing: Playwright's own click waits for the page to be "stable" over several frames, which
   // a software-rendered page under load may never be in time for. It still checks the button is what's under its middle.

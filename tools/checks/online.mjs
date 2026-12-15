@@ -7,7 +7,7 @@
 // and gets a link, B opens the link, types a name and is in A's party on A's train in another seat; the train waits on
 // the platform until A starts; then B's journey follows A's clock, faster when A hurries; a wave crosses; B leaves and
 // rides Solo. No request reaches the backend in any of it.
-// Covers: src/sim/daily.ts src/data/ratings.json src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/ui/friends.ts src/sim/shared.ts supabase/**
+// Covers: src/sim/daily.ts src/data/ratings.json src/together.ts src/app/online.ts src/render/people/others.ts src/ui/account.ts src/ui/friends.ts src/sim/shared.ts supabase/**
 
 import { readFileSync } from 'node:fs';
 const MODE = 'twin-towns-mode-v1';
