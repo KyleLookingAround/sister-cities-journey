@@ -529,7 +529,9 @@ function buildTracks(ctx: LineCtx): void {
     }
   }
 
-  const bedMat = matte('ballast', '#8a847a', bedTex(), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  // (pushed back a step of depth, not by its slope: by its slope as well, far down a straight line at a grazing angle the
+  // push outgrew the bed's 0.3 m over tier 0's ground, and the ground drew over the far bed, Dublin to Cork, 15 December)
+  const bedMat = matte('ballast', '#8a847a', bedTex(), { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 1 });
   const shoulderMat = matte('ballast-shoulder', '#857d72', ballastTex());
   const headMat = shiny('rail-head', '#d7dade', { shininess: 90, specular: new THREE.Color(0x9a9a9a) });
   const bodyMat = matte('rail-web', '#4a3a30');
