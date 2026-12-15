@@ -76,6 +76,7 @@ import { walkInFloor } from './page/walk-in.ts';
 import { carriageThings } from './page/carriage.ts';
 import { onwardOf } from './page/onward.ts';
 import { rideLoop } from './page/loop.ts';
+import { SystemClock } from './render/system.ts';
 import { hudWords } from './page/hud-words.ts';
 import { moversOf } from './page/movers.ts';
 import { startScreen } from './page/start-screen.ts';
@@ -89,6 +90,8 @@ declare global {
 }
 
 watchErrors();
+// each renderer system's part of the frame, timed (src/render/system.ts)
+const systems = new SystemClock();
 /** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
 const page: Page = {
   get started() { return started; }, get T() { return T; }, set T(v) { T = v; }, get snap() { return snap; }, get seed() { return seed; }, get plan() { return trips.plan; }, get plans() { return trips.plans; },
@@ -97,7 +100,7 @@ const page: Page = {
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trips.trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return seams.world; }, get train() { return trips.train; }, get people() { return trips.people; }, get avatar() { return avatar; },
   get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
-  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; },
+  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; }, systems,
   get overShown() { return loop.overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
   get journey() { return journey; }, get walkIn() { return walkIn; }, set walkIn(v) { walkIn = v; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
