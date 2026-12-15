@@ -41,6 +41,7 @@ Serves: the architecture card (the owner, 13 December 2026, "go ahead with all")
 - `src/sim/facts.ts:36` `countryOfLang` differs from `src/sim/borders.ts:12` and `src/sim/units.ts:295` (case and default): sent to artwork, 13 December.
 - `src/sim/packs.ts > land.ts > season.ts`: a type-only cycle: sent to art-direction and artwork.
 - `src/render/device/square.ts` unused (knip): sent to world-on-device.
+- No tablet tier in CI's perf checks (tools/checks/perf.mjs and perf-desktop.mjs measure phone-low and desktop-high only), so a change's draw calls at tablet size go unmeasured (15 December, found measuring line sections): for pipeline or the ideas stream.
 - `package.json` (no owner): chrome-launcher and esbuild used but not listed; @gltf-transform/cli, axe-core, flag-icons, gltfpack, proj4, schema-dts and svgo reported unused by knip: sent to pipeline, for the coordinator.
 
 ## Brief
