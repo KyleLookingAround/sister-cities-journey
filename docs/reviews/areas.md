@@ -855,3 +855,12 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Paddington confirmed fixed:** the approach tracks, platforms and train shed draw again. gwml-paddington-shed is at 6.7 and gwml-paddington-platform at 10.1, both under where they were before round 36. Round 36's finding is closed.
 - **Golden views, a third (--quick, 14):** 10 changed, 4 slight, none failed. The sizes match round 35's.
 - **Regions:** no new regions or skeleton lines.
+
+## Round 38 (15 December, 18:00)
+
+- **Merged:** short lines now built in sections near the train, as long lines are, with a check that every section in sight is built after a jump. Also the overhead's masts placed on the leg's chainage, field edges and boundaries kept off the track, the haze glowing towards the sun, and the renderer's view, people and sound folders.
+- **The golden views, all 74:** 56 changed, 17 slight, 1 same, none failed. Nothing is lost at Piccadilly, Stockport or the other short lines.
+  - tier0-crossing-traffic (29 → 42): a car park, pavements and road lines by the crossing. Good.
+  - albula-landwasser-along (26 → 42) and -seat (14 → 21): the Landwasser now shows wider arches, about 5 across the frame where the reference had about 8 narrow ones, with the train the same size. The real viaduct has six arches of about 20 m, so it's likely nearer life. But it changed with the sectioning, so architecture is asked to confirm it was meant.
+  - albula-winter-seat (22): the overhead's masts and wires now show past the shelter.
+- **Regions:** no new regions or skeleton lines.
