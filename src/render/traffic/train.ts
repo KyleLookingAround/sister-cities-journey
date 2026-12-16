@@ -262,7 +262,43 @@ function moquette(): THREE.Texture {
 
 export interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
 
-/** A car's geometry; `lo`: the seats and tables plainer, for a car seen from another (only its seats are used then). */
+/** The saloon's ends along the car: between its end walls (or cab), or on a double-deck unit the deck between its
+ *  stairs (a bus's top deck from its stair at the back to the windscreen: src/sim/units.ts, busUnit). */
+function saloonEnds(spec: UnitSpec, cab: -1 | 0 | 1): [number, number] {
+  const L = spec.car, g = spec.gap / 2, dd = spec.decks === 2, bus = spec.id === 'bus' || spec.id === 'ferry';
+  const cabWall = cab === 1 ? L / 2 - spec.cab : cab === -1 ? -L / 2 + spec.cab : NaN;
+  const stairEnd = dd ? Math.min(...spec.stairs.map(x => Math.abs(x.to))) : 0;
+  return [dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, bus ? L / 2 - 0.08 : dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12];
+}
+
+/** The seats drawn in a car of this kind: the sim's list (src/sim/units.ts, seatsOf) inside the saloon's ends. */
+function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number) {
+  return seatsOf(spec, cab === -1 ? 0 : cab === 1 ? spec.cars - 1 : Math.min(1, spec.cars - 1)).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
+}
+
+/** Each seat's cushion, back and headrest, rounded, the back leaning back a little; `lo` plainer. */
+function addSeats(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): void {
+  const seatC = mapColor(spec.livery.seat, '#3a3f8f'), head = mapColor(spec.livery.seatHead, '#d8d9de');
+  const halfSeat = spec.seatW / 2 - 0.015, fl = spec.floor;
+  for (const st of list) {
+    const f = st.facing, u = st.u, cy = fl + CUSHION, sw = (st.v + halfSeat) - (st.v - halfSeat), zc = st.v;
+    seats.addGeom(rounded(0.48, 0.1, sw, 0.04, lo), seatC, placed(u + f * 0.01, cy - 0.045, zc));
+    const bx = u - f * 0.27, tilt = 0.2 * f;
+    seats.addGeom(rounded(0.11, 0.64, sw, 0.05, lo), seatC, placed(bx, cy + 0.3, zc, tilt, bx, cy));
+    seats.addGeom(rounded(0.13, 0.22, sw - 0.03, 0.06, lo), seatC, placed(bx - f * 0.005, cy + 0.71, zc, tilt, bx, cy));
+    // the headrest's cover, a paler cloth across its front
+    seats.addGeom(rounded(0.02, 0.17, sw - 0.09, 0.008, lo), head, placed(bx + f * 0.066, cy + 0.71, zc, tilt, bx, cy));
+  }
+}
+
+/** The plainer seats alone, for a car seen from another: the same as carGeometry's `lo` seats, without building the car. */
+export function seatGeometry(spec: UnitSpec, cab: -1 | 0 | 1): THREE.BufferGeometry {
+  const seats = new Geo({ floor: spec.floor, top: spec.ceiling }, mapColor('cabin-warm', '#fff1dc'));
+  addSeats(seats, spec, seatsDrawn(spec, cab, ...saloonEnds(spec, cab)), true);
+  return seats.build();
+}
+
+/** A car's geometry; `lo`: the seats and tables plainer. */
 export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false, lo = false): CarGeo {
   const rd = (w: number, h: number, d: number, r: number) => rounded(w, h, d, r, lo);
   const L = spec.car, hw = spec.halfW, iw = spec.inW, fl = spec.floor, liv = spec.livery;
@@ -302,7 +338,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const stairEnd = dd ? Math.min(...spec.stairs.map(x => Math.abs(x.to))) : 0;
   // (a bus's top deck runs from its stair at the back to the windscreen: src/sim/units.ts, busUnit)
   const bus = spec.id === 'bus' || spec.id === 'ferry', boat = spec.id === 'ferry', hung = spec.id === 'suspended';
-  const ia = dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = bus ? L / 2 - 0.08 : dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12;
+  const [ia, ib] = saloonEnds(spec, cab);
 
   for (const s of [-1, 1]) {
     // the shell's skin follows the section (src: sectionOf): tucked in at the skirt, leaning in above the waist
@@ -488,18 +524,11 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     }
   }
   // the seats, the tables, the grab handles
-  const seatList = seatsOf(spec, cab === -1 ? 0 : cab === 1 ? spec.cars - 1 : Math.min(1, spec.cars - 1)).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
+  const seatList = seatsDrawn(spec, cab, ia, ib);
   const halfSeat = spec.seatW / 2 - 0.015;
+  addSeats(seats, spec, seatList, lo);
   for (const st of seatList) {
-    const f = st.facing, u = st.u, z0 = st.v - halfSeat, z1 = st.v + halfSeat, cy = fl + CUSHION;
-    const sw = z1 - z0, zc = st.v;
-    // the cushion, the back and the headrest: rounded, the back leaning back a little
-    seats.addGeom(rd(0.48, 0.1, sw, 0.04), seatC, placed(u + f * 0.01, cy - 0.045, zc));
-    const bx = u - f * 0.27, tilt = 0.2 * f;
-    seats.addGeom(rd(0.11, 0.64, sw, 0.05), seatC, placed(bx, cy + 0.3, zc, tilt, bx, cy));
-    seats.addGeom(rd(0.13, 0.22, sw - 0.03, 0.06), seatC, placed(bx - f * 0.005, cy + 0.71, zc, tilt, bx, cy));
-    // the headrest's cover, a paler cloth across its front
-    seats.addGeom(rd(0.02, 0.17, sw - 0.09, 0.008), head, placed(bx + f * 0.066, cy + 0.71, zc, tilt, bx, cy));
+    const f = st.facing, u = st.u, cy = fl + CUSHION, bx = u - f * 0.27;
     // the frame and leg under it
     inside.box(u - 0.2, u + 0.2, fl + 0.06, cy - 0.09, st.v - 0.04, st.v + 0.04, rubber);
     if (st.aisle) {
@@ -619,7 +648,7 @@ export class TrainView {
     const kindsLo = new Map<string, THREE.BufferGeometry>();
     const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
     /** The plainer seats, for a car seen from another (the rest of that geometry isn't needed). */
-    const seatsLoFor = (cab: -1 | 0 | 1) => { const k = `${cab}`; let g = kindsLo.get(k); if (!g) { const c = carGeometry(spec, cab, cab === 1, false, true); for (const x of [c.shell, c.inside, c.glass, c.lamps]) x.dispose(); g = c.seats; kindsLo.set(k, g); this.geos.push(g); } return g; };
+    const seatsLoFor = (cab: -1 | 0 | 1) => { const k = `${cab}`; let g = kindsLo.get(k); if (!g) { g = seatGeometry(spec, cab); kindsLo.set(k, g); this.geos.push(g); } return g; };
     const leaf = leafGeometry(spec);
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
