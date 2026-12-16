@@ -6,15 +6,18 @@
 // included; the world never more than a section behind the train (none it stands in unbuilt); the chip under the clock
 // says so; tapping 1× brings real time back within two seconds and keeps it; and no errors. Prints how fast it ran and how
 // long the world held it back (phone-low's numbers).
-// Covers: src/sim/pace.ts src/app/clock.ts src/page/loop.ts src/page/hud-words.ts src/ui/hud.ts src/page/hooks.ts
+// Covers: src/data/iconic.json src/sim/pace.ts src/app/clock.ts src/page/loop.ts src/page/hud-words.ts src/ui/hud.ts src/page/hooks.ts
+import { readFileSync } from 'node:fs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
+/** The named journey's clock, as its card in the iconic list loads it (src/data/iconic.json, `at`). */
+const atOf = (from, to) => JSON.parse(readFileSync(new URL('../../src/data/iconic.json', import.meta.url), 'utf8')).journeys.find(j => j.from === from && j.to === to).at;
 
 export default async function ({ open, ok, url }) {
   const { ctx, page, errs } = await open({ width: 390, height: 844 }, { touch: true, seed: 1 });
   try {
     await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ quality: 'low' })), PREFS_KEY);
-    // the sleeper out of Euston at 23:13 (the address's clock: a journey carried on, src/app/network.ts)
-    await page.goto(url + '?from=london-euston&to=fort-william&at=23:00');
+    // the sleeper out of Euston at 23:13: the Caledonian Sleeper as the iconic list names it, at its clock (?at=)
+    await page.goto(url + `?from=london-euston&to=fort-william&at=${atOf('london-euston', 'fort-william')}`);
     await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
     await page.waitForFunction(() => !window.__loading?.shown, null, { timeout: 180000 }).catch(() => {});
     const set = await page.evaluate(() => { const j = window.__journey; j.begin(false); const n = j.night(0); return { stops: j.stops().map(s => s.name), n }; });

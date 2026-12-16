@@ -42,8 +42,9 @@ export interface StartScreenDeps {
 
 /** The start screen, its picker's data, and `refreshStart` for when the trains or the way change. */
 export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<typeof buildStart>; refreshStart(): void; tripData(): PickerData } {
-  /** Another journey from the start screen: kept for next time, and the page loads it (its files, its region). */
-  function goTo(from: string, to: string): void {
+  /** Another journey from the start screen: kept for next time, and the page loads it (its files, its region); `at`, a
+   *  named journey's departure (a sleeper's evening: src/data/iconic.json), loads it at that clock. */
+  function goTo(from: string, to: string, at?: string): void {
     if (from === pg.journey.from && to === pg.journey.to) return;
     // a journey with no train within a day at any time offered: say so and stay, rather than load nothing to ride
     if (!rideable(from, to)) { notice(`No trains from ${NET.places[from]?.name ?? from} to ${NET.places[to]?.name ?? to} in a day yet. Try a stop on the way.`, 6000); return; }
@@ -52,6 +53,7 @@ export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<t
     pg.prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
     pg.prefs.from = from; pg.prefs.to = to; pg.keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
     const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
+    if (at) { q.set('at', at); q.delete('run'); }
     // the same loading screen while the page loads the other journey (its files, its region)
     d.screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); d.screen.progress('files', 0);
     setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
