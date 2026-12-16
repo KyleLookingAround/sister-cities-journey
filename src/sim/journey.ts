@@ -190,6 +190,9 @@ const yawTo = (du: number, dv: number) => Math.atan2(-dv, du);
 /** A world heading (dx, dz) as a yaw from north (-z), positive turning left. */
 const yawWorld = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 
+/** Each leg's best side worked out (Journey.bestSide): by the stretch ridden, the route's origin and the tracks of its runs. */
+const BEST_SIDE = new WeakMap<object, { first: number; last: number; origin: [number, number]; tracks: unknown[]; side: Side }[]>();
+
 export class Journey {
   readonly route: RouteDef; readonly seed: number;
   /** The frame its metres are in: its leg's own (routeFor's `frames`), else the route's origin. */
@@ -739,6 +742,17 @@ export class Journey {
    *  route's other lines and the other runs' tracks, within NEIGHBOUR m; the stretches over viaducts count thrice);
    *  where both sides are much alike, the side more of the landmarks stand on (sided from the track); the left on a tie. */
   private bestSide(): Side {
+    // (the same for every train of the day that runs this leg between the same two places on the same tracks: worked out
+    // once each, BEST_SIDE)
+    const first0 = this.stops[0]!.at, last0 = this.stops[this.stops.length - 1]!.at, tracks = this.runs.map(r => r.leg.track);
+    let known = BEST_SIDE.get(this.leg); if (!known) { known = []; BEST_SIDE.set(this.leg, known); }
+    const hit = known.find(e => e.first === first0 && e.last === last0 && e.origin[0] === this.origin.lat && e.origin[1] === this.origin.lon && e.tracks.length === tracks.length && e.tracks.every((t, i) => t === tracks[i]));
+    if (hit) return hit.side;
+    const side = this.workOutBestSide();
+    known.push({ first: first0, last: last0, origin: [this.origin.lat, this.origin.lon], tracks, side });
+    return side;
+  }
+  private workOutBestSide(): Side {
     // every other track as segments, in a grid of cells for the nearby ones
     const CELL = 25, grid = new Map<string, number[]>(), seg: number[] = [];
     const addLine = (pts: [number, number][]) => {
