@@ -262,7 +262,12 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // what's said: each announcement as its moment passes (not those a skip jumped over)
     while (pg.nextSay < pg.j.announcements.length && pg.j.announcements[pg.nextSay]!.t <= pg.T) {
       const a = pg.j.announcements[pg.nextSay++]!;
-      if (pg.T - a.t < 4 * pg.clock.rate) { pg.sound.announce(a, pg.clock.rate); pg.aboard.heard(a.text, pg.clock.rate); }
+      if (pg.T - a.t < 4 * pg.clock.rate) {
+        pg.sound.announce(a, pg.clock.rate); pg.aboard.heard(a.text, pg.clock.rate);
+        // (the last few said, for the checks: window.__said)
+        const w = window as { __said?: { t: number; lang: string; text: string }[] }, said = (w.__said ??= []);
+        said.push({ t: a.t, lang: a.lang, text: a.text }); if (said.length > 24) said.shift();
+      }
     }
     const onStation = pg.snap.phase !== 'seated' && pg.snap.phase !== 'alighting' && pg.snap.phase !== 'arrived';
     while (pg.nextDay < pg.sayDay.length && pg.sayDay[pg.nextDay]!.clock <= pg.j.start + pg.T) {

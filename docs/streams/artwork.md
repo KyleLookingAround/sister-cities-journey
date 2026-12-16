@@ -56,6 +56,8 @@ Then "Start near me" (with skeleton-europe and slice-polish) and the supporter l
 
 ## Found
 
+- **Changed in your check by architecture, 16 December (the coordinator asked)**: `tools/checks/menus.mjs` now waits for a sheet to be open (`opened`) before waiting for it to finish rising in the 320 px pass. Report a problem's sheet is fetched when first asked for and opens up to 0.8 s after the tap, so the check sometimes measured it half risen and found it outside the screen: it failed twice in a row on CI (run 49795245989), and was flaky locally. The assertions are unchanged.
+
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/decals.ts` is now `src/render/art/decals.ts`, beside the art it places. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `clearJournal` (src/app/journal.ts), `motifNames` (src/render/art/motifs.ts), `POSTER_VARIANTS` (src/render/art/posters.ts) and `platformSide` (src/sim/journey.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.

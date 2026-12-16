@@ -60,6 +60,9 @@ export function installHooks(pg: Page): void {
     /** The train's shorter journey (src/sim/condense.ts): its seams, and how much it hurries at a chainage. */
     condensed: () => (pg.j.condensed ? { seams: pg.j.condensed.seams.map(m => ({ ...m })), hurry: (s: number) => pg.j.condensed!.hurry(s) } : null),
     announcements: () => pg.j.announcements.map(a => ({ t: a.t, lang: a.lang, text: a.text, where: a.where })),
+    /** Where the journey's line crosses into another country, journey time (for the checks). */
+    borders: () => (pg.j.leg.borders ?? []).map(b => ({ to: b.to, t: pg.j.timeAt(b.at), estimated: !!b.estimated })),
+    morning: () => pg.j.morningAt(),
     aboard: pg.aboard.debug,
     // the trip's legs (src/sim/legs.ts)
     get way() { return pg.wayId; }, get step() { return pg.stepI; },
