@@ -103,7 +103,7 @@
           "required": ["operator", "headsign", "unit", "cars", "lang"],
           "properties": { "operator": { "type": "string" }, "headsign": { "type": "string" }, "unit": { "type": "string" }, "cars": { "type": "integer", "minimum": 1 }, "line": { "type": "string" }, "decks": { "enum": [1, 2] }, "kind": { "type": "string" }, "lang": { "$ref": "defs#/definitions/lang" }, "origin": { "type": "string" }, "note": { "type": "string" } }
         },
-        "calls": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["place"], "properties": { "place": { "type": "string" }, "platform": { "type": "string" }, "arr": { "type": "number" }, "dep": { "type": "number", "minimum": 0 }, "at": { "type": "number" } } } },
+        "calls": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["place"], "properties": { "place": { "type": "string" }, "platform": { "type": "string" }, "arr": { "type": "number" }, "dep": { "type": "number", "minimum": 0 }, "at": { "type": "number" }, "only": { "enum": ["pick-up", "set-down"] } } } },
         "minutes": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 59 } },
         "every": { "type": "number", "exclusiveMinimum": 0 },
         "hours": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 30 } },
