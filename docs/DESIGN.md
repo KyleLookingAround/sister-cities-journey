@@ -41,6 +41,7 @@ A train runs along its leg's track at the line speed (`speeds`, real mph by chai
 
 - **True pace** (1×) is the default: the journey takes as long as the real one.
 - **Faster** (4×, 16×) for the dull bits.
+- **The night condensed** (R26, 16 December 2026; `src/sim/pace.ts`, applied by `src/app/clock.ts`): on a sleeper (its service pattern has a least ride), the hours of dark between the stops pass quickly, up to 20×, and the train is back at real time from 10 minutes before each call to 5 after, for 3 minutes either side of each lit station it passes (a city or a town, 5,000 people or more, or a third of the land round it built up), 5 either side of a border, and from the civil dawn on. Each change of pace eases over about 6 seconds in the log of the rate, so nothing jumps; the sim's own time, its seeded events and the timetable are the same as at true pace. While the world falls behind the train, the pace eases down towards real time and back up after (never cut in a frame); the player's 4× or 16× wins where it's faster.
 - **Skip to the next thing worth seeing**: jumps to just before the next event: a train arriving, a call, a station passed, a viaduct, a tunnel, a landmark the route marks as worth seeing, the arrival. Never past it.
 
 ### The other passengers
