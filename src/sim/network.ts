@@ -524,7 +524,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   const leg: RailLegDef = {
     kind: 'rail', id, from, to, corridor: c.id, ...(c.tier !== undefined ? { tier: c.tier } : {}), ...(c.mode ? { mode: c.mode } : {}), ...(ref.street ? { street: ref.street } : {}), ...(ref.streetSignals ? { streetSignals: ref.streetSignals } : {}), service: first.service!,
     track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}), ...(c.gauge ? { gauge: c.gauge } : {}),
-    calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}),
+    calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}), ...(trips[0]!.pattern.minRide ? { sleeper: true as const } : {}),
     ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
     services: runs,
     ...(c.lines ? { lines: c.lines } : {}), ...(tracks ? { network: tracks } : {}), ...(c.signals ? { signals: c.signals } : {}),

@@ -59,3 +59,19 @@ test('in Italy each stop is said in German, then in Italian; in Austria only in 
   assert.ok(j.announcements.some(a => a.lang === 'it-IT' && a.text === 'Prossima fermata: Roma Termini, capolinea. Si prega di non dimenticare il proprio bagaglio.'));
   assert.ok(!said('Villach Hauptbahnhof').some(l => l.startsWith('it')));
 });
+
+test('the sleeper calls the morning in German, then in Italian, before Roma; a day train never does', () => {
+  const j = roma(), m = j.events.find(e => e.kind === 'morning');
+  assert.ok(m, 'a morning');
+  const last = j.stops.at(-1)!;
+  assert.ok(m.t <= last.arr - 45 * 60 && m.t > last.arr - 3 * 3600, `${m.t} for ${last.arr}`);
+  const said = j.announcements.filter(a => a.t >= m.t && a.t < m.t + 30).map(a => [a.lang, a.text]);
+  assert.equal(said[0]![0], 'de-DE'); assert.match(said[0]![1]!, /^Guten Morgen\. Wir erreichen Roma Termini voraussichtlich um \d+ Uhr \d\d\.$/);
+  assert.equal(said[1]![0], 'it-IT'); assert.match(said[1]![1]!, /^Buongiorno\. L'arrivo a Roma Termini è previsto alle ore \d+ e \d\d\.$/);
+  const gb = skeletonNet({ countries: ['GB'] });
+  const cs = new Journey(routeOf(gb, 'london-euston', 'fort-william', 13.9), 1, {}), cm = cs.events.find(e => e.kind === 'morning')!;
+  assert.ok(cm && cs.announcements.some(a => a.t === cm.t && a.text.startsWith('Good morning. We expect to arrive in Fort William at')));
+  assert.ok(!cs.announcements.some(a => a.t > cm.t && a.t < cm.t + 30 && a.lang !== 'en-GB'));
+  const day = new Journey(routeOf(gb, 'london-euston', 'fort-william', 0), 1, {});
+  assert.ok(!day.events.some(e => e.kind === 'morning'));
+});
