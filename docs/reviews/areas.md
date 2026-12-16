@@ -871,3 +871,9 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Merged:** the Class 323 built in Blender (on trial behind `?model=1`, off by default) and its own cab front. Also the passes over a square's buildings moved into the shared builder, the renderer's systems given one shape and a budget each, the slice's landmarks read once the line round the train is built, and the rail level looked for in 50 m cells.
 - **Golden views, a third (--quick, 14):** 10 changed, 2 slight, 2 same, none failed. albula-landwasser-along and -seat are now the same as their new references. stk-approach (12.9) gains an overhead mast at its left edge, and stk-chapel-cutting-ahead (15.0) shows no change to the eye. Nothing new to report.
 - **Regions:** no new regions or skeleton lines.
+
+## Round 40 (16 December, 06:00)
+
+- **Merged:** a sleeper's night run at its own pace (real time at calls, lit stations, borders and dawn, fast between; shown under the clock), a line's ends aimed at its own trains' platforms, and the far seats built in slices of about 4 ms.
+- **Golden views, a third (--quick, 14):** 10 changed, 3 slight, 1 same, none failed. The sizes match round 39's, so the platform aiming moves nothing in these views. Nothing new to report.
+- **Regions:** no new regions or skeleton lines; the data bundle is unchanged.
