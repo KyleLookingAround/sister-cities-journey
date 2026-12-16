@@ -704,6 +704,15 @@ export class Journey {
     // where the data says nothing, the usual words, from the data
     if (!given.some(a => 'board' in a.when)) this.announcements.push({ t: first.dep + 15, lang: svc.lang, where: 'train', operator: op,
       text: fill(names.length > 1 ? T.welcome : T.welcomeLast, { op, to: svc.headsign, calls: listIn(names, T.and), next: names[0] ?? '' }) });
+    // a sleeper's calls only to pick up or only to set down (src/sim/calls.ts): named after the welcome, and said again
+    // on the way into each, after its next-station words
+    const between = this.stops.slice(1, -1);
+    for (const [only, list] of [['pick-up', T.pickUpList], ['set-down', T.setDownList]] as const) {
+      const at = between.filter(s => s.call.only === only).map(s => s.name);
+      if (at.length) this.announcements.push({ t: first.dep + (only === 'pick-up' ? 40 : 55), lang: svc.lang, where: 'train', operator: op, text: fill(list, { calls: listIn(at, T.and) }) });
+    }
+    for (const st of between) if (st.call.only) this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12) + 10, lang: svc.lang, where: 'train', operator: op,
+      text: st.call.only === 'pick-up' ? T.pickUpHere : T.setDownHere });
     for (let i = 1; i < this.stops.length; i++) {
       const st = this.stops[i]!;
       if (given.some(a => 'approach' in a.when && a.when.approach === st.id)) continue;
