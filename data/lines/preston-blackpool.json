@@ -34,13 +34,6 @@
    "Class 323"
   ]
  },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/preston-blackpool",
- "sizes": {
-  "fine": 225,
-  "world": 75,
-  "bytes": 2639786,
-  "gzip": 1157941
- },
  "relations": [
   {
    "id": 6375712,
@@ -171,7 +164,7 @@
   },
   {
    "id": 21206634,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Northern",
    "name": "Northern: Blackpool South → Preston",
    "from": "Blackpool South",
@@ -196,7 +189,7 @@
   },
   {
    "id": 21206637,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Northern",
    "name": "Northern: Preston → Blackpool South",
    "from": "Preston",
@@ -274,7 +267,7 @@
   "preston-blackpool-north": [
    [
     0,
-    29003.854327460336
+    28884.19873851711
    ]
   ],
   "blackpool-north-preston": [
@@ -283,5 +276,12 @@
     28934.484309713407
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 225,
+  "world": 75,
+  "bytes": 2639786,
+  "gzip": 1157941
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/preston-blackpool"
 }

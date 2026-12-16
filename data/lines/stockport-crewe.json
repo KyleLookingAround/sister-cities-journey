@@ -39,13 +39,11 @@
   ],
   "operators": [
    "Avanti West Coast",
-   "CrossCountry",
    "Transport for Wales",
    "Northern"
   ],
   "units": [
    "Class 390 Pendolino",
-   "Class 220 Voyager",
    "Class 197",
    "Class 323"
   ]
@@ -154,8 +152,9 @@
    "id": 13311798,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe)",
-   "from": "Birmingham New Street",
+   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
+   "ref": "XC",
+   "from": "Bournemouth",
    "to": "Manchester Piccadilly",
    "stops": [
     [
@@ -174,7 +173,8 @@
    "id": 13311799,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe)",
+   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
+   "ref": "XC",
    "from": "Manchester Piccadilly",
    "to": "Bournemouth",
    "stops": [
@@ -658,19 +658,5 @@
     ]
    ]
   }
- ],
- "kept": {
-  "stockport-crewe": [
-   [
-    0,
-    41155.95300047767
-   ]
-  ],
-  "crewe-stockport": [
-   [
-    0,
-    41075.537731966535
-   ]
-  ]
- }
+ ]
 }

@@ -34,26 +34,19 @@
    "york-leeds"
   ],
   "operators": [
-   "TransPennine Express",
+   "CrossCountry",
    "Northern"
   ],
   "units": [
-   "Class 802 Nova 1",
+   "Class 220 Voyager",
    "Class 195"
   ]
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/leeds-york",
- "sizes": {
-  "fine": 349,
-  "world": 116,
-  "bytes": 5163596,
-  "gzip": 2185953
  },
  "relations": [
   {
    "id": 2268969,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Liverpool Lime Street => Scarborough",
    "ref": "TP N",
    "from": "Liverpool Lime Street",
@@ -62,7 +55,7 @@
     [
      53.794051,
      -1.547752,
-     "Leeds"
+     ""
     ],
     [
      53.796562,
@@ -79,16 +72,16 @@
   {
    "id": 6357826,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Manchester Airport => Redcar Central",
    "ref": "TP N",
    "from": "Manchester Airport",
-   "to": "Redcar Central",
+   "to": "Middlesbrough",
    "stops": [
     [
      53.794051,
      -1.547752,
-     "Leeds"
+     ""
     ],
     [
      53.957768,
@@ -100,7 +93,7 @@
   {
    "id": 6357827,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Manchester Airport => York",
    "ref": "TP N",
    "from": "Manchester Airport",
@@ -109,7 +102,7 @@
     [
      53.794051,
      -1.547752,
-     "Leeds"
+     ""
     ],
     [
      53.957796,
@@ -121,7 +114,7 @@
   {
    "id": 6357828,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Manchester Piccadilly => Hull",
    "ref": "TP N",
    "from": "Manchester Piccadilly",
@@ -130,7 +123,7 @@
     [
      53.794051,
      -1.547752,
-     "Leeds"
+     ""
     ],
     [
      53.796562,
@@ -142,7 +135,7 @@
   {
    "id": 6363084,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Redcar Central => Manchester Airport",
    "ref": "TP N",
    "from": "Redcar Central",
@@ -163,7 +156,7 @@
   {
    "id": 6363085,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Newcastle => Liverpool Lime Street",
    "ref": "TP N",
    "from": "Newcastle Central",
@@ -237,7 +230,8 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Edinburgh → Plymouth",
-   "from": "Edinburgh",
+   "ref": "EDB–PLY",
+   "from": "Edinburgh Waverley",
    "to": "Plymouth",
    "stops": [
     [
@@ -257,8 +251,9 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Edinburgh",
+   "ref": "PLY–EDB",
    "from": "Plymouth",
-   "to": "Edinburgh",
+   "to": "Edinburgh Waverley",
    "stops": [
     [
      53.794497,
@@ -275,7 +270,7 @@
   {
    "id": 8847849,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "North TransPennine",
    "name": "North Transpennine: Hull => Manchester Piccadilly",
    "from": "Hull",
    "to": "Manchester Piccadilly",
@@ -295,7 +290,7 @@
   {
    "id": 9752135,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Middlesbrough => Manchester Victoria",
    "ref": "TP N",
    "from": "Middlesbrough",
@@ -316,7 +311,7 @@
   {
    "id": 10939723,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Redcar Central => Leeds",
    "ref": "TP N",
    "from": "Redcar Central",
@@ -337,7 +332,7 @@
   {
    "id": 11215515,
    "kind": "long",
-   "operator": "TransPennine Express",
+   "operator": "Transpennine Express",
    "name": "North Transpennine: Liverpool Lime Street => York",
    "ref": "TP N",
    "from": "Liverpool Lime Street",
@@ -346,7 +341,7 @@
     [
      53.794051,
      -1.547752,
-     "Leeds"
+     ""
     ],
     [
      53.796562,
@@ -365,6 +360,7 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Glasgow Central",
+   "ref": "PLY–GLC",
    "from": "Plymouth",
    "to": "Glasgow Central",
    "stops": [
@@ -385,6 +381,7 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Glasgow Central → Plymouth",
+   "ref": "GLC–PLY",
    "from": "Glasgow Central",
    "to": "Plymouth",
    "stops": [
@@ -405,6 +402,7 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Aberdeen",
+   "ref": "PLY–ABD",
    "from": "Plymouth",
    "to": "Aberdeen",
    "stops": [
@@ -425,6 +423,7 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Aberdeen → Plymouth",
+   "ref": "ABD–PLY",
    "from": "Aberdeen",
    "to": "Plymouth",
    "stops": [
@@ -499,60 +498,13 @@
      "Sherburn-in-Elmet"
     ]
    ]
-  },
-  {
-   "id": 22225522,
-   "kind": "regional",
-   "operator": "Northern",
-   "name": "Leeds => York (via Harrogate)",
-   "from": "Leeds",
-   "to": "York",
-   "stops": [
-    [
-     53.79436,
-     -1.549728,
-     "Leeds"
-    ],
-    [
-     53.958613,
-     -1.093526,
-     "York"
-    ]
-   ]
-  },
-  {
-   "id": 22225523,
-   "kind": "regional",
-   "operator": "Northern",
-   "name": "York => Leeds (via Harrogate)",
-   "from": "York",
-   "to": "Leeds",
-   "stops": [
-    [
-     53.958613,
-     -1.093526,
-     "York"
-    ],
-    [
-     53.794453,
-     -1.549274,
-     "Leeds"
-    ]
-   ]
   }
  ],
- "kept": {
-  "leeds-york": [
-   [
-    0,
-    42241.21482473733
-   ]
-  ],
-  "york-leeds": [
-   [
-    0,
-    42151.05450827611
-   ]
-  ]
- }
+ "sizes": {
+  "fine": 349,
+  "world": 116,
+  "bytes": 5163596,
+  "gzip": 2185953
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/leeds-york"
 }

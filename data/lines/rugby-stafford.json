@@ -33,24 +33,17 @@
    "stafford-rugby"
   ],
   "operators": [
-   "London Northwestern Railway"
+   "West Midlands Railway"
   ],
   "units": [
-   "Class 350 Desiro"
+   "Class 730 Aventra"
   ]
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/rugby-stafford",
- "sizes": {
-  "fine": 652,
-  "world": 206,
-  "bytes": 6941501,
-  "gzip": 3157128
  },
  "relations": [
   {
    "id": 6409013,
    "kind": "regional",
-   "operator": "London Northwestern Railway",
+   "operator": "West Midlands Railway",
    "name": "LNWR: London Euston → Crewe",
    "from": "London Euston",
    "to": "Crewe",
@@ -95,7 +88,7 @@
   {
    "id": 20686452,
    "kind": "regional",
-   "operator": "London Northwestern Railway",
+   "operator": "West Midlands Railway",
    "name": "LNWR: Crewe → London Euston",
    "from": "Crewe",
    "to": "London Euston",
@@ -148,8 +141,15 @@
   "stafford-rugby": [
    [
     0,
-    82349.8780778584
+    82305.21061885929
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 652,
+  "world": 206,
+  "bytes": 6941501,
+  "gzip": 3157128
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/rugby-stafford"
 }
