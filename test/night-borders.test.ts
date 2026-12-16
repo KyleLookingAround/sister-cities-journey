@@ -96,3 +96,9 @@ test('it runs as ÖBB\'s Nightjet, picking up only in Germany and Austria and se
   assert.ok(!nj('venezia-mestre', 'roma-termini'), 'Venezia Mestre to Roma doesn\'t');
   assert.ok(!nj('munchen-hauptbahnhof', 'salzburg-hauptbahnhof'), 'München to Salzburg doesn\'t');
 });
+
+test('the pace runs at real time over the morning call, so it\'s heard whole', () => {
+  const j = roma(), p = paceOf(j), m = j.morningAt()!, w = windowsOf(j).find(x => x.why === 'morning')!;
+  assert.ok(w && w.from < m && w.to > m + 20, JSON.stringify(w));
+  for (let t = m - 20; t < m + 60; t += 5) assert.equal(p.rate(t), 1, `at ${t - m}`);
+});

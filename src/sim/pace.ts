@@ -25,6 +25,9 @@ export const PACE = {
   look: 8, litAround: 60,
   /** Real time this long either side of a border crossed (a new country's signs and announcements), journey seconds. */
   borderAround: 120,
+  /** Real time from this long before a sleeper's morning call to this long after it, so it's heard whole, and woken to
+   *  at the pace of the morning, journey seconds. */
+  morningBefore: 30, morningAfter: 90,
   /** Night is the sun more than this far under the horizon at the train (civil twilight's edge), degrees; from the
    *  dawn's on, real time. */
   night: -6,
@@ -44,7 +47,7 @@ export const PACE = {
 
 /** Why the pace is held down at a moment, and to what: real time for a call, a border or the day, the look rate past a
  *  lit station. */
-export interface PaceWindow { from: number; to: number; why: 'call' | 'lit' | 'border' | 'day'; name: string; rate: number }
+export interface PaceWindow { from: number; to: number; why: 'call' | 'lit' | 'border' | 'morning' | 'day'; name: string; rate: number }
 
 const smootherstep = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
 
@@ -101,6 +104,8 @@ export function windowsOf(j: Journey, c = PACE): PaceWindow[] {
   const end = j.tArrived, out: PaceWindow[] = [];
   j.stops.forEach((st, i) => out.push({ from: i === 0 ? -Infinity : st.arr - c.callBefore, to: i === j.stops.length - 1 ? Infinity : st.dep + c.callAfter, why: 'call', name: st.name, rate: 1 }));
   for (const e of j.events) if (e.kind === 'pass' && lit(j.route.places[e.id.slice(5)], c)) out.push({ from: e.t - c.litAround, to: e.t + c.litAround, why: 'lit', name: e.name, rate: c.look });
+  // a sleeper's morning call, heard at real time (src/sim/journey.ts, morningAt)
+  const m = j.morningAt(); if (m !== null) out.push({ from: m - c.morningBefore, to: m + c.morningAfter, why: 'morning', name: '', rate: 1 });
   for (const b of j.leg.borders ?? []) { const t = j.timeAt(b.at); if (Number.isFinite(t)) out.push({ from: t - c.borderAround, to: t + c.borderAround, why: 'border', name: b.to, rate: 1 }); }
   // the day: wherever the sun at the train is above the night's edge, read every PACE.sunEvery seconds
   const off = utcOffset(j.route.base ?? 'GB', j.route.date), night = c.night * Math.PI / 180;
