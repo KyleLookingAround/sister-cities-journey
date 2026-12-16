@@ -187,7 +187,11 @@ export function addSkeletonPlaces(net: NetworkDef, idx: SkeletonIndexDef, file: 
   for (const [i, lat, lon, , st, ele] of file.places) {
     const id = ids[i]; if (!id || !coarse.has(id)) continue;
     const p = net.places[id]; coarse.delete(id); if (!p) continue;
-    const twin = builtSt.find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(p.name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
+    // (the names spelt as slugs only for a station between 150 and 400 m, and none looked at more than 400 m north or
+    // south: a degree of latitude is over 110 km everywhere; it was every built station's slugs for every skeleton
+    // station, 1.7 s of a phone's start)
+    const sn = slugOf(p.name);
+    const twin = builtSt.find(([bid, b]) => { if (Math.abs(b.lat - lat) > 0.0037) return false; const d = metres([lat, lon], [b.lat, b.lon]); if (d < 150) return true; if (d >= 400) return false; const bn = slugOf(b.name); return sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid); });
     if (twin) { alias.set(id, twin[0]); const b = net.places[twin[0]]!; if (b.region !== p.region && net.regions[p.region]) b.area = p.region; delete net.places[id]; continue; }
     p.lat = lat; p.lon = lon;
     if (st.length) p.settlement = st[1] ? { kind: st[0]!, population: st[1] } : { kind: st[0]! };
