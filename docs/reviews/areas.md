@@ -865,3 +865,9 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
   - albula-winter-seat (22): the overhead's masts and wires now show past the shelter.
 - **Regions:** no new regions or skeleton lines.
 - **Landwasser answered (architecture):** the reference had the viaduct drawn twice, once by each direction's corridor (both 121 m, 6 arches, on the same track), with the piers offset, which read as narrow arches. Shared track and structures are now claimed in the journey's order, so it's drawn once, with six arches of about 20 m as the data and the real viaduct have it. albula-landwasser-along and -seat accepted as the new references.
+
+## Round 39 (16 December, 00:00)
+
+- **Merged:** the Class 323 built in Blender (on trial behind `?model=1`, off by default) and its own cab front. Also the passes over a square's buildings moved into the shared builder, the renderer's systems given one shape and a budget each, the slice's landmarks read once the line round the train is built, and the rail level looked for in 50 m cells.
+- **Golden views, a third (--quick, 14):** 10 changed, 2 slight, 2 same, none failed. albula-landwasser-along and -seat are now the same as their new references. stk-approach (12.9) gains an overhead mast at its left edge, and stk-chapel-cutting-ahead (15.0) shows no change to the eye. Nothing new to report.
+- **Regions:** no new regions or skeleton lines.
