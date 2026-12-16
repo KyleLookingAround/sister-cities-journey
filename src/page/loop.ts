@@ -21,7 +21,7 @@ import { SHELL_LAYER, insideUnderpass } from '../render/line/underpass.ts';
 import { tickBoards } from '../render/line/boards.ts';
 import { updateCrossings } from '../render/line/junctions.ts';
 import { sheetsOpen } from '../ui/sheet.ts';
-import { paceOf } from '../sim/pace.ts';
+import { paceOf, type Pace } from '../sim/pace.ts';
 import { NET } from '../app/network.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { CrowdUpdate } from '../render/people/crowd.ts';
@@ -112,7 +112,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
    *  that can't keep up. Off for the tools (an automated browser, unless window.__governor is true; or
    *  window.__governor = false), and blind while paused, under a sheet, and for a few seconds after the calm frames
    *  (they'd read as slow). */
-  let paceFor: Journey | null = null;
+  let paceFor: Journey | null = null, nightPace: Pace | null = null;
   let governor: Governor | null = null, govAcc = 0, calmLast = -Infinity;
   function govern(real: number): void {
     const w = window as { __governor?: boolean };
@@ -129,7 +129,10 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     beat(now); pg.systems.frame();
     const real = pg.clock.real(window.__frameT ?? now);
     // (the night's pace for a sleeper's journey, worked out once a journey: src/sim/pace.ts)
-    if (pg.j !== paceFor) { paceFor = pg.j; pg.clock.pace = pg.onRail() && sleeper(pg.j) ? paceOf(pg.j) : null; }
+    // (the player's 1×, the night chip or the setting off: eased back to real time, and kept there for this journey)
+    if (pg.j !== paceFor) { paceFor = pg.j; nightPace = pg.onRail() && sleeper(pg.j) ? paceOf(pg.j) : null; pg.nightOff = false; }
+    const want = pg.prefs.nightPace !== false && !pg.nightOff ? nightPace : null;
+    if (want && pg.clock.pace !== want) pg.clock.pace = want; else if (!want && pg.clock.pace) pg.clock.dropPace();
     const dt = pg.started && !pg.swapping ? pg.clock.step(pg.T, real) : 0;
     if (pg.together && !pg.together.canSpeed() && pg.clock.rate !== 1) pg.clock.rate = 1;   // the public world runs at true pace
     holdForWorld();

@@ -1,5 +1,6 @@
 // The HUD while travelling: the clock and where the train's going next (or, on the platform, the train being waited
-// for and how it's running), the time controls (1x, 4x, 16x and Skip to the next thing worth seeing), the ticket and
+// for and how it's running), the time controls (1x, 4x, 16x and Skip to the next thing worth seeing, and on a sleeper the
+// night's pace while it runs), the ticket and
 // settings buttons, a small departure board while on the platform, a notice for a platform alteration or a hold, and
 // a hint to drag. Outside, beside the presets, a button for Your look. Refreshed on a timer, not every frame.
 import type { Snapshot } from '../sim/journey.ts';
@@ -9,12 +10,17 @@ import { h, text, ICON } from './dom.ts';
 
 export interface HudInfo { snap: Snapshot;
   /** What to add to the base clock to show local time where the passenger is (s; src/sim/zones.ts). */
-  shift?: number; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
+  shift?: number; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean;
+  /** The night's pace while it runs faster than real (src/sim/pace.ts): how fast, and where real time comes back. */
+  night?: { rate: number; until: string } | null }
 
-export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
   const line1 = h('div', { class: 'line1' }), line2 = h('div', { class: 'line2' });
-  const where = h('div', { class: 'panel where', 'aria-live': 'polite' }, h('div', { class: 'clock' }, time, chip), line1, line2);
+  // the night's pace (a sleeper's dark hours between the stops), under the clock it runs, while it runs: tapping it eases
+  // back to real time
+  const night = h('button', { class: 'chip night', type: 'button', hidden: true, 'aria-label': 'Back to real time', onclick: () => on.night?.() });
+  const where = h('div', { class: 'panel where', 'aria-live': 'polite' }, h('div', { class: 'clock' }, time, chip), line1, line2, night);
   const rates = RATES.map(r => h('button', { type: 'button', 'aria-pressed': String(r === 1), 'aria-label': `${r} times speed`, onclick: () => on.rate(r) }, `${r}×`));
   const skipName = h('span', {}, '');
   const skip = h('button', { class: 'btn skip', type: 'button', onclick: () => on.skip(), html: ICON.skip }, h('small', {}, 'Skip to'), skipName);
@@ -50,6 +56,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
       chip.hidden = !i.status; if (i.status) { text(chip, i.status.text); chip.className = 'chip ' + (i.status.late ? 'late' : 'ok'); }
       text(line1, i.line1); text(line2, i.line2); line2.hidden = !i.line2;
       rates.forEach((b, k) => b.setAttribute('aria-pressed', String(RATES[k] === i.rate)));
+      night.hidden = !i.night; if (i.night) text(night, `Night ×${i.night.rate} · real time ${i.night.until}`);
       skip.disabled = !i.skip; text(skipName, i.skip ?? 'Arrived');
       notice.hidden = !i.notice; if (i.notice) notice.innerHTML = i.notice;
       toast.hidden = !i.toast; text(toast, i.toast);

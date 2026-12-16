@@ -92,6 +92,7 @@ declare global {
 watchErrors();
 // each renderer system's part of the frame, timed (src/render/system.ts)
 const systems = new SystemClock();
+let nightOff = false;
 /** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
 const page: Page = {
   get started() { return started; }, get T() { return T; }, set T(v) { T = v; }, get snap() { return snap; }, get seed() { return seed; }, get plan() { return trips.plan; }, get plans() { return trips.plans; },
@@ -100,7 +101,7 @@ const page: Page = {
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trips.trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return seams.world; }, get train() { return trips.train; }, get people() { return trips.people; }, get avatar() { return avatar; },
   get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
-  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; }, systems,
+  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; }, systems, get nightOff() { return nightOff; }, set nightOff(v) { nightOff = v; },
   get overShown() { return loop.overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
   get journey() { return journey; }, get walkIn() { return walkIn; }, set walkIn(v) { walkIn = v; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
@@ -318,7 +319,8 @@ const { start, refreshStart: refreshStartScreen, tripData } = startScreen(page, 
 function refreshStart(): void { refreshStartScreen(); }
 const connBoard = connectionBoard();
 const hud = buildHud({
-  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
+  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; if (r === 1 && clock.pace) { nightOff = true; clock.dropPace(); } tick(); },
+  night: () => { nightOff = true; clock.dropPace(); tick(); },
   skip: () => skip(),
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
   view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },

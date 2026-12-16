@@ -38,6 +38,7 @@ export function settingsOf(pg: Page, d: SettingsDeps) {
     invert: v => { pg.prefs.lookInvert = v; pg.rig.prefs.invert = v; pg.keepPrefs(); },
     gyro: async v => { const on = await pg.rig.setGyro(v); pg.prefs.gyro = on; pg.keepPrefs(); return on; },
     // the walk in: kept for next time, and the journey on the start screen planned again with it
+    nightPace: (v: boolean) => { pg.prefs.nightPace = v; pg.keepPrefs(); if (v) pg.nightOff = false; },
     ...(pg.together ? {} : { walkIn: (v: boolean) => { pg.prefs.walkIn = v; pg.keepPrefs(); if (!pg.started && window.__walkIn === undefined) { pg.walkIn = v; d.replan(); pg.refreshStart(); } } }),
     restart: () => d.restart(),
     report: from => d.openReport(from),

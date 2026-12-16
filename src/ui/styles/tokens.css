@@ -221,7 +221,7 @@
   --swatch:44px; --swatch-gap:6px; --look-figure:140px; --look-figure-short:100px; --look-figure-sm:34px; --sheet-solid:#121831;
   --board-bg:rgba(8,8,10,.86); --board-amber:#ffb238; --board-dim:#c78a2c; --board-late:#ff8a4c; --board-note:#ffd27a; --board-pick:rgba(255,178,56,.12); --board-edge:rgba(255,178,56,.45);
   --ticket-mute:#7a6a50; --ticket-rule:#b9ab8e; --fade-bg:#05070c; --vignette:rgba(0,0,0,.28); --top-shade:rgba(6,9,20,.55); --low-shade:rgba(6,9,20,.9);
-  --wash:rgba(255,255,255,.06); --wash-2:rgba(255,255,255,.12); --well:rgba(0,0,0,.28); --ok-wash:rgba(159,224,168,.16); --late-wash:rgba(255,159,107,.16); --hairline:rgba(255,255,255,.08); --deep-shadow:0 18px 50px rgba(0,0,0,.5);
+  --wash:rgba(255,255,255,.06); --wash-2:rgba(255,255,255,.12); --well:rgba(0,0,0,.28); --ok-wash:rgba(159,224,168,.16); --late-wash:rgba(255,159,107,.16); --night-wash:rgba(150,170,255,.18); --night-ink:#c9d4ff; --hairline:rgba(255,255,255,.08); --deep-shadow:0 18px 50px rgba(0,0,0,.5);
   /* things to do from your seat: the guard, the camera, the album, the ticket and the journal */
   --map-guard-northern:#1f2540; --map-guard-northern-trim:#7d3f98; --map-guard-avanti:#25282d; --map-guard-avanti-trim:#3fb3a5;
   --map-guard-db:#23262b; --map-guard-db-trim:#c8102e; --map-guard-xc:#2b2530; --map-guard-xc-trim:#b5305e; --map-guard-shirt:#eef0f2; --map-guard-shoe:#121316; --map-guard-machine:#2a2d33; --map-guard-screen:#9fd0e8;
@@ -249,7 +249,7 @@
     color-scheme:light;
     --bg:#f4f1ea; --surface:#ebe7dc; --surface-2:#e0dbcd; --line:#8a93b5; --ink:#1d2236; --soft:#566087; --accent:#b86e00; --accent-ink:#ffffff;
     --panel:#ffffff; --panel-strong:#ffffff; --panel-line:rgba(20,30,60,.16); --shadow:0 4px 18px rgba(20,30,60,.12);
-    --wash:rgba(20,30,60,.05); --wash-2:rgba(20,30,60,.1); --hairline:rgba(20,30,60,.1); --late:#a6431a; --late-wash:rgba(166,67,26,.12); --ontime:#2c7a42; --ok-wash:rgba(44,122,66,.14);
+    --wash:rgba(20,30,60,.05); --wash-2:rgba(20,30,60,.1); --hairline:rgba(20,30,60,.1); --late:#a6431a; --late-wash:rgba(166,67,26,.12); --ontime:#2c7a42; --ok-wash:rgba(44,122,66,.14); --night-wash:rgba(40,60,150,.12); --night-ink:#2b3d8f;
     --cov-sea:#cfe0ee; --cov-land:#e8e6dc; --cov-border:#c4c9da; --cov-border-strong:#5d6a96; --cov-nodata:#ddd9cb; --cov-skeleton:#b9c4e2;
     --cov-ramp-0:#d8847a; --cov-ramp-1:#e6a76a; --cov-ramp-2:#e9cd6b; --cov-ramp-3:#a8cf7a; --cov-ramp-4:#4fb990;
     --cov-skel-line:rgba(60,75,130,.4); --cov-skel-dot:#4a5aa0; --cov-tram:#1f8f84; --cov-built:#b86e00; --cov-select:rgba(20,30,70,.14);

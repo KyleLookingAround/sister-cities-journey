@@ -28,6 +28,8 @@ export const PACE = {
   /** Each change of pace eases over about this many real seconds (in the log of the rate, smootherstep), so a surge or a
    *  slowing never feels like a cut. */
   easeReal: 6,
+  /** Back to real time over this many real seconds when the player asks (1×, the night chip): quick, still eased. */
+  dropReal: 2,
   /** How finely a ramp is cut (its rate even within each piece, each easeReal / rampSteps real seconds), and how often
    *  the sun is read along the way, journey seconds. */
   rampSteps: 360, sunEvery: 60,

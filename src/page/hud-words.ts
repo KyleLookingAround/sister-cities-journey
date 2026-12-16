@@ -64,6 +64,9 @@ export function hudWords(pg: Page, d: HudWordsDeps): { tick(): void } {
     pg.info.toast = pg.started && pg.rig.moves === 0 && pg.T < 25 && !pg.snap.caption ? 'Drag to look round' : '';
     if (d.heldRate && !pg.info.notice) pg.info.notice = 'Loading the scenery ahead · back to ' + d.heldRate + '× soon';
     pg.info.rate = pg.clock.rate; pg.info.board = onPlatform || !!d.onward.at; pg.info.boardOpen = d.showBoard || !!d.onward.at;
+    // the night's pace while it runs faster than real: how fast, and where real time comes back (src/sim/pace.ts)
+    const pace = pg.clock.pace, w = pace && pg.clock.ran > 1.05 && !pg.clock.dropping ? pace.next(pg.T) : null;
+    pg.info.night = pace && w && pg.clock.ran > 1.05 ? { rate: Math.max(2, Math.round(pg.clock.ran)), until: w.why === 'day' ? 'at dawn' : w.why === 'border' ? `at the border, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` : `at ${w.name}, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` } : null;
     if (d.onward.at) d.onward.refresh(clockNow);
     pg.hud.update(pg.info);
     if (onPlatform && pg.stepI === 0) d.mini.update(clockNow, pg.plan.state.id);
