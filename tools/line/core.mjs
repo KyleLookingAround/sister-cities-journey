@@ -462,6 +462,17 @@ export function buildDirection(ctx, stations, dir) {
       }
       if (!leg) { pathNodes = [...keep[0]]; pathWays = [...keep[1]]; }
     }
+    // still no platform of the next station: the whole line so far at once, through each station's platforms in turn to
+    // one of the next's, before settling for the track near it (Tilehurst reached on the fast line, Pangbourne's platforms
+    // only on the relief, no crossover between them: the way back to the relief is at Reading or before)
+    if (!leg && k > 0 && beside(stations[k + 1])) {
+      const edgesOf = st => { const b = beside(st); if (b) return b.edges; const e = new Set(); for (const id of near(st).keys()) for (const x of graph.adj.get(id) ?? []) { e.add(`${id}>${x.to}`); e.add(`${x.to}>${id}`); } return e; };
+      const vias = stations.slice(1, k + 1).map(edgesOf), goal = Object.assign(new Set(), { edges: beside(stations[k + 1]).edges });
+      const s0 = beside(stations[0])?.nodes ?? near(stations[0]);
+      const all = shortest(O, graph, s0, goal, running, members, 0.5, vias);
+      if (process.env.LINE_DEBUG) console.log(`debug: to ${stations[k + 1].name}'s platforms, the line at once: ${all ? all.nodes.length + ' nodes' : 'none'}`);
+      if (all) { pathNodes = all.nodes; pathWays = all.ways; continue; }
+    }
     if (!leg) leg = legTo(k);
     // the station before reached on a track that doesn't go on: the two stretches as one, from the stop before that,
     // through this station's platforms, to the next
