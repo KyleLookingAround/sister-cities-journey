@@ -73,3 +73,18 @@ test('on the sleeper nobody in the crowd gets off at a pick-up-only call or on a
   }
   assert.ok(flagged > 0 && trips > 50, `${flagged} flagged stops, ${trips} trips`);
 });
+
+test('aboard the sleeper the calls only to pick up are named after the welcome, and each said again on the way in', () => {
+  const sk = skeletonNet({ countries: ['GB'] });
+  const north = new Journey(routeOf(sk, 'london-euston', 'fort-william', 13.9), 1, {});
+  const said = north.announcements.filter(a => a.where === 'train').map(a => a.text);
+  assert.ok(said.includes('Please note: this train calls at Watford Junction, Crewe and Preston to pick up passengers only.'), said.slice(0, 4).join(' | '));
+  assert.equal(said.filter(t => t === 'This train calls here to pick up passengers only. Please stay on board.').length, 3);
+  const south = new Journey(routeOf(sk, 'fort-william', 'london-euston', 13), 1, {});
+  const back = south.announcements.filter(a => a.where === 'train').map(a => a.text);
+  assert.ok(back.some(t => /^Please note: this train calls at .*Preston.* to set down passengers only\.$/.test(t)), back.slice(0, 4).join(' | '));
+  assert.ok(back.includes('This train is for setting down only.'));
+  // and a train no rule names says none of it
+  const day = new Journey(routeOf(sk, 'london-euston', 'fort-william', 0), 1, {});
+  assert.ok(day.announcements.every(a => !/pick up passengers only|setting down only|set down passengers only/.test(a.text)));
+});

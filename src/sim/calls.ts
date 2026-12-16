@@ -45,3 +45,5 @@ export function onlyOf(p: PatternDef): Uint8Array | null {
 /** Whether a passenger may board at call i of a pattern, and alight at call j. */
 export const boardsAt = (p: PatternDef, i: number): boolean => onlyOf(p)?.[i] !== 2;
 export const alightsAt = (p: PatternDef, j: number): boolean => onlyOf(p)?.[j] !== 1;
+/** A call's name as a board lists it: "Crewe (pick up only)", "Preston (set down only)", or as it is. */
+export const callName = (name: string, only?: 'pick-up' | 'set-down'): string => only === 'pick-up' ? `${name} (pick up only)` : only === 'set-down' ? `${name} (set down only)` : name;
