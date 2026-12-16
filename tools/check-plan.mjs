@@ -20,7 +20,7 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // one counted light can sink a shard: roads did) until its measured minutes are added.
 // (from the full run of 14 December 2026 on db66944b, run 49351053127, each unit's minutes over the SLOW it ran under:
 // roads, chain, online and camera had grown to about twice what was planned and overran their shards)
-export const MINUTES = { a11y: 3.2, aboard: 2.6, camera: 24.4, chain: 5.5, coverage: 1.1, crossing: 0.9, crowd: 1, europe: 7.9, fetch: 7.9, junctions: 0.7, layout: 9.5, 'layout-chrome': 3.2, 'layout-portrait': 4.5, life: 3.2, loading: 1.9, long: 10.2, menus: 5.3, online: 10.3, onward: 1.1, pages: 0.7, perf: 13.1, 'perf-desktop': 23.2, picker: 11.7, report: 2.6, ride: 6.1, 'ride-lines': 0.9, roads: 31, rules: 0.1, seams: 10, sections: 1.3, sheds: 4.1, slice: 8.6, sound: 2.2, start: 6.4, stream: 16.6, tier0: 5.4, track: 14.4, transit: 6.3, 'walk-in': 1.9, whatsnew: 3.2 };
+export const MINUTES = { a11y: 3.2, aboard: 2.6, camera: 24.4, chain: 5.5, coverage: 1.1, crossing: 0.9, crowd: 1, europe: 7.9, fetch: 7.9, junctions: 0.7, layout: 9.5, 'layout-chrome': 3.2, 'layout-portrait': 4.5, life: 3.2, loading: 1.9, long: 10.2, menus: 5.3, night: 2.5, online: 10.3, onward: 1.1, pages: 0.7, perf: 13.1, 'perf-desktop': 23.2, picker: 11.7, report: 2.6, ride: 6.1, 'ride-lines': 0.9, roads: 31, rules: 0.1, seams: 10, sections: 1.3, sheds: 4.1, slice: 8.6, sound: 2.2, start: 6.4, stream: 16.6, tier0: 5.4, track: 14.4, transit: 6.3, 'walk-in': 1.9, whatsnew: 3.2 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 

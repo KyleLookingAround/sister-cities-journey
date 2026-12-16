@@ -136,7 +136,9 @@ export default async function ({ open, ok, side, out }) {
           const r = await page.evaluate(async c => { const j = window.__journey; j.jumpToStep(1, c.from - 1); j.pause(false); j.setRate(4); await new Promise(res => { const tick = () => j.t >= c.to || j.step !== 1 ? res() : setTimeout(tick, 100); tick(); }); j.pause(true); return { t: j.t, step: j.step, hud: j.hud().line1 }; }, coach.cut);
           const fade = await page.waitForFunction(() => window.__journey.legs().fade > 0.3, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
           const lg = await page.evaluate(() => window.__journey.legs());
-          ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, fade: lg.fade, caption: lg.caption }));
+          // (each part said on its own, so a failure names which: the step, the clock past the cut, the fade seen within the
+          // wait, the caption)
+          ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, cutTo: coach.cut.to, fadeSeen: fade, fade: lg.fade, caption: lg.caption }));
         }
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(1, -0.5); j.pause(false); });
         const card = await page.waitForFunction(() => !!document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);

@@ -83,8 +83,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (!pg.world || ++holdAcc % 15) return;   // a few times a second is enough
     pg.world.setAhead(Math.max(4000, (pg.snap.v || 30) * Math.max(pg.clock.rate, pg.clock.ran) * 90));
     const behind = pg.started && pg.world.behind();
-    // the night's pace eases down to what the world keeps up with and back (src/app/clock.ts), never cut in a frame
-    pg.clock.worldBehind = behind;
+    // the night's pace eases down to what the world keeps up with and back (src/app/clock.ts), never cut in a frame: the
+    // squares behind, or a section of the line within sight still to build (window.__lineWaiting, src/page/line.ts)
+    pg.clock.worldBehind = behind || ((window as { __lineWaiting?: number }).__lineWaiting ?? 0) > 0;
     if (pg.clock.pace && pg.clock.rate === 1) return;
     if (behind && pg.clock.rate > 1 && !heldRate) { heldRate = pg.clock.rate; pg.clock.rate = 1; pg.tick(); }
     else if (!behind && heldRate) { if (pg.clock.rate === 1) pg.clock.rate = heldRate; heldRate = null; pg.tick(); }
