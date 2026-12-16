@@ -14,7 +14,7 @@ import { brandFor } from './brands.ts';
 import { applyCallRules, callRules } from './calls.ts';
 import { toXZ } from './geo.ts';
 import type { PlaceDef, PlatformDef,
-  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, SkeletonStation, SkeletonStationsDef, SkeletonWhereDef,
+  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPatternDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, SkeletonStation, SkeletonStationsDef, SkeletonWhereDef,
 } from './types.ts';
 
 /** A Google encoded polyline to [lat, lon] points (1e-5 degrees). */
@@ -237,29 +237,60 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   }
   for (const [id, o] of Object.entries(idx.operators)) net.operators[id] ??= o;
   for (const [id, u] of Object.entries(idx.units)) net.units[id] ??= u;
-  const have = new Set(net.patterns.map(p => p.id));
+  const have = new Set(net.patterns.map(p => p.id)), wait = WAITING.get(net) ?? [];
   for (const p of lines.patterns) {
-    if (!added.has(p.corridor) || have.has(p.id)) continue;
-    // (a pattern with no language of its own speaks its first station's country's, as the generator writes it,
-    // tools/build-network.mjs: not its operator's, whose country is where most of its trains start, so a Nightjet out
-    // of München spoke Italian)
-    const sts = st(p.corridor), home = net.places[sts[p.calls[0]![0]]!], cc = home ? idx.regions[home.region]?.country : undefined;
-    // (its brand where the map names it by one of the operators that run it: src/data/network/brands.json)
-    const operator = brandFor(net, p.operator, sts[p.calls[0]![0]], sts[p.calls[p.calls.length - 1]![0]]);
-    const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
-    const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
-    const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
-    const announcements: AnnouncementDef[] = T ? [
-      { when: { board: true }, lang, text: fill(T.board, { op: operator, to: p.headsign, calls: listOf(names, T.and) }) },
-      ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: operator }) })),
-    ] : [];
-    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
-      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
-      timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
-    applyCallRules(net, net.patterns[net.patterns.length - 1]!);
+    if (have.has(p.id) || !(added.has(p.corridor) || p.then)) continue;
+    // (a through train waits for the lines it runs on, beyond its own or its own too, in a country folded in later)
+    const own = added.has(p.corridor) ? st(p.corridor) : null;
+    if (!foldPattern(net, idx, p, own)) wait.push({ idx, p, stations: own });
     have.add(p.id);
   }
+  // and those waiting, once their lines are in
+  WAITING.set(net, wait.filter(w => !foldPattern(net, w.idx, w.p, w.stations)));
   return net;
+}
+
+/** Through trains waiting for a line beyond their own (a skeleton pattern's `then` onto a country not yet folded in). */
+const WAITING = new WeakMap<NetworkDef, { idx: SkeletonIndexDef; p: SkeletonPatternDef; stations: string[] | null }[]>();
+
+/** A skeleton pattern folded into the network as a service pattern (its corridor's stations given, else the network's),
+ *  or false while a line it runs on isn't in yet. One running on (`then`) joins each next line's stations beyond the
+ *  junction to those before it, its calls indexed into them, and runs over the lines one after another
+ *  (PatternDef.then: src/sim/network.ts, joinCorridors). */
+function foldPattern(net: NetworkDef, idx: SkeletonIndexDef, p: SkeletonPatternDef, first: string[] | null): boolean {
+  const own = net.corridors[p.corridor];
+  let sts = first ?? own?.paths[own.ref ?? 'main']?.stations;
+  if (!sts) return false;
+  const then: NonNullable<PatternDef['then']> = [], joins: number[] = [];
+  for (const t of p.then ?? []) {
+    const c = net.corridors[t.corridor], next = c?.paths[c.ref ?? 'main']?.stations;
+    if (!next) return false;
+    const k = sts.lastIndexOf(t.from), j = next.indexOf(t.from);
+    if (k < 0 || j < 0) return false;
+    sts = [...sts.slice(0, k + 1), ...next.slice(j + 1)]; joins.push(k);
+    then.push({ corridor: t.corridor, path: c!.ref ?? 'main', from: t.from, call: 0 });
+  }
+  // each join's first call on the next line: the junction's own where it stops there, else the first beyond it
+  joins.forEach((k, n) => { then[n]!.call = Math.max(0, p.calls.findIndex(([i]) => i >= k)); });
+  // (a pattern with no language of its own speaks its first station's country's, as the generator writes it,
+  // tools/build-network.mjs: not its operator's, whose country is where most of its trains start, so a Nightjet out
+  // of München spoke Italian)
+  const home = net.places[sts[p.calls[0]![0]]!], cc = home ? idx.regions[home.region]?.country : undefined;
+  // (its brand where the map names it by one of the operators that run it: src/data/network/brands.json)
+  const operator = brandFor(net, p.operator, sts[p.calls[0]![0]], sts[p.calls[p.calls.length - 1]![0]]);
+  const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
+  const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
+  if (calls.some(c => !net.places[c.place])) return false;
+  const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
+  const announcements: AnnouncementDef[] = T ? [
+    { when: { board: true }, lang, text: fill(T.board, { op: operator, to: p.headsign, calls: listOf(names, T.and) }) },
+    ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: operator }) })),
+  ] : [];
+  net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', ...(then.length ? { then } : {}), service: { operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
+    calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
+    timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
+  applyCallRules(net, net.patterns[net.patterns.length - 1]!);
+  return true;
 }
 
 /** The countries whose skeleton lines a journey from one country to another loads: those on the shortest ways between
