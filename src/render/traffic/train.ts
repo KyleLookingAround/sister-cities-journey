@@ -296,11 +296,8 @@ function* seatsInto(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>
   }
 }
 
-/** The plainer seats alone, for a car seen from another: the same as carGeometry's `lo` seats, without building the car. */
-export function seatGeometry(spec: UnitSpec, cab: -1 | 0 | 1): THREE.BufferGeometry {
-  const steps = seatSteps(spec, cab); let r = steps.next(); while (!r.done) r = steps.next(); return r.value;
-}
-/** seatGeometry a seat a step: the geometry when it's done. */
+/** The plainer seats alone, for a car seen from another, a seat a step: the same as carGeometry's `lo` seats, without
+ *  building the car; the geometry when it's done. */
 function* seatSteps(spec: UnitSpec, cab: -1 | 0 | 1): Generator<void, THREE.BufferGeometry> {
   const seats = new Geo({ floor: spec.floor, top: spec.ceiling }, mapColor('cabin-warm', '#fff1dc'));
   yield* seatsInto(seats, spec, seatsDrawn(spec, cab, ...saloonEnds(spec, cab)), true);
