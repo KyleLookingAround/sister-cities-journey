@@ -10,6 +10,7 @@
 //   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
 //   stationParts(idx, file, id, p) a skeleton station's mapped platforms and buildings, from its region's platforms file
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
+import { applyCallRules, callRules } from './calls.ts';
 import { toXZ } from './geo.ts';
 import type { PlaceDef, PlatformDef,
   AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, SkeletonStation, SkeletonStationsDef, SkeletonWhereDef,
@@ -102,6 +103,7 @@ const COARSE = new WeakMap<NetworkDef, Set<string>>();
  *  corridors and patterns (addSkeletonLines). A skeleton station near a built one is the built one. */
 export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef {
   const skel = SKEL_REGIONS.get(net) ?? new Set<string>(); SKEL_REGIONS.set(net, skel);
+  callRules(net);   // (the built network's own patterns, as the skeleton's get them folding in)
   for (const [id, r] of Object.entries(idx.regions)) {
     skel.add(id);
     if (net.regions[id]) continue;
@@ -238,7 +240,7 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   for (const p of lines.patterns) {
     if (!added.has(p.corridor) || have.has(p.id)) continue;
     const sts = st(p.corridor), lang = p.lang ?? net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
-    const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}) }));
+    const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
     const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
     const announcements: AnnouncementDef[] = T ? [
       { when: { board: true }, lang, text: fill(T.board, { op: p.operator, to: p.headsign, calls: listOf(names, T.and) }) },
@@ -247,6 +249,7 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
     net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
       calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
       timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
+    applyCallRules(net, net.patterns[net.patterns.length - 1]!);
     have.add(p.id);
   }
   return net;

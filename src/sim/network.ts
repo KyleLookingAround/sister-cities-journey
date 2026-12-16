@@ -17,6 +17,7 @@ import type {
 import { clipSkeleton, reframe } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
 import { clockKey, shiftTo } from './zones.ts';
+import { alightsAt, boardsAt } from './calls.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -316,7 +317,7 @@ export interface Onward { run: string; dep: number; headsign: string; to: string
 export function departuresFrom(net: NetworkDef, place: string, clock: number, n: number, seed: number, zone: Zone = zoneFrom(net, place), span = 2 * 3600): Onward[] {
   const ix = indexOf(net), out: Onward[] = [], seen = new Set<string>();
   for (const { p, i } of ix.at.get(place) ?? []) {
-    const c = p.calls[i]!; if (c.dep === undefined) continue;
+    const c = p.calls[i]!; if (c.dep === undefined || !boardsAt(p, i)) continue;
     const off = c.dep * 60, last = p.calls[p.calls.length - 1]!;
     for (const t0 of timesOf(p, seed, shiftOf(net, p, zone))) {
       const dep = t0 + off; if (dep < clock || dep >= clock + span) continue;
@@ -360,7 +361,8 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
       }
       const mct = (net.places[L.place]?.mct ?? MCT) * 60, cityIn = !!L.trip && !L.walk && !!net.corridors[L.trip.corridor]?.mode;
       for (const { p, k, i } of ix.at.get(L.place) ?? []) {
-        const c = p.calls[i]!; if (c.dep === undefined) continue;
+        // (nobody boards at a call made only to set down: a sleeper's coming into London)
+        const c = p.calls[i]!; if (c.dep === undefined || !boardsAt(p, i)) continue;
         // a change to or from a tram or metro is a short walk (to the stop in the street, down to the platform), not the
         // station's time to change trains
         const ready = L.arr + (L.rides ? (cityIn || net.corridors[p.corridor]?.mode ? Math.min(mct, MODE_CHANGE * 60) : mct) : 0);
@@ -376,7 +378,8 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
         const night = (L.night ?? 0) + (L.rides ? nightIn(L.arr, t0 + off) : 0);
         const tier0 = net.corridors[p.corridor]?.tier === 0, cityLine = !!net.corridors[p.corridor]?.mode;
         for (let j = i + 1; j < Math.min(p.calls.length, was + 1); j++) {
-          const q = p.calls[j]!; if (tier0 && builtServes(net, ix, L.place, q.place, cityLine)) continue;
+          // (nor gets off at one made only to pick up: a sleeper's on its way out)
+          const q = p.calls[j]!; if (!alightsAt(p, j) || (tier0 && builtServes(net, ix, L.place, q.place, cityLine))) continue;
           // (a sleeper sells no short hops: off no sooner than its least ride)
           if (p.minRide && (q.arr ?? q.dep ?? 0) - c.dep < p.minRide) continue;
           const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (net.corridors[p.corridor]?.mode ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides + night;

@@ -643,7 +643,10 @@ export interface PatternDef {
   service: ServiceDef;
   /** Its calls in order: minutes after it leaves the first (arr and dep), and the platform; `at` where the train stops
    *  somewhere other than the path's own stop for the place. */
-  calls: { place: string; platform?: string; arr?: number; dep?: number; at?: number }[];
+  calls: { place: string; platform?: string; arr?: number; dep?: number; at?: number;
+    /** A call made only to pick up (nobody gets off) or only to set down (nobody gets on): a sleeper's on its way out
+     *  of London and back (src/sim/calls.ts). Absent, both. */
+    only?: 'pick-up' | 'set-down' }[];
   /** When it leaves the first call: these minutes past each hour, from the first hour to the last inclusive; or, with
    *  `every` and no minutes, every so many minutes from a minute past the hour drawn from the timetable's seed. */
   minutes?: number[];
@@ -751,7 +754,9 @@ export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
   /** Its kind of service for the train by rule (src/sim/units.ts), where the skeleton import wrote it. */
   kind?: ServiceKind;
-  calls: [number, number, number][];
+  /** [index of its station on the line, arr, dep (minutes, -1 none), 1 pick up only or 2 set down only (OSM's
+   *  stop_entry_only and stop_exit_only)?]. */
+  calls: ([number, number, number] | [number, number, number, 1 | 2])[];
   minutes?: number[]; every?: number; hours: [number, number];
   /** Its announcements' language, where it isn't its operator's (a Flemish line of SNCB's). */
   lang?: string;
