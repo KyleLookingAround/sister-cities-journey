@@ -15,11 +15,12 @@ export const PACE = {
   /** The most time runs faster than real: the dark hours between the stops in minutes, the stops at real time. */
   max: 20,
   /** Real time from this long before a call arrives (the slowing into it, the platform coming into view) to this long
-   *  after it leaves (the doors, pulling away), journey seconds. */
-  callBefore: 180, callAfter: 60,
+   *  after it leaves (the doors, pulling away), journey seconds: the approach, the platform and the pull away and no
+   *  more, so the West Highland's stops five to eighteen minutes apart don't hold the whole morning at real time. */
+  callBefore: 90, callAfter: 30,
   /** A lit station only passed doesn't stop the night: the pace eases to this "look" rate for this long either side of
-   *  it, slow enough that its lights read going by, and on (8 rather than 4: the sleeper to Fort William in 122 real
-   *  minutes rather than 130, the nearer an hour; its 20 calls at real time are most of the rest). */
+   *  it, slow enough that its lights read going by, and on (8 rather than 4: the sleeper to Fort William in 84 real
+   *  minutes rather than 94, the nearer an hour; its 20 calls at real time are most of the rest). */
   look: 8, litAround: 60,
   /** Real time this long either side of a border crossed (a new country's signs and announcements), journey seconds. */
   borderAround: 120,
