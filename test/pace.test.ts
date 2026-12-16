@@ -1,6 +1,6 @@
 // The night condensed (src/sim/pace.ts) on the Caledonian Sleeper, Euston to Fort William (R26's test case): the same
 // pace for the same seed; the rate never steps (each change within the ease's slope); real time at every call, every lit
-// station passed and from the dawn; fast in the night between them; moving on by real seconds the same however it's
+// border and from the dawn, the look rate past every lit station; fast in the night between them; moving on by real seconds the same however it's
 // split into frames; and a day journey's pace real time throughout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,12 +44,17 @@ test('the night runs fast between its windows, and the rate never steps', () => 
   assert.ok(fast > 3600, `${Math.round(fast)} journey seconds at the most`);
 });
 
-test('real time in every window: the calls, the lit stations passed, the dawn', () => {
+test('real time at every call, border and the dawn; the look rate or slower past every lit station', () => {
   const j = journey(1), p = paceOf(j), w = windowsOf(j);
   // (28 November: the sleeper is into Fort William at 07:28, before its dawn, so no stretch of day; a later season's has one)
   assert.ok(w.some(x => x.why === 'lit'), 'a lit station passed');
   assert.equal(w.filter(x => x.why === 'call').length, j.stops.length);
-  for (const x of w) for (let t = Math.max(0, x.from); t < Math.min(x.to, p.end); t += 15) assert.equal(p.rate(t), 1, `${x.why} ${x.name} at ${t}`);
+  for (const x of w) for (let t = Math.max(0, x.from); t < Math.min(x.to, p.end); t += 15) assert.ok(p.rate(t) <= x.rate, `${x.why} ${x.name} at ${t}: ${p.rate(t)}`);
+  assert.ok(w.every(x => x.rate === (x.why === 'lit' ? PACE.look : 1)));
+  // somewhere in the night a lit station goes by at the look rate, not stopped at real time
+  assert.ok(w.some(x => x.why === 'lit' && p.rate((x.from + x.to) / 2) === PACE.look), 'a lit station passed at the look rate');
+  // the chip's "real time at" names only a window at real time
+  for (let t = 0; t < p.end; t += 600) { const n = p.next(t); assert.ok(!n || n.rate === 1); }
   // the arrival at Fort William, in the morning's light, at real time; the clock still the timetable's
   assert.equal(p.rate(j.tArrived - 1), 1);
 });
