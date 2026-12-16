@@ -32,7 +32,7 @@ import { buildBoard } from './ui/board.ts';
 import { CREDITS, creditsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, skeletonComplete, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, skeletonComplete, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, nightTrain, askedAt } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf } from './sim/daily.ts';
 import { DAILY_EVERY } from './sim/shared.ts';
@@ -287,7 +287,9 @@ const { choose, makeTrip, enterStep, advance, onRail, lastStep, stepSkip, replan
 const movers = moversOf(page);
 /** The other trains on the start's board: the next few leaving in the quarter of an hour from the start. */
 const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trips.trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
-const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
+// (on the Night train, its own words for when: src/page/start-screen.ts)
+const onNightTrain = (): boolean => !!askedAt() && !!nightTrain(journey.from, journey.to) && route.legs.some(l => l.kind === 'rail' && l.sleeper);
+const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${onNightTrain() ? 'Night train' : WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
 /** The start screen's line: the day and the station. */
 const dateWords = () => new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`;
 

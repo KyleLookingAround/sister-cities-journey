@@ -1,12 +1,12 @@
 // The night condensed (docs/DESIGN.md, Time control; src/sim/pace.ts, applied by src/app/clock.ts): the Caledonian
-// Sleeper from Euston to Fort William on a phone on Low, through a ramp of the night's pace watched frame by frame: the
+// Sleeper from Euston to Fort William on a phone on Low (its When the Night train), through a ramp of the night's pace watched frame by frame: the
 // pace runs faster than real between the stops; the journey's time never goes back and no frame moves it on more than
 // the rate allows; the train's place along the line stays continuous (no frame's step longer than its speed times the
 // time it covers); the rate changes by no more than the ease allows from one frame to the next, the world's falling behind
 // included; the world never more than a section behind the train (none it stands in unbuilt); the chip under the clock
 // says so; tapping 1× brings real time back within two seconds and keeps it; and no errors. Prints how fast it ran and how
 // long the world held it back (phone-low's numbers).
-// Covers: src/data/iconic.json src/sim/pace.ts src/app/clock.ts src/page/loop.ts src/page/hud-words.ts src/ui/hud.ts src/page/hooks.ts
+// Covers: src/data/iconic.json src/page/start-screen.ts src/sim/pace.ts src/app/clock.ts src/page/loop.ts src/page/hud-words.ts src/ui/hud.ts src/page/hooks.ts
 import { readFileSync } from 'node:fs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** The named journey's clock, as its card in the iconic list loads it (src/data/iconic.json, `at`). */
@@ -20,6 +20,9 @@ export default async function ({ open, ok, url }) {
     await page.goto(url + `?from=london-euston&to=fort-william&at=${atOf('london-euston', 'fort-william')}`);
     await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
     await page.waitForFunction(() => !window.__loading?.shown, null, { timeout: 180000 }).catch(() => {});
+    // the Night train (src/page/start-screen.ts): the When row offers it on a journey a sleeper serves, chosen here
+    const when = await page.evaluate(() => [...document.querySelectorAll('.sky-sheet .seg[aria-label="When"] button')].map(b => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`));
+    ok('night: When offers the Night train, and it\'s the one chosen', when.includes('Night train*') && when.filter(w => w.endsWith('*')).length === 1, when.join(', '));
     const set = await page.evaluate(() => { const j = window.__journey; j.begin(false); const n = j.night(0); return { stops: j.stops().map(s => s.name), n }; });
     ok('night: the sleeper to Fort William has the night\'s pace', set.stops[0] === 'London Euston' && set.stops.at(-1) === 'Fort William' && !!set.n && set.n.peak >= 20, JSON.stringify({ first: set.stops[0], last: set.stops.at(-1), n: set.n }));
     if (!set.n) return;
