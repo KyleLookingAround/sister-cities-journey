@@ -10,9 +10,13 @@
 //   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
 //   stationParts(idx, file, id, p) a skeleton station's mapped platforms and buildings, from its region's platforms file
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
+import { countryOfLang } from './borders.ts';
 import { brandFor } from './brands.ts';
 import { applyCallRules, callRules } from './calls.ts';
 import { toXZ } from './geo.ts';
+import { dawnAt, retime } from './sleepers.ts';
+import { NIGHTS, nightPattern } from './nights.ts';
+import { clockKey, utcOffset } from './zones.ts';
 import type { PlaceDef, PlatformDef,
   AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPatternDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, SkeletonStation, SkeletonStationsDef, SkeletonWhereDef,
 } from './types.ts';
@@ -245,31 +249,52 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
     if (!foldPattern(net, idx, p, own)) wait.push({ idx, p, stations: own });
     have.add(p.id);
   }
-  // and those waiting, once their lines are in
+  // and those waiting, once their lines are in, and the night services made by rule
   WAITING.set(net, wait.filter(w => !foldPattern(net, w.idx, w.p, w.stations)));
+  foldNights(net, idx);
   return net;
 }
 
 /** Through trains waiting for a line beyond their own (a skeleton pattern's `then` onto a country not yet folded in). */
 const WAITING = new WeakMap<NetworkDef, { idx: SkeletonIndexDef; p: SkeletonPatternDef; stations: string[] | null }[]>();
 
+/** A train's lines' stations joined, the first's (given, else the network's) up to each junction and the next one's
+ *  beyond it, with where each junction is in them; null while a line isn't in or doesn't serve its junction. */
+function joinedStations(net: NetworkDef, corridor: string, then: { corridor: string; from: string }[], first: string[] | null = null): { sts: string[]; joins: number[] } | null {
+  const own = net.corridors[corridor];
+  let sts = first ?? own?.paths[own.ref ?? 'main']?.stations;
+  if (!sts) return null;
+  const joins: number[] = [];
+  for (const t of then) {
+    const c = net.corridors[t.corridor], next = c?.paths[c.ref ?? 'main']?.stations;
+    const k = sts.lastIndexOf(t.from), j = next ? next.indexOf(t.from) : -1;
+    if (!next || k < 0 || j < 0) return null;
+    sts = [...sts.slice(0, k + 1), ...next.slice(j + 1)]; joins.push(k);
+  }
+  return { sts, joins };
+}
+
+/** The night services made by rule (src/sim/nights.ts) not yet in, folded in once their lines and the trains that
+ *  time them are; each one's operator registered under its name. */
+function foldNights(net: NetworkDef, idx: SkeletonIndexDef): void {
+  for (const s of NIGHTS.services) {
+    net.operators[s.name] ??= s.operator;
+    if (net.patterns.some(p => p.id === s.id)) continue;
+    const then = s.lines.slice(1).map(l => ({ corridor: l.corridor, from: l.from ?? '' })), joined = joinedStations(net, s.lines[0]!.corridor, then);
+    const p = joined && nightPattern(net, s, joined.sts);
+    if (p) foldPattern(net, idx, p, null);
+  }
+}
+
 /** A skeleton pattern folded into the network as a service pattern (its corridor's stations given, else the network's),
  *  or false while a line it runs on isn't in yet. One running on (`then`) joins each next line's stations beyond the
  *  junction to those before it, its calls indexed into them, and runs over the lines one after another
  *  (PatternDef.then: src/sim/network.ts, joinCorridors). */
 function foldPattern(net: NetworkDef, idx: SkeletonIndexDef, p: SkeletonPatternDef, first: string[] | null): boolean {
-  const own = net.corridors[p.corridor];
-  let sts = first ?? own?.paths[own.ref ?? 'main']?.stations;
-  if (!sts) return false;
-  const then: NonNullable<PatternDef['then']> = [], joins: number[] = [];
-  for (const t of p.then ?? []) {
-    const c = net.corridors[t.corridor], next = c?.paths[c.ref ?? 'main']?.stations;
-    if (!next) return false;
-    const k = sts.lastIndexOf(t.from), j = next.indexOf(t.from);
-    if (k < 0 || j < 0) return false;
-    sts = [...sts.slice(0, k + 1), ...next.slice(j + 1)]; joins.push(k);
-    then.push({ corridor: t.corridor, path: c!.ref ?? 'main', from: t.from, call: 0 });
-  }
+  const joined = joinedStations(net, p.corridor, p.then ?? [], first);
+  if (!joined) return false;
+  const { sts, joins } = joined;
+  const then: NonNullable<PatternDef['then']> = (p.then ?? []).map(t => ({ corridor: t.corridor, path: net.corridors[t.corridor]!.ref ?? 'main', from: t.from, call: 0 }));
   // each join's first call on the next line: the junction's own where it stops there, else the first beyond it
   joins.forEach((k, n) => { then[n]!.call = Math.max(0, p.calls.findIndex(([i]) => i >= k)); });
   // (a pattern with no language of its own speaks its first station's country's, as the generator writes it,
@@ -289,7 +314,15 @@ function foldPattern(net: NetworkDef, idx: SkeletonIndexDef, p: SkeletonPatternD
   net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', ...(then.length ? { then } : {}), service: { operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
     calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
     timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
-  applyCallRules(net, net.patterns[net.patterns.length - 1]!);
+  const made = net.patterns[net.patterns.length - 1]!;
+  // a sleeper's times by rule: leaving in the evening, arriving after the day's come at its destination
+  // (src/sim/sleepers.ts), the destination's dawn in its first call's clock
+  const end = net.places[last];
+  if (p.minRide && end && home) {
+    const date = net.regions[end.region]?.date ?? net.regions[home.region]?.date ?? '2026-11-28', country = cc ?? countryOfLang(home.lang ?? 'en-GB');
+    retime(made, dawnAt(date, end.lat, end.lon) + utcOffset(clockKey(country, home.region), date));
+  }
+  applyCallRules(net, made);
   return true;
 }
 

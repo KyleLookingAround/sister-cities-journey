@@ -10,11 +10,12 @@ import { partsOf, skeletonNet } from './skeleton-net.ts';
 import type { Iconic } from '../src/app/network.ts';
 
 const named = (JSON.parse(readFileSync(new URL('../src/data/iconic.json', import.meta.url), 'utf8')) as { journeys: Iconic[] }).journeys.filter(j => j.at);
-const sk = skeletonNet({ countries: ['GB', 'DE', 'AT', 'IT'] });
+const sk = skeletonNet({ countries: ['GB', 'DE', 'AT', 'IT', 'FR'] });
 
 test('the named sleepers are listed with a clock of their own', () => {
   assert.ok(named.some(j => j.from === 'london-euston' && j.to === 'fort-william'), 'the Caledonian Sleeper');
   assert.ok(named.some(j => j.from === 'munchen-hauptbahnhof' && j.to === 'roma-termini'), 'the Nightjet to Roma');
+  assert.ok(named.some(j => j.from === 'gare-de-lyon' && j.to === 'venezia-santa-lucia'), 'Paris to Venice by the Simplon');
   for (const j of named) assert.match(j.at!, /^\d{2}:\d{2}$/, j.name);
 });
 
