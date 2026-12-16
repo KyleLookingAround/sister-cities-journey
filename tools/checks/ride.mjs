@@ -24,6 +24,9 @@ export default async function ({ open, ok, side, out }) {
         await page.evaluate(() => document.querySelector('.start .go .primary').click());
         const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
         ok('ride: Start dismisses the start screen and shows the HUD', begun && await page.locator('.hud:not(.gone)').count() === 1);
+        // the cars' plainer seats (for a car seen from another) are built after the first frame, a car a frame
+        const far = await page.waitForFunction(() => { const f = window.__view.farSeats(); return f.length && f.every(n => n > 0) ? f : null; }, null, { timeout: 30000, polling: 250 }).then(h => h.jsonValue(), () => page.evaluate(() => window.__view.farSeats()));
+        ok('ride: every car\'s far seats are built soon after the start', Array.isArray(far) && far.length > 0 && far.every(n => n > 0), JSON.stringify(far));
         // the clock runs: the journey's time moves on with the page's frame time (not the wall clock, which a loaded machine
         // stretches), and at 4x it moves four times as far for the same frame time
         const sample = () => page.evaluate(() => ({ t: window.__journey.t, f: window.__frameT ?? 0 }));

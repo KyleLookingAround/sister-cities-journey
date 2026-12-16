@@ -12,6 +12,7 @@ import { toLatLon } from '../sim/geo.ts';
 import { PACKS } from '../app/packs.ts';
 import { wantsShadows } from '../app/prefs.ts';
 import { TrainView } from '../render/traffic/train.ts';
+import { afterFrames } from './startup.ts';
 import { useModel, wantsModel } from '../render/traffic/unit-model.ts';
 import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
@@ -48,6 +49,7 @@ export function tripOf(pg: Page, d: TripDeps): {
   onRail(): boolean; lastStep(): boolean; stepSkip(t: number): { t: number; name: string } | null; replan(keepRun?: boolean): void;
 } {
   let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null, people: CrowdView | null = null;
+  let shown = false; addEventListener('window-seat-started', () => { shown = true; }, { once: true });
   let trip!: Trip, stepI = 0, trains: TrafficTrain[] = [];
   let day = planDay(pg.route, pg.seed, d.dayOpts());
   let sayDay = dayAnnouncements(pg.route, day.day);
@@ -59,6 +61,10 @@ export function tripOf(pg: Page, d: TripDeps): {
     d.placePapers();
     // the unit built in Blender, on trial behind ?model=1 (src/render/traffic/unit-model.ts)
     if (wantsModel(j.unit)) void useModel(train);
+    // the far seats once the journey's first frame is up and the start screen gone (or a moment after, for a later
+    // train), a car a frame
+    const t = train, step = (): void => { if (t.farSeats()) requestAnimationFrame(step); }, far = () => afterFrames(step, 1);
+    if (shown) far(); else addEventListener('window-seat-started', far, { once: true });
   }
   /** Take a train: by its id, else by its service pattern's (the first of it: a time of day moves the ids). */
   function choose(id: string | undefined, pattern?: string | null): void {
