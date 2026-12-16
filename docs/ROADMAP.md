@@ -115,7 +115,7 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 
 - **Why**: the owner, 15 December 2026 (relayed), choosing from the coordinator's big ideas: "night trains". Earlier, on night routes: "I want them to really shine if we do add any". Falling asleep in one country and waking in another is the journey only a train gives, and the world has to be worth looking at in the dark for it to work.
 - **Owner**: the coordinator, with cities (the berth, in Blender), art-direction (the dark world), skeleton-europe (sleeper services and calls) and sound.
-- **Status**: agreed 15 December; next after the work in hand. In part already: sleepers run once a night in the skeleton (1 December).
+- **Status**: agreed 15 December. In part already: sleepers run once a night in the skeleton (1 December). Step 2 built by architecture (16 December): a pace worked out from the plan (`src/sim/pace.ts`, pure), at most 20× in the dark, real time round every call, lit town, border and from civil dawn, eased so it never steps; a chip shows the night's pace, a tap or the setting "Pass the night quickly" keeps real time; checked frame by frame on the sleeper to Fort William. The same rule can later pace long day journeys.
 - **Steps**:
   1. **The berth**: a first-person sleeper cabin and its window, on either side of the line, with a real carriage type per operator (the Caledonian Sleeper's, a Nightjet's). Cities' Blender work, first in its rotation when it starts.
   2. **The night condensed**: the hours between the last lit town and dawn pass quickly; the train slows to real time for lit stations, the border and the dawn. Seeded, and the view never skipped. The same pacing rule can later serve any long journey.
