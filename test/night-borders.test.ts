@@ -43,3 +43,19 @@ test('a journey within one country has no borders', () => {
   const gb = skeletonNet({ countries: ['GB'] }), j = new Journey(routeOf(gb, 'london-euston', 'fort-william', 13.9), 1, {});
   assert.equal((j.leg.borders ?? []).length, 0);
 });
+
+test('at the border into Italy the welcome is said in Italian, then the train\'s German', () => {
+  const j = roma(), t = j.timeAt(j.leg.borders![1]!.at), after = j.announcements.filter(a => a.t > t && a.t < t + 600);
+  const it = after.findIndex(a => a.text === 'Siamo ora in Italia. Benvenuti in Italia.'), de = after.findIndex(a => a.text === 'Wir sind jetzt in Italien. Willkommen in Italien.');
+  assert.ok(it >= 0 && de > it, JSON.stringify(after.map(a => [a.lang, a.text.slice(0, 40)])));
+});
+
+test('in Italy each stop is said in German, then in Italian; in Austria only in German', () => {
+  const j = roma(), said = (name: string) => j.announcements.filter(a => a.where === 'train' && a.text.includes(name)).map(a => a.lang);
+  for (const name of ['Venezia Mestre', 'Bologna Centrale', 'Firenze Santa Maria Novella']) {
+    const l = said(name), de = l.indexOf('de-DE'), it = l.indexOf('it-IT');
+    assert.ok(de >= 0 && it > de, `${name}: ${l.join(' ')}`);
+  }
+  assert.ok(j.announcements.some(a => a.lang === 'it-IT' && a.text === 'Prossima fermata: Roma Termini, capolinea. Si prega di non dimenticare il proprio bagaglio.'));
+  assert.ok(!said('Villach Hauptbahnhof').some(l => l.startsWith('it')));
+});
