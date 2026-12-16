@@ -21,6 +21,7 @@ export function applyCallRules(net: NetworkDef, p: PatternDef, rules: CallRule[]
     const only = first === r.home || p.service.origin === home ? 'pick-up' : last === r.home || p.service.headsign === home ? 'set-down' : null; if (!only) continue;
     for (const c of p.calls) if (!c.only && c.place !== r.home && r.places.includes(c.place)) { c.only = only; changed = true; }
   }
+  if (changed) ONLY.delete(p);
   return changed;
 }
 /** Every pattern of a network with the rules applied (the built network's, after it's loaded; the skeleton's as they're
@@ -29,6 +30,18 @@ export function callRules(net: NetworkDef): NetworkDef {
   for (const p of net.patterns) applyCallRules(net, p);
   return net;
 }
+/** A pattern's calls only to pick up (1) or only to set down (2), by index; null where it has none (nearly every
+ *  pattern), worked out once a pattern so the planner's inner loop reads a typed array, not the calls. */
+const ONLY = new WeakMap<PatternDef, Uint8Array | null>();
+export function onlyOf(p: PatternDef): Uint8Array | null {
+  let o = ONLY.get(p);
+  if (o === undefined) {
+    o = null;
+    for (let i = 0; i < p.calls.length; i++) { const x = p.calls[i]!.only; if (x) { o ??= new Uint8Array(p.calls.length); o[i] = x === 'pick-up' ? 1 : 2; } }
+    ONLY.set(p, o);
+  }
+  return o;
+}
 /** Whether a passenger may board at call i of a pattern, and alight at call j. */
-export const boardsAt = (p: PatternDef, i: number): boolean => p.calls[i]?.only !== 'set-down';
-export const alightsAt = (p: PatternDef, j: number): boolean => p.calls[j]?.only !== 'pick-up';
+export const boardsAt = (p: PatternDef, i: number): boolean => onlyOf(p)?.[i] !== 2;
+export const alightsAt = (p: PatternDef, j: number): boolean => onlyOf(p)?.[j] !== 1;
