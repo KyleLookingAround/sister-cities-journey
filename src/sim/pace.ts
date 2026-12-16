@@ -9,15 +9,20 @@ import type { PlaceDef } from './types.ts';
 import { sunAt } from './sun.ts';
 import { utcOffset } from './zones.ts';
 
-/** The pace's numbers (the owner's to tune; agreed with the coordinator on 16 December 2026). */
+/** The pace's numbers (the owner's to tune; agreed with the coordinator on 16 December 2026, tightened the same day
+ *  when the first numbers kept the sleeper to Fort William at 322 real minutes of its 499). */
 export const PACE = {
-  /** The most time runs faster than real: a sleeper's eight hours of night in about 25 minutes, the stops at real time. */
+  /** The most time runs faster than real: the dark hours between the stops in minutes, the stops at real time. */
   max: 20,
-  /** Real time from this long before a call arrives (its approach and platform in view) to this long after it leaves
-   *  (the doors, pulling away), journey seconds. */
-  callBefore: 600, callAfter: 300,
-  /** Real time this long either side of a lit station passed, and of a border crossed, journey seconds. */
-  litAround: 180, borderAround: 300,
+  /** Real time from this long before a call arrives (the slowing into it, the platform coming into view) to this long
+   *  after it leaves (the doors, pulling away), journey seconds. */
+  callBefore: 180, callAfter: 60,
+  /** A lit station only passed doesn't stop the night: the pace eases to this "look" rate for this long either side of
+   *  it, slow enough that its lights read going by, and on (8 rather than 4: the sleeper to Fort William in 122 real
+   *  minutes rather than 130, the nearer an hour; its 20 calls at real time are most of the rest). */
+  look: 8, litAround: 60,
+  /** Real time this long either side of a border crossed (a new country's signs and announcements), journey seconds. */
+  borderAround: 120,
   /** Night is the sun more than this far under the horizon at the train (civil twilight's edge), degrees; from the
    *  dawn's on, real time. */
   night: -6,
@@ -35,8 +40,9 @@ export const PACE = {
   rampSteps: 360, sunEvery: 60,
 };
 
-/** Why the pace is at real time at a moment: a call, a lit station passed, a border, or the day. */
-export interface PaceWindow { from: number; to: number; why: 'call' | 'lit' | 'border' | 'day'; name: string }
+/** Why the pace is held down at a moment, and to what: real time for a call, a border or the day, the look rate past a
+ *  lit station. */
+export interface PaceWindow { from: number; to: number; why: 'call' | 'lit' | 'border' | 'day'; name: string; rate: number }
 
 const smootherstep = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
 
@@ -75,7 +81,7 @@ export class Pace {
   /** Journey time t moved on by `realDt` real seconds at the pace. */
   advance(t: number, realDt: number): number { return this.timeOf(this.realOf(t) + realDt); }
   /** The next window of real time at or after t (what the chip names: "real time again at Crewe"), or null. */
-  next(t: number): PaceWindow | null { return this.windows.find(w => w.from >= t) ?? null; }
+  next(t: number): PaceWindow | null { return this.windows.find(w => w.from >= t && w.rate === 1) ?? null; }
   /** The fastest the night runs (for the checks). */
   get peak(): number { return this.r.length ? Math.max(...this.r) : 1; }
 }
@@ -100,48 +106,62 @@ function whereAt(j: Journey, t: number): { lat: number; lon: number } {
   return st[st.length - 1]!.place;
 }
 
-/** The windows of real time through a journey: its calls, its lit stations passed, its borders, and the day (the sun at
- *  the train above PACE.night). */
+/** The windows holding the pace down through a journey: its calls, its lit stations passed, its borders, and the day
+ *  (the sun at the train above PACE.night). */
 export function windowsOf(j: Journey, c = PACE): PaceWindow[] {
   const end = j.tArrived, out: PaceWindow[] = [];
-  j.stops.forEach((st, i) => out.push({ from: i === 0 ? -Infinity : st.arr - c.callBefore, to: i === j.stops.length - 1 ? Infinity : st.dep + c.callAfter, why: 'call', name: st.name }));
-  for (const e of j.events) if (e.kind === 'pass' && lit(j.route.places[e.id.slice(5)], c)) out.push({ from: e.t - c.litAround, to: e.t + c.litAround, why: 'lit', name: e.name });
-  for (const b of j.leg.borders ?? []) { const t = j.timeAt(b.at); if (Number.isFinite(t)) out.push({ from: t - c.borderAround, to: t + c.borderAround, why: 'border', name: b.to }); }
+  j.stops.forEach((st, i) => out.push({ from: i === 0 ? -Infinity : st.arr - c.callBefore, to: i === j.stops.length - 1 ? Infinity : st.dep + c.callAfter, why: 'call', name: st.name, rate: 1 }));
+  for (const e of j.events) if (e.kind === 'pass' && lit(j.route.places[e.id.slice(5)], c)) out.push({ from: e.t - c.litAround, to: e.t + c.litAround, why: 'lit', name: e.name, rate: c.look });
+  for (const b of j.leg.borders ?? []) { const t = j.timeAt(b.at); if (Number.isFinite(t)) out.push({ from: t - c.borderAround, to: t + c.borderAround, why: 'border', name: b.to, rate: 1 }); }
   // the day: wherever the sun at the train is above the night's edge, read every PACE.sunEvery seconds
   const off = utcOffset(j.route.base ?? 'GB', j.route.date), night = c.night * Math.PI / 180;
   let dayFrom: number | null = null;
   for (let t = 0; t <= end + c.sunEvery; t += c.sunEvery) {
     const p = whereAt(j, Math.min(t, end)), day = sunAt(j.route.date, j.start + t - off, p.lat, p.lon).elevation > night;
     if (day && dayFrom === null) dayFrom = t - c.sunEvery;
-    if (!day && dayFrom !== null) { out.push({ from: dayFrom, to: t, why: 'day', name: '' }); dayFrom = null; }
+    if (!day && dayFrom !== null) { out.push({ from: dayFrom, to: t, why: 'day', name: '', rate: 1 }); dayFrom = null; }
   }
-  if (dayFrom !== null) out.push({ from: dayFrom, to: Infinity, why: 'day', name: '' });
+  if (dayFrom !== null) out.push({ from: dayFrom, to: Infinity, why: 'day', name: '', rate: 1 });
   return out.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
-/** The pace of a journey through the night: real time in each stretch held at it, PACE.max between them where a stretch is long
- *  enough to ease up to it and down again (a shorter one stays at real time), each ease over about PACE.easeReal real
- *  seconds in the log of the rate. */
+/** The pace of a journey through the night: each moment held at the rate asked (the slowest where they overlap), PACE.max
+ *  between them, every change eased over about PACE.easeReal real seconds in the log of the rate, the ease always in the
+ *  faster stretch so a held stretch is never entered or left above its rate; a stretch too short to ease up, run a while and
+ *  ease down again runs at the faster of its slower neighbours instead. */
 export function paceOf(j: Journey, c = PACE): Pace {
   const end = j.tArrived, windows = windowsOf(j, c);
-  // the quiet stretches: the journey less every window
-  const quiet: [number, number][] = []; let at = 0;
-  for (const w of windows) { if (w.from > at) quiet.push([at, Math.min(w.from, end)]); at = Math.max(at, w.to); if (at >= end) break; }
-  if (at < end) quiet.push([at, end]);
-  // a ramp: easeReal real seconds cut into rampSteps even pieces, each at the rate the ease gives its middle (smootherstep
-  // in the log of the rate over real time, so a frame's change is the same few per cent wherever it falls); its length in
-  // journey seconds is what those pieces cover
-  const lnR = Math.log(c.max), n = c.rampSteps, dReal = c.easeReal / n;
-  const up = Array.from({ length: n }, (_, k) => Math.exp(lnR * smootherstep((k + 0.5) / n)));
-  const L = up.reduce((s, r) => s + r * dReal, 0);
-  const pieces: { t: number; r: number }[] = [{ t: 0, r: 1 }];
-  for (const [a, b] of quiet) {
-    // (a stretch too short to ease up, run a while at the most and ease down again stays at real time)
-    if (b - a < 3 * L) continue;
-    let t = a; for (const r of up) { pieces.push({ t, r }); t += r * dReal; }
-    pieces.push({ t: a + L, r: c.max });
-    t = b - L; for (let k = n - 1; k >= 0; k--) { pieces.push({ t, r: up[k]! }); t += up[k]! * dReal; }
-    pieces.push({ t: b, r: 1 });
+  // the stretches: the journey cut at every window's ends, each at the slowest rate holding it (PACE.max where none does)
+  const cuts = [...new Set([0, end, ...windows.flatMap(w => [w.from, w.to]).filter(t => t > 0 && t < end)])].sort((a, b) => a - b);
+  let segs: { a: number; b: number; r: number }[] = [];
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const a = cuts[k]!, b = cuts[k + 1]!, mid = (a + b) / 2;
+    const r = windows.reduce((m, w) => w.from <= mid && mid < w.to ? Math.min(m, w.rate) : m, c.max);
+    if (segs.length && segs[segs.length - 1]!.r === r) segs[segs.length - 1]!.b = b; else segs.push({ a, b, r });
   }
+  // a ramp from one rate to another: easeReal real seconds cut into rampSteps even pieces, each at the rate the ease gives
+  // its middle (smootherstep in the log of the rate over real time, so a frame's change is the same few per cent wherever
+  // it falls), slowest first; its length in journey seconds is what those pieces cover
+  const n = c.rampSteps, dReal = c.easeReal / n;
+  const ramp = (lo: number, hi: number) => Array.from({ length: n }, (_, k) => Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * smootherstep((k + 0.5) / n)));
+  const len = (lo: number, hi: number) => lo >= hi ? 0 : ramp(lo, hi).reduce((s, r) => s + r * dReal, 0);
+  // a faster stretch holds its eases from its slower neighbours, and as long again at its own rate; one too short runs at
+  // the faster of those neighbours instead, until every stretch fits
+  for (let changed = true; changed;) {
+    changed = false;
+    segs.forEach((s, k) => {
+      const l = segs[k - 1], r = segs[k + 1], lin = l && l.r < s.r ? len(l.r, s.r) : 0, rout = r && r.r < s.r ? len(r.r, s.r) : 0;
+      if ((lin || rout) && s.b - s.a < lin + rout + Math.max(lin, rout)) { s.r = Math.max(l && l.r < s.r ? l.r : 0, r && r.r < s.r ? r.r : 0); changed = true; }
+    });
+    segs = segs.reduce<typeof segs>((out, s) => { const p = out[out.length - 1]; if (p && p.r === s.r) p.b = s.b; else out.push({ ...s }); return out; }, []);
+  }
+  const pieces: { t: number; r: number }[] = [];
+  segs.forEach((s, k) => {
+    const l = segs[k - 1], r = segs[k + 1];
+    let t = s.a;
+    if (l && l.r < s.r) for (const x of ramp(l.r, s.r)) { pieces.push({ t, r: x }); t += x * dReal; }
+    pieces.push({ t, r: s.r });
+    if (r && r.r < s.r) { t = s.b - len(r.r, s.r); for (const x of ramp(r.r, s.r).reverse()) { pieces.push({ t, r: x }); t += x * dReal; } }
+  });
   return new Pace(pieces, end, windows);
 }
