@@ -493,6 +493,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
       const pc = d.pattern.calls[i + k]!, platform = platformAt && platformAt[0] === x.place ? platformAt[1] : x.platform;
       const o: CallDef = { place: x.place, at: overAt[x.place] ?? (pathId === d.pattern.path ? pc.at : undefined) ?? P.stations.find(s => s.place === x.place)?.at ?? 0 };
       if (platform) o.platform = platform;
+      if (pc.only) o.only = pc.only;
       if (pc.arr !== undefined && (k > 0 || pc.dep !== undefined)) o.arr = clockOf(x.arr);
       if (k < all.length - 1 && Number.isFinite(x.dep)) o.dep = clockOf(x.dep);
       return o;

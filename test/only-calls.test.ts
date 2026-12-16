@@ -1,12 +1,13 @@
 // Calls as sleepers make them (src/sim/calls.ts, src/data/network/calls.json; R26 step 5): the Caledonian Sleeper only
 // picks up at its English calls going north and only sets down at them coming south (the skeleton's whole trains and
 // the built network's pieces of them alike); the planner never boards anyone at a call made only to set down or lets
-// them off at one made only to pick up, and the next trains out don't offer one; a pattern no rule names is unchanged.
+// them off at one made only to pick up, the next trains out don't offer one, and the crowd keeps to it too; a pattern no rule names is unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { departuresFrom, plan } from '../src/sim/network.ts';
 import type { PatternDef } from '../src/sim/types.ts';
-import { skeletonNet } from './skeleton-net.ts';
+import { Journey } from '../src/sim/journey.ts';
+import { routeOf, skeletonNet } from './skeleton-net.ts';
 
 const { net } = skeletonNet({ countries: ['GB'] });
 const sleepers = net.patterns.filter(p => p.service.operator === 'Caledonian Sleeper');
@@ -52,4 +53,23 @@ test('the next trains out of Crewe offer the sleeper going north, never coming s
   const out = departuresFrom(net, 'crewe', 20 * 3600, 400, 1, undefined, 10 * 3600).filter(d => runOf(d.run));
   assert.ok(out.length > 0, 'a sleeper out of Crewe');
   assert.ok(out.every(d => !south(runOf(d.run)!)), JSON.stringify(out.map(d => d.run)));
+});
+
+test('on the sleeper nobody in the crowd gets off at a pick-up-only call or on at a set-down-only one', () => {
+  const sk = skeletonNet({ countries: ['GB'] });
+  let trips = 0, flagged = 0;
+  for (const [from, to, h] of [['london-euston', 'fort-william', 13.9], ['fort-william', 'london-euston', 13], ['crewe', 'fort-william', 14]] as const) {
+    const r = routeOf(sk, from, to, h);
+    for (const seed of [1, 2, 3, 7, 11]) {
+      const j = new Journey(r, seed, {}), st = j.stops;
+      assert.equal(j.leg.service.operator, 'Caledonian Sleeper', `${from} to ${to}`);
+      flagged += st.filter(s => s.call.only).length;
+      for (const t of j.passengers.trips) {
+        trips++;
+        if (t.to >= 0 && t.to < st.length - 1) assert.notEqual(st[t.to]!.call.only, 'pick-up', `${from}: seed ${seed}, off at ${st[t.to]!.name}`);
+        if (t.from >= 0) assert.notEqual(st[t.from]!.call.only, 'set-down', `${from}: seed ${seed}, on at ${st[t.from]!.name}`);
+      }
+    }
+  }
+  assert.ok(flagged > 0 && trips > 50, `${flagged} flagged stops, ${trips} trips`);
 });
