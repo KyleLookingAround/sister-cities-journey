@@ -9322,6 +9322,14 @@
   "Class 345 Aventra": {
    "cars": 9,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Mark 5 sleeper coaches (Class 73/9)": {
+   "cars": 6,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Mark 5 sleeper coaches (Class 92)": {
+   "cars": 8,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
  "patterns": [
@@ -14535,8 +14543,8 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "London Euston",
-    "unit": "Class 323",
-    "cars": 3,
+    "unit": "Mark 5 sleeper coaches (Class 92)",
+    "cars": 8,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
@@ -18475,8 +18483,8 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "Fort William",
-    "unit": "Class 195",
-    "cars": 2,
+    "unit": "Mark 5 sleeper coaches (Class 73/9)",
+    "cars": 6,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
@@ -18503,73 +18511,73 @@
     {
      "place": "helensburgh-upper",
      "platform": "1",
-     "arr": 34,
-     "dep": 34
+     "arr": 35,
+     "dep": 35
     },
     {
      "place": "garelochhead",
      "platform": "1",
-     "arr": 44,
-     "dep": 44
+     "arr": 46,
+     "dep": 46
     },
     {
      "place": "arrochar-and-tarbet",
      "platform": "2",
-     "arr": 61,
-     "dep": 61
+     "arr": 63,
+     "dep": 63
     },
     {
      "place": "ardlui",
      "platform": "2",
-     "arr": 73,
-     "dep": 73
+     "arr": 75,
+     "dep": 75
     },
     {
      "place": "crianlarich",
      "platform": "2",
-     "arr": 87,
-     "dep": 87
+     "arr": 90,
+     "dep": 90
     },
     {
      "place": "upper-tyndrum",
      "platform": "1",
-     "arr": 96,
-     "dep": 96
+     "arr": 99,
+     "dep": 99
     },
     {
      "place": "bridge-of-orchy",
      "platform": "1",
-     "arr": 107,
-     "dep": 107
+     "arr": 110,
+     "dep": 110
     },
     {
      "place": "corrour",
      "platform": "2",
-     "arr": 132,
-     "dep": 132
+     "arr": 136,
+     "dep": 136
     },
     {
      "place": "tulloch",
      "platform": "2",
-     "arr": 147,
-     "dep": 147
+     "arr": 151,
+     "dep": 151
     },
     {
      "place": "roy-bridge",
      "platform": "1",
-     "arr": 156,
-     "dep": 156
+     "arr": 161,
+     "dep": 161
     },
     {
      "place": "spean-bridge",
      "platform": "2",
-     "arr": 162,
-     "dep": 162
+     "arr": 167,
+     "dep": 167
     },
     {
      "place": "fort-william",
      "platform": "2",
-     "arr": 173
+     "arr": 178
     }
    ],
    "minutes": [
@@ -19257,8 +19265,8 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "London Euston",
-    "unit": "Class 195",
-    "cars": 2,
+    "unit": "Mark 5 sleeper coaches (Class 73/9)",
+    "cars": 6,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
@@ -19279,85 +19287,85 @@
     {
      "place": "roy-bridge",
      "platform": "1",
-     "arr": 16,
-     "dep": 16
+     "arr": 17,
+     "dep": 17
     },
     {
      "place": "tulloch",
      "platform": "1",
-     "arr": 26,
-     "dep": 26
+     "arr": 27,
+     "dep": 27
     },
     {
      "place": "corrour",
      "platform": "1",
-     "arr": 41,
-     "dep": 41
+     "arr": 42,
+     "dep": 42
     },
     {
      "place": "rannoch",
      "platform": "1",
-     "arr": 51,
-     "dep": 51
+     "arr": 53,
+     "dep": 53
     },
     {
      "place": "bridge-of-orchy",
      "platform": "2",
-     "arr": 69,
-     "dep": 69
+     "arr": 72,
+     "dep": 72
     },
     {
      "place": "upper-tyndrum",
      "platform": "1",
-     "arr": 80,
-     "dep": 80
+     "arr": 83,
+     "dep": 83
     },
     {
      "place": "crianlarich",
      "platform": "1",
-     "arr": 88,
-     "dep": 88
+     "arr": 91,
+     "dep": 91
     },
     {
      "place": "ardlui",
      "platform": "1",
-     "arr": 102,
-     "dep": 102
+     "arr": 106,
+     "dep": 106
     },
     {
      "place": "arrochar-and-tarbet",
      "platform": "1",
-     "arr": 115,
-     "dep": 115
+     "arr": 119,
+     "dep": 119
     },
     {
      "place": "garelochhead",
      "platform": "2",
-     "arr": 132,
-     "dep": 132
+     "arr": 136,
+     "dep": 136
     },
     {
      "place": "helensburgh-upper",
      "platform": "1",
-     "arr": 142,
-     "dep": 142
+     "arr": 146,
+     "dep": 146
     },
     {
      "place": "dumbarton-central",
      "platform": "1",
-     "arr": 153,
-     "dep": 154
+     "arr": 158,
+     "dep": 159
     },
     {
      "place": "dalmuir",
      "platform": "2",
-     "arr": 162,
-     "dep": 163
+     "arr": 167,
+     "dep": 168
     },
     {
      "place": "glasgow-queen-street",
      "platform": "9",
-     "arr": 175
+     "arr": 181
     }
    ],
    "minutes": [
@@ -29583,8 +29591,8 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "Fort William",
-    "unit": "Class 323",
-    "cars": 3,
+    "unit": "Mark 5 sleeper coaches (Class 92)",
+    "cars": 8,
     "lang": "en-GB",
     "origin": "London Euston",
     "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from london-euston-rugby to rugby-stafford to stafford-crewe. The unit from memory of what the operator runs."
