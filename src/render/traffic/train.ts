@@ -628,6 +628,7 @@ export class TrainView {
   readonly spec: UnitSpec;
   private mats: THREE.Material[] = [];
   private geos: THREE.BufferGeometry[] = [];
+  private farLater: (() => void)[] = []; private gone = false;
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
   private m = new THREE.Matrix4(); 
@@ -649,6 +650,8 @@ export class TrainView {
     const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
     /** The plainer seats, for a car seen from another (the rest of that geometry isn't needed). */
     const seatsLoFor = (cab: -1 | 0 | 1) => { const k = `${cab}`; let g = kindsLo.get(k); if (!g) { g = seatGeometry(spec, cab); kindsLo.set(k, g); this.geos.push(g); } return g; };
+    // (built after the first frame, farSeats(): until then they're empty, and only a car seen from another shows them)
+    const empty = new THREE.BufferGeometry(); this.geos.push(empty);
     const leaf = leafGeometry(spec);
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
@@ -663,7 +666,8 @@ export class TrainView {
       glass.renderOrder = 2;
       const leaves = new THREE.InstancedMesh(leaf.leaf, leafMat, nLeaves), panes = new THREE.InstancedMesh(leaf.pane, glassMat, nLeaves);
       panes.renderOrder = 2; leaves.castShadow = shadows;
-      const seatsLo = new THREE.Mesh(seatsLoFor(cab), seatMat); seatsLo.name = 'seats-far'; seatsLo.visible = false;
+      const seatsLo = new THREE.Mesh(empty, seatMat); seatsLo.name = 'seats-far'; seatsLo.visible = false;
+      this.farLater.push(() => { if (seatsLo.geometry === empty) seatsLo.geometry = seatsLoFor(cab); });
       shell.name = 'shell'; inside.name = 'inside'; seats.name = 'seats'; glass.name = 'glass'; lamps.name = 'head-lamps'; leaves.name = 'doors'; panes.name = 'door-panes';
       group.add(shell, inside, seats, seatsLo, glass, lamps, leaves, panes);
       this.group.add(group);
@@ -736,7 +740,17 @@ export class TrainView {
     cv.group.add(m); cv.inside.push(m);
   }
 
+  /** Build the plainer seats a car shows when seen from another: far detail, left until the first frame is drawn, as
+   *  they're a good part of the train's time to build; one car a call, so no frame waits for them all (the page calls it
+   *  a frame at a time, src/page/trip.ts). True while cars are left. */
+  farSeats(): boolean {
+    if (this.gone) return false;
+    this.farLater.shift()?.();
+    return this.farLater.length > 0;
+  }
+
   dispose(): void {
+    this.gone = true; this.farLater.length = 0;
     for (const g of this.geos) g.dispose();
     for (const m of this.mats) { const mm = m as THREE.MeshBasicMaterial; mm.map?.dispose(); m.dispose(); }
     this.group.removeFromParent();
