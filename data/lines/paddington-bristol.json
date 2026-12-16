@@ -52,18 +52,25 @@
   ],
   "operators": [
    "Great Western Railway",
-   "Thameslink"
+   "Elizabeth line"
   ],
   "units": [
    "Class 802 IET",
    "Class 150 Sprinter",
-   "Class 700 Desiro City"
+   "Class 345 Aventra"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/paddington-bristol",
+ "sizes": {
+  "fine": 1541,
+  "world": 494,
+  "bytes": 19214681,
+  "gzip": 8492323
  },
  "relations": [
   {
    "id": 125414,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Penzance",
    "from": "London Paddington",
@@ -199,7 +206,7 @@
   {
    "id": 6375986,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Heathrow Terminal 4 → Paddington",
    "ref": "Elizabeth",
    "from": "Heathrow Terminal 4",
@@ -245,7 +252,7 @@
   {
    "id": 7022860,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Paddington → Heathrow Terminal 4",
    "ref": "Elizabeth",
    "from": "London Paddington",
@@ -385,7 +392,7 @@
   },
   {
    "id": 9774000,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: Penzance → London Paddington",
    "from": "Penzance",
@@ -405,7 +412,7 @@
   },
   {
    "id": 9774001,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Frome",
    "from": "London Paddington",
@@ -430,7 +437,7 @@
   },
   {
    "id": 9774892,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: Frome → London Paddington",
    "from": "Frome",
@@ -500,7 +507,7 @@
   },
   {
    "id": 9786302,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: Hereford → London Paddington",
    "from": "Hereford",
@@ -520,7 +527,7 @@
   },
   {
    "id": 9786303,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Hereford",
    "from": "London Paddington",
@@ -545,7 +552,7 @@
   },
   {
    "id": 9786304,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: Great Malvern → London Paddington",
    "from": "Great Malvern",
@@ -570,7 +577,7 @@
   },
   {
    "id": 9786305,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Great Malvern",
    "from": "London Paddington",
@@ -596,7 +603,7 @@
   {
    "id": 9845544,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Maidenhead → Paddington",
    "ref": "Elizabeth",
    "from": "Maidenhead",
@@ -657,7 +664,7 @@
   {
    "id": 9845545,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Paddington → Maidenhead",
    "ref": "Elizabeth",
    "from": "London Paddington",
@@ -718,7 +725,7 @@
   {
    "id": 10969853,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Reading → Paddington",
    "ref": "Elizabeth",
    "from": "Reading",
@@ -789,7 +796,7 @@
   {
    "id": 10969854,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Paddington → Reading",
    "ref": "Elizabeth",
    "from": "London Paddington",
@@ -860,7 +867,7 @@
   {
    "id": 12843954,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Paddington → Heathrow Terminal 5",
    "ref": "Elizabeth",
    "from": "London Paddington",
@@ -891,7 +898,7 @@
   {
    "id": 12843955,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Heathrow Terminal 5 → Paddington",
    "ref": "Elizabeth",
    "from": "Heathrow Terminal 5",
@@ -922,7 +929,7 @@
   {
    "id": 14773905,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Heathrow Terminal 5 → Shenfield",
    "ref": "Elizabeth",
    "from": "Heathrow Terminal 5",
@@ -953,7 +960,7 @@
   {
    "id": 14773906,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Abbey Wood → Heathrow Terminal 4",
    "ref": "Elizabeth",
    "from": "Abbey Wood",
@@ -999,7 +1006,7 @@
   {
    "id": 14773907,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Shenfield → Heathrow Terminal 5",
    "ref": "Elizabeth",
    "from": "Shenfield",
@@ -1030,7 +1037,7 @@
   {
    "id": 14773908,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Heathrow Terminal 4 → Abbey Wood",
    "ref": "Elizabeth",
    "from": "Heathrow Terminal 4",
@@ -1076,7 +1083,7 @@
   {
    "id": 14773909,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Maidenhead → Abbey Wood",
    "ref": "Elizabeth",
    "from": "Maidenhead",
@@ -1137,7 +1144,7 @@
   {
    "id": 14773910,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Abbey Wood → Maidenhead",
    "ref": "Elizabeth",
    "from": "Abbey Wood",
@@ -1198,7 +1205,7 @@
   {
    "id": 14773911,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Reading → Abbey Wood",
    "ref": "Elizabeth",
    "from": "Reading",
@@ -1269,7 +1276,7 @@
   {
    "id": 14773912,
    "kind": "regional",
-   "operator": "Thameslink",
+   "operator": "Elizabeth line",
    "name": "Elizabeth line: Abbey Wood → Reading",
    "ref": "Elizabeth",
    "from": "Abbey Wood",
@@ -1846,6 +1853,26 @@
      "Chippenham"
     ]
    ]
+  },
+  {
+   "id": 22944855,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Salisbury → Worcester Foregate Street",
+   "from": "Salisbury",
+   "to": "Worcester Foregate Street",
+   "stops": [
+    [
+     51.565238,
+     -1.78715,
+     "Swindon"
+    ],
+    [
+     51.462867,
+     -2.114788,
+     "Chippenham"
+    ]
+   ]
   }
  ],
  "kept": {
@@ -1858,15 +1885,8 @@
   "bristol-temple-meads-london-paddington": [
    [
     0,
-    190548.93368208106
+    190213.4837669163
    ]
   ]
- },
- "sizes": {
-  "fine": 1541,
-  "world": 494,
-  "bytes": 19214681,
-  "gzip": 8492323
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/paddington-bristol"
+ }
 }

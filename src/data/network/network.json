@@ -9216,6 +9216,12 @@
    "lang": "fr-FR",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 5926451."
+  },
+  "Elizabeth line": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "note": "From OpenStreetMap's route relation 7022860."
   }
  },
  "units": {
@@ -9321,6 +9327,10 @@
   },
   "Class 350 Desiro": {
    "cars": 4,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Class 345 Aventra": {
+   "cars": 9,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
@@ -23604,7 +23614,126 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-4",
+   "id": "great-western-railway-semi-fast-london-paddington-reading-4",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 125414,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Penzance",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 125414 (GWR: London Paddington → Penzance, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 26
+    }
+   ],
+   "minutes": [
+    51
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Penzance. This train will call at Reading."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-reading-5",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9774001,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Frome",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9774001 (GWR: London Paddington → Frome, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "twyford",
+     "platform": "1",
+     "arr": 23,
+     "dep": 24
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 29
+    }
+   ],
+   "minutes": [
+    52
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Frome. This train will call at Twyford and Reading."
+    },
+    {
+     "when": {
+      "approach": "twyford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Twyford. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-6",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 9775375,
@@ -23637,7 +23766,7 @@
     }
    ],
    "minutes": [
-    32
+    30
    ],
    "hours": [
     6,
@@ -23670,7 +23799,139 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-5",
+   "id": "great-western-railway-semi-fast-london-paddington-reading-7",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9786303,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Hereford",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9786303 (GWR: London Paddington → Hereford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 31
+    }
+   ],
+   "minutes": [
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Hereford. This train will call at Slough and Reading."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-reading-8",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9786305,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Great Malvern",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9786305 (GWR: London Paddington → Great Malvern, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 31
+    }
+   ],
+   "minutes": [
+    3
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Great Malvern. This train will call at Slough and Reading."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-9",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 16657383,
@@ -23745,7 +24006,7 @@
     }
    ],
    "minutes": [
-    31
+    27
    ],
    "hours": [
     6,
@@ -23827,19 +24088,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "thameslink-semi-fast-london-paddington-ealing-broadway-8",
+   "id": "elizabeth-line-semi-fast-london-paddington-ealing-broadway-13",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 7022860,
    "service": {
-    "operator": "Thameslink",
+    "operator": "Elizabeth line",
     "headsign": "Heathrow Terminal 4",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
+    "unit": "Class 345 Aventra",
+    "cars": 9,
     "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 7022860 (Elizabeth line: Paddington → Heathrow Terminal 4, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 7022860 (Elizabeth line: Paddington → Heathrow Terminal 4, ref Elizabeth, operator GTS Rail Operations): who runs it (Elizabeth line now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -23854,7 +24115,7 @@
     }
    ],
    "minutes": [
-    53
+    18
    ],
    "hours": [
     6,
@@ -23879,19 +24140,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "thameslink-semi-fast-london-paddington-maidenhead-9",
+   "id": "elizabeth-line-semi-fast-london-paddington-maidenhead-14",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 9845545,
    "service": {
-    "operator": "Thameslink",
+    "operator": "Elizabeth line",
     "headsign": "Maidenhead",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
+    "unit": "Class 345 Aventra",
+    "cars": 9,
     "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9845545 (Elizabeth line: Paddington → Maidenhead, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9845545 (Elizabeth line: Paddington → Maidenhead, ref Elizabeth, operator GTS Rail Operations): who runs it (Elizabeth line now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -23914,11 +24175,11 @@
     {
      "place": "maidenhead",
      "platform": "1",
-     "arr": 21
+     "arr": 22
     }
    ],
    "minutes": [
-    10
+    9
    ],
    "hours": [
     6,
@@ -23951,168 +24212,11 @@
       "approach": "maidenhead"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Maidenhead, where this train terminates. Please take all your belongings with you. Thank you for travelling with Thameslink."
+     "text": "We will shortly be arriving at Maidenhead, where this train terminates. Please take all your belongings with you. Thank you for travelling with Elizabeth line."
     }
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "thameslink-semi-fast-london-paddington-reading-10",
-   "corridor": "london-paddington-bristol-temple-meads",
-   "path": "main",
-   "relation": 10969854,
-   "service": {
-    "operator": "Thameslink",
-    "headsign": "Reading",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
-    "kind": "regional",
-    "lang": "en-GB",
-    "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 10969854 (Elizabeth line: Paddington → Reading, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "london-paddington",
-     "platform": "15",
-     "dep": 0
-    },
-    {
-     "place": "ealing-broadway",
-     "platform": "1",
-     "arr": 6,
-     "dep": 7
-    },
-    {
-     "place": "slough",
-     "platform": "2",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "maidenhead",
-     "platform": "1",
-     "arr": 21,
-     "dep": 22
-    },
-    {
-     "place": "twyford",
-     "platform": "1",
-     "arr": 27,
-     "dep": 28
-    },
-    {
-     "place": "reading",
-     "platform": "7",
-     "arr": 32
-    }
-   ],
-   "minutes": [
-    4
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Reading. This train will call at Ealing Broadway, Slough, Maidenhead, Twyford and Reading."
-    },
-    {
-     "when": {
-      "approach": "ealing-broadway"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Ealing Broadway. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "slough"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Slough. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "maidenhead"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Maidenhead. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "twyford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Twyford. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "reading"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Reading, where this train terminates. Please take all your belongings with you. Thank you for travelling with Thameslink."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "thameslink-semi-fast-london-paddington-ealing-broadway-11",
-   "corridor": "london-paddington-bristol-temple-meads",
-   "path": "main",
-   "relation": 12843954,
-   "service": {
-    "operator": "Thameslink",
-    "headsign": "Heathrow Terminal 5",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
-    "kind": "regional",
-    "lang": "en-GB",
-    "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 12843954 (Elizabeth line: Paddington → Heathrow Terminal 5, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "london-paddington",
-     "platform": "15",
-     "dep": 0
-    },
-    {
-     "place": "ealing-broadway",
-     "platform": "1",
-     "arr": 6
-    }
-   ],
-   "minutes": [
-    5
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Heathrow Terminal 5. This train will call at Ealing Broadway."
-    },
-    {
-     "when": {
-      "approach": "ealing-broadway"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Ealing Broadway. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "great-western-railway-long-bristol-temple-meads-swindon",
@@ -24246,7 +24350,7 @@
     },
     {
      "place": "london-paddington",
-     "platform": "A",
+     "platform": "4",
      "arr": 80
     }
    ],
