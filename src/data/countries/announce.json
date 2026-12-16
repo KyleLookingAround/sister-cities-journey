@@ -136,6 +136,23 @@
       "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
       "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
       "setDownHere": "Dieser Halt dient nur zum Aussteigen."
+    },
+    "it-IT": {
+      "say": "H e MM", "and": " e ", "platform": "binario {p}", "here": "questo binario",
+      "arrive": "Il treno {op} per {to} delle ore {time} è in arrivo al {platform}. Ferma a {calls}. Attenzione, allontanarsi dalla linea gialla.",
+      "arriveNonstop": "Il treno {op} per {to} delle ore {time} è in arrivo al {platform}. Senza fermate intermedie fino a {to}. Attenzione, allontanarsi dalla linea gialla.",
+      "late": "Il treno viaggia con un ritardo di circa {m} minuti.",
+      "short": "Il treno oggi è composto da sole {cars} carrozze.",
+      "alter": "Attenzione: il treno {op} per {to} delle ore {time} partirà oggi dal binario {p}.",
+      "hold": "Siamo fermi in attesa di via libera prima di {last}. Ripartiremo a breve.",
+      "welcome": "Benvenuti a bordo del treno {op} per {to}. Fermeremo a {calls}.",
+      "welcomeLast": "Benvenuti a bordo del treno {op} per {to}. Prossima e ultima fermata: {next}.",
+      "next": "Prossima fermata: {next}.",
+      "last": "Prossima fermata: {next}, capolinea. Si prega di non dimenticare il proprio bagaglio.",
+      "pickUpList": "Si informa che a {calls} il treno ferma solo per la salita dei viaggiatori.",
+      "setDownList": "Si informa che a {calls} il treno ferma solo per la discesa dei viaggiatori.",
+      "pickUpHere": "Questa fermata è solo per la salita dei viaggiatori. Si prega di restare a bordo.",
+      "setDownHere": "Questa fermata è solo per la discesa dei viaggiatori."
     }
   }
 }

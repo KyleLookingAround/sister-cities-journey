@@ -720,6 +720,17 @@ export class Journey {
       this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12), lang: svc.lang, where: 'train', operator: op,
         text: fill(end ? T.last : T.next, { next: st.name, op }) });
     }
+    // abroad, each stop said again in its own country's language after the train's (a night train out of München into
+    // Italy: "Nächster Halt: Firenze", then "Prossima fermata: Firenze"), where there are words for it and the line's
+    // data doesn't already say it in that language
+    const tongue = (l: string) => l.split('-')[0];
+    for (let i = 1; i < this.stops.length; i++) {
+      const st = this.stops[i]!, L = sayingsFor(st.place.lang || svc.lang);
+      if (tongue(L.lang) === tongue(svc.lang) || tongue(L.lang) !== tongue(st.place.lang || '')) continue;
+      if (given.some(a => 'approach' in a.when && a.when.approach === st.id && tongue(a.lang) === tongue(L.lang))) continue;
+      this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12) + 6, lang: L.lang, where: 'train', operator: op,
+        text: fill(st === last ? L.last : L.next, { next: st.name, op }) });
+    }
     this.announcements.sort((a, b) => a.t - b.t);
   }
 
