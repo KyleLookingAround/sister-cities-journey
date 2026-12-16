@@ -113,6 +113,7 @@ export const OPERATOR_UNITS = {
   'Merseyrail': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 },
   'Southern': { unit: 'Class 377 Electrostar', cars: 8, vmax: 100, accel: 0.7 },
   'Thameslink': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 },
+  'Elizabeth line': { unit: 'Class 345 Aventra', cars: 9, vmax: 90, accel: 1.0 },
   'ScotRail': { unit: 'Class 385', cars: 7, vmax: 100, accel: 0.8 },
   'Lumo': { unit: 'Class 803', cars: 5, vmax: 125, accel: 0.55 },
   // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services)
@@ -129,7 +130,9 @@ export const headsignOf = n => (n ?? '').replace(/\s*\((platform|bay|stand)[^)]*
 export const OPERATOR_NOW = { 'Eurostar International Ltd': 'Eurostar', 'Eurostar International': 'Eurostar', 'Northern Rail': 'Northern', 'Arriva Trains North': 'Northern', 'Northern Trains': 'Northern', 'First North Western': 'Northern', 'Arriva Rail North': 'Northern', 'Virgin Trains': 'Avanti West Coast', 'SNCF': 'TER', 'SNCF Voyageurs': 'TER', 'TER Occitanie': 'TER', 'liO': 'TER', 'DB': 'DB Regio', 'Deutsche Bahn': 'DB Regio', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB', 'Schweizerische Bundesbahnen': 'SBB', 'SBB CFF FFS': 'SBB', 'Österreichische Bundesbahnen': 'ÖBB',
   // Britain's old franchise and variant names as the operators are now (from memory, 2026)
   'First Great Western': 'Great Western Railway', 'Great Western Railways': 'Great Western Railway', 'Abellio Greater Anglia': 'Greater Anglia', 'National Express East Anglia': 'Greater Anglia',
-  'Thameslink Railway': 'Thameslink', 'Greater Thameslink Railway': 'Thameslink', 'GTS Rail Operations': 'Thameslink', 'Govia Thameslink Railway': 'Thameslink', 'First Capital Connect': 'Thameslink',
+  'Thameslink Railway': 'Thameslink', 'Greater Thameslink Railway': 'Thameslink', 'Govia Thameslink Railway': 'Thameslink', 'First Capital Connect': 'Thameslink',
+  // the Elizabeth line's operators, by name and by company (GTS Rail Operations since 2025, MTR before; TfL Rail its old name)
+  'GTS Rail Operations': 'Elizabeth line', 'MTR Elizabeth line': 'Elizabeth line', 'TfL Rail': 'Elizabeth line',
   'Trafnidiaeth Cymru': 'Transport for Wales', 'Arriva Trains Wales': 'Transport for Wales', 'Southern Railway': 'Southern', 'London Midland': 'West Midlands Railway', 'West Midlands Trains': 'West Midlands Railway',
   'Virgin Trains East Coast': 'LNER', 'London North Eastern Railway': 'LNER', 'East Coast': 'LNER', 'Transpennine Express': 'TransPennine Express', 'First TransPennine Express': 'TransPennine Express', 'North TransPennine': 'TransPennine Express',
   'Arriva CrossCountry': 'CrossCountry', 'Cross Country': 'CrossCountry', 'East Midlands': 'East Midlands Railway', 'East Midlands Trains': 'East Midlands Railway', 'Island Line Trains': 'South Western Railway', 'South West Trains': 'South Western Railway',
@@ -150,6 +153,10 @@ function cross(a, b, c, d) {
   const t = ((c.x - a.x) * q.z - (c.z - a.z) * q.x) / den, u = ((c.x - a.x) * r.z - (c.z - a.z) * r.x) / den;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { x: a.x + r.x * t, z: a.z + r.z * t } : null;
 }
+/** Two levels or more below ground (OSM's layer, else its level): a deep-level line and its platforms (the Elizabeth
+ *  line's under Paddington, layer -2, its platforms level -5), not the main line's tracks under a station's roof (layer -1,
+ *  tagged a tunnel) or a platform a floor down (level -1). A platform is beside only tracks as deep as it. */
+export const deep = t => { const v = t?.layer ?? t?.level; return v !== undefined && parseFloat(String(v).split(';')[0]) <= -2; };
 function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
 const centroid = pts => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, z: pts.reduce((a, p) => a + p.z, 0) / pts.length });
 
@@ -367,20 +374,60 @@ export function buildDirection(ctx, stations, dir) {
     return m;
   };
   // (a station this run made in the other direction aims for all of OSM's platforms, as when it was made)
-  const ringsAll = st => { const have = !ctx.madeHere?.has(st.id) && ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned); return have?.length ? have.map(q => q.edge.map(([la, lo]) => xz(la, lo))) : st.platforms.map(outlineOf).filter(r => r.length >= 2); };
+  // the platforms where the line's own trains start or end at a station: those OSM's route relations beginning or ending
+  // there, and stopping at another of the line's stations, list (a platform member, or a stop node by it). The line's
+  // ends aim for these, so a terminus with deeper platforms for trains running through (Paddington's Elizabeth line A
+  // and B) isn't where the main path starts because it happens to be nearest; none listed, any platform
+  const routes = [...rels.values()].filter(r => r.tags?.type === 'route' && r.members?.length);
+  const usedMemo = new Map();
+  const platformsUsed = st => {
+    if (usedMemo.has(st.id)) return usedMemo.get(st.id);
+    const dPlat = (p, w) => { const r = outlineOf(w); let m = Infinity; for (let i = 1; i < r.length; i++) m = Math.min(m, dist(p, toSeg(p, r[i - 1], r[i]))); return m; };
+    const at = (r, s) => {
+      // its platform members there; where it lists none, the one platform each stop node stands by (within 6 m: a stop
+      // position on the track by its edge, not the station's node off in the forecourt; and only the nearest, as a deeper
+      // platform can lie under the one it stands by)
+      const ids = new Set(s.platforms.map(w => w.id)), hit = new Set(r.members.filter(m => m.type === 'way' && ids.has(m.ref)).map(m => m.ref));
+      if (hit.size) return hit;
+      for (const m of r.members) if (m.type === 'node' && /stop/.test(m.role ?? '')) {
+        const q = P(m.ref); if (!q) continue;
+        let best = null, bd = 6; for (const w of s.platforms) { const d = dPlat(q, w); if (d < bd) { bd = d; best = w.id; } }
+        if (best !== null) hit.add(best);
+      }
+      return hit;
+    };
+    const used = new Set();
+    // (a train that starts or ends there: its first or last stop and platform; one running through, as the Elizabeth
+    // line's from Abbey Wood through Paddington's deep platforms to Reading, stands elsewhere and isn't the line's end)
+    const endsOf = r => { const st_ = r.members.filter(m => /stop|platform/.test(m.role ?? '')), first = st_.slice(0, 2), last = st_.slice(-2); return { members: [...first, ...last] }; };
+    for (const r of routes) { const here = at(endsOf(r), st); if (here.size && stations.some(o => o !== st && at(r, o).size)) for (const id of here) used.add(id); }
+    usedMemo.set(st.id, used); return used;
+  };
+  const ends = new Set([stations[0], stations[stations.length - 1]]);
+  const ringsAll = st => {
+    const used = ends.has(st) ? platformsUsed(st) : null, wanted = id => !used?.size || used.has(id);
+    const have = !ctx.madeHere?.has(st.id) && ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned);
+    const tagged = (r, id) => Object.assign(r, { deep: deep(ways.get(id)?.tags) });
+    if (have?.length) { const idOf = q => +String(q.osm ?? '').replace(/^way\//, ''), keep = have.filter(q => wanted(idOf(q))); return (keep.length ? keep : have).map(q => tagged(q.edge.map(([la, lo]) => xz(la, lo)), idOf(q))); }
+    const ws = st.platforms.filter(w => wanted(w.id));
+    return (ws.length ? ws : st.platforms).map(w => tagged(outlineOf(w), w.id)).filter(r => r.length >= 2);
+  };
   const ringsOf = st => ringsAll(st).length;
-  const beside = (st, only) => {
+  const beside = (st, only, byDepth = true) => {
     const edges = new Set(), nodesOf = new Map();
     // a place already in the network: the edges its file has (the faces a train is known to stop at); `only` one of them
     const rings = ringsAll(st).filter((_, i) => only === undefined || i === only);
     const dRing = (p, r) => { let m = Infinity; for (let i = 1; i < r.length; i++) m = Math.min(m, dist(p, toSeg(p, r[i - 1], r[i]))); return m; };
     for (const w of rail) for (let i = 1; i < w.nodes.length; i++) {
-      const a = P(w.nodes[i - 1]), b = P(w.nodes[i]), L = dist(a, b), n = Math.max(1, Math.ceil(L / 5));
-      let hit = 0; for (let k = 0; k <= n && hit < 2; k++) { const q = { x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }; if (rings.some(r => dRing(q, r) < 4.5)) hit++; }
+      const a = P(w.nodes[i - 1]), b = P(w.nodes[i]), L = dist(a, b), n = Math.max(1, Math.ceil(L / 5)), wDeep = deep(w.tags), level = byDepth ? rings.filter(r => r.deep === wDeep) : rings;
+      if (!level.length) continue;
+      let hit = 0; for (let k = 0; k <= n && hit < 2; k++) { const q = { x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }; if (level.some(r => dRing(q, r) < 4.5)) hit++; }
       if (hit < 2) continue;
       edges.add(`${w.nodes[i - 1]}>${w.nodes[i]}`); edges.add(`${w.nodes[i]}>${w.nodes[i - 1]}`);
       nodesOf.set(w.nodes[i - 1], 0); nodesOf.set(w.nodes[i], 0);
     }
+    // (a station whose platforms OSM gives no level, under tracks it marks deep: beside them all the same)
+    if (!edges.size && byDepth) return beside(st, only, false);
     return edges.size ? { edges, nodes: nodesOf } : null;
   };
   let pathNodes = [], pathWays = [];
