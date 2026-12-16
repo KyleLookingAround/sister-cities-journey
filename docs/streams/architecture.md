@@ -53,6 +53,8 @@ The hours between the last lit town and dawn pass quickly, the train back at rea
 
 ## Found
 
+- **For pipeline (16 December, issue 33)**: `test/skeleton.test.ts`'s "Great Britain plans across lines quickly" times plans against a fixed 600 ms. Locally a plan takes about 290 ms, with runs varying by about ±40 ms; CI runs about twice as slow and failed at 629 ms after a small per-step cost in the planner, since taken out (95ef16fd). Scaling the limit by the run's measured slowness, as the browser groups do (tools/check.mjs's calibration), or counting the planner's steps instead of timing them, would stop it sitting on the edge. Pipeline's to decide; the limit is unchanged.
+
 **The slice's landmarks read too early on a slow runner (15 December 2026).** World-on-device's run 49616891437 failed slice once (Piccadilly to Stockport, the Stockport end's landmarks missing) and passed on retry. Not a claim falling between sections: it didn't reproduce in a run of all eight rides at 4x CPU here, the missing set was exactly the far end's, and an ordering gap would fail every time. The check read 120 ms after each jump, before the sections at Stockport were built (one a frame, each once the rail's level under it is in). It now waits until none within sight is still to build (`window.__lineWaiting`) before it reads.
 
 **Unused export deleted (world-on-device, for knip's exports check, 14 December 2026).** Nothing used the `STOP_BACK` export from src/render/traffic/tram-hold.ts (the constant stays, used in its file). knip.json now ignores exports used only in their own file, and Check is to fail on a new unused export. Bring one back from git if it's wanted.
