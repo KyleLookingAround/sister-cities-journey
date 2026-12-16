@@ -21,10 +21,11 @@ export default async function ({ open, ok, url }) {
     ok('night: the sleeper to Fort William has the night\'s pace', set.stops[0] === 'London Euston' && set.stops.at(-1) === 'Fort William' && !!set.n && set.n.peak >= 20, JSON.stringify({ first: set.stops[0], last: set.stops.at(-1), n: set.n }));
     if (!set.n) return;
     // into the night after Preston, a little before the pace next speeds up, and the world round it settled
-    const from = await page.evaluate(() => { const j = window.__journey, r = j.night(11000).ramp; j.jumpTo(Math.max(0, r - 25)); return r; });
+    const from = await page.evaluate(() => { const j = window.__journey, r = j.night(11000).ramp; j.jumpTo(Math.max(0, r - 4)); return r; });
     await page.waitForFunction(() => window.__lineWaiting === 0 && !window.__view.streaming().behind, null, { timeout: 120000, polling: 250 }).catch(() => {});
-    // frame by frame for 40 seconds: the journey's time, the rate run, the train's place and speed, the chip, and whether a
-    // section the train stands in is missing
+    // frame by frame for 16 seconds of the clock's real time (frames counted, each at most a quarter of a second as the clock
+    // counts it, so a slow machine draws as many as it needs, up to two and a half minutes): the journey's time, the rate
+    // run, the train's place and speed, the chip, and whether a section the train stands in is missing
     const rec = await page.evaluate(async () => {
       const j = window.__journey, out = [];
       const missing = () => {
@@ -33,11 +34,12 @@ export default async function ({ open, ok, url }) {
         return (root?.userData.sections ?? []).filter(s => !s.group && Math.hypot(Math.max(s.box[0] - x, 0, x - s.box[2]), Math.max(s.box[1] - z, 0, z - s.box[3])) === 0).length;
       };
       await new Promise(done => {
-        const t0 = performance.now();
+        const t0 = performance.now(); let last = t0, counted = 0;
         const tick = now => {
+          counted += Math.min(0.25, (now - last) / 1000); last = now;
           const s = j.snapshot(), n = j.night();
           out.push({ real: now, t: j.t, s: s.s, v: s.v, ran: n?.ran ?? 1, behind: window.__view.streaming().behind, missing: missing(), chip: (document.querySelector('.chip.night:not([hidden])')?.textContent ?? '') });
-          if (now - t0 < 40000) requestAnimationFrame(tick); else done();
+          if (counted < 16 && now - t0 < 150000) requestAnimationFrame(tick); else done();
         };
         requestAnimationFrame(tick);
       });
@@ -58,7 +60,7 @@ export default async function ({ open, ok, url }) {
       peak = Math.max(peak, b.ran); missing = Math.max(missing, b.missing);
     }
     const chip = rec.find(r => r.chip)?.chip ?? '';
-    console.log(`night: phone-low through the ramp from journey second ${Math.round(from)}: ${rec.length} frames, the rate up to ${peak.toFixed(1)}x, ${fast.toFixed(1)} s of 40 faster than real, the world behind for ${held.toFixed(1)} s`);
+    console.log(`night: phone-low through the ramp from journey second ${Math.round(from)}: ${rec.length} frames, the rate up to ${peak.toFixed(1)}x, ${fast.toFixed(1)} s faster than real (of the clock's 16), the world behind for ${held.toFixed(1)} s`);
     ok('night: through a ramp the pace runs faster than real', peak > 4 && fast > 5, `up to ${peak.toFixed(1)}x, ${fast.toFixed(1)} s faster`);
     ok('night: the journey\'s time never goes back, and no frame moves it on more than the rate allows', back === 0 && jump === 0, `${back} back, ${jump} too far`);
     ok('night: the train\'s place along the line stays continuous', gaps === 0, `${gaps} frames further than the speed allows`);
