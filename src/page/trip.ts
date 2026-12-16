@@ -62,8 +62,13 @@ export function tripOf(pg: Page, d: TripDeps): {
     // the unit built in Blender, on trial behind ?model=1 (src/render/traffic/unit-model.ts)
     if (wantsModel(j.unit)) void useModel(train);
     // the far seats once the journey's first frame is up and the start screen gone (or a moment after, for a later
-    // train), a car a frame
-    const t = train, step = (): void => { if (t.farSeats()) requestAnimationFrame(step); }, far = () => afterFrames(step, 1);
+    // train), a few seats at a time
+    const t = train, step = (): void => {
+      // about 4 ms at a time: in the browser's idle moments where it has them, else at the start of a frame
+      const ric = (globalThis as { requestIdleCallback?: (f: (d: { timeRemaining(): number; didTimeout: boolean }) => void, o?: { timeout: number }) => void }).requestIdleCallback;
+      if (ric) ric(d => { if (t.farSeats(performance.now() + (d.didTimeout ? 4 : Math.min(4, Math.max(1, d.timeRemaining()))))) step(); }, { timeout: 250 });
+      else requestAnimationFrame(() => { if (t.farSeats(performance.now() + 4)) step(); });
+    }, far = () => afterFrames(step, 1);
     if (shown) far(); else addEventListener('window-seat-started', far, { once: true });
   }
   /** Take a train: by its id, else by its service pattern's (the first of it: a time of day moves the ids). */
