@@ -413,6 +413,8 @@ export interface CallDef {
   /** Timetabled times, "HH:MM" (or "HH:MM:SS"); the first call has only dep, the last only arr. */
   arr?: string;
   dep?: string;
+  /** Only to pick up, or only to set down (the pattern's call's, src/sim/calls.ts). */
+  only?: 'pick-up' | 'set-down';
 }
 
 /** A city line's kind: a tram (or light rail: street-running or on its own way, stops by the road), a metro (on its own

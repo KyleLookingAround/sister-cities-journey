@@ -108,7 +108,9 @@ export interface CrowdHost {
   /** The car whose front row is left to the passenger (src/sim/journey.ts), else -1. */
   frontKept?: number;
   leg: { service: { operator: string } };
-  stops: { id: string; at: number; side: 'left' | 'right'; arr: number; dep: number; doorsOpen: number; doorsWarn: number; place: PlaceDef; platform: string | null; on: number; off: number }[];
+  stops: { id: string; at: number; side: 'left' | 'right'; arr: number; dep: number; doorsOpen: number; doorsWarn: number; place: PlaceDef; platform: string | null; on: number; off: number;
+    /** A call made only to pick up or only to set down (src/sim/calls.ts): nobody gets off, or on, there. */
+    call?: { only?: 'pick-up' | 'set-down' } }[];
   frames: { track: Track; at: number; side: 'left' | 'right'; place: string; platform: string | null }[];
 }
 
@@ -354,9 +356,11 @@ export class Crowd {
       for (const e of this.externals) if (e.car === car && e.seat === i) return true;
       return false;
     };
+    // (nobody gets off at a call made only to pick up, or on at one made only to set down: a sleeper's, src/sim/calls.ts)
+    const offAt = (s: number) => s === last || stops[s]!.call?.only !== 'pick-up', onAt = (s: number) => stops[s]!.call?.only !== 'set-down';
     const destination = (from: number): number => {
       const w: Record<string, number> = {};
-      for (let s = Math.max(0, from + 1); s <= last; s++) w[String(s)] = s === last ? this.demand.towards : this.weight(stops[s]!.id) * (from < 0 ? 1.2 : 0.8) + 0.05;
+      for (let s = Math.max(0, from + 1); s <= last; s++) if (offAt(s)) w[String(s)] = s === last ? this.demand.towards : this.weight(stops[s]!.id) * (from < 0 ? 1.2 : 0.8) + 0.05;
       return Number(weighted(g, w));
     };
     const newTrip = (from: number, to: number, child: boolean, colours: boolean, group: number, luggage?: Luggage): Trip => ({
@@ -371,7 +375,7 @@ export class Crowd {
     const boardList: Trip[][] = stops.map(() => []);
     const ridingAt0: Trip[] = [];
     for (let n = 0; n < aboard; n++) {
-      const r = rand(g), to = r < 0.14 ? 0 : destination(-1);
+      const r = rand(g), to = r < 0.14 && offAt(0) ? 0 : destination(-1);
       const tr = newTrip(-1, to, false, false, 0);
       // a seat: window seats and empty bays fill first, as they would have
       let car = Math.floor(rand(g) * un.cars), best = -1, bs = -Infinity;
@@ -392,6 +396,7 @@ export class Crowd {
 
     // boarders at each stop but the last, by the hour and the place; pairs travel and sit together
     for (let si = 0; si < last; si++) {
+      if (!onAt(si)) continue;
       const st = stops[si]!, fan = this.match(st.arr);
       const base = this.demand.boarders * this.weight(st.id) * this.profile(st.arr) * (un.cars / 3) * (long ? this.demand.long.boarders : 1) * (0.7 + H.crowd * 0.9);
       let want = Math.round(base * (0.8 + rand(g) * 0.4)) + (fan && si === 0 ? Math.round(fan.fans * this.weight(st.id) * (0.7 + rand(g) * 0.6)) : 0);
