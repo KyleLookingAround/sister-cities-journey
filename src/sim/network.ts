@@ -15,7 +15,7 @@ import type {
   TransitMode,
 } from './types.ts';
 import { clipSkeleton, reframe } from './skeleton.ts';
-import { countryOfLang } from './borders.ts';
+import { bordersByRule, countryOfLang } from './borders.ts';
 import { clockKey, shiftTo } from './zones.ts';
 import { boardsAt, onlyOf } from './calls.ts';
 
@@ -532,6 +532,8 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
     stations: ref.stations.map(s => ({ place: s.place, at: s.at, ...(s.side ? { side: s.side } : {}) })),
     ...(c.notes ? { notes: c.notes } : {}), ...(c.note ? { note: c.note } : {}),
   };
+  // (where the line's data names no border, the stations either side of one place it by rule)
+  if (!leg.borders) { const b = bordersByRule(leg.calls, leg.passes ?? [], net.places); if (b.length) leg.borders = b; }
   return leg;
 }
 

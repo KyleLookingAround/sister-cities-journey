@@ -241,7 +241,9 @@ export interface RailLegDef {
 }
 
 /** A border on a track: the chainage it's crossed at, and the country entered (GB, FR, BE...). */
-export interface BorderDef { at: number; to: string }
+/** Where a line crosses into another country (ISO 3166 alpha-2): its chainage, m. `estimated` where it's worked out from
+ *  the stations either side (src/sim/borders.ts, bordersByRule) rather than the map's boundary. */
+export interface BorderDef { at: number; to: string; estimated?: true }
 
 /** A lineside signal: where it stands (on its own track), its chainage along the default run, which way it faces
  *  ('with' a train running the leg's way, or 'against'), where it's mounted (OSM's left, right, or bridge for a

@@ -239,7 +239,11 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   const have = new Set(net.patterns.map(p => p.id));
   for (const p of lines.patterns) {
     if (!added.has(p.corridor) || have.has(p.id)) continue;
-    const sts = st(p.corridor), lang = p.lang ?? net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
+    // (a pattern with no language of its own speaks its first station's country's, as the generator writes it,
+    // tools/build-network.mjs: not its operator's, whose country is where most of its trains start, so a Nightjet out
+    // of München spoke Italian)
+    const sts = st(p.corridor), home = net.places[sts[p.calls[0]![0]]!], cc = home ? idx.regions[home.region]?.country : undefined;
+    const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
     const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
     const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
     const announcements: AnnouncementDef[] = T ? [
