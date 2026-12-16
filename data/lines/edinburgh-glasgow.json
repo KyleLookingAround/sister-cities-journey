@@ -37,13 +37,20 @@
    "glasgow-queen-street-edinburgh-waverley"
   ],
   "operators": [
-   "ScotRail",
-   "Lumo"
+   "Lumo",
+   "ScotRail"
   ],
   "units": [
-   "Class 385",
-   "Class 803"
+   "Class 803",
+   "Class 385"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/edinburgh-glasgow",
+ "sizes": {
+  "fine": 611,
+  "world": 216,
+  "bytes": 8088409,
+  "gzip": 3431845
  },
  "relations": [
   {
@@ -1447,7 +1454,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Glasgow Central",
-   "ref": "PLY–GLC",
    "from": "Plymouth",
    "to": "Glasgow Central",
    "stops": [
@@ -1473,7 +1479,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Glasgow Central → Plymouth",
-   "ref": "GLC–PLY",
    "from": "Glasgow Central",
    "to": "Plymouth",
    "stops": [
@@ -1499,7 +1504,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Aberdeen",
-   "ref": "PLY–ABD",
    "from": "Plymouth",
    "to": "Aberdeen",
    "stops": [
@@ -1520,21 +1524,14 @@
   "edinburgh-waverley-glasgow-queen-street": [
    [
     0,
-    75948.08981918087
+    75965.75545810926
    ]
   ],
   "glasgow-queen-street-edinburgh-waverley": [
    [
     0,
-    75889.91719328461
+    75887.74452929085
    ]
   ]
- },
- "sizes": {
-  "fine": 611,
-  "world": 216,
-  "bytes": 8088409,
-  "gzip": 3431845
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/edinburgh-glasgow"
+ }
 }
