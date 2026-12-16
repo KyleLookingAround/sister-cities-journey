@@ -21,6 +21,8 @@ import { SHELL_LAYER, insideUnderpass } from '../render/line/underpass.ts';
 import { tickBoards } from '../render/line/boards.ts';
 import { updateCrossings } from '../render/line/junctions.ts';
 import { sheetsOpen } from '../ui/sheet.ts';
+import { paceOf } from '../sim/pace.ts';
+import { NET } from '../app/network.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { CrowdUpdate } from '../render/people/crowd.ts';
 import type { Hearing } from '../render/sound/sound.ts';
@@ -28,6 +30,9 @@ import type { Together } from '../together.ts';
 import type { Page } from './page.ts';
 
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
+/** A sleeper's journey: its service pattern sells no short hops (minRide, src/sim/types.ts). */
+const sleeper = (j: Journey): boolean => !!j.run.pattern && !!NET.patterns.find(p => p.id === j.run.pattern)?.minRide;
+
 export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRate: Rate | null; readonly tunnels: TunnelDark | null; readonly drawn: boolean; readonly overShown: boolean; pose: number[] | null } {
   /** How dark the tunnels along the passenger's train's track are, made again for each train (src/render/line/tunnels.ts;
    *  the bores themselves are drawn with the line). */
@@ -76,8 +81,11 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
   let heldRate: Rate | null = null, holdAcc = 0;
   function holdForWorld(): void {
     if (!pg.world || ++holdAcc % 15) return;   // a few times a second is enough
-    pg.world.setAhead(Math.max(4000, (pg.snap.v || 30) * pg.clock.rate * 90));
+    pg.world.setAhead(Math.max(4000, (pg.snap.v || 30) * Math.max(pg.clock.rate, pg.clock.ran) * 90));
     const behind = pg.started && pg.world.behind();
+    // the night's pace eases down to what the world keeps up with and back (src/app/clock.ts), never cut in a frame
+    pg.clock.worldBehind = behind;
+    if (pg.clock.pace && pg.clock.rate === 1) return;
     if (behind && pg.clock.rate > 1 && !heldRate) { heldRate = pg.clock.rate; pg.clock.rate = 1; pg.tick(); }
     else if (!behind && heldRate) { if (pg.clock.rate === 1) pg.clock.rate = heldRate; heldRate = null; pg.tick(); }
   }
@@ -104,6 +112,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
    *  that can't keep up. Off for the tools (an automated browser, unless window.__governor is true; or
    *  window.__governor = false), and blind while paused, under a sheet, and for a few seconds after the calm frames
    *  (they'd read as slow). */
+  let paceFor: Journey | null = null;
   let governor: Governor | null = null, govAcc = 0, calmLast = -Infinity;
   function govern(real: number): void {
     const w = window as { __governor?: boolean };
@@ -119,7 +128,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (calm()) return;
     beat(now); pg.systems.frame();
     const real = pg.clock.real(window.__frameT ?? now);
-    const dt = pg.started && !pg.swapping ? pg.clock.sim(real) : 0;
+    // (the night's pace for a sleeper's journey, worked out once a journey: src/sim/pace.ts)
+    if (pg.j !== paceFor) { paceFor = pg.j; pg.clock.pace = pg.onRail() && sleeper(pg.j) ? paceOf(pg.j) : null; }
+    const dt = pg.started && !pg.swapping ? pg.clock.step(pg.T, real) : 0;
     if (pg.together && !pg.together.canSpeed() && pg.clock.rate !== 1) pg.clock.rate = 1;   // the public world runs at true pace
     holdForWorld();
     pg.T = pg.together ? pg.together.t(pg.j, pg.advance(pg.T + dt)) : pg.advance(pg.T + dt);
