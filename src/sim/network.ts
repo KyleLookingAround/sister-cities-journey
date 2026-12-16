@@ -740,7 +740,15 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     if (corridor.includes(JOIN) && !joined.has(corridor) && offer[0]) {
       const d0 = offer[0], [i, j] = span(deps.find(x => x.id === d0.id)!, a, b), segs = segsBetween(deps.find(x => x.id === d0.id)!.pattern, i, j);
       const combos = [...new Set(offer.map(d => d.pattern.path))].map(x => x.split('|'));
-      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, parts.corridors, ownFrame.has(segs[0]!.corridor) ? net.regions[parts.corridors[segs[0]!.corridor]!.region]!.origin : region.origin);
+      const o = ownFrame.has(segs[0]!.corridor) ? net.regions[parts.corridors[segs[0]!.corridor]!.region]!.origin : region.origin;
+      // (a skeleton line's chainage is along the ground: each measured in the frame first, the whole of it, so its stations
+      // stay where its track is once joined, as a skeleton line ridden alone is: clipSkeleton)
+      const inFrame: Record<string, CorridorDef> = { ...parts.corridors };
+      for (const g of segs) {
+        const c = parts.corridors[g.corridor], P = c?.paths[c.ref];
+        if (c && P?.stations.length && c.tier === 0 && !c.reframed) inFrame[g.corridor] = clipSkeleton(c, P.stations[0]!.place, P.stations[P.stations.length - 1]!.place, o, Infinity, Infinity);
+      }
+      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, inFrame, o);
       if (c) { joined.set(corridor, c); joinedTracks.set(corridor, joinTracks(segs.map(g => parts.tracks[g.corridor]))); }
     }
     const c0 = corridorOf(corridor); if (!c0) return null;

@@ -770,6 +770,10 @@ export interface SkeletonPatternDef {
   condense?: boolean;
   /** The least a passenger rides it, minutes (a sleeper's). */
   minRide?: number;
+  /** Where it runs on beyond its corridor: from `from`, a station both serve, onto `corridor` (its main path), and so
+   *  on; its calls' station indexes are then into the stations joined (the first corridor's up to each junction, the
+   *  next one's beyond it). A through train over lines mapped apart (src/sim/skeleton.ts, foldPattern). */
+  then?: { corridor: string; from: string }[];
   note?: string;
 }
 
