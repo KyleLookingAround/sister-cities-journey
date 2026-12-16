@@ -33,6 +33,14 @@ net.patterns = [...net.patterns.filter(p => !ownsHere.has(p.id)), ...asideHere.f
 
 const corridorFile = id => JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8'));
 const files = new Map(); const fileOf = id => files.get(id) ?? files.set(id, corridorFile(id)).get(id);
+// a pattern set aside comes back as its corridor's path now runs: each call at the path's own platform there (its line,
+// built again since, can have moved them: a train back at Stockport's platform 0 that the path no longer passes; none
+// where the path names none)
+for (const a of asideHere) {
+  if (!net.patterns.includes(a)) continue;
+  const c = fileOf(a.corridor), P = c.paths?.[a.path ?? c.ref ?? 'main']; if (!P) continue;
+  for (const x of a.calls) { const st = P.stations?.find(s => s.place === x.place); if (!st) continue; if (st.platform) x.platform = st.platform; else delete x.platform; }
+}
 const corridors = Object.entries(net.corridors).filter(([, c]) => c.region === regionId).map(([id, c]) => ({ id, stations: c.paths[fileOf(id).ref].stations }));
 const places = Object.entries(net.places).filter(([, p]) => p.region === regionId && p.kind === 'station');
 const kLat = 111320, near = (lat, lon) => {
