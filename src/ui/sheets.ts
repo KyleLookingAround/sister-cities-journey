@@ -44,6 +44,7 @@ export interface SettingsOn {
   fullscreen?(v: boolean): void; autoHide?(v: boolean): void;
   /** Start a journey with the walk in through the station (absent when riding with others, who start on the platform). */
   walkIn?(v: boolean): void;
+  nightPace?(v: boolean): void;
   /** The sheets opened from the settings (Back returns to them). */
   look?: Sheet; whatsNew?: Sheet; credits?: Sheet;
   /** Report a problem (src/ui/report.ts), opened over the settings. */
@@ -85,6 +86,8 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   gyro.el.hidden = typeof DeviceOrientationEvent === 'undefined' || !on.gyro;
   const walk = toggle('Walk in through the station', v => on.walkIn?.(v), { row: 'walk-in', note: 'Off: start on the platform' });
   walk.el.hidden = !on.walkIn;
+  const night = toggle('Pass the night quickly', v => on.nightPace?.(v), { row: 'night-pace', note: 'On sleepers: the dark between the stops runs faster' });
+  night.el.hidden = !on.nightPace;
   // display
   const qual = seg('Quality', [['high', 'High'], ['low', 'Low']] as const, p.quality, v => on.quality(v), 'q');
   const full = toggle('Full screen', v => on.fullscreen?.(v), { row: 'fullscreen' });
@@ -98,14 +101,14 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   s = sheet({ label: 'Settings', cls: 'for-settings', panel: 'settings' },
     section(null, lookRow, slot, again, report),
     section('Sound', sound.el, vol.el, mixRow, outRow, beds.el, detRow, voiceRow),
-    section('View and controls', sens.el, invert.el, gyro.el, walk.el),
+    section('View and controls', sens.el, invert.el, gyro.el, walk.el, night.el),
     section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),
     section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits, supportRow()));
   const sync = (pp: Prefs) => {
     figure.innerHTML = figureSvg(pp.avatar);
     const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings';
     sound.input.checked = pp.sound; dim(pp.sound); vol.input.value = String(pp.volume); det.set(pp.soundDetail); mix.set(pp.soundMix); out.set(pp.soundOut); beds.input.checked = pp.soundBeds;
-    sens.input.value = String(pp.lookSens); invert.input.checked = pp.lookInvert; gyro.input.checked = pp.gyro; walk.input.checked = pp.walkIn;
+    sens.input.value = String(pp.lookSens); invert.input.checked = pp.lookInvert; gyro.input.checked = pp.gyro; walk.input.checked = pp.walkIn; night.input.checked = pp.nightPace;
     qual.set(pp.quality); full.input.checked = pp.fullscreen; auto.input.checked = pp.autoHide;
   };
   sync(p);

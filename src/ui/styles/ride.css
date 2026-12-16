@@ -32,6 +32,8 @@ button{font:inherit;color:inherit}
 .chip{display:inline-flex;align-items:center;min-height:22px;padding:0 var(--s-2);border-radius:var(--r-pill);font-size:var(--text-xs);font-weight:650;letter-spacing:.02em;white-space:nowrap}
 .chip.ok{background:var(--ok-wash);color:var(--ontime)}
 .chip.late{background:var(--late-wash);color:var(--late)}
+/* the night's pace while it runs (a sleeper's dark hours): under the clock, cut short rather than wrapped */
+.where .chip.night{display:block;margin-top:var(--s-1);max-width:100%;overflow:hidden;text-overflow:ellipsis;border:0;background:var(--night-wash);color:var(--night-ink);cursor:pointer;text-align:left;line-height:22px}
 .label{font-size:var(--text-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .muted{color:var(--soft)}
 [hidden]{display:none!important}

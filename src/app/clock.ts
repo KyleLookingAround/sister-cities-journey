@@ -34,7 +34,7 @@ export class Clock {
 
   /** The night's pace for the journey now (src/sim/pace.ts), or null; a new one starts from real time and eases up. */
   get pace(): Pace | null { return this.paced; }
-  set pace(p: Pace | null) { if (p !== this.paced) this.cap = 1; this.paced = p; }
+  set pace(p: Pace | null) { if (p !== this.paced) { this.cap = 1; this.dropping = false; } this.paced = p; }
   private paced: Pace | null = null;
   /** Whether the world is behind the train (src/page/loop.ts, holdForWorld): the pace's cap eases down while it is. */
   worldBehind = false;
@@ -44,12 +44,18 @@ export class Clock {
   /** The rate the last frame ran at (journey seconds a real second), for what's ahead to be streamed (holdForWorld). */
   ran = 1;
 
+  /** Easing the pace back to real time over PACE.dropReal seconds (the player's 1× or the night chip, or the setting
+   *  turned off), then letting it go. */
+  dropping = false;
+  dropPace(): void { if (this.paced) this.dropping = true; }
+
   /** The journey seconds a frame of realDt real seconds moves journey time t on by: the chosen rate's; or, where the
    *  night's pace is faster, the pace's (exact over its pieces) as far as the world's cap allows. */
   step(t: number, realDt: number): number {
     if (this.paused || this.hidden) { this.ran = 0; return 0; }
-    const span = Math.log(PACE.max), k = span / PACE.easeReal * realDt;
-    this.cap = Math.exp(Math.max(0, Math.min(span, Math.log(this.cap) + (this.worldBehind ? -k : k))));
+    const span = Math.log(PACE.max), k = span / (this.dropping ? PACE.dropReal : PACE.easeReal) * realDt;
+    this.cap = Math.exp(Math.max(0, Math.min(span, Math.log(this.cap) + (this.worldBehind || this.dropping ? -k : k))));
+    if (this.dropping && this.cap <= 1) { this.paced = null; this.dropping = false; }
     const own = realDt * this.rate, pr = this.pace ? this.pace.rate(t) : 1;
     let dt = own;
     if (pr > this.rate) dt = this.cap >= pr ? this.paced!.advance(t, realDt) - t : realDt * Math.max(this.rate, this.cap);

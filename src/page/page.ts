@@ -96,6 +96,8 @@ export interface Page {
   readonly frameNow: string | null;
   readonly swapping: Promise<void> | null;
   readonly heldRate: Rate | null;
+  /** The night's pace let go for this journey (the player's 1× or the night chip): src/page/loop.ts. */
+  nightOff: boolean;
   /** Each renderer system's part of the frame, timed (src/render/system.ts). */
   readonly systems: SystemClock;
   readonly overShown: boolean;
