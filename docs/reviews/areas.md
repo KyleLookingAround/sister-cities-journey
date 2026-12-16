@@ -877,3 +877,8 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Merged:** a sleeper's night run at its own pace (real time at calls, lit stations, borders and dawn, fast between; shown under the clock), a line's ends aimed at its own trains' platforms, and the far seats built in slices of about 4 ms.
 - **Golden views, a third (--quick, 14):** 10 changed, 3 slight, 1 same, none failed. The sizes match round 39's, so the platform aiming moves nothing in these views. Nothing new to report.
 - **Regions:** no new regions or skeleton lines; the data bundle is unchanged.
+
+## Round 41 (16 December, 12:00)
+
+- **Merged:** calls that only pick up or only set down (data, planner and crowd), the night passed in about two hours, a line's stations kept in their own country when the skeleton has a namesake abroad, and the rail's nearest stretches found by grid cells (same answers).
+- **Regions:** nothing that changes a region's look and no new regions, so all are skipped, with no renders this round.
