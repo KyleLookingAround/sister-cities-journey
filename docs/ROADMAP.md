@@ -730,11 +730,11 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 36. **Checkout and hosted services for a paid product.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 37. **The PMTiles tool.** *The owner:* "you can use pmtiles": approved as a data tool like osmium, in `tools/` only.
 40. **The sound, by ear.** *The owner* heard the recorded beds and liked them (12 December): Recorded plays by default.
+41. **The Blender trial.** Northern's Class 323 built in Blender, against today's drawn-by-rule train (R24, step 5). Try it with `?model=1` on Stockport to Piccadilly. If it wins, cities models the traffic trains' 323s and the other units seen most closely, then the night trains' berth (R26). Default: it stays behind `?model=1`.
 
 ## Open questions for the owner
 
 Only the owner can answer these; nothing happens on them until then.
 
 38. **The supporter address.** A Ko-fi or PayPal address for the empty slot. Default: the slot stays empty.
-41. **The Blender trial.** Northern's Class 323 built in Blender, against today's drawn-by-rule train (R24, step 5). Try it with `?model=1` on Stockport to Piccadilly. If it wins, cities models the traffic trains' 323s and the other units seen most closely, then the night trains' berth (R26). Default: it stays behind `?model=1`.
 39. **The domain.** *The owner:* "I'll do the domain later." Default: the GitHub Pages address.
