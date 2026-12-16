@@ -4,11 +4,11 @@
 import { secs } from '../sim/journey.ts';
 import { streakOf } from '../sim/daily.ts';
 import { dailyChannel } from '../sim/shared.ts';
-import { WHENS } from '../sim/timeofday.ts';
+import { WHENS, type When } from '../sim/timeofday.ts';
 import { SEASON_CHOICES } from '../sim/season.ts';
 import { WEATHER_CHOICES } from '../sim/weather.ts';
 import { bestWords, type SeatPref } from '../sim/units.ts';
-import { NET, journeyLine, stations, iconic, startPlaces, destinationsFrom, today, rideable, type dailyJourney } from '../app/network.ts';
+import { NET, journeyLine, stations, iconic, startPlaces, destinationsFrom, today, rideable, nightTrain, askedAt, type dailyJourney } from '../app/network.ts';
 import { drop, SAVE_KEY } from '../app/storage.ts';
 import { TRAVELLER_KEY } from '../app/traveller.ts';
 import { h } from '../ui/dom.ts';
@@ -20,6 +20,9 @@ import { notice } from '../ui/notice.ts';
 import type { Loading } from '../ui/loading.ts';
 import type { Sheet } from '../ui/sheet.ts';
 import type { Page } from './page.ts';
+
+/** The When row's choice for a journey's sleeper. */
+const NIGHT = 'night-train';
 
 /** What the start screen needs from the page besides its live parts. */
 export interface StartScreenDeps {
@@ -54,9 +57,21 @@ export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<t
     pg.prefs.from = from; pg.prefs.to = to; pg.keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
     const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
     if (at) { q.set('at', at); q.delete('run'); }
-    // the same loading screen while the page loads the other journey (its files, its region)
+    reload(from, to, q);
+  }
+  /** The page loads a journey's address afresh, behind the same loading screen (its files, its region). */
+  function reload(from: string, to: string, q: URLSearchParams): void {
     d.screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); d.screen.progress('files', 0);
     setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
+  }
+  // the Night train (docs/DESIGN.md, Choosing a journey): a choice of When wherever a sleeper serves the journey, which
+  // loads it at the sleeper's departure (?at=); another time of day takes the address's clock away again
+  const night = nightTrain(pg.journey.from, pg.journey.to), onNight = !!night && !!askedAt() && pg.route.legs.some(l => l.kind === 'rail' && l.sleeper);
+  function setWhen(w: string, c: string, sn: string): void {
+    const q = new URLSearchParams(location.search);
+    if (w === NIGHT && night && !onNight) { q.set('at', night); q.delete('run'); reload(pg.journey.from, pg.journey.to, q); return; }
+    if (w !== NIGHT && onNight) { pg.prefs.when = w as When; pg.prefs.weather = c as typeof pg.prefs.weather; pg.prefs.season = sn as typeof pg.prefs.season; pg.keepPrefs(); q.delete('at'); q.delete('run'); reload(pg.journey.from, pg.journey.to, q); return; }
+    d.setSky(w === NIGHT ? pg.prefs.when : w, c, sn);
   }
   /** The journey's picker's data, from the network as loaded (all of it once the skeleton is in). */
   function tripData(): PickerData {
@@ -75,7 +90,7 @@ export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<t
     pick: id => { pg.choose(id); refreshStart(); },
     seatChange: (s: SeatPref) => { pg.prefs.seat = s; pg.keepPrefs(); d.replan(); refreshStart(); },
     start: () => pg.begin(true), fresh: () => d.restart(), credits: () => d.credits.open(), report: () => d.openReport(),
-    ...(pg.together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: pg.prefs.when, weathers: WEATHER_CHOICES, weather: pg.prefs.weather, seasons: SEASON_CHOICES, season: pg.prefs.season, words: d.skyWords(), change: (w: string, c: string, sn: string) => d.setSky(w, c, sn) } }),
+    ...(pg.together ? {} : { sky: { whens: [...WHENS.map(w => [w.id, w.name] as [string, string]), ...(night ? [[NIGHT, 'Night train'] as [string, string]] : [])], when: onNight ? NIGHT : pg.prefs.when, weathers: WEATHER_CHOICES, weather: pg.prefs.weather, seasons: SEASON_CHOICES, season: pg.prefs.season, words: d.skyWords(), change: setWhen } }),
     extra: h('div', { class: 'together-slot' }),
   });
   // With others, signed in: how many others are on today's journey (its lobby), on the Daily card

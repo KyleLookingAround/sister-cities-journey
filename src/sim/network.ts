@@ -84,6 +84,23 @@ export function timetable(net: NetworkDef, from: number, to: number, seed: numbe
   return out.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
 }
 
+/** When the sleepers from one place to another leave it (patterns with a least ride: a night train's), s after midnight
+ *  in the base's clock, earliest first: those that take a passenger the whole way (boarding where they may, off where
+ *  they may, no shorter than their least ride). The start screen's Night train, for any journey one serves. */
+export function sleepersFrom(net: NetworkDef, from: string, to: string, seed: number, zone?: Zone): number[] {
+  const out = new Set<number>();
+  for (const p of net.patterns) {
+    if (!p.minRide) continue;
+    const only = onlyOf(p), i = p.calls.findIndex((c, k) => c.place === from && c.dep !== undefined && !(only && only[k] === 2));
+    const j = i < 0 ? -1 : p.calls.findIndex((c, k) => k > i && c.place === to && !(only && only[k] === 1));
+    if (j < 0) continue;
+    const a = p.calls[i]!.dep!, b = p.calls[j]!;
+    if ((b.arr ?? b.dep ?? 0) - a < p.minRide) continue;
+    for (const t0 of timesOf(p, seed, shiftOf(net, p, zone), 1)) out.add(((t0 + a * 60) % DAY + DAY) % DAY);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
 /** What the planner precomputes once for a network (and again if its patterns change, as when the skeleton is added):
  *  each place's patterns and where in them it's called at, each pattern's longest run, and the built corridors'
  *  stations in order (a skeleton train isn't offered between two places a built corridor serves in that order). */

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { plan, routeFor } from '../src/sim/network.ts';
+import { plan, routeFor, sleepersFrom } from '../src/sim/network.ts';
 import { Journey } from '../src/sim/journey.ts';
 import { partsOf, skeletonNet } from './skeleton-net.ts';
 import type { Iconic } from '../src/app/network.ts';
@@ -38,3 +38,20 @@ for (const j of named) {
     assert.equal(journey.stops.at(-1)!.name, route.places[j.to]?.name);
   });
 }
+
+// The Night train (src/sim/network.ts, sleepersFrom; the start screen's When): offered wherever a sleeper takes a
+// passenger the whole way, and its clock plans to that sleeper
+test('a Night train where a sleeper serves the journey, none where it only passes or nothing sleeps', () => {
+  const hm = (t: number) => `${String(Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
+  for (const [from, to] of [['london-euston', 'fort-william'], ['london-euston', 'inverness'], ['munchen-hauptbahnhof', 'roma-termini'], ['salzburg-hauptbahnhof', 'firenze-santa-maria-novella']] as const) {
+    const t = sleepersFrom(sk.net, from, to, 1)[0];
+    assert.ok(t !== undefined && t >= 20 * 3600, `${from} to ${to}: an evening sleeper (${t === undefined ? 'none' : hm(t)})`);
+    const w = plan(sk.net, from, to, t, 1)[0]!;
+    assert.equal(w.rides.length, 1, `${from} to ${to} from ${hm(t)}: ${w.rides.map(r => r.trip).join(', ')}`);
+    assert.equal(w.dep, t, `${from} to ${to}: it leaves at ${hm(t)}`);
+  }
+  // a short hop (its least ride), one only set down at (into London), one between stops it only picks up at, and a
+  // journey no sleeper serves
+  for (const [from, to] of [['london-euston', 'watford-junction'], ['crewe', 'london-euston'], ['munchen-hauptbahnhof', 'salzburg-hauptbahnhof'], ['stockport', 'piccadilly']] as const)
+    assert.deepEqual(sleepersFrom(sk.net, from, to, 1), [], `${from} to ${to}`);
+});
