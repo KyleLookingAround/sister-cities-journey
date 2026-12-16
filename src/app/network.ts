@@ -518,8 +518,9 @@ export function journeyLine(from: string, to: string): string {
   return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
 }
 
-/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
-export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags, and
+ *  where it's ridden at a time of its own (a sleeper's evening), its departure clock (HH:MM, the page's ?at=). */
+export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[]; at?: string }
 /** The ratings (src/data/ratings.json, docs/DESIGN.md, Rating lines and journeys): a journey's own, `iconic` when it
  *  clears the iconic bar (every line it rides 4 or more, its own 4.5 or more, every extra check passed). */
 const RATINGS = ratingsJson as unknown as { journeys: Record<string, { iconic?: boolean }> };
