@@ -2,9 +2,10 @@
 // R26 step 5): a pattern's call carries `only`, and the planner, the crowd and the next trains out keep to it. Absent, a
 // call is both, so a pattern no rule names is as it was. Pure.
 import FILE from '../data/network/calls.json';
+import { countryOfLang } from './borders.ts';
 import type { NetworkDef, PatternDef } from './types.ts';
 
-interface CallRule { operator: string; home: string; places: string[]; note?: string }
+interface CallRule { operator: string; home?: string; places?: string[]; ends?: [string, string]; sides?: [string[], string[]]; note?: string }
 const RULES = (FILE as { rules: CallRule[] }).rules;
 const BY_OPERATOR = new Map<string, CallRule[]>();
 for (const r of RULES) BY_OPERATOR.set(r.operator, [...(BY_OPERATOR.get(r.operator) ?? []), r]);
@@ -17,6 +18,18 @@ export function applyCallRules(net: NetworkDef, p: PatternDef, rules: CallRule[]
   if (!rules) return false;
   const first = p.calls[0]?.place, last = p.calls[p.calls.length - 1]?.place; let changed = false;
   for (const r of rules) {
+    if (r.ends && r.sides) {
+      // (between two ends, either way: picks up only on the side it leaves, sets down only on the side it's going to)
+      const out = first === r.ends[0] && last === r.ends[1], back = first === r.ends[1] && last === r.ends[0]; if (!out && !back) continue;
+      const from = out ? r.sides[0] : r.sides[1], to = out ? r.sides[1] : r.sides[0];
+      for (const [i, c] of p.calls.entries()) {
+        if (c.only || i === 0 || i === p.calls.length - 1) continue;
+        const cc = countryOfLang(net.places[c.place]?.lang ?? '');
+        const only = from.includes(cc) ? 'pick-up' : to.includes(cc) ? 'set-down' : null; if (only) { c.only = only; changed = true; }
+      }
+      continue;
+    }
+    if (!r.home || !r.places) continue;
     const home = net.places[r.home]?.name ?? r.home;
     const only = first === r.home || p.service.origin === home ? 'pick-up' : last === r.home || p.service.headsign === home ? 'set-down' : null; if (!only) continue;
     for (const c of p.calls) if (!c.only && c.place !== r.home && r.places.includes(c.place)) { c.only = only; changed = true; }

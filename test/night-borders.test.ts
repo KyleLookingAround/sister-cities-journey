@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Journey } from '../src/sim/journey.ts';
+import { plan } from '../src/sim/network.ts';
 import { paceOf, windowsOf } from '../src/sim/pace.ts';
 import { routeOf, skeletonNet } from './skeleton-net.ts';
 
@@ -74,4 +75,24 @@ test('the sleeper calls the morning in German, then in Italian, before Roma; a d
   assert.ok(!cs.announcements.some(a => a.t > cm.t && a.t < cm.t + 30 && a.lang !== 'en-GB'));
   const day = new Journey(routeOf(gb, 'london-euston', 'fort-william', 0), 1, {});
   assert.ok(!day.events.some(e => e.kind === 'morning'));
+});
+
+test('it runs as ÖBB\'s Nightjet, picking up only in Germany and Austria and setting down only in Italy, and back the other way', () => {
+  const j = roma();
+  assert.equal(j.leg.service.operator, 'ÖBB Nightjet');
+  assert.ok(j.announcements.some(a => a.text.startsWith('Willkommen im ÖBB Nightjet nach Roma Termini.')));
+  const p = sk.net.patterns.filter(x => x.service.operator === 'ÖBB Nightjet');
+  assert.ok(p.length >= 2, `${p.length} Nightjets`);
+  for (const x of p) {
+    const south = x.calls[0]!.place === 'munchen-hauptbahnhof';
+    for (const [i, c] of x.calls.entries()) {
+      if (i === 0 || i === x.calls.length - 1) { assert.equal(c.only, undefined); continue; }
+      const italy = sk.net.places[c.place]!.lang.endsWith('-IT');
+      assert.equal(c.only, italy === south ? 'set-down' : 'pick-up', `${x.id} at ${c.place}`);
+    }
+  }
+  const nj = (a: string, b: string) => plan(sk.net, a, b, 22 * 3600, 1).some(w => w.rides.some(r => r.from === a && r.to === b && /nightjet|db-fernverkehr-munchen|db-fernverkehr-roma/.test(r.trip)));
+  assert.ok(nj('salzburg-hauptbahnhof', 'firenze-santa-maria-novella'), 'Salzburg to Firenze rides it');
+  assert.ok(!nj('venezia-mestre', 'roma-termini'), 'Venezia Mestre to Roma doesn\'t');
+  assert.ok(!nj('munchen-hauptbahnhof', 'salzburg-hauptbahnhof'), 'München to Salzburg doesn\'t');
 });

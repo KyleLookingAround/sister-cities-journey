@@ -10,6 +10,7 @@
 //   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
 //   stationParts(idx, file, id, p) a skeleton station's mapped platforms and buildings, from its region's platforms file
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
+import { brandFor } from './brands.ts';
 import { applyCallRules, callRules } from './calls.ts';
 import { toXZ } from './geo.ts';
 import type { PlaceDef, PlatformDef,
@@ -243,14 +244,16 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
     // tools/build-network.mjs: not its operator's, whose country is where most of its trains start, so a Nightjet out
     // of München spoke Italian)
     const sts = st(p.corridor), home = net.places[sts[p.calls[0]![0]]!], cc = home ? idx.regions[home.region]?.country : undefined;
-    const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
+    // (its brand where the map names it by one of the operators that run it: src/data/network/brands.json)
+    const operator = brandFor(net, p.operator, sts[p.calls[0]![0]], sts[p.calls[p.calls.length - 1]![0]]);
+    const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
     const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
     const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
     const announcements: AnnouncementDef[] = T ? [
-      { when: { board: true }, lang, text: fill(T.board, { op: p.operator, to: p.headsign, calls: listOf(names, T.and) }) },
-      ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
+      { when: { board: true }, lang, text: fill(T.board, { op: operator, to: p.headsign, calls: listOf(names, T.and) }) },
+      ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: operator }) })),
     ] : [];
-    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
+    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
       calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
       timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
     applyCallRules(net, net.patterns[net.patterns.length - 1]!);

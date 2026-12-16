@@ -1,11 +1,32 @@
 {
-  "note": "Calls a service makes only to pick up or only to set down, where the map's route relations don't say (OpenStreetMap's stop_entry_only and stop_exit_only roles are the rule to read once the skeleton's lines are built again: docs/streams/skeleton-europe.md). Each rule: a train of `operator` leaving `home` (its first call) only picks up at `places`, and one going to `home` (its last call) only sets down there (src/sim/calls.ts).",
+  "note": "Calls a service makes only to pick up or only to set down, where the map's route relations don't say (OpenStreetMap's stop_entry_only and stop_exit_only roles are the rule to read once the skeleton's lines are built again: docs/streams/skeleton-europe.md). Each rule is one of two forms (src/sim/calls.ts): a train of `operator` leaving `home` (its first call) only picks up at `places`, and one going to `home` (its last call) only sets down there; or a train of `operator` between `ends` only picks up in the countries of the side it leaves (`sides`, the first end's then the second's) and only sets down in those of the side it's going to.",
   "rules": [
     {
       "operator": "Caledonian Sleeper",
       "home": "london-euston",
-      "places": ["watford-junction", "crewe", "preston"],
+      "places": [
+        "watford-junction",
+        "crewe",
+        "preston"
+      ],
       "note": "From memory, not a timetable: the sleeper picks up only at its English calls going north and sets down only at them coming south, so nobody rides it London to Crewe; its calls in Scotland are open (Edinburgh to Fort William is sold). Carstairs on the Lowland is left out, not being sure of it."
+    },
+    {
+      "operator": "ÖBB Nightjet",
+      "ends": [
+        "munchen-hauptbahnhof",
+        "roma-termini"
+      ],
+      "sides": [
+        [
+          "DE",
+          "AT"
+        ],
+        [
+          "IT"
+        ]
+      ],
+      "note": "From memory, not a timetable: the Nightjet sells no hops within Germany and Austria or within Italy on its way between them, so going south it only picks up in Germany and Austria and only sets down in Italy, and coming north the other way round."
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "note": "Trains the map names by one operator of several where the train has a brand of its own (src/sim/brands.ts): each a pattern's two ends and the operator the map gives, and the brand the train runs as. The rule to read once the skeleton's lines are built again is the relation's `brand` (or `network`) over its `operator` (docs/streams/skeleton-europe.md).",
+  "operators": {
+    "ÖBB Nightjet": { "country": "AT", "lang": "de-AT", "staff": "Zugbegleiter", "note": "ÖBB's night trains, run with DB, SBB and Trenitalia abroad; its staff called as Austria's." }
+  },
+  "rules": [
+    {
+      "operator": "DB Fernverkehr",
+      "ends": ["munchen-hauptbahnhof", "roma-termini"],
+      "brand": "ÖBB Nightjet",
+      "note": "OpenStreetMap relation 13065547 (NJ 295: München => Rom) has brand=ÖBB Nightjet and operator=DB Fernverkehr;ÖBB-Personenverkehr AG;Trenitalia; the skeleton took the first operator. Its way back the same."
+    }
+  ]
+}
