@@ -882,3 +882,11 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 
 - **Merged:** calls that only pick up or only set down (data, planner and crowd), the night passed in about two hours, a line's stations kept in their own country when the skeleton has a namesake abroad, and the rail's nearest stretches found by grid cells (same answers).
 - **Regions:** nothing that changes a region's look and no new regions, so all are skipped, with no renders this round.
+
+## Round 42 (16 December, 18:00)
+
+- **Merged:** Paddington to Bristol rebuilt from the surface platforms on the relief lines through Pangbourne (data bundle 908599b66aed), the sleepers' pick-up and set-down calls said on the boards and aboard, the morning called on a sleeper, and a skeleton line's borders placed by rule, its trains welcomed into Austria, Switzerland and Italy.
+- **The Great Western golden views (4):**
+  - gwml-paddington-shed changed 83.8, all framing: the journey now starts at the surface platforms, so the view sees the train shed's roofs from the other side, all drawn. Accepted as the new reference.
+  - -platform (14.8), -maidenhead-bridge (6.1) and temple-meads-shed (9.6) moved slightly. The platform's black advert back (round 30, with artwork) is still there.
+- **Regions:** no new regions or skeleton lines.
