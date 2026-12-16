@@ -278,6 +278,10 @@ function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number) {
 
 /** Each seat's cushion, back and headrest, rounded, the back leaning back a little; `lo` plainer. */
 function addSeats(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): void {
+  for (const _ of seatsInto(seats, spec, list, lo)) { /* all at once */ }
+}
+/** The same a seat at a time, pausing after each (for the far seats, built a few at a time between frames). */
+function* seatsInto(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): Generator<void, void> {
   const seatC = mapColor(spec.livery.seat, '#3a3f8f'), head = mapColor(spec.livery.seatHead, '#d8d9de');
   const halfSeat = spec.seatW / 2 - 0.015, fl = spec.floor;
   for (const st of list) {
@@ -288,13 +292,18 @@ function addSeats(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, 
     seats.addGeom(rounded(0.13, 0.22, sw - 0.03, 0.06, lo), seatC, placed(bx - f * 0.005, cy + 0.71, zc, tilt, bx, cy));
     // the headrest's cover, a paler cloth across its front
     seats.addGeom(rounded(0.02, 0.17, sw - 0.09, 0.008, lo), head, placed(bx + f * 0.066, cy + 0.71, zc, tilt, bx, cy));
+    yield;
   }
 }
 
 /** The plainer seats alone, for a car seen from another: the same as carGeometry's `lo` seats, without building the car. */
 export function seatGeometry(spec: UnitSpec, cab: -1 | 0 | 1): THREE.BufferGeometry {
+  const steps = seatSteps(spec, cab); let r = steps.next(); while (!r.done) r = steps.next(); return r.value;
+}
+/** seatGeometry a seat a step: the geometry when it's done. */
+function* seatSteps(spec: UnitSpec, cab: -1 | 0 | 1): Generator<void, THREE.BufferGeometry> {
   const seats = new Geo({ floor: spec.floor, top: spec.ceiling }, mapColor('cabin-warm', '#fff1dc'));
-  addSeats(seats, spec, seatsDrawn(spec, cab, ...saloonEnds(spec, cab)), true);
+  yield* seatsInto(seats, spec, seatsDrawn(spec, cab, ...saloonEnds(spec, cab)), true);
   return seats.build();
 }
 
@@ -628,7 +637,9 @@ export class TrainView {
   readonly spec: UnitSpec;
   private mats: THREE.Material[] = [];
   private geos: THREE.BufferGeometry[] = [];
-  private farLater: (() => void)[] = []; private gone = false;
+  /** The far seats still to build, a kind of car each (the cars of a kind share them), and the empty stand-in. */
+  private farTodo: { cab: -1 | 0 | 1; meshes: THREE.Mesh[]; steps: Generator<void, THREE.BufferGeometry> | null }[] = [];
+  private farEmpty = new THREE.BufferGeometry(); private gone = false;
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
   private m = new THREE.Matrix4(); 
@@ -646,12 +657,11 @@ export class TrainView {
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);
     this.glass = glassMat; this.paint = [shellMat, leafMat];
     const kinds = new Map<string, CarGeo>();
-    const kindsLo = new Map<string, THREE.BufferGeometry>();
     const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
     /** The plainer seats, for a car seen from another (the rest of that geometry isn't needed). */
-    const seatsLoFor = (cab: -1 | 0 | 1) => { const k = `${cab}`; let g = kindsLo.get(k); if (!g) { g = seatGeometry(spec, cab); kindsLo.set(k, g); this.geos.push(g); } return g; };
-    // (built after the first frame, farSeats(): until then they're empty, and only a car seen from another shows them)
-    const empty = new THREE.BufferGeometry(); this.geos.push(empty);
+    // the far seats are built after the first frame (farSeats): until then they're empty, and only a car seen from
+    // another shows them
+    const empty = this.farEmpty; this.geos.push(empty);
     const leaf = leafGeometry(spec);
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
@@ -667,7 +677,7 @@ export class TrainView {
       const leaves = new THREE.InstancedMesh(leaf.leaf, leafMat, nLeaves), panes = new THREE.InstancedMesh(leaf.pane, glassMat, nLeaves);
       panes.renderOrder = 2; leaves.castShadow = shadows;
       const seatsLo = new THREE.Mesh(empty, seatMat); seatsLo.name = 'seats-far'; seatsLo.visible = false;
-      this.farLater.push(() => { if (seatsLo.geometry === empty) seatsLo.geometry = seatsLoFor(cab); });
+      const todo = this.farTodo.find(f => f.cab === cab) ?? this.farTodo[this.farTodo.push({ cab, meshes: [], steps: null }) - 1]!; todo.meshes.push(seatsLo);
       shell.name = 'shell'; inside.name = 'inside'; seats.name = 'seats'; glass.name = 'glass'; lamps.name = 'head-lamps'; leaves.name = 'doors'; panes.name = 'door-panes';
       group.add(shell, inside, seats, seatsLo, glass, lamps, leaves, panes);
       this.group.add(group);
@@ -741,16 +751,29 @@ export class TrainView {
   }
 
   /** Build the plainer seats a car shows when seen from another: far detail, left until the first frame is drawn, as
-   *  they're a good part of the train's time to build; one car a call, so no frame waits for them all (the page calls it
-   *  a frame at a time, src/page/trip.ts). True while cars are left. */
-  farSeats(): boolean {
+   *  they're a good part of the train's time to build. A seat at a time until performance.now() reaches `until` (at least
+   *  one each call), so no frame waits long for them; the page calls it again in the next idle moment or frame
+   *  (src/page/trip.ts). True while seats are left to build. */
+  farSeats(until: number): boolean {
     if (this.gone) return false;
-    this.farLater.shift()?.();
-    return this.farLater.length > 0;
+    this.farSlices++;
+    for (;;) {
+      const job = this.farTodo[0]; if (!job) return false;
+      job.steps ??= seatSteps(this.spec, job.cab);
+      let r = job.steps.next();
+      while (!r.done && performance.now() < until) r = job.steps.next();
+      if (!r.done) return true;
+      this.geos.push(r.value);
+      for (const m of job.meshes) if (m.geometry === this.farEmpty) m.geometry = r.value;
+      this.farTodo.shift();
+      if (performance.now() >= until) return this.farTodo.length > 0;
+    }
   }
+  /** How many slices farSeats has taken (for the checks: spread over many, not a car at a time). */
+  farSlices = 0;
 
   dispose(): void {
-    this.gone = true; this.farLater.length = 0;
+    this.gone = true; this.farTodo.length = 0;
     for (const g of this.geos) g.dispose();
     for (const m of this.mats) { const mm = m as THREE.MeshBasicMaterial; mm.map?.dispose(); m.dispose(); }
     this.group.removeFromParent();
