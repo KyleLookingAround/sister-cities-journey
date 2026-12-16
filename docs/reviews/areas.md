@@ -890,3 +890,18 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
   - gwml-paddington-shed changed 83.8, all framing: the journey now starts at the surface platforms, so the view sees the train shed's roofs from the other side, all drawn. Accepted as the new reference.
   - -platform (14.8), -maidenhead-bridge (6.1) and temple-meads-shed (9.6) moved slightly. The platform's black advert back (round 30, with artwork) is still there.
 - **Regions:** no new regions or skeleton lines.
+
+## Round 43 (16 December, 23:50): the three named sleepers rated
+
+The coordinator asked for this round. Each sleeper was opened at its evening departure with the night's pace on and jumped to its moments on the phone profile: the start screen, boarding, three points in the night, each border, the morning call, arriving and arrived. The announcements were read with their languages. None of the three page-errored. Not marked down, as asked: the berth (cities), the dark world (art-direction), the stand-in train. In `src/data/ratings.json`, none iconic:
+
+| Journey | Score | The worst fault |
+| --- | --- | --- |
+| The Caledonian Sleeper | 3.5 | Calls at Glasgow Queen Street, which the real Fort William portion doesn't (it runs Edinburgh, Westerton, Dalmuir) |
+| The Nightjet to Roma | 4 | No platform at München (Plat – on the board and the train), though a Gleis 4 sign stands where the passenger waits |
+| Paris to Venice by the Simplon | 3.5 | Arrives onto grass by a tree at Venezia Santa Lucia, no platform drawn; and its platform at Paris is voie A;C, the map's raw value |
+
+- **Good on all three:** the pick-up-only and set-down-only calls are said, each in the train's language, and the border welcomes switch language: Austria in Austrian German, Switzerland in its three languages, Italy in Italian beside the train's own. The morning call is in both languages abroad. The night's chip reads "Night ×n · real time at <next call>".
+- **Shared fault:** the start screen's summary line ("About 381 min · 2 changes at…") is the day's quickest plan, not the sleeper the board below has picked.
+- **Card notes:** the Caledonian's "Rannoch Moor at first light" is full daylight on the game's date in May (Corrour at 08:36). The Nightjet wakes south of Firenze, and Paris to Venice by a lake near Verona, both as their cards say.
+- The night chip showed ×2 at times on this machine: it gives the rate the clock achieved, which software rendering holds down. It isn't a fault.
