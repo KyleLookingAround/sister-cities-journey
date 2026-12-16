@@ -1,5 +1,5 @@
 // The first slice, Stockport to Manchester Piccadilly and back (docs/reviews/slice-2026-11-30.md), at every time of day
-// with the weather choices between them: the walk in from the entrance (Stockport's subway, Piccadilly's concourse)
+// with the weather choices between them, and on the non-stop express to Stockport: the walk in from the entrance (Stockport's subway, Piccadilly's concourse)
 // to the train's platform; the wait there; the ride end to end with the train's stops in order; every named landmark
 // of the line drawn both ways along the ride (Stockport Viaduct, the Pyramid, the Town Hall, St Mary's, Hat Works, Mayfield, Beetham
 // Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
@@ -15,15 +15,19 @@ const WAYS = [
   { from: 'piccadilly', to: 'stockport', first: 'Manchester Piccadilly', last: 'Stockport', calls: ['Levenshulme', 'Heaton Chapel'] },
 ];
 // each way at every hour, the weathers spread over them (both ways see each weather)
-const RIDES = WAYS.flatMap((w, i) => [['morning', 'clear'], ['midday', 'rain'], ['dusk', 'fog'], ['night', i ? 'rain' : 'clear']].map(([when, weather]) => ({ ...w, when, weather })));
+const RIDES = [...WAYS.flatMap((w, i) => [['morning', 'clear'], ['midday', 'rain'], ['dusk', 'fog'], ['night', i ? 'rain' : 'clear']].map(([when, weather]) => ({ ...w, when, weather }))),
+  // and on the non-stop express, whatever the first train is: Avanti's to Euston, Stockport eight minutes on, its sections
+  // there built and its landmarks drawn by the time the ride is read (window.__lineWaiting held after a jump, src/page/line.ts)
+  { from: 'piccadilly', to: 'stockport', first: 'Manchester Piccadilly', last: 'Stockport', calls: [], when: 'morning', weather: 'clear', at: '09:10', run: 'avanti-west-coast-fast-manchester-piccadilly-london-euston-0917', headsign: 'London Euston' }];
 
-export default async function ({ open, ok, side }) {
+export default async function ({ open, ok, side, url }) {
   await side(...RIDES.map(r => async () => {
-    const tag = `${r.from} to ${r.to} at ${r.when} in ${r.weather}`;
+    const tag = `${r.from} to ${r.to} ${r.run ? 'on the express' : `at ${r.when}`} in ${r.weather}`;
     const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, walkIn: true, date: '2026-07-15' });
     try {
       await ctx.addInitScript(a => { window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather; window.__walkIn = true; window.__date = '2026-07-15'; }, r);
-      await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 60000 });
+      if (r.run) await page.goto(url + `?at=${r.at}&run=${r.run}`); else await page.reload();
+      await page.waitForSelector('html[data-sim="ready"]', { timeout: 60000 });
       await page.evaluate(() => window.__view?.ready).catch(() => {});
       const s = await page.evaluate(async () => {
         const j = window.__journey, wait = ms => new Promise(res => setTimeout(res, ms));
@@ -49,10 +53,11 @@ export default async function ({ open, ok, side }) {
         j.jumpTo(j.duration + 600); await wait(1500);
         const on = { t: j.t, d: j.duration, where: j.snapshot().pax.where, card: !!document.querySelector('.mini-slot:not([hidden]) .onward'), rows: document.querySelectorAll('.onward .dep').length, at: document.querySelector('.onward .ow-at')?.textContent ?? '' };
         return { w, at0: at0.where, mid: { where: mid.where, walking: !!mid.walking }, ready: { where: ready.pax.where, phase: ready.phase }, stops: stops.map(s => s.name), platform: stops[0]?.platform, phases, inOrder,
-          arrived: off1.phase, offWhere: off1.pax.where, walked, on, landmarks: [...seen], weather: window.__view.weather(), hud: j.hud() };
+          arrived: off1.phase, offWhere: off1.pax.where, walked, on, landmarks: [...seen], weather: window.__view.weather(), hud: j.hud(), board: j.announcements().find(a => a.where === 'train')?.text ?? '' };
       });
       ok(`slice: ${tag} walks in from the entrance by the station's way through`, s.w && s.w.by === 'walkable' && s.at0 === 'world' && s.mid.where === 'world', JSON.stringify({ by: s.w?.by, kinds: s.w?.kinds, at0: s.at0 }));
       ok(`slice: ${tag} waits on the train's platform before it comes in`, s.ready.where === 'platform' && s.ready.phase === 'waiting' && s.w.platform === `Platform ${String(s.platform).split(';')[0]}`, `${JSON.stringify(s.ready)} ${s.w?.platform} / ${s.platform}`);
+      if (r.headsign) ok(`slice: ${tag} on the express it asked for`, s.board.includes(`to ${r.headsign}`) && s.stops.length === 2, `${s.stops.join(' > ')}: ${s.board.slice(0, 120)}`);
       ok(`slice: ${tag} calls at its stops in order`, s.stops[0] === r.first && s.stops[s.stops.length - 1] === r.last && (s.stops.length === 2 || r.calls.every((c, k) => s.stops.indexOf(c) === k + 1)), s.stops.join(' > '));
       ok(`slice: ${tag} rides through to arrival`, s.inOrder && s.arrived === 'arrived', s.phases.join(' '));
       ok(`slice: ${tag} steps off and walks clear on the platform`, s.walked > 3 && s.offWhere === 'platform', `${s.walked.toFixed(1)} m`);

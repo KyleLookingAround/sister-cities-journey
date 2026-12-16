@@ -17,7 +17,7 @@ export interface LineDeps {
 }
 
 /** The line: `make` builds it, `tick` streams its sections, `drop` frees it (true if one was built). */
-export function lineOf(pg: Page, d: LineDeps): { make(): void; tick(x: number, z: number, dt: number, all?: boolean, reach?: number): void; drop(): boolean; readonly root: THREE.Group | null } {
+export function lineOf(pg: Page, d: LineDeps): { make(): void; tick(x: number, z: number, dt: number, all?: boolean, reach?: number): void; stale(): void; drop(): boolean; readonly root: THREE.Group | null } {
   /** The line for the route as drawn now (src/render/line/line.ts), its sections round the camera (all it can see) built at
    *  once, with the rail's level as it is, before the start screen. */
   function makeLine(): void {
@@ -39,11 +39,19 @@ export function lineOf(pg: Page, d: LineDeps): { make(): void; tick(x: number, z
     const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
     w.__lineBuilt = Math.max(0, ...per.values());
   }
+  /** After a jump along the journey: the sections left to build counted again at the next frame, where the camera has
+   *  gone, and till then at least one (a check reading window.__lineWaiting straight after a jump read the count from
+   *  before it, 0 at the old place, and looked before the sections at the new one were built: the express to Stockport,
+   *  16 December). */
+  function stale(): void {
+    lineAcc = 1;
+    if (lineRoot?.userData.sections?.length) { const w = window as unknown as { __lineWaiting?: number }; w.__lineWaiting = Math.max(1, w.__lineWaiting ?? 0); }
+  }
   /** The line freed (at a seam, before the world is made again in the new frame). */
   function drop(): boolean {
     const old = lineRoot; lineRoot = null;
     if (old) { pg.culler.forget(old); old.removeFromParent(); old.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
     return !!old;
   }
-  return { make: makeLine, tick: lineTick, drop, get root() { return lineRoot; } };
+  return { make: makeLine, tick: lineTick, stale, drop, get root() { return lineRoot; } };
 }
