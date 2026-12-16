@@ -8,6 +8,7 @@ import type { Journey } from './journey.ts';
 import type { PlaceDef } from './types.ts';
 import { sunAt } from './sun.ts';
 import { utcOffset } from './zones.ts';
+import { whereAt } from './dawn.ts';
 
 /** The pace's numbers (the owner's to tune; agreed with the coordinator on 16 December 2026, tightened the same day
  *  when the first numbers kept the sleeper to Fort William at 322 real minutes of its 499). */
@@ -92,19 +93,6 @@ export function lit(p: PlaceDef | undefined, c = PACE): boolean {
   if (!p) return false;
   const s = p.settlement;
   return s?.kind === 'city' || s?.kind === 'town' || (s?.population ?? 0) >= c.litPeople || (p.builtup?.[1] ?? 0) >= c.litBuilt;
-}
-
-/** Where the train is near journey time t, as a place: between its calls in proportion to the time (enough for the
- *  sun, which moves a degree in four minutes or a hundred kilometres). */
-function whereAt(j: Journey, t: number): { lat: number; lon: number } {
-  const st = j.stops;
-  if (t <= st[0]!.dep) return st[0]!.place;
-  for (let i = 1; i < st.length; i++) {
-    const a = st[i - 1]!, b = st[i]!;
-    if (t <= b.arr) { const u = Math.max(0, Math.min(1, (t - a.dep) / ((b.arr - a.dep) || 1))); return { lat: a.place.lat + (b.place.lat - a.place.lat) * u, lon: a.place.lon + (b.place.lon - a.place.lon) * u }; }
-    if (t <= b.dep) return b.place;
-  }
-  return st[st.length - 1]!.place;
 }
 
 /** The windows holding the pace down through a journey: its calls, its lit stations passed, its borders, and the day

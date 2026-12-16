@@ -235,6 +235,8 @@ export interface RailLegDef {
   notes?: Record<string, string>;
   /** Whether its trains' dull stretches play shorter (src/sim/condense.ts), as the timetable that made their times did. */
   condense?: boolean;
+  /** Its train is a sleeper (its pattern's minRide): the night passes quickly, and the morning is called (src/sim/journey.ts). */
+  sleeper?: true;
   /** Where the track crosses into another country: chainage, and the country entered (ISO 3166 alpha-2). */
   borders?: BorderDef[];
   note?: string;

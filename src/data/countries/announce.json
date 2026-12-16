@@ -16,7 +16,8 @@
       "pickUpList": "Please note: this train calls at {calls} to pick up passengers only.",
       "setDownList": "Please note: this train calls at {calls} to set down passengers only.",
       "pickUpHere": "This train calls here to pick up passengers only. Please stay on board.",
-      "setDownHere": "This train is for setting down only."
+      "setDownHere": "This train is for setting down only.",
+      "morning": "Good morning. We expect to arrive in {to} at {time}."
     },
     "fr-FR": {
       "say": "H h MM", "and": " et ", "platform": "voie {p}", "here": "sur cette voie",
@@ -33,7 +34,8 @@
       "pickUpList": "Votre attention s'il vous plaît : à {calls}, ce train ne prend que des voyageurs.",
       "setDownList": "Votre attention s'il vous plaît : à {calls}, ce train ne fait que déposer des voyageurs.",
       "pickUpHere": "Arrêt pour la montée des voyageurs uniquement. Merci de rester à bord.",
-      "setDownHere": "Arrêt pour la descente des voyageurs uniquement."
+      "setDownHere": "Arrêt pour la descente des voyageurs uniquement.",
+      "morning": "Bonjour. Notre arrivée à {to} est prévue à {time}."
     },
     "fr-BE": {
       "say": "H h MM", "and": " et ", "platform": "voie {p}", "here": "sur cette voie",
@@ -50,7 +52,8 @@
       "pickUpList": "Votre attention s'il vous plaît : à {calls}, ce train ne prend que des voyageurs.",
       "setDownList": "Votre attention s'il vous plaît : à {calls}, ce train ne fait que déposer des voyageurs.",
       "pickUpHere": "Arrêt pour la montée des voyageurs uniquement. Merci de rester à bord.",
-      "setDownHere": "Arrêt pour la descente des voyageurs uniquement."
+      "setDownHere": "Arrêt pour la descente des voyageurs uniquement.",
+      "morning": "Bonjour. Notre arrivée à {to} est prévue à {time}."
     },
     "nl-NL": {
       "say": "H uur MM", "and": " en ", "platform": "spoor {p}", "here": "dit spoor",
@@ -67,7 +70,8 @@
       "pickUpList": "Let op: in {calls} kunt u alleen instappen.",
       "setDownList": "Let op: in {calls} kunt u alleen uitstappen.",
       "pickUpHere": "Hier kunt u alleen instappen. Blijft u alstublieft aan boord.",
-      "setDownHere": "Hier kunt u alleen uitstappen."
+      "setDownHere": "Hier kunt u alleen uitstappen.",
+      "morning": "Goedemorgen. We verwachten om {time} in {to} aan te komen."
     },
     "nl-BE": {
       "say": "H uur MM", "and": " en ", "platform": "spoor {p}", "here": "dit spoor",
@@ -84,7 +88,8 @@
       "pickUpList": "Let op: in {calls} kunt u alleen instappen.",
       "setDownList": "Let op: in {calls} kunt u alleen uitstappen.",
       "pickUpHere": "Hier kunt u alleen instappen. Blijft u alstublieft aan boord.",
-      "setDownHere": "Hier kunt u alleen uitstappen."
+      "setDownHere": "Hier kunt u alleen uitstappen.",
+      "morning": "Goedemorgen. We verwachten om {time} in {to} aan te komen."
     },
     "de-DE": {
       "say": "H Uhr MM", "and": " und ", "platform": "Gleis {p}", "here": "diesem Gleis",
@@ -101,7 +106,8 @@
       "pickUpList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Einsteigen.",
       "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
       "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
-      "setDownHere": "Dieser Halt dient nur zum Aussteigen."
+      "setDownHere": "Dieser Halt dient nur zum Aussteigen.",
+      "morning": "Guten Morgen. Wir erreichen {to} voraussichtlich um {time}."
     },
     "de-CH": {
       "say": "H Uhr MM", "and": " und ", "platform": "Gleis {p}", "here": "diesem Gleis",
@@ -118,7 +124,8 @@
       "pickUpList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Einsteigen.",
       "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
       "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
-      "setDownHere": "Dieser Halt dient nur zum Aussteigen."
+      "setDownHere": "Dieser Halt dient nur zum Aussteigen.",
+      "morning": "Guten Morgen. Wir erreichen {to} voraussichtlich um {time}."
     },
     "de-AT": {
       "say": "H Uhr MM", "and": " und ", "platform": "Bahnsteig {p}", "here": "diesem Bahnsteig",
@@ -135,7 +142,8 @@
       "pickUpList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Einsteigen.",
       "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
       "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
-      "setDownHere": "Dieser Halt dient nur zum Aussteigen."
+      "setDownHere": "Dieser Halt dient nur zum Aussteigen.",
+      "morning": "Guten Morgen. Wir erreichen {to} voraussichtlich um {time}."
     },
     "it-IT": {
       "say": "H e MM", "and": " e ", "platform": "binario {p}", "here": "questo binario",
@@ -152,7 +160,8 @@
       "pickUpList": "Si informa che a {calls} il treno ferma solo per la salita dei viaggiatori.",
       "setDownList": "Si informa che a {calls} il treno ferma solo per la discesa dei viaggiatori.",
       "pickUpHere": "Questa fermata è solo per la salita dei viaggiatori. Si prega di restare a bordo.",
-      "setDownHere": "Questa fermata è solo per la discesa dei viaggiatori."
+      "setDownHere": "Questa fermata è solo per la discesa dei viaggiatori.",
+      "morning": "Buongiorno. L'arrivo a {to} è previsto alle ore {time}."
     }
   }
 }
