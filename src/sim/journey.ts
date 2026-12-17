@@ -200,6 +200,18 @@ const yawWorld = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 /** Each leg's best side worked out (Journey.bestSide): by the stretch ridden, the route's origin and the tracks of its runs. */
 const BEST_SIDE = new WeakMap<object, { first: number; last: number; origin: [number, number]; tracks: unknown[]; side: Side }[]>();
 
+/** How far short of the track's end a train stands at a terminus, m: drawn up to the buffers. */
+export const END_GAP = 8;
+/** Where a train of `length` m stands (its middle's chainage) at a leg's first or last call: at the call's mark, unless
+ *  that would leave its far end past the track drawn (a terminus, whose mark is its platform's middle or the station's
+ *  node, the track ending at the buffers a few metres on; or a line cut short), when it draws up to END_GAP m short of
+ *  the track's end, its whole length on the track. A track shorter than the train keeps the train's middle at the mark. */
+export function standAt(at: number, length: number, trackLength: number, end: 'first' | 'last'): number {
+  const half = length / 2;
+  if (trackLength < length + 2 * END_GAP) return at;
+  return end === 'first' ? Math.max(at, half + END_GAP) : Math.min(at, trackLength - half - END_GAP);
+}
+
 export class Journey {
   readonly route: RouteDef; readonly seed: number;
   /** The frame its metres are in: its leg's own (routeFor's `frames`), else the route's origin. */
@@ -290,11 +302,13 @@ export class Journey {
     const tt = (hm?: string) => (hm ? secs(hm) - this.start : NaN);
 
     // the stops, timetabled
-    for (const call of calls) {
+    for (const [i, call] of calls.entries()) {
       const place = route.places[call.place];
       if (!place) throw new Error(`call at unknown place ${call.place}`);
       const platform = call.platform ?? null;
-      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, ...fitOf(platformFit(fr, call.place, platform, this.track, call.at, this.length)),
+      // (at either end of the leg the whole train stands on the track drawn: drawn up to a terminus's buffers)
+      const at = i === 0 ? standAt(call.at, this.length, this.track.length, 'first') : i === calls.length - 1 ? standAt(call.at, this.length, this.track.length, 'last') : call.at;
+      this.stops.push({ call, place, id: call.place, name: place.name, at, platform, ...fitOf(platformFit(fr, call.place, platform, this.track, at, this.length)),
         ttArr: tt(call.arr), ttDep: tt(call.dep), arr: 0, dep: Infinity, doorsOpen: 0, doorsWarn: Infinity, doorsShut: Infinity, off: 0, on: 0 });
     }
     if (this.stops.length < 2) throw new Error('a rail leg needs two calls');

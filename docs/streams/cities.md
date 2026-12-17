@@ -1,6 +1,14 @@
 # Cities: built UK lines
 
-## Now (17 December 2026): the changed units' times
+## Now (17 December 2026): trains at a terminus stand on their track
+
+The coordinator's ask after the e320's rear stood on St Pancras' shed floor. Counted with each built train's unit (its length) against its corridor's track: **36 first or last calls stood past the track's end** (the 390s 81 m at Piccadilly, the e320 55 m at St Pancras, Thameslink's 700s 52 m at Brighton, GWR's IETs 58 m at Paddington, Paris metro 6's ends 9 m). The builder's track already runs to the buffers: 31 of the 36 ends have OSM's buffer stop within 30 m of the track's end (extend() goes on until the rails stop). What put the trains past it is the stop mark, the platform's middle or the station's node (27 m from Piccadilly's buffers), at which the train's middle stood. The other 5 are track cut short at a through station (Oxford Road), Piccadilly to the Airport's start, and the metro's loops.
+
+- **The rule** (`standAt`, src/sim/journey.ts): at a leg's first or last call the train stands at the mark unless its far end would be past the track drawn; then it draws up to 8 m (END_GAP) short of the track's end, its whole length on the track, as a train draws up to a terminus's buffers. The platform it uses, its doors and the passenger's walk follow from where it stands (platformFit at the new place).
+- **After: 0** (test/terminus.test.ts, every built pattern's two ends, and three journeys into and out of termini played by the sim; without the rule St Pancras and the Airport fail).
+- Not the builder's: no corridor needed rebuilding. The stop mark still says where the platform's middle is, which the times are run from.
+
+## Earlier (17 December 2026): the changed units' times
 
 The coordinator's follow-up: the 109 trains whose unit changed kept their old unit's times. `tools/line/units.mjs` now times every built train again from its unit by the rule that made it (core.mjs's for a line's own trains, condensed where they were; through.mjs's over several lines), the minute it leaves kept.
 
@@ -15,7 +23,7 @@ The third unit by what players ride (after the 390 and the Capricorn): London to
 
 - **Its unit by rule:** Eurostar's operator row is now the Class 374 e320, sixteen cars (`OPERATOR_UNITS`; the e300s and ex-Thalys sets that run some London trains aren't drawn). A fast service on a high-speed line takes its operator's row where that is a high-speed train itself (vmax 140 mph or more), else the generic one, so Avanti on a high-speed line stays generic, never a Pendolino by default. Applied in place: the 2 Eurostar patterns change, nothing else.
 - **Built in Blender** (`tools/models/eurostar-e320.py`, behind `?model=1`): the 390's window, door, partition and nose-building on the Velaro's section (sides almost upright, roof full and round, 3.86 m), a longer, lower nose rising to a wide wrapped windscreen, the dark lower body and its yellow line swept up the nose (the nose's section has its points on the livery's lines, so the edges run smoothly, not in steps), bogies 17.4 m apart, pantographs on the second and seventh car of each half (`pans` [1, 6, 9, 14]). 126 KB near, 86 KB far; the same parts, so the same draw calls; mid-shell 2760 triangles. From memory: the nose's shape, the livery's lines on it, which cars carry pantographs.
-- **Found: trains stand past the end of their track at a terminus.** Sixteen cars (400 m) put the e320's rear about 60 m behind the start of London to Paris's track at St Pancras, on the shed's floor. That isn't the e320's alone: the corridors start at about the first call's stop point rather than at the buffers, and 38 built patterns' trains overhang their track at an end call today (the 390s 81 m at Piccadilly, Thameslink's 12-car 700s 52 m at Brighton, the 377s at Victoria). For the builder: start and end a line's track at the platform's buffers (or its far end), not at the stop.
+- **Found: trains stand past the end of their track at a terminus** (done: see above). Sixteen cars (400 m) put the e320's rear about 60 m behind the start of London to Paris's track at St Pancras, on the shed's floor. That isn't the e320's alone: the corridors start at about the first call's stop point rather than at the buffers, and 38 built patterns' trains overhang their track at an end call today (the 390s 81 m at Piccadilly, Thameslink's 12-car 700s 52 m at Brighton, the 377s at Victoria). For the builder: start and end a line's track at the platform's buffers (or its far end), not at the stop.
 - **Shared with the 390 by copy, not by kit:** the window, door, `across` and nose functions are the 390's with other numbers. When a third long single-deck unit wants them, they move into kit.py.
 
 ## Earlier (17 December 2026): the built lines' units by rule
