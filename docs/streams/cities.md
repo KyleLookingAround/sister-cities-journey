@@ -6,6 +6,7 @@ The coordinator's ask after the e320's rear stood on St Pancras' shed floor. Cou
 
 - **The rule** (`standAt`, src/sim/journey.ts): at a leg's first or last call the train stands at the mark unless its far end would be past the track drawn; then it draws up to 8 m (END_GAP) short of the track's end, its whole length on the track, as a train draws up to a terminus's buffers. The platform it uses, its doors and the passenger's walk follow from where it stands (platformFit at the new place).
 - **After: 0** (test/terminus.test.ts, every built pattern's two ends, and three journeys into and out of termini played by the sim; without the rule St Pancras and the Airport fail).
+- **On skeleton lines too:** a skeleton leg's track starts or ends where OSM's route relation does, often at the end station's mark. Every skeleton end station (5,516, the first or last call of any of the 14,600 skeleton patterns), each played by the sim as a one-stop trip to or from its neighbour: 2,262 had the train's far end past the track drawn before the rule, 0 after (52 couldn't be played as a two-call trip). Glasgow Central's was the worst, 90 m. test/terminus.test.ts plays four: Clacton-on-Sea (stood half its length off before), Fort William, Roma Termini and Venezia Santa Lucia.
 - Not the builder's: no corridor needed rebuilding. The stop mark still says where the platform's middle is, which the times are run from.
 
 ## Earlier (17 December 2026): the changed units' times

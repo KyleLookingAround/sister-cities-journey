@@ -6,7 +6,7 @@
 // are there; every page is valid HTML (html-validate) and no link on the site is broken (linkinator, every page); a journey page
 // fits 320 px and loads with no errors; and Lighthouse on a sample (mobile) scores SEO 90 and
 // performance 80 or more, accessibility and best practice reported.
-// Covers: tools/pages/** tools/pages/strings/*.json src/data/site.json src/data/network/network.json src/data/network/corridors/** tools/build.mjs src/ui/styles/tokens.css
+// Covers: tools/pages/** tools/pages/strings/*.json src/data/site.json src/data/network/network.json src/data/iconic.json test/skeleton-net.ts src/data/network/corridors/** tools/build.mjs src/ui/styles/tokens.css
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, normalize } from 'node:path';
 
@@ -14,7 +14,11 @@ export default async function ({ ok, root, url, browser, scale }) {
   const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8')), base = (site.base || '').replace(/\/$/, '');
   // (an absolute address under the site's base is a page in dist/)
   const local = h => (base && h.startsWith(base + '/') ? h.slice(base.length + 1) : h);
-  const dist = join(root, 'dist'), net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
+  // (the network as the page has it before a journey: the built places and the skeleton's stations, which an iconic
+  // journey's page on a skeleton line names: test/skeleton-net.ts, the one loader)
+  const { register } = await import('tsx/esm/api'); register();
+  const { skeletonNet } = await import(join(root, 'test/skeleton-net.ts'));
+  const dist = join(root, 'dist'), net = skeletonNet({ countries: [] }).net;
   const pages = [];
   // English at the root, the other languages under their code (tools/pages/strings/)
   const langs = ['', ...readdirSync(join(root, 'tools/pages/strings')).map(f => f.slice(0, -5)).filter(c => c !== 'en' && existsSync(join(dist, c))).map(c => c + '/')];

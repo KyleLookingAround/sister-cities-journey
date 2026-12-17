@@ -89,13 +89,17 @@ export function journeySentences(f, L = kit('en')) {
   const out = [], between = f.stops.length - 2;
   const train = f.kind === 'fast' ? L.t('trainFast') : f.operator ? L.t('trainOp', { operator: f.operator }) : L.t('trainPlain');
   out.push(L.t('lede', { from: f.fromName, to: f.toName, km: L.km(f.distanceKm), time: L.time(f.minutes), train, calling: between > 0 ? L.t('calling', { n: between, stations: L.pl('stations', between) }) : L.t('noCalls') }));
+  // a sleeper's night: when it leaves and arrives, where you wake, and the borders it crosses in the dark
+  const N = f.night;
+  if (N) out.push(L.t(N.wake ? 'night' : N.wakeIn ? 'nightWakeIn' : 'nightNoWake', { from: f.fromName, to: f.toName, leaves: N.leaves, arrives: N.arrives, wake: N.wake ?? '' }));
+  if (N && N.countries.length > 1) out.push(L.t('borders', { from: L.countryIn(N.countries[0]), list: L.list(N.countries.slice(1).map(cc => L.countryIn(cc))) }));
   const marks = f.sights.filter(s => s.kind === 'landmark' && s.km > 0.4 && s.km < f.distanceKm - 0.4);
   const L1 = marks.filter(s => s.side === 'left'), R1 = marks.filter(s => s.side === 'right'), best = L1.length >= R1.length ? 'left' : 'right', bestL = best === 'left' ? L1 : R1, other = best === 'left' ? R1 : L1, otherSide = best === 'left' ? 'right' : 'left';
   if (bestL.length) out.push(L.t('sit', { side: L.t(best), from: f.fromName, list: L.list(bestL.slice(0, 2).map(s => L.t('sitItem', { name: sightName(L, s), km: L.km(s.km) }))), more: bestL.length > 2 ? L.t('sitMore', { n: bestL.length - 2, sights: L.pl('sights', bestL.length - 2) }) : '' }));
   if (other.length) out.push(L.t('other', { side: L.t(L.S[otherSide + 'Other'] ? otherSide + 'Other' : otherSide), list: L.list(other.slice(0, 2).map(s => L.t('otherItem', { name: sightName(L, s), km: L.km(s.km) }))) }));
   const generic = st => isGeneric(st, L);
-  const single = st => (generic(st) ? L.t(st.kind === 'tunnel' ? 'genericTunnel' : 'genericViaduct', { m: L.m(st.length) }) : L.t('namedThing', { name: st.name, m: L.m(st.length) }));
-  const longest = st => (generic(st) ? L.t('oneOf', { m: L.m(st.length) }) : L.t('namedThing', { name: st.name, m: L.m(st.length) }));
+  const single = st => (generic(st) ? L.t(st.kind === 'tunnel' ? 'genericTunnel' : 'genericViaduct', { m: L.m(st.length) }) : L.t('namedThing', { name: upper(st.name), m: L.m(st.length) }));
+  const longest = st => (generic(st) ? L.t('oneOf', { m: L.m(st.length) }) : L.t('namedThing', { name: upper(st.name), m: L.m(st.length) }));
   for (const kind of ['viaduct', 'tunnel']) {
     const xs = f.structures.filter(s => s.kind === kind); if (!xs.length) continue;
     const top = [...xs].sort((a, b) => b.length - a.length)[0];
@@ -104,13 +108,17 @@ export function journeySentences(f, L = kit('en')) {
   if (f.highest && f.lowest && f.highest[1] - f.lowest[1] >= 8) out.push(L.t(f.highest[0] < 0.5 ? 'highestAtStart' : 'highest', { h: L.m(f.highest[1]), km: L.km(f.highest[0]), from: f.fromName, l: L.m(f.lowest[1]) }));
   const pm = f.sun.find(s => s.date === '2026-06-21' && s.hour === 17), am = f.sun.find(s => s.date === '2026-06-21' && s.hour === 8);
   const sunWords = s => L.t(s.side === 'left' ? 'sunLeft' : s.side === 'right' ? 'sunRight' : s.side === 'both' ? 'sunBoth' : 'sunAhead');
-  if (am && pm && am.side !== 'down' && pm.side !== 'down') out.push(L.t('sun', { am: sunWords(am), pm: sunWords(pm) }));
+  // (a night train is in the dark by five in the afternoon's place: its morning only)
+  if (N) { if (am && am.side !== 'down') out.push(L.t('sunMorning', { am: sunWords(am) })); }
+  else if (am && pm && am.side !== 'down' && pm.side !== 'down') out.push(L.t('sun', { am: sunWords(am), pm: sunWords(pm) }));
   return out;
 }
 
 /** Whether a structure's name is no name of its own: the kind alone, or (on a page not in English) a name the line
  *  builder wrote in English from what the structure crosses ("Viaduct over a road"); place names aren't translated. */
-const isGeneric = (st, L) => new RegExp(`^(the |a |an )?${st.kind}$`, 'i').test(st.name) || /^covered way$/i.test(st.name) || (L.code !== 'en' && /^(viaduct|bridge|tunnel) (over|under)\b/i.test(st.name));
+const isGeneric = (st, L) => new RegExp(`^(the |a |an )?(${st.kind}|bridge|brücke|br[uü]cke|viadukt|pont|ponte|viadotto|viaduc|galleria|tunnel|traforo|unnamed)$`, 'i').test(st.name.trim()) || /^covered way$/i.test(st.name) || (L.code !== 'en' && /^(viaduct|bridge|tunnel) (over|under)\b/i.test(st.name));
+/** A name to start a phrase with: the map's own, its first letter a capital (OSM's "linea ponte vecchio"). */
+const upper = name => name.replace(/^\p{Ll}/u, c => c.toUpperCase());
 /** A structure's name in a list: its own, or the kind in the page's language. */
 const structName = (st, L) => (isGeneric(st, L) ? L.t(st.kind).replace(/^./, c => c.toUpperCase()) : st.name);
 
@@ -134,7 +142,8 @@ function sunTable(f, L) {
 /** A journey's page in a language. */
 export function journeyPage(f, rel, L, langs) {
   const path = `journeys/${f.slug}/`, up = '../'.repeat((L.pre + path).split('/').filter(Boolean).length), go = to => up + (avail(L.code, to) ? L.pre : '') + to;
-  const ride = `${up}?from=${encodeURIComponent(f.from)}&to=${encodeURIComponent(f.to)}`;
+  // (a journey with a clock of its own, a sleeper's evening departure, is ridden from it, as its card rides it)
+  const ride = `${up}?from=${encodeURIComponent(f.from)}&to=${encodeURIComponent(f.to)}${f.at ? `&at=${encodeURIComponent(f.at)}` : ''}`;
   const title = L.t('title', { from: f.fromName, to: f.toName, site: site.name });
   const says = journeySentences(f, L);
   const body = `<h1>${esc(L.t('h1', { from: f.fromName, to: f.toName }))}</h1>
