@@ -286,273 +286,6 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "caledonian-sleeper-long-crewe-preston",
-   "corridor": "crewe-preston",
-   "path": "main",
-   "relation": 3224913,
-   "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "Fort William",
-    "unit": "Mark 5 sleeper coaches (Class 92)",
-    "cars": 8,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "5",
-     "dep": 0
-    },
-    {
-     "place": "preston",
-     "platform": "5",
-     "arr": 35
-    }
-   ],
-   "minutes": [
-    54
-   ],
-   "hours": [
-    21,
-    21
-   ],
-   "minRide": 120,
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Caledonian Sleeper service to Fort William. This train will call at Preston."
-    },
-    {
-     "when": {
-      "approach": "preston"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Preston. Doors will open on the right side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "caledonian-sleeper-long-preston-crewe",
-   "corridor": "preston-crewe",
-   "path": "main",
-   "relation": 3224914,
-   "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "London Euston",
-    "unit": "Mark 5 sleeper coaches (Class 92)",
-    "cars": 8,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "preston",
-     "platform": "3",
-     "dep": 0
-    },
-    {
-     "place": "crewe",
-     "platform": "5",
-     "arr": 34
-    }
-   ],
-   "minutes": [
-    6
-   ],
-   "hours": [
-    21,
-    21
-   ],
-   "minRide": 120,
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Crewe."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "crosscountry-long-crewe-stafford-2",
-   "corridor": "crewe-stafford",
-   "path": "main",
-   "relation": 13311799,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Bournemouth",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "stafford",
-     "platform": "4",
-     "arr": 13
-    }
-   ],
-   "minutes": [
-    30
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stafford."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "london-northwestern-railway-stopper-crewe-stafford-4",
-   "corridor": "crewe-stafford",
-   "path": "main",
-   "relation": 20686452,
-   "service": {
-    "operator": "London Northwestern Railway",
-    "headsign": "London Euston",
-    "unit": "Class 350 Desiro",
-    "cars": 4,
-    "kind": "stopping",
-    "lang": "en-GB",
-    "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "stafford",
-     "platform": "4",
-     "arr": 13
-    }
-   ],
-   "minutes": [
-    55
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this London Northwestern Railway service to London Euston. This train will call at Stafford."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "crosscountry-long-stafford-crewe",
-   "corridor": "stafford-crewe",
-   "path": "main",
-   "relation": 13311798,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stafford",
-     "platform": "6",
-     "dep": 0
-    },
-    {
-     "place": "crewe",
-     "platform": "2",
-     "arr": 14
-    }
-   ],
-   "minutes": [
-    55
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Crewe."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
    "id": "caledonian-sleeper-long-glasgow-queen-street-fort-william",
    "corridor": "glasgow-queen-street-fort-william",
    "path": "main",
@@ -1006,6 +739,429 @@
      },
      "lang": "en-GB",
      "text": "The next station is Glasgow Queen Street. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-semi-fast-stockport-manchester-oxford-road",
+   "corridor": "stockport-oxford-road",
+   "path": "main",
+   "relation": 9498839,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Norwich",
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "oxford-road",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    24,
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this East Midlands Railway service to Liverpool Lime Street. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-manchester-oxford-road-stockport-2",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 6383954,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "levenshulme",
+     "platform": "2",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "heaton-chapel",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 13
+    }
+   ],
+   "minutes": [
+    35
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Manchester Piccadilly, Levenshulme, Heaton Chapel and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "caledonian-sleeper-long-crewe-preston",
+   "corridor": "crewe-preston",
+   "path": "main",
+   "relation": 3224913,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "Fort William",
+    "unit": "Mark 5 sleeper coaches (Class 92)",
+    "cars": 8,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "London Euston",
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "preston",
+     "platform": "5",
+     "arr": 35
+    }
+   ],
+   "minutes": [
+    54
+   ],
+   "hours": [
+    21,
+    21
+   ],
+   "minRide": 120,
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Caledonian Sleeper service to Fort William. This train will call at Preston."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "caledonian-sleeper-long-preston-crewe",
+   "corridor": "preston-crewe",
+   "path": "main",
+   "relation": 3224914,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
+    "unit": "Mark 5 sleeper coaches (Class 92)",
+    "cars": 8,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "crewe",
+     "platform": "5",
+     "arr": 34
+    }
+   ],
+   "minutes": [
+    6
+   ],
+   "hours": [
+    21,
+    21
+   ],
+   "minRide": 120,
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Crewe."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "crosscountry-long-crewe-stafford-2",
+   "corridor": "crewe-stafford",
+   "path": "main",
+   "relation": 13311799,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Bournemouth",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "stafford",
+     "platform": "4",
+     "arr": 13
+    }
+   ],
+   "minutes": [
+    30
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stafford."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "london-northwestern-railway-stopper-crewe-stafford-4",
+   "corridor": "crewe-stafford",
+   "path": "main",
+   "relation": 20686452,
+   "service": {
+    "operator": "London Northwestern Railway",
+    "headsign": "London Euston",
+    "unit": "Class 350 Desiro",
+    "cars": 4,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Crewe",
+    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "stafford",
+     "platform": "4",
+     "arr": 13
+    }
+   ],
+   "minutes": [
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this London Northwestern Railway service to London Euston. This train will call at Stafford."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "crosscountry-long-stafford-crewe",
+   "corridor": "stafford-crewe",
+   "path": "main",
+   "relation": 13311798,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stafford",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "crewe",
+     "platform": "2",
+     "arr": 14
+    }
+   ],
+   "minutes": [
+    55
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Crewe."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe. Doors will open on the left side."
     }
    ],
    "condense": true,
@@ -4640,95 +4796,6 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "northern-stopper-manchester-oxford-road-stockport-2",
-   "corridor": "oxford-road-stockport",
-   "path": "main",
-   "relation": 6383954,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Hazel Grove",
-    "unit": "Class 323",
-    "cars": 3,
-    "kind": "stopping",
-    "lang": "en-GB",
-    "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "oxford-road",
-     "platform": "2;3",
-     "dep": 0
-    },
-    {
-     "place": "piccadilly",
-     "platform": "13",
-     "arr": 2,
-     "dep": 3
-    },
-    {
-     "place": "levenshulme",
-     "arr": 8,
-     "dep": 8
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 10,
-     "dep": 10
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 12
-    }
-   ],
-   "minutes": [
-    35
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Manchester Piccadilly, Levenshulme, Heaton Chapel and Stockport."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "levenshulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Levenshulme."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
    "id": "northern-stopper-manchester-oxford-road-preston-3",
    "corridor": "oxford-road-preston",
    "path": "main",
@@ -4948,70 +5015,6 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "east-midlands-railway-semi-fast-stockport-manchester-oxford-road",
-   "corridor": "stockport-oxford-road",
-   "path": "main",
-   "relation": 9498839,
-   "service": {
-    "operator": "East Midlands Railway",
-    "headsign": "Liverpool Lime Street",
-    "unit": "Class 158",
-    "cars": 2,
-    "kind": "regional",
-    "lang": "en-GB",
-    "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stockport",
-     "dep": 0
-    },
-    {
-     "place": "piccadilly",
-     "platform": "14",
-     "arr": 7,
-     "dep": 8
-    },
-    {
-     "place": "oxford-road",
-     "arr": 9
-    }
-   ],
-   "minutes": [
-    24,
-    54
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this East Midlands Railway service to Liverpool Lime Street. This train will call at Manchester Piccadilly and Manchester Oxford Road."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "oxford-road"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Oxford Road."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
    "id": "east-midlands-railway-stopper-stockport-manchester-oxford-road",
    "corridor": "stockport-oxford-road",
    "path": "main",
@@ -5029,7 +5032,8 @@
    "calls": [
     {
      "place": "stockport",
-     "dep": 0
+     "dep": 0,
+     "platform": "3"
     },
     {
      "place": "piccadilly",
@@ -6734,176 +6738,6 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "caledonian-sleeper-long-preston-london-euston",
-   "corridor": "preston-crewe",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "crewe-stafford",
-     "path": "main",
-     "from": "crewe",
-     "call": 1,
-     "cross": true
-    },
-    {
-     "corridor": "stafford-rugby",
-     "path": "main",
-     "from": "stafford",
-     "call": 2
-    },
-    {
-     "corridor": "rugby-london-euston",
-     "path": "main",
-     "from": "rugby",
-     "call": 2
-    }
-   ],
-   "relation": 3224914,
-   "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "London Euston",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from preston-crewe to crewe-stafford to stafford-rugby to rugby-london-euston. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "preston",
-     "platform": "3",
-     "dep": 0
-    },
-    {
-     "place": "crewe",
-     "platform": "5",
-     "arr": 37,
-     "dep": 37
-    },
-    {
-     "place": "london-euston",
-     "platform": "8",
-     "arr": 144
-    }
-   ],
-   "minutes": [
-    39
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Crewe and London Euston."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    },
-    {
-     "when": {
-      "approach": "london-euston"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Caledonian Sleeper."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "caledonian-sleeper-long-preston-london-euston",
-   "corridor": "preston-crewe",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "crewe-stafford",
-     "path": "main",
-     "from": "crewe",
-     "call": 1,
-     "cross": true
-    },
-    {
-     "corridor": "stafford-rugby",
-     "path": "main",
-     "from": "stafford",
-     "call": 2
-    },
-    {
-     "corridor": "rugby-london-euston",
-     "path": "main",
-     "from": "rugby",
-     "call": 2
-    }
-   ],
-   "relation": 3224914,
-   "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "London Euston",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from preston-crewe to crewe-stafford to stafford-rugby to rugby-london-euston. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "preston",
-     "platform": "3",
-     "dep": 0
-    },
-    {
-     "place": "crewe",
-     "platform": "5",
-     "arr": 37,
-     "dep": 37
-    },
-    {
-     "place": "london-euston",
-     "platform": "8",
-     "arr": 144
-    }
-   ],
-   "minutes": [
-    39
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Crewe and London Euston."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    },
-    {
-     "when": {
-      "approach": "london-euston"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Caledonian Sleeper."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   }
  ]
 }
