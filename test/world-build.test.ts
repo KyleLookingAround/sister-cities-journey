@@ -87,3 +87,23 @@ test("a square's areas: water over the wetland across it, a tidal flat as water,
   assert.equal(cls({ natural: 'wetland', wetland: 'saltmarsh' }), 's');
   assert.equal(OMT_LANDCOVER.tidalflat, 'a');
 });
+
+test('a building described: by its tags, by the survey over it, newer than the survey, or by rule', async () => {
+  const { describeBuilding, NO_SURVEY } = await import('../src/world/build/describe.ts');
+  const box = (w: number, d: number): [number, number][] => [[0, 0], [w, 0], [w, d], [0, d]];
+  const b = (tags: Record<string, string>, w = 20, d = 12) => ({ id: 7, ring: box(w, d), nodes: [], tags });
+  // tagged: its height less its roof's rise
+  const tagged = describeBuilding(b({ building: 'apartments', height: '20', 'roof:shape': 'flat' }), {});
+  assert.equal(tagged.h, 20); assert.equal(tagged.roof, 'f'); assert.equal(tagged.flags & 4, 0);
+  // the survey's heights over it, 12 m up: its walls under that, less a pitched roof's rise
+  const survey = { standing: () => Array.from({ length: 40 }, () => 12), covered: true };
+  const surveyed = describeBuilding(b({ building: 'yes' }), {}, survey);
+  assert.equal(surveyed.flags & 2, 2); assert.ok(surveyed.h > 8 && surveyed.h <= 12, String(surveyed.h));
+  // the survey shows only ground where the map has a station: newer, three storeys by what it is
+  const newer = describeBuilding(b({ building: 'train_station' }), {}, { standing: () => Array.from({ length: 40 }, () => 0.1), covered: true });
+  assert.equal(newer.flags & 3, 3); assert.equal(newer.h, 9);
+  // no survey: storeys by rule; a roof on posts is a slab
+  assert.equal(describeBuilding(b({ building: 'house' }, 9, 7), {}, NO_SURVEY).flags & 1, 1);
+  const shelter = describeBuilding(b({ building: 'roof', height: '5' }), {});
+  assert.equal(shelter.kind, 'v'); assert.equal(shelter.lift, 4.5);
+});
