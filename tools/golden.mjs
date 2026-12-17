@@ -41,10 +41,23 @@ if (!views.length) { console.log('no golden views match'); process.exit(1); }
 for (const d of ['current', 'ref', 'diff']) mkdirSync(join(out, d), { recursive: true });
 const t0 = Date.now();
 
-/** A corridor feature's place: its point, else the middle of its line or outline. */
+/** The point s m along a corridor's main track (a structure that has only its chainage, a viaduct or tunnel). */
+function alongTrack(c, s) {
+  const tr = c.paths?.main?.track ?? Object.values(c.paths ?? {})[0]?.track ?? [];
+  const R = 6371000, rad = Math.PI / 180;
+  for (let i = 1, run = 0; i < tr.length; i++) {
+    const [a0, o0] = tr[i - 1], [a1, o1] = tr[i];
+    const d = R * Math.hypot((a1 - a0) * rad, (o1 - o0) * rad * Math.cos(a0 * rad));
+    if (run + d >= s) { const k = (s - run) / d; return [a0 + (a1 - a0) * k, o0 + (o1 - o0) * k]; }
+    run += d;
+  }
+  return tr[tr.length - 1];
+}
+
+/** A corridor feature's place: its point, else the middle of its line or outline, else its chainage on the track. */
 function featureAt(corridor, id) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', corridor + '.json'), 'utf8')), f = c.features.find(x => x.id === id);
-  const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline;
+  const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? (f && f.from !== undefined ? [alongTrack(c, (f.from + (f.to ?? f.from)) / 2)] : null);
   if (!pts?.length) throw new Error(`no feature ${id} on ${corridor}`);
   return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
 }
