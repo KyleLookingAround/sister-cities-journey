@@ -163,7 +163,20 @@ export function mergeTerrain(a: TerrainData, b: TerrainData): TerrainData {
 }
 
 const LOOK = 200;          // ms between looks round the train
-const LOOK_BUDGET = 8;     // ms of ground built a look (src/render/terrain.ts update), at least one piece; the rest next frame
+/** ms of ground built a look (src/render/terrain.ts update), the rest next frame (FORCED): a share of the frame as it
+ *  has lately run, between LOOK_MIN and LOOK_MAX, so a device whose frames are long anyway (drawn in software) still
+ *  builds at the pace it did, and a quick one keeps its frames short. */
+const LOOK_SHARE = 0.25, LOOK_MIN = 8, LOOK_MAX = 40;
+/** Looks a part of the look (the blocks and far tiles, the fine ground, the squares' adding, the near buildings) can go
+ *  without building anything before it builds one piece past the budget, so a slow device still moves on (17 December:
+ *  each part building one at least every look took a look to 40 ms on average at the night's pace, 280 at worst). */
+const FORCED = 4;
+/** What a fine tile's building and a step of a square's adding have been taking lately, ms (a running mean): one starts
+ *  only while that much of the look's budget is left (or half of it, for one dearer than that: so one still starts on a
+ *  fresh look), so the budget holds instead of each look running a piece over. */
+const COST = { fine: 4, step: 4 };
+const costed = (k: keyof typeof COST, t0: number) => { COST[k] += (performance.now() - t0 - COST[k]) * 0.1; };
+const fits = (k: keyof typeof COST, until: number, budget: number) => performance.now() + Math.min(COST[k], budget / 2) <= until;
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
 /** m round the camera itself (not the point ahead the streaming centres on) within which a fine tile or square still
  *  to come holds the world behind (WorldLayer.behind): with
@@ -453,8 +466,13 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   };
   const addSquare = (key: string, t: string | WorldSquare) => { const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq); };
   const addQueue = new Map<string, string | WorldSquare>();
+  /** The squares being added, a step a look (Buildings.adding), by key. */
+  const adding = new Map<string, Generator<void, WorldSquare | null>>();
+  /** Squares a section of the line is waiting for (railIn): added whole as soon as they're in, not spread over frames,
+   *  since the section, its platforms with it, waits on them. */
+  const urgent = new Set<string>();
   let opened = false;
-  const dropSquare = (key: string) => { addQueue.delete(key); buildings.drop(key); squares.delete(key); for (const d of dressers) d.drop(key); };
+  const dropSquare = (key: string) => { addQueue.delete(key); adding.delete(key); urgent.delete(key); buildings.drop(key); squares.delete(key); for (const d of dressers) d.drop(key); };
 
   // ---- the skyline, in the background ----
   let skyQueue: string[] | null = null, skyBusy = false;
@@ -491,17 +509,22 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- looking round ----
   let last = -Infinity, inFlight = 0, pending = 0;
+  /** Looks each part has gone without building (FORCED): the ground's blocks and far tiles, fine tiles, squares, near. */
+  const starved = [0, 0, 0, 0];
+  /** How long a frame has lately taken, ms (a running mean of the time between updates), for the look's budget. */
+  let frameMs = 16, frameAt = 0;
   /** What `pending` is made of, for the checks and tools (stats().waiting). */
   const waiting = { fetching: 0, deferred: 0, fine: 0, squares: 0, adding: 0, painting: 0 };
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
   const look = () => {
     streamAhead();
     const fx = cam.x + cam.dx * AHEAD, fz = cam.z + cam.dz * AHEAD;
-    // (the ground built a little at a time, LOOK_BUDGET ms a look, nearest first: after a jump or a step's world it was
+    // (the ground built a little at a time, a share of the frame a look, nearest first: after a jump or a step's world it was
     // every block and fine tile in one frame, seconds on a phone, 14 December; what's left counts as pending, and the next
     // frame looks again)
-    const until = performance.now() + LOOK_BUDGET;
-    const ground = terrain.update(cam.x, cam.z, until);
+    const budget = Math.min(LOOK_MAX, Math.max(LOOK_MIN, frameMs * LOOK_SHARE)), until = performance.now() + budget, force = starved.map(n => n >= FORCED);
+    const ground = terrain.update(cam.x, cam.z, until, force[0]!);
+    starved[0] = terrain.built || ground ? 0 : starved[0]! + 1;
     let more = !ground, deferred = ground ? 0 : 1, fineBuilt = 0;
     // fine ground: drawn near, its data kept while a square might still want it
     const fineWant: [string, number][] = [];
@@ -519,11 +542,12 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         const step = dc < R.fine2m - (was === 2 ? 40 : 0) || (was === 1 && dc < R.fine2m + 60) ? 1
           : dc < R.fine4m - (was === 4 ? 40 : 0) || (was === 2 && dc < R.fine4m + 60) ? 2 : 4;
         // (at least one a look, the nearest, whatever the blocks took)
-        if (fineBuilt > 0 && performance.now() > until && fineStep.get(key) !== step) { more = true; deferred++; continue; }
-        fineStep.set(key, step); if (terrain.showFine(key, step)) fineBuilt++;
+        if ((fineBuilt > 0 || !force[1]) && !fits('fine', until, budget) && fineStep.get(key) !== step) { more = true; deferred++; continue; }
+        const t0 = performance.now(); fineStep.set(key, step); if (terrain.showFine(key, step)) { fineBuilt++; costed('fine', t0); }
       }
       else if (!fineData.has(key) && inFlight < FETCHES) { inFlight++; void loadFine(key).then(ok => { inFlight--; if (ok) last = -Infinity; }); }
     }
+    starved[1] = fineBuilt || !deferred ? 0 : starved[1]! + 1;
     // squares
     const sqWant: [string, number][] = [];
     for (const key of squareKeys) {
@@ -534,11 +558,20 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // (the nearest few still to come asked ahead: their map's and Overture's tiles on their way while the slots are busy)
     if (askEarly) { let n = 0; for (const [key] of sqWant) if (!squares.has(key) && n++ < EARLY) askEarly(key); }
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
-    // the squares come in, nearest first, at least one a look
+    // the squares come in, those a section waits on first and whole, then nearest first, a step of one's adding at a
+    // time while there's time (one past it when the squares have waited FORCED looks)
     if (addQueue.size) {
-      const queued = [...addQueue.keys()].sort((a, b) => sqDist(a) - sqDist(b));
-      let added = 0;
-      for (const key of queued) { if (added > 0 && performance.now() > until) { more = true; break; } const t = addQueue.get(key)!; addQueue.delete(key); addSquare(key, t); added++; }
+      const queued = [...addQueue.keys()].sort((a, b) => +urgent.has(b) - +urgent.has(a) || sqDist(a) - sqDist(b));
+      let steps = 0;
+      for (const key of queued) {
+        let g = adding.get(key); if (!g) { g = buildings.adding(key, addQueue.get(key)!); adding.set(key, g); }
+        let r: IteratorResult<void, WorldSquare | null> | null = null;
+        while ((steps === 0 && force[2]) || urgent.has(key) || fits('step', until, budget)) { const t0 = performance.now(); r = g.next(); costed('step', t0); steps++; if (r.done) break; }
+        if (!r?.done) { more = true; break; }
+        adding.delete(key); addQueue.delete(key); urgent.delete(key);
+        if (r.value) for (const d of dressers) d.add(key, r.value);
+      }
+      starved[2] = steps || !addQueue.size ? 0 : starved[2]! + 1;
     }
     // what's still wanted round here and not yet in (for the checks and tools: the world has settled at 0)
     const wanted = new Set(sqWant.map(([k]) => k));
@@ -549,7 +582,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const camNear = (k: string, size: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * size, j * size, size) < NEAR_HOLD; };
     nearShort = fineWant.some(([k]) => !heights.fine.has(k) && camNear(k, F)) || sqWant.some(([k]) => !buildings.has(k) && !noSquare.has(k) && camNear(k, SQUARE));
     if (more) last = -Infinity;
-    buildings.near(cam.x, cam.z, R.near, 2, until);
+    starved[3] = buildings.near(cam.x, cam.z, R.near, 2, until, force[3]) ? 0 : starved[3]! + 1;
     if (inFlight === 0) skyNext();
   };
 
@@ -585,7 +618,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       if (dead) return;
       cam.x = camX; cam.z = camZ;
       const L = Math.hypot(dirX, dirZ); if (L > 1e-6) { cam.dx = dirX / L; cam.dz = dirZ / L; }
-      const now = performance.now(); if (now - last < LOOK) return; last = now;   // cosmetic: when to look again
+      const now = performance.now();
+      if (frameAt) frameMs += (Math.min(500, now - frameAt) - frameMs) * 0.1; frameAt = now;   // (the frame's length lately)
+      if (now - last < LOOK) return; last = now;   // cosmetic: when to look again
       look();
     },
     ready,
@@ -609,7 +644,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       // a beach), and a section is built once, so on a jump it would otherwise read the base's coarser answer
       for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let j = Math.floor(z0 / SQUARE); j <= Math.floor(z1 / SQUARE); j++) {
         const k = `${i}_${j}`; if (!worldUrls.has(k) || ruleMade.has(k) || bare.has(k) || noSquare.has(k) || boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE) > R.squareLoad) continue;   // (beyond the squares' reach they'd be dropped as soon as made)
-        void loadSquare(k); all = false;
+        void loadSquare(k); urgent.add(k); all = false;
       }
       return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
