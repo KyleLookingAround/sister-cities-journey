@@ -1,0 +1,60 @@
+{
+  "note": "Night services made by rule, where no timetable or route relation gives one (src/sim/nights.ts): a train over the skeleton's lines named in order (`lines`: the first, then each next one from the station both serve), calling at `calls`. Its run between two calls is the quickest of the trains already on those lines that call at both in order, but no quicker than the way as the crow flies at a night train's pace, with three minutes at each call; it leaves to arrive at about half past seven, then the sleeper rule times it (src/sim/sleepers.ts: leaving no earlier than half past eight, arriving after the day has come, the rest stood at its quiet calls). It picks up only in the countries of its first side and sets down only in those of its second (`sides`), as night trains between countries are sold. Its name is the operator passengers see, registered with the operator's country, language and staff: everything named in one place, so a rename is one line. Made up but realistic; not a published timetable.",
+  "services": [
+    {
+      "id": "paris-venezia-night",
+      "name": "Paris–Venezia Night",
+      "operator": {
+        "country": "FR",
+        "lang": "fr-FR",
+        "staff": "Chef de bord",
+        "note": "A working title (R26 step 6, the coordinator, 16 December 2026) until the owner names the grand sleeper (R21's ideas give none). Never the real Venice Simplon-Orient-Express, which is Belmond's."
+      },
+      "headsign": "Venezia Santa Lucia",
+      "unit": "Sleeper coaches",
+      "cars": 12,
+      "lines": [
+        {
+          "corridor": "gare-de-lyon-lausanne"
+        },
+        {
+          "corridor": "geneve-milano-centrale",
+          "from": "lausanne"
+        },
+        {
+          "corridor": "milano-centrale-verona-porta-nuova",
+          "from": "milano-centrale"
+        },
+        {
+          "corridor": "verona-porta-nuova-venezia-santa-lucia",
+          "from": "verona-porta-nuova"
+        }
+      ],
+      "calls": [
+        "gare-de-lyon",
+        "dijon-ville",
+        "vallorbe",
+        "lausanne",
+        "montreux",
+        "brig",
+        "domodossola",
+        "milano-centrale",
+        "verona-porta-nuova",
+        "padova",
+        "venezia-mestre",
+        "venezia-santa-lucia"
+      ],
+      "sides": [
+        [
+          "FR",
+          "CH"
+        ],
+        [
+          "IT"
+        ]
+      ],
+      "minRide": 120,
+      "note": "The grand sleeper (R26 step 6; docs/IDEAS.md): Paris to Venice by the Simplon, the old way through the Jura at Vallorbe, along Lake Geneva and up the Rhône to Brig, through the Simplon tunnel to Domodossola and across the plain by Milano and Verona. Its calls are from memory of the route's great stations, not a timetable."
+    }
+  ]
+}

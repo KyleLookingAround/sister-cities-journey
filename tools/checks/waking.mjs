@@ -2,8 +2,8 @@
 // Roma on a phone on Low, at the border into Italy in the night and at its morning call: the journey's line has its
 // borders (Austria, Italy) and the sleeper its morning; over the border the pace runs at real time, and the welcome,
 // out of the tunnel it crosses in, is said at real time in Italian, then the train's German; at the morning call the pace runs at real time and it's said in German, then
-// in Italian; and no errors. Frames counted, not seconds, so a slow machine still gets there.
-// Covers: src/data/iconic.json src/sim/borders.ts src/sim/brands.ts src/sim/calls.ts src/sim/dawn.ts src/sim/journey.ts src/sim/pace.ts src/data/countries/announce.json src/data/countries/borders.json src/data/network/brands.json src/data/network/calls.json src/page/hooks.ts src/page/loop.ts
+// in Italian; and no errors. Then the grand sleeper from Paris to Venezia by the Simplon, made by rule, loaded and set. Frames counted, not seconds, so a slow machine still gets there.
+// Covers: src/data/iconic.json src/data/network/nights.json src/sim/nights.ts src/sim/sleepers.ts src/sim/borders.ts src/sim/brands.ts src/sim/calls.ts src/sim/dawn.ts src/sim/journey.ts src/sim/pace.ts src/data/countries/announce.json src/data/countries/borders.json src/data/network/brands.json src/data/network/calls.json src/page/hooks.ts src/page/loop.ts
 import { readFileSync } from 'node:fs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** The named journey's clock, as its card in the iconic list loads it (src/data/iconic.json, `at`). */
@@ -41,5 +41,14 @@ export default async function ({ open, ok, url }) {
     const gm = m.said.findIndex(a => a[0] === 'de-DE' && a[1].startsWith('Guten Morgen. Wir erreichen Roma Termini')), bg = m.said.findIndex(a => a[0] === 'it-IT' && a[1].startsWith('Buongiorno. L\'arrivo a Roma Termini'));
     ok('waking: the morning called at real time, in German then Italian', m.reached && m.fastest < 1.05 && gm >= 0 && bg > gm, JSON.stringify({ fastest: +m.fastest.toFixed(2), reached: m.reached, said: m.said.map(a => a[0] + ': ' + a[1].slice(0, 30)) }));
     ok('waking: no page errors', !errs.length, errs.slice(0, 2).join(' | '));
+    // the grand sleeper, made by rule (src/data/network/nights.json): one train from Paris over four lines to Venezia,
+    // its welcome in French, into Switzerland and Italy, and its morning
+    await page.goto(url + `?from=gare-de-lyon&to=venezia-santa-lucia&at=${atOf('gare-de-lyon', 'venezia-santa-lucia')}`);
+    await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
+    await page.waitForFunction(() => !window.__loading?.shown, null, { timeout: 180000 }).catch(() => {});
+    const pv = await page.evaluate(() => { const j = window.__journey; j.begin(false); return { stops: j.stops().map(s => s.name), borders: j.borders().map(b => b.to), morning: j.morning(), welcome: j.announcements().find(a => a.where === 'train')?.text ?? '' }; });
+    ok('waking: Paris to Venezia by the Simplon, one sleeper over its four lines, in French, into Switzerland and Italy, to the morning', pv.stops[0] === 'Gare de Lyon' && pv.stops.at(-1) === 'Venezia Santa Lucia' && pv.stops.includes('Brig') && pv.borders.join() === 'CH,IT' && pv.morning !== null && pv.welcome.startsWith('Bienvenue à bord de ce train Paris–Venezia Night'),
+      JSON.stringify({ stops: pv.stops.length, first: pv.stops[0], last: pv.stops.at(-1), borders: pv.borders, morning: pv.morning, welcome: pv.welcome.slice(0, 50) }));
+    ok('waking: no page errors on the way to Venezia', !errs.length, errs.slice(0, 2).join(' | '));
   } finally { await ctx.close(); }
 }
