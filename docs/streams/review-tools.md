@@ -14,6 +14,7 @@ The references were first taken on 30 November and again today. Against 30 Novem
 
 ## Found
 
+- **Changed in your golden tool by architecture, 17 December (the coordinator asked)**: `tools/golden.mjs` writes where each shot was taken from (`current/<id>.json`: the run, the journey's time, the camera), `--accept` keeps it with the reference, and a shot taken from elsewhere than its reference says so. `--twice` shoots every view again on fresh pages and fails on any that differ beyond noise or moved. The tier 0 views that looked unsteady (Chiavari, Larisa, Aveiro) were steady run to run; their references had been taken on a build whose data planned other trains at midday.
 The first review, from today's references (6 December, on the coordinator's branch as merged here). Each is a view in `tools/golden.json`, so a fix shows as a change in the next report.
 
 - `albula-landwasser-along`: from alongside the train still hangs in the air over the gorge; the viaduct's arches show below and to one side of it, and the gorge walls are vertical smears (junctions; outside camera: area-review).
