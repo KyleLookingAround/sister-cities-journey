@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plan, routeFor, sleepersFrom } from '../src/sim/network.ts';
 import { platformRef, shapeOf } from '../src/sim/seat.ts';
+import { platformFit, platformNamed } from '../src/sim/platform.ts';
+import { dressStations } from '../src/sim/tier0.ts';
 import { EDGE } from '../src/sim/units.ts';
 import { Track } from '../src/sim/route.ts';
 import { toLatLon } from '../src/sim/geo.ts';
@@ -57,4 +59,31 @@ test('Paris to Venezia: one number at Gare de Lyon, the train beside its platfor
     assert.ok(b.platform && !b.platform.includes(';'), `${place}: ${b.platform}`);
     assert.ok(b.within && Math.abs(b.gap - EDGE) < 2, `${place}: ${JSON.stringify(b)}`);
   }
+});
+
+test('a call\'s number finds its platform whole or as one of an island\'s, the nearest of two that share it', () => {
+  const pfs = [{ id: '18;19', d: 5 }, { id: 'A;C', d: 9 }, { id: 'C;D', d: 2 }, { id: '4', d: 0 }];
+  assert.equal(platformNamed(pfs, '18')?.id, '18;19');
+  assert.equal(platformNamed(pfs, '4')?.id, '4');
+  assert.equal(platformNamed(pfs, 'C', p => p.d)?.id, 'C;D');
+  assert.equal(platformNamed(pfs, '7'), undefined);
+});
+
+test('at Venezia Santa Lucia the platform the train stops at is drawn beside it, its line-mapped edge running on past the track\'s end', () => {
+  const sk = skeletonNet({ countries: ['FR', 'IT'] }), t = sleepersFrom(sk.net, 'gare-de-lyon', 'venezia-santa-lucia', 1)[0]!, ways = plan(sk.net, 'gare-de-lyon', 'venezia-santa-lucia', t, 1);
+  const r = dressStations(routeFor(sk.net, partsOf(sk, ways), ways, { from: 'gare-de-lyon', to: 'venezia-santa-lucia', clock: t, frames: true }));
+  const leg = r.legs.find(l => l.kind === 'rail')!, c = leg.calls.at(-1)!, fit = platformFit(r, c.place, c.platform, new Track(leg.track, r.origin), c.at);
+  assert.ok(fit.measured, `${c.platform}: beside the train, not guessed`);
+  assert.ok(Math.abs(fit.depth - 3.6) < 0.5, `as deep as it's made (${fit.depth})`);
+});
+
+test('a track already beside its platform stays where the map has it: Cork Kent\'s still runs under its train shed', () => {
+  const r = routeOf(skeletonNet({ countries: ['IE'] }), 'dublin-heuston', 'cork-kent', 0), leg = r.legs.find(l => l.kind === 'rail')!, pl = r.places['cork-kent']!;
+  const R = 6371000, rad = Math.PI / 180, k = Math.cos(pl.lat * rad) * R * rad, at = (q: [number, number]): [number, number] => [(q[1] - pl.lon) * k, (q[0] - pl.lat) * R * rad];
+  const shed = pl.structures!.find(s => s.kind === 'shed')!.outline.map(at);
+  const inside = (x: number, y: number) => { let c = false; for (let i = 0, j = shed.length - 1; i < shed.length; j = i++) { const [xi, yi] = shed[i]!, [xj, yj] = shed[j]!; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const pts = leg.track.map(at).filter(([x, y]) => Math.hypot(x, y) < 600);
+  let run = 0; for (let i = 1; i < pts.length; i++) if (inside(...pts[i]!) && inside(...pts[i - 1]!)) run += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
+  // (the shed is spanned along the running track inside it: src/render/line/stations.ts, trackRun, 40 m at least)
+  assert.ok(run >= 70, `${Math.round(run)} m of track under the shed`);
 });

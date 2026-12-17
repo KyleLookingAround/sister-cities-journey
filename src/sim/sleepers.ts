@@ -1,16 +1,19 @@
 // A sleeper's times by rule (R26, the night trains): it leaves in the evening, not before about half past eight, and
 // arrives an hour and a half after the day has come at its destination, so the last of the ride is in daylight; the
 // time that leaves over it spends standing at its quiet calls in the small hours, as real night trains ease along and
-// wait, and where that would be more than a few hours it leaves earlier instead. Applied to every sleeper the skeleton
+// wait, and where that would be more than a few hours it leaves later instead. Applied to every sleeper the skeleton
 // folds in (src/sim/skeleton.ts) and to the night services made by rule (src/data/network/nights.json), the same code.
 // Pure.
 import { sunAt } from './sun.ts';
-import type { PatternDef } from './types.ts';
+import { countryOfLang } from './borders.ts';
+import { clockKey, utcOffset } from './zones.ts';
+import type { NetworkDef, PatternDef } from './types.ts';
 
-/** The rule's numbers: the earliest it leaves, how long after dawn it arrives, the most it stands in all before leaving
- *  earlier instead, the small hours its quiet calls are in (s after midnight, its first call's clock) and the sun's
+/** The rule's numbers: the earliest it leaves and the latest (in the small hours), how long after dawn it arrives, the
+ *  most it stands in all before leaving later instead, the small hours its quiet calls are in (s after midnight, its
+ *  first call's clock) and the sun's
  *  height at dawn (civil twilight's edge, degrees). */
-export const SLEEPER = { earliest: 20.5 * 3600, afterDawn: 1.5 * 3600, mostStands: 3 * 3600, quietFrom: 0, quietTo: 5 * 3600, dawn: -6 } as const;
+export const SLEEPER = { earliest: 20.5 * 3600, latest: 5 * 3600, afterDawn: 1.5 * 3600, mostStands: 3 * 3600, quietFrom: 0, quietTo: 5 * 3600, dawn: -6 } as const;
 
 const DAY = 86400;
 
@@ -40,11 +43,12 @@ export function retime(p: PatternDef, dawn: number): void {
   // (the morning after it leaves)
   const morning = dawn < dep ? dawn + DAY : dawn, want = Math.max(dep + run, morning + SLEEPER.afterDawn);
   dep = Math.max(dep, SLEEPER.earliest);
-  // more to wait than it stands in all: it leaves earlier, not before the earliest
+  // more to wait than it stands in all (a short one, a portion run on from a sleeper's main train): it leaves later,
+  // in the small hours if need be, but no later than five
   const over = want - (dep + run) - SLEEPER.mostStands;
-  if (over > 0) dep = Math.max(SLEEPER.earliest, dep - over);
+  if (over > 0) dep = Math.min(SLEEPER.latest + DAY, dep + over);
   const slack = Math.max(0, Math.round((want - (dep + run)) / 60));
-  p.hours = [Math.floor(dep / 3600), Math.floor(dep / 3600)]; p.minutes = [Math.floor(dep / 60) % 60];
+  p.hours = [Math.floor(dep % DAY / 3600), Math.floor(dep % DAY / 3600)]; p.minutes = [Math.floor(dep / 60) % 60];
   if (!slack) return;
   // (its least ride longer by what it stands, so a short hop over a stand still isn't sold)
   if (p.minRide) p.minRide += slack;
@@ -61,4 +65,22 @@ export function retime(p: PatternDef, dawn: number): void {
     if (quiet[q] === i) { added += share(q); q++; }
     if (c.dep !== undefined) c.dep += added;
   });
+}
+
+/** The sleepers already timed: timing one twice would stand it twice over. */
+const TIMED = new WeakSet<PatternDef>();
+/** A sleeper (a pattern with a least ride) timed by the rule, once: its destination's dawn on its region's day, in its
+ *  first call's clock (`country` that call's where the network can't say, a skeleton station's). */
+export function timeSleeper(net: NetworkDef, p: PatternDef, country?: string): void {
+  if (!p.minRide || TIMED.has(p)) return;
+  TIMED.add(p);
+  const first = net.places[p.calls[0]?.place ?? ''], end = net.places[p.calls[p.calls.length - 1]?.place ?? ''];
+  if (!first || !end) return;
+  const date = net.regions[end.region]?.date ?? net.regions[first.region]?.date ?? '2026-11-28', cc = country ?? countryOfLang(first.lang ?? 'en-GB');
+  retime(p, dawnAt(date, end.lat, end.lon) + utcOffset(clockKey(cc, first.region), date));
+}
+/** Every sleeper in a network timed by the rule (a built line's too), as its call rules are applied. */
+export function timeSleepers(net: NetworkDef): NetworkDef {
+  for (const p of net.patterns) timeSleeper(net, p);
+  return net;
 }

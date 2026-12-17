@@ -18,6 +18,7 @@ import type { AvatarLook } from './avatar.ts';
 import { toXZ } from './geo.ts';
 import { EDGE, carMiddle, seatsOf, type Seat, type UnitSpec } from './units.ts';
 import type { Track } from './route.ts';
+import { platformNamed } from './platform.ts';
 import type { PlaceDef, RouteDef } from './types.ts';
 import type { Walk } from './walk.ts';
 import crowdJson from '../data/crowd.json';
@@ -264,7 +265,10 @@ export class Crowd {
 
   private platformUse(f: CrowdHost['frames'][number], callSide: 'left' | 'right'): PlatformUse {
     const half = Math.min(this.host.length / 2 + 6, 110), place = this.host.route.places[f.place];
-    const pf = place?.platforms?.find(p => p.id === f.platform) ?? place?.platforms?.[0];
+    // (the platform its number names, of an island's two numbers the one by where the train stops: src/sim/platform.ts)
+    const stop = f.track.at(Math.max(0, Math.min(f.track.length, f.at))), o = this.host.route.origin;
+    const fromStop = (p: { outline?: [number, number][]; edge?: [number, number][] }) => Math.min(...(p.edge ?? p.outline ?? []).map(([la, lo]) => { const q = toXZ(la, lo, o); return Math.hypot(q.x - stop.x, q.z - stop.z); }));
+    const pf = platformNamed(place?.platforms ?? [], f.platform, fromStop) ?? place?.platforms?.[0];
     const along = (pts: [number, number][]): [number, number] | null => {
       let lo = Infinity, hi = -Infinity;
       for (const [lat, lon] of pts) {
