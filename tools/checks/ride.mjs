@@ -9,7 +9,7 @@
 // built and of the skeleton, are ride-lines' (split from this group on 14 December 2026 with the coordinator's
 // agreement while its owner, skeleton-europe, was away: it had outgrown its time limit). Screenshots of a failure go to
 // build/check/.
-// Covers: @page @sim src/boot.ts src/render/train.ts src/render/view/camera.ts src/render/sky.ts src/render/sound/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/view/walk.ts src/ui/legs.ts src/ui/loading.ts index.html
+// Covers: @page @sim src/boot.ts src/render/traffic/train.ts src/render/view/camera.ts src/render/sky.ts src/render/sound/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/traffic/legs.ts src/render/traffic/bus.ts src/render/line/concourse.ts src/render/view/walk.ts src/ui/legs.ts src/ui/loading.ts index.html
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -24,6 +24,13 @@ export default async function ({ open, ok, side, out }) {
         await page.evaluate(() => document.querySelector('.start .go .primary').click());
         const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
         ok('ride: Start dismisses the start screen and shows the HUD', begun && await page.locator('.hud:not(.gone)').count() === 1);
+        // the cars' plainer seats (for a car seen from another) are built after the first frame, a few seats at a time
+        // (about 4 ms a slice), so no one frame waits for a car's worth: counted in slices and frames, not timed (a software
+        // renderer's frame takes seconds, and the slices come about one a frame there)
+        const f0 = await page.evaluate(() => window.__frames ?? 0);
+        const far = await page.waitForFunction(f0 => { const f = window.__view.farSeats(); return f.length && f.every(n => n > 0) || (window.__frames ?? 0) - f0 > 400 ? f : null; }, f0, { timeout: 900000, polling: 250 }).then(h => h.jsonValue(), () => page.evaluate(() => window.__view.farSeats()));
+        const slices = await page.evaluate(() => window.__view.farSlices());
+        ok('ride: every car\'s far seats are built soon after the start, over many slices', Array.isArray(far) && far.length > 0 && far.every(n => n > 0) && slices > 2 * far.length, `${JSON.stringify(far)}, ${slices} slices`);
         // the clock runs: the journey's time moves on with the page's frame time (not the wall clock, which a loaded machine
         // stretches), and at 4x it moves four times as far for the same frame time
         const sample = () => page.evaluate(() => ({ t: window.__journey.t, f: window.__frameT ?? 0 }));
@@ -131,7 +138,9 @@ export default async function ({ open, ok, side, out }) {
           const r = await page.evaluate(async c => { const j = window.__journey; j.jumpToStep(1, c.from - 1); j.pause(false); j.setRate(4); await new Promise(res => { const tick = () => j.t >= c.to || j.step !== 1 ? res() : setTimeout(tick, 100); tick(); }); j.pause(true); return { t: j.t, step: j.step, hud: j.hud().line1 }; }, coach.cut);
           const fade = await page.waitForFunction(() => window.__journey.legs().fade > 0.3, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
           const lg = await page.evaluate(() => window.__journey.legs());
-          ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, fade: lg.fade, caption: lg.caption }));
+          // (each part said on its own, so a failure names which: the step, the clock past the cut, the fade seen within the
+          // wait, the caption)
+          ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, cutTo: coach.cut.to, fadeSeen: fade, fade: lg.fade, caption: lg.caption }));
         }
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(1, -0.5); j.pause(false); });
         const card = await page.waitForFunction(() => !!document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);

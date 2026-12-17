@@ -19,7 +19,7 @@ const modeWords = (s: Station): string => !s.modes.length ? '' : s.stop ? (s.mod
 
 export interface Journey { from: string; to: string }
 export interface SavedJourney extends Journey { name: string }
-export interface IconicJourney extends Journey { name: string; why: string; country: string; tags: string[] }
+export interface IconicJourney extends Journey { name: string; why: string; country: string; tags: string[]; at?: string }
 export type Tier = 'all' | 'detail' | 'outline';
 
 /** What the picker needs: the journey loaded, the stations, which can start and where each can reach, the journey's
@@ -35,7 +35,7 @@ export interface PickerData extends Journey {
   countries: string[]; tier: Tier;
   /** Today's journey, the same for everyone (src/sim/daily.ts), and this device's streak on it. */
   daily: (IconicJourney & { streak: Streak }) | null;
-  change(from: string, to: string): void;
+  change(from: string, to: string, at?: string): void;
   keep(saved: SavedJourney[]): void;
   filter(countries: string[], tier: Tier): void;
 }
@@ -115,7 +115,7 @@ export function buildPicker(d: PickerData): Picker {
     const kids = [h('span', { class: 'label' }, onIt ? 'Today\'s journey · you\'re on it' : 'Today\'s journey'), h('b', {}, `${flag(dj.country)} ${dj.name}`.trim()), h('span', { class: 'daily-why' }, dj.why), meta];
     return onIt ? h('div', { class: `daily ${where} here`, 'data-daily': '' }, ...kids)
       // (no label of its own: what the card shows is its name)
-      : h('button', { class: `daily ${where}`, type: 'button', 'data-daily': '', onclick: () => d.change(dj.from, dj.to) }, ...kids);
+      : h('button', { class: `daily ${where}`, type: 'button', 'data-daily': '', onclick: () => d.change(dj.from, dj.to, dj.at) }, ...kids);
   };
   const dailyStart = dailyCard('on-start'), dailySheet = dailyCard('in-sheet');
   const setDailyCount = (n: number) => { for (const c of counts) { c.hidden = n < 0; c.textContent = n < 0 ? '' : n === 0 ? 'No one else on it just now' : `${n} other${n === 1 ? '' : 's'} on it now`; } };
@@ -163,7 +163,7 @@ export function buildPicker(d: PickerData): Picker {
   }
 
   // ---- choosing ----
-  const go = (j: Journey) => { if (same(j, here)) close(); else d.change(j.from, j.to); };
+  const go = (j: Journey & { at?: string }) => { if (same(j, here)) close(); else d.change(j.from, j.to, j.at); };
   const choose = (o: HTMLElement) => {
     if (o.getAttribute('aria-disabled') === 'true') return;
     const pick = o.dataset.id!;

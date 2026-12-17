@@ -8,6 +8,7 @@ import type { Trip, Connection } from '../sim/legs.ts';
 import type { BusSnap } from '../sim/bus.ts';
 import { shortName } from '../sim/bus.ts';
 import { hhmm, secs } from '../sim/journey.ts';
+import { callName } from '../sim/calls.ts';
 /** A timetable's time on the 24-hour clock (31:09, the next morning's, is 07:09). */
 const at = (t: string): string => hhmm(secs(t));
 import type { Snapshot } from '../sim/journey.ts';
@@ -95,7 +96,7 @@ export function connectionWords(trip: Trip, snap: Snapshot, onPlatform: boolean)
   const j = trip.steps.find(s => s.kind === 'rail' && s.journey.leg.id !== trip.firstJourney?.leg.id && s.journey.leg.from === c.place);
   if (!j || j.kind !== 'rail') return {};
   const first = j.journey.stops[0]!, late = Math.max(0, first.dep - first.ttDep);
-  return { line1: `${at(c.taken.dep)} ${c.taken.headsign}`, line2: `Plat ${c.taken.platform} · ${j.journey.unit.cars} coaches · calling at ${j.journey.stops.slice(1).map(s => s.name).join(', ')}`,
+  return { line1: `${at(c.taken.dep)} ${c.taken.headsign}`, line2: `Plat ${c.taken.platform} · ${j.journey.unit.cars} coaches · calling at ${j.journey.stops.slice(1).map(s => callName(s.name, s.call.only)).join(', ')}`,
     status: late >= 60 ? { text: `Exp ${hhmm(j.journey.start + first.dep)}`, late: true } : { text: 'On time', late: false },
     notice: snap.phase === 'waiting' ? missedNotice(c) : '' };
 }

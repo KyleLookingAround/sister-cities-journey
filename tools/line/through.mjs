@@ -13,7 +13,7 @@ import { rawKeep, rawPull } from '../rawstore.mjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash, operatorNow } from './core.mjs';
+import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash, operatorNow, nameOnBoard } from './core.mjs';
 import { lineRecords, junctionsOf } from './network.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -33,6 +33,14 @@ net.patterns = [...net.patterns.filter(p => !ownsHere.has(p.id)), ...asideHere.f
 
 const corridorFile = id => JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8'));
 const files = new Map(); const fileOf = id => files.get(id) ?? files.set(id, corridorFile(id)).get(id);
+// a pattern set aside comes back as its corridor's path now runs: each call at the path's own platform there (its line,
+// built again since, can have moved them: a train back at Stockport's platform 0 that the path no longer passes; none
+// where the path names none)
+for (const a of asideHere) {
+  if (!net.patterns.includes(a)) continue;
+  const c = fileOf(a.corridor), P = c.paths?.[a.path ?? c.ref ?? 'main']; if (!P) continue;
+  for (const x of a.calls) { const st = P.stations?.find(s => s.place === x.place); if (!st) continue; if (st.platform) x.platform = st.platform; else delete x.platform; }
+}
 const corridors = Object.entries(net.corridors).filter(([, c]) => c.region === regionId).map(([id, c]) => ({ id, stations: c.paths[fileOf(id).ref].stations }));
 const places = Object.entries(net.places).filter(([, p]) => p.region === regionId && p.kind === 'station');
 const kLat = 111320, near = (lat, lon) => {
@@ -265,7 +273,7 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   const [offset, choice] = fit; last.path = [last.path, ...last.alike][choice]; options[choice].forEach((c, n) => { platforms[n] = c.platform; });
   for (const t of then) delete t.alike;
   keys.add(key); replaced.add(rel.id);
-  const callNames = calls.slice(1).map(nameOf), lname = rel.ref ?? op, endsHere = headsign === nameOf(calls[calls.length - 1]);
+  const callNames = calls.slice(1).map(nameOf), lname = nameOnBoard(rel.ref, op, 'GB'), endsHere = headsign === nameOf(calls[calls.length - 1]);
   const announcements = [{ when: { board: true }, lang: country.lang, text: AN.board(lname, headsign, listOf(callNames, AN.and)) },
     ...calls.slice(1).map((pl, k) => ({ when: { approach: pl }, lang: country.lang, text: k === calls.length - 2 && endsHere ? AN.last(nameOf(pl), op) : AN.next(nameOf(pl), null) }))];
   made.push({

@@ -1,5 +1,5 @@
 // The page: joins the sim, the world and the panels. It draws the morning's departures from the seed (src/sim/day.ts),
-// builds the scene, the world (src/render/world.ts) and the line (src/render/line.ts), puts the chosen train on its
+// builds the scene, the world (src/render/world.ts) and the line (src/render/line/line.ts), puts the chosen train on its
 // track, and runs the loop: the clock moves the journey on, the train and the passenger's eyes follow it, the sound
 // and the HUD are told. The start screen sits over the live platform until Start. A reload carries on where it was
 // (twin-towns-save-v1). For the checks and shots: window.__seed seeds it, window.__alter (or ?alter=1) forces the
@@ -32,13 +32,13 @@ import { buildBoard } from './ui/board.ts';
 import { CREDITS, creditsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, skeletonComplete, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, dailyJourney, skeletonComplete, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, nightTrain, askedAt } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf } from './sim/daily.ts';
 import { DAILY_EVERY } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
 import { framesOf } from './sim/legs.ts';
-import { LegsView } from './render/legs.ts';
+import { LegsView } from './render/traffic/legs.ts';
 import { buildWays, connectionBoard } from './ui/legs.ts';
 import { cultureLines } from './app/facts.ts';
 import { shareUrl, seedAsked } from './app/share.ts';
@@ -47,7 +47,7 @@ import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, boardOthers } from './sim/traffic.ts';
-import { TrafficView } from './render/traffic.ts';
+import { TrafficView } from './render/traffic/traffic.ts';
 import { toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset, clockKey } from './sim/zones.ts';
 import { countryOfLang, drivesLeft } from './sim/borders.ts';
@@ -61,7 +61,7 @@ import { dressHalls, dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { OVERTURE_CREDIT } from './render/device/overture.ts';
-import { shelterAdverts } from './render/decals.ts';
+import { shelterAdverts } from './render/art/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook } from './render/regionlook.ts';
 import { landLookup } from './render/land.ts';
@@ -76,6 +76,7 @@ import { walkInFloor } from './page/walk-in.ts';
 import { carriageThings } from './page/carriage.ts';
 import { onwardOf } from './page/onward.ts';
 import { rideLoop } from './page/loop.ts';
+import { SystemClock } from './render/system.ts';
 import { hudWords } from './page/hud-words.ts';
 import { moversOf } from './page/movers.ts';
 import { startScreen } from './page/start-screen.ts';
@@ -89,6 +90,9 @@ declare global {
 }
 
 watchErrors();
+// each renderer system's part of the frame, timed (src/render/system.ts)
+const systems = new SystemClock();
+let nightOff = false;
 /** The page's live parts, for the modules moved out of this file (src/page/page.ts). */
 const page: Page = {
   get started() { return started; }, get T() { return T; }, set T(v) { T = v; }, get snap() { return snap; }, get seed() { return seed; }, get plan() { return trips.plan; }, get plans() { return trips.plans; },
@@ -97,7 +101,7 @@ const page: Page = {
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trips.trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return seams.world; }, get train() { return trips.train; }, get people() { return trips.people; }, get avatar() { return avatar; },
   get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
-  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; },
+  get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; }, systems, get nightOff() { return nightOff; }, set nightOff(v) { nightOff = v; },
   get overShown() { return loop.overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
   get journey() { return journey; }, get walkIn() { return walkIn; }, set walkIn(v) { walkIn = v; }, get together() { return together; }, get tier0() { return tier0; }, get canvas() { return canvas; }, get ui() { return ui; },
@@ -241,7 +245,7 @@ function draw(): boolean {
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
 void Promise.all([lineReady, framed]).then(() => compiled(renderer, scene, camera)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
 const legs = new LegsView(scene, route, skies.env, wantsShadows(prefs), ground);
-// adshel posters on the bus legs' shelters (src/render/decals.ts), in the decals' atlas
+// adshel posters on the bus legs' shelters (src/render/art/decals.ts), in the decals' atlas
 legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } };
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
  *  for the picker and the Daily journey), then the files for the other times of day, in the background. */
@@ -283,7 +287,9 @@ const { choose, makeTrip, enterStep, advance, onRail, lastStep, stepSkip, replan
 const movers = moversOf(page);
 /** The other trains on the start's board: the next few leaving in the quarter of an hour from the start. */
 const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trips.trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
-const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
+// (on the Night train, its own words for when: src/page/start-screen.ts)
+const onNightTrain = (): boolean => !!askedAt() && !!nightTrain(journey.from, journey.to) && route.legs.some(l => l.kind === 'rail' && l.sleeper);
+const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${onNightTrain() ? 'Night train' : WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
 /** The start screen's line: the day and the station. */
 const dateWords = () => new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`;
 
@@ -315,7 +321,8 @@ const { start, refreshStart: refreshStartScreen, tripData } = startScreen(page, 
 function refreshStart(): void { refreshStartScreen(); }
 const connBoard = connectionBoard();
 const hud = buildHud({
-  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
+  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; if (r === 1 && clock.pace) { nightOff = true; clock.dropPace(); } tick(); },
+  night: () => { nightOff = true; clock.dropPace(); tick(); },
   skip: () => skip(),
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
   view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },
@@ -373,7 +380,7 @@ function restart(): void {
   start.setResume(false); refreshStart();
   hud.show(false); start.show(); chrome.reset();
 }
-function jumpTo(t: number): void { rig.cut(); if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
+function jumpTo(t: number): void { rig.cut(); if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); line.stale(); }
 function skip(): void {
   const s = aboard.skipStop(T, stepSkip(T));
   // with others on the public clock, Skip hops to an earlier departure at the matching point (src/together.ts)

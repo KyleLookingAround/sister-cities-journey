@@ -1,6 +1,7 @@
 // The page's live parts, as the feature modules in src/page/ read them: one object the start-up file (src/main.ts)
 // makes, its getters reading the start-up file's own state, so a module moved out of it reads and sets the same values
 // it did there. A part moves into the module that owns it as the start-up file shrinks (docs/decisions/ADR-2026-12-13-architecture.md).
+import type { SystemClock } from '../render/system.ts';
 import type * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
 import type { Journey, Snapshot } from '../sim/journey.ts';
@@ -11,18 +12,18 @@ import type { Weather, WeatherPlace } from '../sim/weather.ts';
 import type { Clock, Rate } from '../app/clock.ts';
 import type { Prefs } from '../app/prefs.ts';
 import type { SceneParts } from '../render/scene.ts';
-import type { TrainView, Ground } from '../render/train.ts';
+import type { TrainView, Ground } from '../render/traffic/train.ts';
 import type { CrowdView } from '../render/people/crowd.ts';
 import type { Avatar } from '../render/people/avatar.ts';
 import type { EyeRig } from '../render/view/camera.ts';
 import type { OutsideRig } from '../render/view/outside.ts';
 import type { Sound } from '../render/sound/sound.ts';
 import type { World } from '../render/world.ts';
-import type { TunnelDark } from '../render/tunnels.ts';
-import type { LegsView } from '../render/legs.ts';
-import type { TrafficView } from '../render/traffic.ts';
-import type { TramHold } from '../render/tram-hold.ts';
-import type { RoadTraffic } from '../render/roads.ts';
+import type { TunnelDark } from '../render/line/tunnels.ts';
+import type { LegsView } from '../render/traffic/legs.ts';
+import type { TrafficView } from '../render/traffic/traffic.ts';
+import type { TramHold } from '../render/traffic/tram-hold.ts';
+import type { RoadTraffic } from '../render/traffic/roads.ts';
 import type { WeatherView } from '../render/weather.ts';
 import type { HudInfo } from '../ui/hud.ts';
 import type { buildAboard } from '../ui/aboard.ts';
@@ -31,7 +32,7 @@ import type { buildOverheard } from '../ui/overheard.ts';
 import type { Sheet } from '../ui/sheet.ts';
 import type { Clearance } from '../render/view/clearance.ts';
 import type { Culler } from '../render/view/cull.ts';
-import type { WorldDecals } from '../render/decals.ts';
+import type { WorldDecals } from '../render/art/decals.ts';
 import type { RegionLook } from '../render/regionlook.ts';
 import type { Sky } from '../render/sky.ts';
 import type { Together } from '../together.ts';
@@ -95,6 +96,10 @@ export interface Page {
   readonly frameNow: string | null;
   readonly swapping: Promise<void> | null;
   readonly heldRate: Rate | null;
+  /** The night's pace let go for this journey (the player's 1× or the night chip): src/page/loop.ts. */
+  nightOff: boolean;
+  /** Each renderer system's part of the frame, timed (src/render/system.ts). */
+  readonly systems: SystemClock;
   readonly overShown: boolean;
   /** Where the passenger's train is (x, z, and its heading), as the loop last placed it. */
   readonly trainAt: { x: number; z: number; dx: number; dz: number };

@@ -63,13 +63,14 @@ test('stations: built in detail or outline, from their region\'s tier', () => {
 });
 
 test('stations: the iconic journeys are well formed, and those whose line is built can be planned', () => {
-  const s = JSON.parse(readFileSync(new URL('../src/data/iconic.json', import.meta.url), 'utf8')) as { journeys: { from: string; to: string; name: string; why: string; country: string; tags: string[] }[] };
+  const s = JSON.parse(readFileSync(new URL('../src/data/iconic.json', import.meta.url), 'utf8')) as { journeys: { from: string; to: string; name: string; why: string; country: string; tags: string[]; at?: string }[] };
   const ids = new Set<string>();
   for (const j of s.journeys) {
     assert.ok(j.name && j.why && /^[A-Z]{2}$/.test(j.country) && Array.isArray(j.tags), j.name);
     assert.ok(!ids.has(`${j.from}>${j.to}`), `${j.name}: once`); ids.add(`${j.from}>${j.to}`);
-    // a journey whose stations both have trains is one its line has built: it must plan
-    const built = starts(net).includes(j.from) && net.patterns.some(p => p.calls.some(c => c.place === j.to));
+    // a journey whose stations both have trains is one its line has built: it must plan (one ridden at a clock of its
+    // own, a sleeper over skeleton lines too, is planned with the skeleton from it: test/named-journeys.test.ts)
+    const built = !j.at && starts(net).includes(j.from) && net.patterns.some(p => p.calls.some(c => c.place === j.to));
     if (built) assert.ok(destinations(net, j.from).includes(j.to), `${j.name}: ${j.from} to ${j.to}`);
   }
   for (const must of ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde']) assert.ok(ids.has(must) && starts(net).includes(must.split('>')[0]!), must);

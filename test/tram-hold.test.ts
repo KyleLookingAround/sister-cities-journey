@@ -1,9 +1,9 @@
-// The other trams drawn on a tram line (src/render/tram-hold.ts): each stops at the street's lights on its stage, its
+// The other trams drawn on a tram line (src/render/traffic/tram-hold.ts): each stops at the street's lights on its stage, its
 // run put back by the wait, keeps behind the tram ahead, and never stands in the passenger's tram's way.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TramHold, type TramRun, type TrackLight } from '../src/render/tram-hold.ts';
-import { green, type Sig } from '../src/render/road-junctions.ts';
+import { TramHold, type TramRun, type TrackLight } from '../src/render/traffic/tram-hold.ts';
+import { green, type Sig } from '../src/render/traffic/road-junctions.ts';
 import type { Track } from '../src/sim/route.ts';
 
 const track = {} as Track;

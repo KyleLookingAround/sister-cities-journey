@@ -46,6 +46,13 @@
    "Class 195"
   ]
  },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/fort-william-mallaig",
+ "sizes": {
+  "fine": 528,
+  "world": 169,
+  "bytes": 4315877,
+  "gzip": 1437335
+ },
  "relations": [
   {
    "id": 3224915,
@@ -96,7 +103,7 @@
   },
   {
    "id": 3224918,
-   "kind": "long",
+   "kind": "regional",
    "operator": "ScotRail",
    "name": "West Highland Line: Glasgow Queen Street => Mallaig",
    "from": "Glasgow Queen Street",
@@ -161,7 +168,7 @@
   },
   {
    "id": 3224919,
-   "kind": "long",
+   "kind": "regional",
    "operator": "ScotRail",
    "name": "West Highland Line: Mallaig => Glasgow Queen Street",
    "from": "Mallaig",
@@ -229,21 +236,14 @@
   "fort-william-mallaig": [
    [
     0,
-    67657.30947506525
+    67656.2913738984
    ]
   ],
   "mallaig-fort-william": [
    [
     0,
-    67635.53696234147
+    67634.41316291141
    ]
   ]
- },
- "sizes": {
-  "fine": 528,
-  "world": 169,
-  "bytes": 4315877,
-  "gzip": 1437335
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/fort-william-mallaig"
+ }
 }

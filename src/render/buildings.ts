@@ -41,7 +41,7 @@ import { inside } from './canopy-rule.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
-import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
+import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, SQUARE };

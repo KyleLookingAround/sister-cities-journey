@@ -1067,6 +1067,11 @@ On the roadmap as R22. A strip of the journey by country, with each border's con
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
+## From what landed on 16 December
+
+- **Pace any long journey** (*suggested*, from architecture's night pace): the same schedule, with "quiet" taken from the dull stretches (no call, landmark, viaduct or station passed) rather than the dark, so a long day journey passes quickly between the sights. It is the pacing idea from the owner's big-ideas round, now with its engine built. Serves R26 and R14.
+- **The night chip as a story**: "Night ×20 · real time again at Crewe, 01:58" could also name what the player just slept through ("Passed Preston, Lancaster, Carlisle"), from the calls and lit passes the pace already knows. Serves R26 step 4 and the logbook (R20).
+
 ## From what landed on 13 December
 
 - **Walls in the local stone** (from world-on-device, after the area review saw Aveiro's walls in red brick): boundary walls take their material from the country and regional packs by rule, white render and granite in Portugal, flint in the Chilterns, slate in Snowdonia. Serves R24 and the one builder.

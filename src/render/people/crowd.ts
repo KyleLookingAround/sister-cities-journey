@@ -19,7 +19,7 @@ import { soften } from '../materials.ts';
 import { CUSHION, PLATFORM, carMiddle, type UnitSpec } from '../../sim/units.ts';
 import type { Crowd, CrowdEntry, Dress } from '../../sim/crowd.ts';
 import type { Track, TrackPoint } from '../../sim/route.ts';
-import type { Ground } from '../train.ts';
+import type { Ground } from '../traffic/train.ts';
 
 type C = THREE.Color;
 const WHITE = new THREE.Color(1, 1, 1);

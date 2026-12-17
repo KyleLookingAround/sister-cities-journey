@@ -18,7 +18,7 @@ import {
 import { Online, dropRide, loadMode, loadRide, othersOffered, saveGuest, saveRide, loadOpen, type Whereabouts } from './app/online.ts';
 import { load, save, drop } from './app/storage.ts';
 import { OtherPlayers, type OtherView } from './render/people/others.ts';
-import type { TrainView, Ground } from './render/train.ts';
+import type { TrainView, Ground } from './render/traffic/train.ts';
 import { buildAccount, type AccountUi } from './ui/account.ts';
 import { buildFriends } from './ui/friends.ts';
 import { h } from './ui/dom.ts';
@@ -94,6 +94,8 @@ export class Together {
   token: string | null = null;
   private clock: PartyClock | null = null;
   avoid: number[] = [];
+  /** The train (its run's id) the seats in `avoid` are on. */
+  avoidOn: string | undefined;
   /** Set by the page: plan the day again (the seats to leave free have changed, or the lead's train). */
   onReplan: () => void = () => {};
   /** The clock jumped (a hop, or back to the public clock): the page asks once, after the next t(), so nothing said
@@ -190,7 +192,9 @@ export class Together {
   }
 
   /** The day's options this mode adds: the seats to leave free, and the seat to sit near. */
-  dayOpts(): { avoid: number[]; near?: number } { return { avoid: this.avoid, ...(this.near !== undefined ? { near: this.near } : {}) }; }
+  dayOpts(): { avoid: number[]; avoidOn?: string; near?: number; nearOn?: string } {
+    return { avoid: this.avoid, ...(this.avoidOn ? { avoidOn: this.avoidOn } : {}), ...(this.near !== undefined ? { near: this.near, ...(this.want ? { nearOn: this.want } : {}) } : {}) };
+  }
 
   /** Which train to put the player on, given the one asked for: the lead's when following; else one still to catch. */
   pick(plans: Plan[], id: string | undefined, nowMs = this.now()): string | undefined {
@@ -394,7 +398,7 @@ export class Together {
     // the seat: leave free what others on this train hold, if they sat first or their name comes first
     const avoid = seatsTaken(list.filter(p => p.spot.kind === 'seat' || p.name.toLowerCase() < mine.toLowerCase()), run);
     if (this.resettle && this.acc.live >= LISTEN) { this.resettle = false; if (avoid.includes(j.seat)) change = true; }
-    if (avoid.join() !== this.avoid.join()) { this.avoid = avoid; if (before) change = true; }
+    if (avoid.join() !== this.avoid.join() || run !== this.avoidOn) { this.avoid = avoid; this.avoidOn = run; if (before) change = true; }
     if (change) this.onReplan();
   }
 

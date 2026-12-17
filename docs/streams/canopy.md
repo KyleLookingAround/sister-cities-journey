@@ -25,6 +25,8 @@
 
 ## Found
 
+**Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/lineside.ts` is now `src/render/line/lineside.ts` (`trees.ts` and `canopy-rule.ts` stay put till the ground's folder is arranged). The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
+
 - The built lines' squares carry no vineyard (V) or orchard (O) cover: they were built before those classes, so their vineyards are plain fields and get no rows until the junctions stream remakes their cover (told them, 8 December).
 
 - The roadmap's "lone slab after Edale" was a mapped dry-stone wall, already drawn as one (area review, docs/reviews/areas.md). The "open country between towns bare" is Low's: the data has hedges (Exeter–Plymouth's squares 72 a square, Settle–Carlisle's 6 with 24 walls, the Pennines being walled), but Low drew none.

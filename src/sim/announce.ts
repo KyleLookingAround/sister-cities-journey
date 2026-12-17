@@ -2,7 +2,11 @@
 // own, else its country's first, else British English), filled in, with times said the country's way. Pure.
 import FILE from '../data/countries/announce.json';
 
-export interface Sayings { say: string; and: string; platform: string; here: string; arrive: string; arriveNonstop: string; late: string; short: string; alter: string; hold: string; welcome: string; welcomeLast: string; next: string; last: string }
+export interface Sayings { say: string; and: string; platform: string; here: string; arrive: string; arriveNonstop: string; late: string; short: string; alter: string; hold: string; welcome: string; welcomeLast: string; next: string; last: string;
+  /** A train's calls only to pick up or only to set down (src/sim/calls.ts): named once aboard, and said on the way into each. */
+  pickUpList: string; setDownList: string; pickUpHere: string; setDownHere: string;
+  /** A sleeper's first words of the morning (src/sim/journey.ts, morningAt): {to}, {time} its arrival there. */
+  morning: string }
 const LANGS = (FILE as { langs: Record<string, Sayings> }).langs;
 
 /** The templates for a language tag: its own, else the first of its language's (de-LI is de-DE), else British English. */

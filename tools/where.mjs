@@ -1,6 +1,6 @@
 // Ask the repository's map (tools/map.mjs, build/map.json; rebuilt here when missing or older than HEAD) about a path,
 // a symbol or a word, one line per answer:
-//   node tools/where.mjs src/render/line.ts     who owns it, what checks and tests cover it (and the command), which
+//   node tools/where.mjs src/render/line/line.ts     who owns it, what checks and tests cover it (and the command), which
 //                                                docs and decisions describe it, what it imports and what imports it,
 //                                                which tool builds it from which source, and what a change may break
 //   node tools/where.mjs buildStyleAt            a symbol: where it's defined, and the same for that file

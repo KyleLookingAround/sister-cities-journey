@@ -19,7 +19,7 @@ import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
 import { SURFACE } from './scene.ts';
 import { GROUND, groundDefaults } from './land.ts';
-import { BORE_MIN } from './tunnels.ts';
+import { BORE_MIN } from './line/tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
 import { runIds, runOf } from '../sim/route.ts';
@@ -104,11 +104,14 @@ export class RailLine {
   private cellD = new Map<number, Float64Array>();
   /** each filled cell's nearest distance from its centre (to know which a stretch added can change) */
   private near = new Map<number, number>();
-  private static CELL = 200;
+  /** (a cell's size sets how many segments a look goes through, about every one within its half diagonal of its middle,
+   *  and how many cells' lists are made: 50 m cells over a 200 m grid took the least, 35% less than 200 over 1000, at
+   *  Stockport's start at 4x CPU, the answers the same, 15 December) */
+  private static CELL = 50;
   /** Each segment filed under the GRID m cells its box touches, so a cell's list looks only round it (list): every
    *  segment of the line was measured for every cell asked for, most of the rail level's time (14 December). */
   private grid = new Map<number, number[]>();
-  private static GRID = 1000;
+  private static GRID = 200;
   /** list's marks of the segments it has measured for a cell (a stamp a cell), and their distances. */
   private stamp = new Int32Array(0); private dist = new Float64Array(0); private stamped = 0;
   constructor(rail: TerrainData['rail']) {
@@ -129,7 +132,7 @@ export class RailLine {
       const i = Math.floor(key / 100000) - 50000, j = key % 100000 - 50000, cx = (i + 0.5) * C, cz = (j + 0.5) * C;
       if (Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(z0 - cz, 0, cz - z1)) <= m + 2 * half) { this.cells.delete(key); this.cellD.delete(key); this.near.delete(key); }
     }
-    this.box = [x0, z0, x1, z1];
+    this.box = [x0, z0, x1, z1]; this.filledKeys = null;
     // (the new segments filed: from the last point in before, which only joins them if it didn't end a leg)
     const G = RailLine.GRID;
     for (let s = Math.max(0, was - 1); s < n - 1; s++) {
@@ -140,6 +143,9 @@ export class RailLine {
       }
     }
   }
+  /** The GRID cells with segments filed in them (made again after a stretch is added). */
+  private filledKeys: number[] | null = null;
+  private filled(): number[] { return this.filledKeys ??= [...this.grid.keys()]; }
   /** The box (x0, z0, x1, z1) of the stretch added last. */
   box: [number, number, number, number] = [0, 0, 0, 0];
   private d2(k: number, x: number, z: number): number {
@@ -165,14 +171,20 @@ export class RailLine {
         for (const k of g) if (this.stamp[k] !== stamp) { this.stamp[k] = stamp; const dk = Math.sqrt(this.d2(k, cx, cz)); this.dist[k] = dk; found.push(k); if (dk < m) m = dk; }
       }
     }
-    let out: number[];
     if (r > RINGS) {
-      m = Infinity; const d = new Float64Array(n);
-      for (let k = 0; k < n - 1; k++) { if (this.last[k]) { d[k] = Infinity; continue; } d[k] = Math.sqrt(this.d2(k, cx, cz)); if (d[k]! < m) m = d[k]!; }
-      out = []; for (let k = 0; k < n - 1; k++) if (d[k]! <= m + 2 * half) out.push(k);
-    } else out = found.filter(k => this.dist[k]! <= m + 2 * half);
+      // far from the line (a ground tile's corner off the map, the sky's openness far out): every GRID cell with segments
+      // in, nearest the centre first, till the next is further than m + 2 half; the same segments as the whole line
+      // gone through, each filed under every cell its box touches (it was the whole line, for half the cells asked for
+      // at Stockport's start)
+      const st = ++this.stamped; m = Infinity; found.length = 0;
+      const order = this.filled().map(g => { const a = Math.floor(g / 100000) - 50000, b = g % 100000 - 50000; return [Math.hypot(Math.max(a * G - cx, 0, cx - (a + 1) * G), Math.max(b * G - cz, 0, cz - (b + 1) * G)), g] as [number, number]; }).sort((p, q) => p[0] - q[0]);
+      for (const [bd, g] of order) {
+        if (bd > m + 2 * half) break;
+        for (const k of this.grid.get(g)!) if (this.stamp[k] !== st) { this.stamp[k] = st; const dk = Math.sqrt(this.d2(k, cx, cz)); this.dist[k] = dk; found.push(k); if (dk < m) m = dk; }
+      }
+    }
+    const out = found.filter(k => this.dist[k]! <= m + 2 * half);
     // (nearest the centre first, so a look can stop once none left can be nearer: level, distance)
-    if (r > RINGS) for (const k of out) this.dist[k] = Math.sqrt(this.d2(k, cx, cz));
     out.sort((p, q) => this.dist[p]! - this.dist[q]! || p - q);
     l = Int32Array.from(out); this.cells.set(key, l); this.cellD.set(key, Float64Array.from(out, k => this.dist[k]!)); this.near.set(key, m); return l;
   }

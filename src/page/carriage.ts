@@ -4,7 +4,7 @@ import type { Journey } from '../sim/journey.ts';
 import type { CrowdEntry } from '../sim/crowd.ts';
 import { newspaperFor, snippetsFor, unit } from '../sim/packs.ts';
 import { PACKS, contextFor } from '../app/packs.ts';
-import { paperSheet } from '../render/decals.ts';
+import { paperSheet } from '../render/art/decals.ts';
 import type { Page } from './page.ts';
 
 /** The packs' things in the carriage, for the page's train. */

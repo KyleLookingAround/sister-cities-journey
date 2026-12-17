@@ -85,9 +85,23 @@ if (process.argv[1]?.endsWith('stopping.mjs')) {
   for (const [key, m] of calls) {
     const [cid, pid0] = key.split('|'); if (want.length && !want.includes(cid)) continue;
     const c = read('corridors', cid); if (!c || c.mode || c.tier === 0) continue;
-    const pid = pid0 || c.ref || 'main', res = checkPath(c, pid, m); all += res.length;
+    // a stopping twin a rebuild lost (it writes the corridor afresh, its twins left out): its calls are measured on the
+    // path it was made from, and the twin made again from that, or its trains moved back onto that path where it now
+    // stands at every platform (a through train's twin on another line's corridor is lost the same way)
+    const want0 = pid0 || c.ref || 'main', lost = !c.paths[want0] && /(^|-)stopping$/.test(want0);
+    const pid = lost ? (want0 === 'stopping' ? c.ref || 'main' : want0.replace(/-stopping$/, '')) : want0;
+    const res = checkPath(c, pid, m); all += res.length;
     const bad = res.filter(r => r.d > LIMIT); far += bad.length;
     for (const r of bad) console.log(`FAR ${r.d.toFixed(1).padStart(6)} m  ${cid} [${pid}] ${r.place} (platform ${r.asked || '?'}, nearest mapped ${r.nearest})`);
+    if (lost && !bad.length) {
+      console.log(`  ${cid} [${want0}]: no longer a path; its trains stand at every platform on [${pid}]${write ? ', so they run on it' : ''}`);
+      if (!write) continue;
+      for (const pat of net.patterns) {
+        if (pat.corridor === cid && pat.path === want0) pat.path = pid;
+        for (const t of pat.then ?? []) if (t.corridor === cid && t.path === want0) t.path = pid;
+      }
+      delete net.corridors[cid]?.paths?.[want0]; made++; continue;
+    }
     if (!bad.length || !write) continue;
     const sid = pid === (c.ref || 'main') ? 'stopping' : `${pid}-stopping`;
     const made1 = await stoppingPath(c, pid, sid, res);

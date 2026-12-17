@@ -45,7 +45,7 @@ import { root } from './osm-fetch.mjs';
 import { OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
 import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
 
-import { prepareCountry, preparePlatforms, closeBoundaries, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
+import { prepareCountry, preparePlatforms, prepareBridges, readBridges, closeBoundaries, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
 import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-merge.mjs';
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
@@ -103,6 +103,7 @@ for (const cc of CCS) {
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));
   closeBoundaries(cc, join(raw, 'skeleton', cc.toLowerCase()), join(raw, 'boundaries'));
   preparePlatforms(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
+  prepareBridges(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
   // (France's régions for its TER names, and their small copy put in the shared raw store for any session's tools)
   if (cc === 'FR') { prepareRegions(cc, pbf, join(raw, 'skeleton', 'fr'), 4, args.includes('--fetch')); await keepRegions(cc, join(raw, 'skeleton', 'fr'), 4); }
 }
@@ -309,6 +310,22 @@ const near = (lat, lon, r) => {
 const routesFile = join(raw, 'skeleton', `routes-${CCS.map(c => c.toLowerCase()).sort().join('-')}.opl`);
 mergeRoutes(CCS.map(cc => join(raw, 'skeleton', cc.toLowerCase())), routesFile);
 const { rels: rels0, ways, nodes } = await readRoutes(routesFile);
+// the countries' named bridge outlines, in a grid of hundredths of a degree by their bounds
+const bridgeCells = new Map();
+let bridgeCount = 0;
+for (const cc of CCS) for (const f of readBridges(join(raw, 'skeleton', cc.toLowerCase()))) {
+  const P = polygonOf(f); bridgeCount++;
+  for (let i = Math.floor(P.box[1] * 100); i <= Math.floor(P.box[3] * 100); i++) for (let j = Math.floor(P.box[0] * 100); j <= Math.floor(P.box[2] * 100); j++) (bridgeCells.get(`${i},${j}`) ?? bridgeCells.set(`${i},${j}`, []).get(`${i},${j}`)).push(P);
+}
+console.log(`${bridgeCount} named bridge outlines`);
+/** The name of the bridge outline a stretch of track (points i0 to i1) runs over: the one holding most of its points,
+ *  in the country's name or its English one; '' where none. */
+function bridgeAt(P, i0, i1) {
+  const votes = new Map(), step = Math.max(1, Math.floor((i1 - i0) / 12));
+  for (let i = i0; i <= i1; i += step) { const [lat, lon] = P[i]; for (const b of bridgeCells.get(`${Math.floor(lat * 100)},${Math.floor(lon * 100)}`) ?? []) if (inPoly(b, lat, lon)) votes.set(b, (votes.get(b) ?? 0) + 1); }
+  const best = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return best ? (best.tags.name ?? best.tags['name:en'] ?? '') : '';
+}
 const rels2 = rels0.filter(r => r.tags.route === 'train' && r.tags.type === 'route').sort((a, b) => a.id - b.id);
 console.log(`${rels2.length} route relations, ${ways.size} ways, ${nodes.size} member nodes`);
 
@@ -341,15 +358,50 @@ function graphOf(rel) {
   }
   return { adj, pos };
 }
-/** The shortest way between two nodes of the graph: [node, way it came by] in order, or null. */
-function shortest(g, from, to) {
+/** A tunnel's or a bridge's name from its way: `tunnel:name` or `bridge:name`, else the way's own name (or its English
+ *  one) where it names a structure in the country's words (Galleria di San Donato, Viadotto sul Paglia, Ponte della
+ *  Libertà, Rosshaupttunnel, Pont de la Mulatière, Most na Drini), never a line's name ("Ferrovia Firenze-Roma"). */
+const TUNNEL_WORD = /tunnel|galleria|t[uú]nel|tunneli|alag[uú]t|tunelis|tunnelen|σήραγγα|тун+ел|t[uü]nel|トンネル|터널|隧道/i;
+const BRIDGE_WORD = /bridge|viaduct|viadott|viadukt|viaduc|ponte|\bpont\b|puente|br[uü]cke|\bbrug|\bbro(en|n)?\b|silta|h[ií]d\b|\bmost\b|γέφυρα|мост|k[oö]pr[uü]|viyad[uü]k|橋|교|鐵橋|高架/i;
+function structureName(tg, k) {
+  const own = k === 'tunnel' ? tg['tunnel:name'] : tg['bridge:name'], word = k === 'tunnel' ? TUNNEL_WORD : BRIDGE_WORD;
+  return own ?? [tg.name, tg['name:en']].find(n => n && word.test(n)) ?? '';
+}
+/** Every railway way of the countries' cut (all their train routes' tracks), as one graph, made once: where a
+ *  relation's own ways don't join between two of its stops (Firenze to Roma in the Nightjet's, its ways in two pieces),
+ *  the track is found through the rest of the railway instead of crossed straight. Nodes in a grid for the nearest. */
+let RAIL = null;
+const RAIL_WAY = /^(rail|narrow_gauge|light_rail|preserved|construction)$/;
+function railGraph() {
+  if (RAIL) return RAIL;
+  const adj = new Map(), pos = new Map(), cells = new Map();
+  for (const w of ways.values()) {
+    if (!w.geometry || !w.nodes || !RAIL_WAY.test(w.tags?.railway ?? '')) continue;
+    for (let i = 0; i < w.nodes.length; i++) {
+      const n = w.nodes[i], p = [w.geometry[2 * i], w.geometry[2 * i + 1]];
+      if (!pos.has(n)) { pos.set(n, p); const c = `${Math.floor(p[0] * 50)},${Math.floor(p[1] * 50)}`; (cells.get(c) ?? cells.set(c, []).get(c)).push(n); }
+      if (i) { const a = w.nodes[i - 1], d = dist(pos.get(a), pos.get(n)); (adj.get(a) ?? adj.set(a, []).get(a)).push([n, d, w.id]); (adj.get(n) ?? adj.set(n, []).get(n)).push([a, d, w.id]); }
+    }
+  }
+  RAIL = { adj, pos, cells };
+  return RAIL;
+}
+/** The rail graph's node nearest a point within `r` m (the grid's cells are a fiftieth of a degree), or null. */
+function railNear(lat, lon, r = 400) {
+  const G = railGraph(), i0 = Math.floor(lat * 50), j0 = Math.floor(lon * 50); let b = null, bd = r;
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const n of G.cells.get(`${i},${j}`) ?? []) { const d = dist([lat, lon], G.pos.get(n)); if (d < bd) { bd = d; b = n; } }
+  return b;
+}
+/** The shortest way between two nodes of the graph: [node, way it came by] in order, or null; with `max`, none
+ *  longer than that (m), so a search through the whole railway stops once it's gone too far. */
+function shortest(g, from, to, max = Infinity) {
   if (from === to) return [[from, null]];
   const best = new Map([[from, 0]]), prev = new Map(), heap = [[0, from]];
   const push = x => { heap.push(x); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= x[0]) break; heap[i] = heap[p]; i = p; } heap[i] = x; };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < (m === i ? last[0] : heap[m][0])) m = l; if (r < heap.length && heap[r][0] < (m === i ? last[0] : heap[m][0])) m = r; if (m === i) break; heap[i] = heap[m]; i = m; } heap[i] = last; } return top; };
   while (heap.length) {
     const [d, n] = pop(); if (d > (best.get(n) ?? Infinity)) continue;
-    if (n === to) break;
+    if (n === to || d > max) break;
     for (const [m, w, way] of g.adj.get(n) ?? []) { const e = d + w; if (e < (best.get(m) ?? Infinity)) { best.set(m, e); prev.set(m, [n, way]); push([e, m]); } }
   }
   if (!prev.has(to)) return null;
@@ -429,8 +481,10 @@ const sleeperDep = (run, pid) => { const d = (((7 * 60 + 30 - run) % 1440) + 144
 // national operator's fast and intercity trains under their own names (SNCF's TGV INOUI, OUIGO and Intercités, DB's
 // Fernverkehr)
 const LEGAL = /,?\s+(GmbH|AG|S\.?p\.?A\.?|S\.?A\.?|B\.?V\.?|N\.?V\.?|Ltd\.?|plc|A\/S|SE|mbH)$/i;
-const opOf = (t, kind, cc) => {
-  const o0 = [t.operator, t.brand].map(x => x?.split(';')[0].trim()).find(x => x && !INFRA.test(x));
+const opOf = (t, kind, cc, night) => {
+  // (a night train runs under its brand where the map gives one: NJ 295 is brand=ÖBB Nightjet, operator=DB
+  // Fernverkehr;ÖBB-Personenverkehr AG;Trenitalia, so it's a Nightjet, not DB's; European Sleeper likewise)
+  const o0 = (night ? [t.brand, t.operator] : [t.operator, t.brand]).map(x => x?.split(';')[0].trim()).find(x => x && !INFRA.test(x));
   if (!o0) return cc === 'GB' ? 'National Rail' : COUNTRIES[cc].operator;
   // as passengers know it: without its company's legal form, a national operator's regional arms as one (DB Regio NRW)
   const o1 = OPERATORS[o0] ?? o0.replace(LEGAL, ''), o = OPERATORS[o1] ?? (/^DB Regio\b/.test(o1) ? 'DB Regio' : /^Soci[ée]t[ée] Nationale des Chemins de fer Luxembourgeois$/i.test(o1) ? 'CFL' : o1);
@@ -471,7 +525,7 @@ const intervalOf = t => { const v = t.interval; if (!v) return null; const m = S
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
-let gaps = 0, lineRels = 0, done = 0, ended = 0;
+let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
   const t = rel.tags ?? {};
@@ -514,7 +568,14 @@ for (const rel of rels2) {
     if (k === 0) { const p = n ? g.pos.get(n) : [s.lat, s.lon]; track.push(p); wayAt.push(null); stopIdx.push(0); s._n = n; continue; }
     const prevN = stops[k - 1]._n, path = prevN && n ? shortest(g, prevN, n) : null;
     if (path) for (const [node, way] of path.slice(1)) { track.push(g.pos.get(node)); wayAt.push(way); }
-    else { gaps++; track.push(n ? g.pos.get(n) : [s.lat, s.lon]); wayAt.push(null); }
+    else {
+      // (its ways don't join here: the way through the rest of the railway, no more than twice as far as the crow
+      // flies and 20 km, else straight across as before)
+      const from = track[track.length - 1], a = railNear(from[0], from[1]), to = n ? g.pos.get(n) : [s.lat, s.lon], b = railNear(to[0], to[1]);
+      const G = railGraph(), crow = dist(from, to), rp = a && b ? shortest(G, a, b, 2 * crow + 20000) : null;
+      if (rp) { for (const [node, way] of rp.slice(1)) { track.push(G.pos.get(node)); wayAt.push(way); } bridged++; if (n && dist(G.pos.get(b), to) > 1) { track.push(to); wayAt.push(null); } }
+      else { gaps++; track.push(to); wayAt.push(null); }
+    }
     stopIdx.push(track.length - 1); s._n = n;
   }
   for (const s of stops) delete s._n;
@@ -559,11 +620,13 @@ for (const rel of rels2) {
   for (let i = 1; i < P.length; i++) {
     const tg = tag(i), k = tg.tunnel && tg.tunnel !== 'no' ? 'tunnel' : tg.bridge === 'viaduct' || (/viaduct/i.test(tg['bridge:name'] ?? tg.name ?? '') && tg.bridge && tg.bridge !== 'no') ? 'viaduct' : tg.bridge && tg.bridge !== 'no' ? 'bridge' : null;
     if (!k) continue;
-    const name = k === 'tunnel' ? (tg['tunnel:name'] ?? (/tunnel/i.test(tg.name ?? '') ? tg.name : '') ?? '') : (tg['bridge:name'] ?? (/viaduct|bridge/i.test(tg.name ?? '') ? tg.name : '') ?? '');
+    const name = structureName(tg, k);
     const last = features[features.length - 1];
-    if (last && last.k === k && last.way === W[i] || last && last.k === k && Math.abs(last.to - ss[i - 1]) < 1 && (last.name === name || !name || !last.name)) { last.to = ss[i]; last.name ||= name; last.way = W[i]; continue; }
-    features.push({ k, name, from: ss[i - 1], to: ss[i], way: W[i] });
+    if (last && last.k === k && last.way === W[i] || last && last.k === k && Math.abs(last.to - ss[i - 1]) < 1 && (last.name === name || !name || !last.name)) { last.to = ss[i]; last.name ||= name; last.way = W[i]; last.i1 = i; continue; }
+    features.push({ k, name, from: ss[i - 1], to: ss[i], way: W[i], i0: i - 1, i1: i });
   }
+  // (a bridge its ways don't name takes the name of the named outline it runs over, `man_made=bridge`)
+  for (const f of features) if (f.k !== 'tunnel' && !f.name) f.name = bridgeAt(P, f.i0, f.i1);
   const feats = features.filter(f => f.to - f.from >= (f.k === 'tunnel' ? 50 : f.k === 'viaduct' ? 40 : 120)).map(f => [f.k === 'bridge' ? 'viaduct' : f.k, f.name || (f.k === 'tunnel' ? 'Tunnel' : f.k === 'viaduct' ? 'Viaduct' : 'Bridge'), Math.round(f.from), Math.round(f.to)]);
   // the line: one per stopping sequence; the same stations as another relation adds only its train
   const key = stIds.join('>');
@@ -577,7 +640,7 @@ for (const rel of rels2) {
     lines.set(key, line);
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
-  const cc = stops[0].cc, country = COUNTRIES[cc], op = terOf(opOf(t, kind, cc), stops);
+  const cc = stops[0].cc, country = COUNTRIES[cc], op = terOf(opOf(t, kind, cc, night), stops);
   // (a country with no fast or long unit of its own runs its intercity's, else its everyday one)
   const u0 = kind === 'fast' && country.units.fast ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : (kind === 'long' || kind === 'fast') && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
   // (a sleeper runs as the country's intercity would, in sleeper coaches)
@@ -606,7 +669,7 @@ for (const rel of rels2) {
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
   }
 }
-console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${gaps} gaps crossed straight; ${ended} relations ended at the station they name`);
+console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name`);
 
 // a train OSM names no operator for (a line's relation): the commonest operator of the trains calling at its stations
 for (const p of patterns.filter(x => x.operator === 'National Rail')) {

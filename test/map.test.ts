@@ -18,7 +18,7 @@ test('builds quickly, with a node of every kind', () => {
 
 test('owners from the owners table, and the directory\'s extras over it', () => {
   assert.equal(m.nodes['file:src/render/view/clearance.ts'].owner, 'area-review');
-  assert.equal(m.nodes['file:src/render/line.ts'].owner, 'slice-polish');
+  assert.equal(m.nodes['file:src/render/line/line.ts'].owner, 'slice-polish');
   assert.match(m.nodes['stream:area-review'].session ?? '', /^session_/);
 });
 

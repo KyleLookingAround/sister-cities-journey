@@ -12,7 +12,12 @@
       "welcome": "Welcome aboard this {op} service to {to}. We will be calling at {calls}.",
       "welcomeLast": "Welcome aboard this {op} service to {to}. Our next and final stop is {next}.",
       "next": "The next station is {next}.",
-      "last": "We will shortly be arriving at {next}, where this train terminates. Please remember to take all your belongings with you."
+      "last": "We will shortly be arriving at {next}, where this train terminates. Please remember to take all your belongings with you.",
+      "pickUpList": "Please note: this train calls at {calls} to pick up passengers only.",
+      "setDownList": "Please note: this train calls at {calls} to set down passengers only.",
+      "pickUpHere": "This train calls here to pick up passengers only. Please stay on board.",
+      "setDownHere": "This train is for setting down only.",
+      "morning": "Good morning. We expect to arrive in {to} at {time}."
     },
     "fr-FR": {
       "say": "H h MM", "and": " et ", "platform": "voie {p}", "here": "sur cette voie",
@@ -25,7 +30,12 @@
       "welcome": "Bienvenue à bord de ce train {op} à destination de {to}. Il desservira {calls}.",
       "welcomeLast": "Bienvenue à bord de ce train {op} à destination de {to}. Prochain et dernier arrêt : {next}.",
       "next": "Prochain arrêt : {next}.",
-      "last": "Nous arrivons à {next}, terminus de ce train. Veillez à ne rien oublier à bord."
+      "last": "Nous arrivons à {next}, terminus de ce train. Veillez à ne rien oublier à bord.",
+      "pickUpList": "Votre attention s'il vous plaît : à {calls}, ce train ne prend que des voyageurs.",
+      "setDownList": "Votre attention s'il vous plaît : à {calls}, ce train ne fait que déposer des voyageurs.",
+      "pickUpHere": "Arrêt pour la montée des voyageurs uniquement. Merci de rester à bord.",
+      "setDownHere": "Arrêt pour la descente des voyageurs uniquement.",
+      "morning": "Bonjour. Notre arrivée à {to} est prévue à {time}."
     },
     "fr-BE": {
       "say": "H h MM", "and": " et ", "platform": "voie {p}", "here": "sur cette voie",
@@ -38,7 +48,12 @@
       "welcome": "Bienvenue à bord de ce train à destination de {to}. Ce train dessert {calls}.",
       "welcomeLast": "Bienvenue à bord de ce train à destination de {to}. Prochain et dernier arrêt : {next}.",
       "next": "Prochain arrêt : {next}.",
-      "last": "Nous arrivons à {next}, terminus de ce train. N'oubliez pas vos bagages."
+      "last": "Nous arrivons à {next}, terminus de ce train. N'oubliez pas vos bagages.",
+      "pickUpList": "Votre attention s'il vous plaît : à {calls}, ce train ne prend que des voyageurs.",
+      "setDownList": "Votre attention s'il vous plaît : à {calls}, ce train ne fait que déposer des voyageurs.",
+      "pickUpHere": "Arrêt pour la montée des voyageurs uniquement. Merci de rester à bord.",
+      "setDownHere": "Arrêt pour la descente des voyageurs uniquement.",
+      "morning": "Bonjour. Notre arrivée à {to} est prévue à {time}."
     },
     "nl-NL": {
       "say": "H uur MM", "and": " en ", "platform": "spoor {p}", "here": "dit spoor",
@@ -51,7 +66,12 @@
       "welcome": "Welkom in deze trein naar {to}. Deze trein stopt in {calls}.",
       "welcomeLast": "Welkom in deze trein naar {to}. Onze volgende en laatste halte is {next}.",
       "next": "De volgende halte is {next}.",
-      "last": "We naderen {next}, het eindpunt van deze trein. Vergeet niet uw bagage mee te nemen."
+      "last": "We naderen {next}, het eindpunt van deze trein. Vergeet niet uw bagage mee te nemen.",
+      "pickUpList": "Let op: in {calls} kunt u alleen instappen.",
+      "setDownList": "Let op: in {calls} kunt u alleen uitstappen.",
+      "pickUpHere": "Hier kunt u alleen instappen. Blijft u alstublieft aan boord.",
+      "setDownHere": "Hier kunt u alleen uitstappen.",
+      "morning": "Goedemorgen. We verwachten om {time} in {to} aan te komen."
     },
     "nl-BE": {
       "say": "H uur MM", "and": " en ", "platform": "spoor {p}", "here": "dit spoor",
@@ -64,7 +84,12 @@
       "welcome": "Welkom aan boord van deze trein naar {to}. Deze trein stopt in {calls}.",
       "welcomeLast": "Welkom aan boord van deze trein naar {to}. Volgende en laatste halte: {next}.",
       "next": "Volgende halte: {next}.",
-      "last": "We komen aan in {next}, eindpunt van deze trein. Vergeet uw bagage niet."
+      "last": "We komen aan in {next}, eindpunt van deze trein. Vergeet uw bagage niet.",
+      "pickUpList": "Let op: in {calls} kunt u alleen instappen.",
+      "setDownList": "Let op: in {calls} kunt u alleen uitstappen.",
+      "pickUpHere": "Hier kunt u alleen instappen. Blijft u alstublieft aan boord.",
+      "setDownHere": "Hier kunt u alleen uitstappen.",
+      "morning": "Goedemorgen. We verwachten om {time} in {to} aan te komen."
     },
     "de-DE": {
       "say": "H Uhr MM", "and": " und ", "platform": "Gleis {p}", "here": "diesem Gleis",
@@ -77,7 +102,12 @@
       "welcome": "Willkommen im {op} nach {to}. Nächste Halte: {calls}.",
       "welcomeLast": "Willkommen im {op} nach {to}. Nächster und letzter Halt: {next}.",
       "next": "Nächster Halt: {next}.",
-      "last": "Nächster Halt: {next}. Endstation. Bitte alle aussteigen."
+      "last": "Nächster Halt: {next}. Endstation. Bitte alle aussteigen.",
+      "pickUpList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Einsteigen.",
+      "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
+      "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
+      "setDownHere": "Dieser Halt dient nur zum Aussteigen.",
+      "morning": "Guten Morgen. Wir erreichen {to} voraussichtlich um {time}."
     },
     "de-CH": {
       "say": "H Uhr MM", "and": " und ", "platform": "Gleis {p}", "here": "diesem Gleis",
@@ -90,7 +120,12 @@
       "welcome": "Willkommen im {op} nach {to}. Nächste Halte: {calls}.",
       "welcomeLast": "Willkommen im {op} nach {to}. Nächster und letzter Halt: {next}.",
       "next": "Nächster Halt: {next}.",
-      "last": "Nächster Halt: {next}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag."
+      "last": "Nächster Halt: {next}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag.",
+      "pickUpList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Einsteigen.",
+      "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
+      "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
+      "setDownHere": "Dieser Halt dient nur zum Aussteigen.",
+      "morning": "Guten Morgen. Wir erreichen {to} voraussichtlich um {time}."
     },
     "de-AT": {
       "say": "H Uhr MM", "and": " und ", "platform": "Bahnsteig {p}", "here": "diesem Bahnsteig",
@@ -103,7 +138,30 @@
       "welcome": "Herzlich willkommen im {op} nach {to}. Wir halten in {calls}.",
       "welcomeLast": "Herzlich willkommen im {op} nach {to}. Nächster und letzter Halt: {next}.",
       "next": "Nächster Halt: {next}.",
-      "last": "In Kürze erreichen wir {next}. Dieser Zug endet hier. Bitte alle aussteigen."
+      "last": "In Kürze erreichen wir {next}. Dieser Zug endet hier. Bitte alle aussteigen.",
+      "pickUpList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Einsteigen.",
+      "setDownList": "Bitte beachten Sie: In {calls} hält dieser Zug nur zum Aussteigen.",
+      "pickUpHere": "Dieser Halt dient nur zum Einsteigen. Bitte bleiben Sie im Zug.",
+      "setDownHere": "Dieser Halt dient nur zum Aussteigen.",
+      "morning": "Guten Morgen. Wir erreichen {to} voraussichtlich um {time}."
+    },
+    "it-IT": {
+      "say": "H e MM", "and": " e ", "platform": "binario {p}", "here": "questo binario",
+      "arrive": "Il treno {op} per {to} delle ore {time} è in arrivo al {platform}. Ferma a {calls}. Attenzione, allontanarsi dalla linea gialla.",
+      "arriveNonstop": "Il treno {op} per {to} delle ore {time} è in arrivo al {platform}. Senza fermate intermedie fino a {to}. Attenzione, allontanarsi dalla linea gialla.",
+      "late": "Il treno viaggia con un ritardo di circa {m} minuti.",
+      "short": "Il treno oggi è composto da sole {cars} carrozze.",
+      "alter": "Attenzione: il treno {op} per {to} delle ore {time} partirà oggi dal binario {p}.",
+      "hold": "Siamo fermi in attesa di via libera prima di {last}. Ripartiremo a breve.",
+      "welcome": "Benvenuti a bordo del treno {op} per {to}. Fermeremo a {calls}.",
+      "welcomeLast": "Benvenuti a bordo del treno {op} per {to}. Prossima e ultima fermata: {next}.",
+      "next": "Prossima fermata: {next}.",
+      "last": "Prossima fermata: {next}, capolinea. Si prega di non dimenticare il proprio bagaglio.",
+      "pickUpList": "Si informa che a {calls} il treno ferma solo per la salita dei viaggiatori.",
+      "setDownList": "Si informa che a {calls} il treno ferma solo per la discesa dei viaggiatori.",
+      "pickUpHere": "Questa fermata è solo per la salita dei viaggiatori. Si prega di restare a bordo.",
+      "setDownHere": "Questa fermata è solo per la discesa dei viaggiatori.",
+      "morning": "Buongiorno. L'arrivo a {to} è previsto alle ore {time}."
     }
   }
 }

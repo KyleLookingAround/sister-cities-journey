@@ -59,11 +59,19 @@ function band(track: Track, origin: { lat: number; lon: number }, s0: number, s1
 
 /** A mapped platform's outline in the route's frame against a track: [chainage, offset (m, + right of travel)] of each point. */
 function across(track: Track, origin: { lat: number; lon: number }, pts: [number, number][]): { s: number; v: number }[] {
-  return pts.map(([la, lo]) => { const q = toXZ(la, lo, origin), n = track.nearest(q.x, q.z); return { s: n.s, v: n.offset }; });
+  return pts.map(([la, lo]) => {
+    const q = toXZ(la, lo, origin), n = track.nearest(q.x, q.z);
+    // (a point beyond the track's end, a terminus platform running on past where the track stops: measured along the
+    // end's own line, not as its distance from the end, which put Venezia Santa Lucia's platform 8 m off at its far end)
+    if (n.s > 0 && n.s < track.length) return { s: n.s, v: n.offset };
+    const e = track.at(n.s <= 0 ? 0 : track.length), dx = q.x - e.x, dz = q.z - e.z, along = dx * e.dx + dz * e.dz;
+    return { s: (n.s <= 0 ? 0 : track.length) + along, v: dx * -e.dz + dz * e.dx };
+  });
 }
-/** The point v m right of chainage s, as [lat, lon]. */
+/** The point v m right of chainage s, as [lat, lon] (beyond the track's ends, on along its end's line). */
 function at(track: Track, origin: { lat: number; lon: number }, s: number, v: number): [number, number] {
-  const p = track.at(Math.max(0, Math.min(track.length, s))), q = toLatLon(p.x - p.dz * v, p.z + p.dx * v, origin);
+  const c = Math.max(0, Math.min(track.length, s)), p = track.at(c), x = p.x + p.dx * (s - c), z = p.z + p.dz * (s - c);
+  const q = toLatLon(x - p.dz * v, z + p.dx * v, origin);
   return [+q.lat.toFixed(7), +q.lon.toFixed(7)];
 }
 

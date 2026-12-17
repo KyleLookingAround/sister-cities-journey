@@ -29,6 +29,10 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
+- (17 December) Glasgow to Fort William: the Spean Viaduct barely reads as a structure. Alongside on the Caledonian's morning (golden caledonian-spean-viaduct), the train seems to run at the river's level. It's now the Caledonian's hero, so its page picture depends on it. For cities (the built line's structures).
+
+**Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
+
 
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `PRESETS` (src/render/outside.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.

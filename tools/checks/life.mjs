@@ -2,7 +2,7 @@
 // as it does); the trains the passenger didn't choose stand at their platforms; Stockport's board lists other trains
 // among the choices; the weather can be fixed (Rain falls) and the time of day chosen on the start screen moves the departures by whole hours and turns the night on;
 // and the weather is the place's: on the Albula in January the rain falls as snow and snow lies on the ground and roofs.
-// Covers: src/sim/climate.ts src/sim/sun.ts src/render/materials.ts src/render/scene.ts src/sim/traffic.ts src/sim/weather.ts src/sim/timeofday.ts src/render/traffic.ts src/render/weather.ts src/data/traffic.json src/data/climate.json src/ui/start.ts src/ui/board.ts
+// Covers: src/sim/climate.ts src/sim/sun.ts src/render/materials.ts src/render/scene.ts src/sim/traffic.ts src/sim/weather.ts src/sim/timeofday.ts src/render/traffic/traffic.ts src/render/weather.ts src/data/traffic.json src/data/climate.json src/ui/start.ts src/ui/board.ts
 export default async function ({ open, ok, side }) {
   await side(
     async () => {

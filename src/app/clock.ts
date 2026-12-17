@@ -1,6 +1,9 @@
 // The loop's clock: real seconds to sim seconds at the chosen rate (1x is true pace: one real second is one second of
 // the journey; 4x and 16x hurry it along), held while the page is hidden, and never more than a quarter of a second of
 // real time a frame, so a tab coming back or a slow frame doesn't throw the journey forwards. The sim only sees sim seconds.
+// On a train through the night the night's pace (src/sim/pace.ts) runs the time faster between its stretches of real
+// time, as fast as the world keeps up with (the cap, eased), unless the player's chosen rate is faster.
+import { PACE, type Pace } from '../sim/pace.ts';
 
 export const RATES = [1, 4, 16] as const;
 export type Rate = (typeof RATES)[number];
@@ -28,4 +31,35 @@ export class Clock {
 
   /** Real seconds to sim seconds at the rate; 0 while held or hidden. */
   sim(realDt: number): number { return this.paused || this.hidden ? 0 : realDt * this.rate; }
+
+  /** The night's pace for the journey now (src/sim/pace.ts), or null; a new one starts from real time and eases up. */
+  get pace(): Pace | null { return this.paced; }
+  set pace(p: Pace | null) { if (p !== this.paced) { this.cap = 1; this.dropping = false; } this.paced = p; }
+  private paced: Pace | null = null;
+  /** Whether the world is behind the train (src/page/loop.ts, holdForWorld): the pace's cap eases down while it is. */
+  worldBehind = false;
+  /** How fast the world lets the pace run: PACE.max while it keeps up, eased down towards real time while it falls
+   *  behind and back up after, in the log of the rate at PACE.easeReal real seconds from end to end: never a step. */
+  private cap: number = PACE.max;
+  /** The rate the last frame ran at (journey seconds a real second), for what's ahead to be streamed (holdForWorld). */
+  ran = 1;
+
+  /** Easing the pace back to real time over PACE.dropReal seconds (the player's 1× or the night chip, or the setting
+   *  turned off), then letting it go. */
+  dropping = false;
+  dropPace(): void { if (this.paced) this.dropping = true; }
+
+  /** The journey seconds a frame of realDt real seconds moves journey time t on by: the chosen rate's; or, where the
+   *  night's pace is faster, the pace's (exact over its pieces) as far as the world's cap allows. */
+  step(t: number, realDt: number): number {
+    if (this.paused || this.hidden) { this.ran = 0; return 0; }
+    const span = Math.log(PACE.max), k = span / (this.dropping ? PACE.dropReal : PACE.easeReal) * realDt;
+    this.cap = Math.exp(Math.max(0, Math.min(span, Math.log(this.cap) + (this.worldBehind || this.dropping ? -k : k))));
+    if (this.dropping && this.cap <= 1) { this.paced = null; this.dropping = false; }
+    const own = realDt * this.rate, pr = this.pace ? this.pace.rate(t) : 1;
+    let dt = own;
+    if (pr > this.rate) dt = this.cap >= pr ? this.paced!.advance(t, realDt) - t : realDt * Math.max(this.rate, this.cap);
+    this.ran = realDt > 0 ? dt / realDt : this.ran;
+    return dt;
+  }
 }

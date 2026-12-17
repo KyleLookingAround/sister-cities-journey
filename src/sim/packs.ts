@@ -70,7 +70,7 @@ export interface PackDef {
   /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
    *  deeper packs override it field by field. */
   build?: BuildStyle;
-  /** How its metro's underground stations look (src/render/tunnels.ts): deeper packs override it field by field. */
+  /** How its metro's underground stations look (src/render/line/tunnels.ts): deeper packs override it field by field. */
   metro?: MetroStyle;
   /** A nudge to the light (src/render/regionlook.ts): `warmth` -1 (the cool north) to 1 (the Languedoc's warm light),
    *  `colour` 0.5 (muted) to 1.5 (vivid) on the crowd's clothes, `haze` how far the air carries (1 a British day, 0.7
@@ -140,7 +140,7 @@ export interface BuildStyle {
   /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
    *  aqueduct are built of. */
   bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };
-  /** Level crossings (src/render/junctions.ts): the barriers where OSM doesn't say (full across the road, half on the
+  /** Level crossings (src/render/line/junctions.ts): the barriers where OSM doesn't say (full across the road, half on the
    *  approach side, or none), the road lights (two red lamps flashing in turn, or one), and whether a St Andrew's cross
    *  stands by the road. */
   crossing?: { barrier?: 'full' | 'half' | 'none'; lights?: 'twin' | 'single'; cross?: boolean };

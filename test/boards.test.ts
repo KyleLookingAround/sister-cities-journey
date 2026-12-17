@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { boardKit, departuresAt, fmtTime, infoOf } from '../src/sim/boards.ts';
 import { fill, sayTime, sayingsFor } from '../src/sim/announce.ts';
-import { signStyle } from '../src/render/signs.ts';
+import { signStyle } from '../src/render/line/signs.ts';
 import { planDay } from '../src/sim/day.ts';
 import SIGNS from '../src/data/countries/signs.json';
 import { routeOf, stockport } from './net.ts';

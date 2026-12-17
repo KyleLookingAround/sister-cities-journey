@@ -1,10 +1,10 @@
 // A long line streams within budget: a journey over the longest corridors built (Birmingham New Street to London Euston
-// on the West Coast Main Line, else Stockport to Crewe), its rail leg drawn in sections as the train nears them (src/render/line.ts) and
+// on the West Coast Main Line, else Stockport to Crewe), its rail leg drawn in sections as the train nears them (src/render/line/line.ts) and
 // its ground and squares round the camera (src/render/world.ts, src/render/terrain.ts). At points along the leg, on a
 // phone on Low and a desktop on High: the frame's draw calls and triangles within the line budget of the perf group, the
 // sections of track built at once few for any one leg (the rest not built), the JavaScript heap bounded however far along, and nothing
 // left waiting once settled; and a stretch played at speed loads its tiles ahead of the train.
-// Covers: src/render/line.ts src/render/world.ts src/render/terrain.ts src/render/buildings.ts src/main.ts src/sim/network.ts src/data/network/** src/data/regions/** tools/perf.mjs
+// Covers: src/render/line/line.ts src/render/world.ts src/render/terrain.ts src/render/buildings.ts src/main.ts src/sim/network.ts src/data/network/** src/data/regions/** tools/perf.mjs
 import { settle } from '../perf.mjs';
 
 const PREFS_KEY = 'twin-towns-prefs-v1';

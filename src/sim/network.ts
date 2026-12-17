@@ -10,13 +10,15 @@
 //                         walk at each change, the rail replacement and the parked ways
 import { Track } from './route.ts';
 import type {
-  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, FrameDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
+  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, FrameDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, PlatformDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
   TransitMode,
 } from './types.ts';
 import { clipSkeleton, reframe } from './skeleton.ts';
-import { countryOfLang } from './borders.ts';
+import { bordersByRule, countryOfLang } from './borders.ts';
 import { clockKey, shiftTo } from './zones.ts';
+import { boardsAt, onlyOf } from './calls.ts';
+import { platformRef, seatOnPlatforms, shapeOf } from './seat.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -83,10 +85,29 @@ export function timetable(net: NetworkDef, from: number, to: number, seed: numbe
   return out.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
 }
 
+/** When the sleepers from one place to another leave it (patterns with a least ride: a night train's), s after midnight
+ *  in the base's clock, earliest first: those that take a passenger the whole way (boarding where they may, off where
+ *  they may, no shorter than their least ride). The start screen's Night train, for any journey one serves. */
+export function sleepersFrom(net: NetworkDef, from: string, to: string, seed: number, zone?: Zone): number[] {
+  const out = new Set<number>();
+  for (const p of net.patterns) {
+    if (!p.minRide) continue;
+    const only = onlyOf(p), i = p.calls.findIndex((c, k) => c.place === from && c.dep !== undefined && !(only && only[k] === 2));
+    const j = i < 0 ? -1 : p.calls.findIndex((c, k) => k > i && c.place === to && !(only && only[k] === 1));
+    if (j < 0) continue;
+    const a = p.calls[i]!.dep!, b = p.calls[j]!;
+    if ((b.arr ?? b.dep ?? 0) - a < p.minRide) continue;
+    for (const t0 of timesOf(p, seed, shiftOf(net, p, zone), 1)) out.add(((t0 + a * 60) % DAY + DAY) % DAY);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
 /** What the planner precomputes once for a network (and again if its patterns change, as when the skeleton is added):
  *  each place's patterns and where in them it's called at, each pattern's longest run, and the built corridors'
  *  stations in order (a skeleton train isn't offered between two places a built corridor serves in that order). */
-interface Index { reach: Map<string, Set<string>>; reachCity: Map<string, Set<string>>; n: number; near?: Map<string, [string, number][]>; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; builtCity: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<string, number[][]> }
+interface Index { reach: Map<string, Set<string>>; reachCity: Map<string, Set<string>>; n: number; near?: Map<string, [string, number][]>; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; builtCity: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<string, number[][]>;
+  /** Each pattern's corridor read once (bit 1 a city line's, bit 2 a skeleton line's), and its pick-up and set-down calls. */
+  flags: Uint8Array; only: (Uint8Array | null)[] }
 const INDEX = new WeakMap<NetworkDef, Index>();
 function indexOf(net: NetworkDef): Index {
   const have = INDEX.get(net); if (have && have.n === net.patterns.length) return have;
@@ -97,7 +118,8 @@ function indexOf(net: NetworkDef): Index {
     const last = p.calls[p.calls.length - 1]; longest = Math.max(longest, (last?.arr ?? 0) * 60);
   });
   for (const c of Object.values(net.corridors)) if (c.tier === undefined) { const m = c.mode ? builtCity : built; for (const P of Object.values(c.paths)) P.stations.forEach((s, i) => { const l = m.get(s) ?? []; l.push({ path: P.stations, i }); m.set(s, l); }); }
-  const ix: Index = { reach: new Map(), reachCity: new Map(), n: net.patterns.length, at, built, builtCity, longest, times: new Map() };
+  const flags = Uint8Array.from(net.patterns, p => { const c = net.corridors[p.corridor]; return (c?.mode ? 1 : 0) | (c?.tier === 0 ? 2 : 0); });
+  const ix: Index = { reach: new Map(), reachCity: new Map(), n: net.patterns.length, at, built, builtCity, longest, times: new Map(), flags, only: net.patterns.map(onlyOf) };
   INDEX.set(net, ix); return ix;
 }
 /** The stations within a walk of a place that no train joins to it (Euston and St Pancras, Gare du Nord and Gare de
@@ -316,7 +338,7 @@ export interface Onward { run: string; dep: number; headsign: string; to: string
 export function departuresFrom(net: NetworkDef, place: string, clock: number, n: number, seed: number, zone: Zone = zoneFrom(net, place), span = 2 * 3600): Onward[] {
   const ix = indexOf(net), out: Onward[] = [], seen = new Set<string>();
   for (const { p, i } of ix.at.get(place) ?? []) {
-    const c = p.calls[i]!; if (c.dep === undefined) continue;
+    const c = p.calls[i]!; if (c.dep === undefined || !boardsAt(p, i)) continue;
     const off = c.dep * 60, last = p.calls[p.calls.length - 1]!;
     for (const t0 of timesOf(p, seed, shiftOf(net, p, zone))) {
       const dep = t0 + off; if (dep < clock || dep >= clock + span) continue;
@@ -344,7 +366,7 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
   for (const [penalty, best] of PENALTIES) {
     // the third way leans towards the city's trams and metros: a minute on a train costs more than one on a tram
     const city = best === 'by tram';
-    const done = new Map<string, number>(), boarded = new Map<string, number>(), open = new Heap();
+    const done = new Map<string, number>(), boarded = new Map<number, number>(), open = new Heap();
     open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 }); done.set(from, clock);
     let end: Label | null = null;
     while (open.size) {
@@ -360,10 +382,11 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
       }
       const mct = (net.places[L.place]?.mct ?? MCT) * 60, cityIn = !!L.trip && !L.walk && !!net.corridors[L.trip.corridor]?.mode;
       for (const { p, k, i } of ix.at.get(L.place) ?? []) {
-        const c = p.calls[i]!; if (c.dep === undefined) continue;
+        // (nobody boards at a call made only to set down: a sleeper's coming into London)
+        const c = p.calls[i]!, only = ix.only[k]!, fl = ix.flags[k]!; if (c.dep === undefined || (only && only[i] === 2)) continue;
         // a change to or from a tram or metro is a short walk (to the stop in the street, down to the platform), not the
         // station's time to change trains
-        const ready = L.arr + (L.rides ? (cityIn || net.corridors[p.corridor]?.mode ? Math.min(mct, MODE_CHANGE * 60) : mct) : 0);
+        const ready = L.arr + (L.rides ? (cityIn || fl & 1 ? Math.min(mct, MODE_CHANGE * 60) : mct) : 0);
         // the pattern's next train from here: the first leaving its first call at or after ready less its time to here
         // (its times are two days', the same each day: a later day's found in them a whole number of days on)
         const ts = times[k]!, off = c.dep * 60, day = ts.length ? Math.max(0, Math.floor((ready - off - ts[0]!) / DAY)) * DAY : 0; let lo = 0, hi = ts.length;
@@ -371,15 +394,17 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
         const t0 = ts[lo] === undefined ? undefined : ts[lo]! + day; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
         // (from the start, only the train chosen, where one is: the next train out)
         if (opts.first && !L.prev && `${p.run ?? p.id}-${stamp(t0)}` !== opts.first) continue;
-        const key = `${k}@${t0}`, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
+        // (a train by its pattern and its time, as one number)
+        const key = t0 * (ix.n + 1) + k, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
         boarded.set(key, i);
         const night = (L.night ?? 0) + (L.rides ? nightIn(L.arr, t0 + off) : 0);
-        const tier0 = net.corridors[p.corridor]?.tier === 0, cityLine = !!net.corridors[p.corridor]?.mode;
+        const tier0 = (fl & 2) !== 0, cityLine = (fl & 1) !== 0;
         for (let j = i + 1; j < Math.min(p.calls.length, was + 1); j++) {
-          const q = p.calls[j]!; if (tier0 && builtServes(net, ix, L.place, q.place, cityLine)) continue;
+          // (nor gets off at one made only to pick up: a sleeper's on its way out)
+          const q = p.calls[j]!; if ((only && only[j] === 1) || (tier0 && builtServes(net, ix, L.place, q.place, cityLine))) continue;
           // (a sleeper sells no short hops: off no sooner than its least ride)
           if (p.minRide && (q.arr ?? q.dep ?? 0) - c.dep < p.minRide) continue;
-          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (net.corridors[p.corridor]?.mode ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides + night;
+          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (cityLine ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides + night;
           if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr, cost, rides: L.rides + 1, prev: L, trip: p, t0, i, night }); }
         }
       }
@@ -490,6 +515,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
       const pc = d.pattern.calls[i + k]!, platform = platformAt && platformAt[0] === x.place ? platformAt[1] : x.platform;
       const o: CallDef = { place: x.place, at: overAt[x.place] ?? (pathId === d.pattern.path ? pc.at : undefined) ?? P.stations.find(s => s.place === x.place)?.at ?? 0 };
       if (platform) o.platform = platform;
+      if (pc.only) o.only = pc.only;
       if (pc.arr !== undefined && (k > 0 || pc.dep !== undefined)) o.arr = clockOf(x.arr);
       if (k < all.length - 1 && Number.isFinite(x.dep)) o.dep = clockOf(x.dep);
       return o;
@@ -520,7 +546,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   const leg: RailLegDef = {
     kind: 'rail', id, from, to, corridor: c.id, ...(c.tier !== undefined ? { tier: c.tier } : {}), ...(c.mode ? { mode: c.mode } : {}), ...(ref.street ? { street: ref.street } : {}), ...(ref.streetSignals ? { streetSignals: ref.streetSignals } : {}), service: first.service!,
     track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}), ...(c.gauge ? { gauge: c.gauge } : {}),
-    calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}),
+    calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}), ...(trips[0]!.pattern.minRide ? { sleeper: true as const } : {}),
     ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
     services: runs,
     ...(c.lines ? { lines: c.lines } : {}), ...(tracks ? { network: tracks } : {}), ...(c.signals ? { signals: c.signals } : {}),
@@ -528,6 +554,8 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
     stations: ref.stations.map(s => ({ place: s.place, at: s.at, ...(s.side ? { side: s.side } : {}) })),
     ...(c.notes ? { notes: c.notes } : {}), ...(c.note ? { note: c.note } : {}),
   };
+  // (where the line's data names no border, the stations either side of one place it by rule)
+  if (!leg.borders) { const b = bordersByRule(leg.calls, leg.passes ?? [], net.places); if (b.length) leg.borders = b; }
   return leg;
 }
 
@@ -556,15 +584,18 @@ function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
     const dLat = 600 / (R * rad), dLon = 600 / (k || 1);
     const near = track.filter(q => Math.abs(q[0] - pl.lat) < dLat && Math.abs(q[1] - pl.lon) < dLon).map(xy).filter(([x, y]) => Math.hypot(x, y) < 500);
     if (near.length < 2) return null;
-    let best: string | null = null, bd = 6;
+    let best: PlatformDef | null = null, bd = 6, bx0 = 0, by0 = 0;
     for (const p of pl.platforms) for (const q of p.outline ?? p.edge ?? []) {
       const [x, y] = xy(q);
       for (let i = 1; i < near.length; i++) {
         const [ax, ay] = near[i - 1]!, [bx, by] = near[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
-        const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p.id; }
+        const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p; bx0 = ax + dx * t; by0 = ay + dy * t; }
       }
     }
-    return best;
+    if (!best) return null;
+    // (an island mapped with two numbers, "A;C": the one on the track's side: src/sim/seat.ts)
+    const sh = shapeOf(best, xy);
+    return sh ? platformRef(best, Math.sign((bx0 - sh.cx) * sh.vx + (by0 - sh.cy) * sh.vy) || 1, pl.platforms, xy) : best.id;
   };
   fill(leg.calls, leg.track);
   for (const sv of leg.services ?? []) fill(sv.calls, (sv.track ?? leg.track) as [number, number][]);
@@ -572,30 +603,24 @@ function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
 
 /** m beyond a station's roof, along the track, that a tunnel under it is still the station's. */
 const COVER_EASE = 10;
-/** A station under its own roof isn't a tunnel: OpenStreetMap tags the tracks under a terminus's train shed or
- *  canopies tunnel=yes (London Paddington's, Victoria's), which would darken the platform like a bore and hide the sky.
- *  On a train's line, each tunnel loses the stretch alongside a station's shed and canopies (their outlines' corners
- *  put on the track, within 60 m of it), and a tunnel with a mouth among a station's platforms the stretch alongside
- *  them (a terminus's roof that isn't mapped: Victoria's); what's left of it stays a tunnel, and a bore going on
- *  through a station's platforms at both ends (an underground station's) keeps them. By rule, from the stations' data; a
- *  metro's stations underground keep their halls (src/render/tunnels.ts, hallsOf). */
-function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
-  if (leg.mode || !leg.features.some(f => f.kind === 'tunnel')) return;
-  const R = 6371000, rad = Math.PI / 180, lat0 = leg.track[0]![0], k = Math.cos(lat0 * rad) * R * rad;
-  const xy = (q: [number, number]): [number, number] => [(q[1] - leg.track[0]![1]) * k, (q[0] - lat0) * R * rad];
-  const T = leg.track.map(xy), S: number[] = [0];
+/** Where a point (lat, lon) is along a track (m from its start), if within 60 m of it, else null: of the segments as
+ *  near, the first in the track's order (coverStations; test/along.test.ts holds it to measuring every segment). */
+export function alongOf(track: [number, number][]): (q: [number, number]) => number | null {
+  const R = 6371000, rad = Math.PI / 180, lat0 = track[0]![0], k = Math.cos(lat0 * rad) * R * rad;
+  const xy = (q: [number, number]): [number, number] => [(q[1] - track[0]![1]) * k, (q[0] - lat0) * R * rad];
+  const T = track.map(xy), S: number[] = [0];
   for (let i = 1; i < T.length; i++) S.push(S[i - 1]! + Math.hypot(T[i]![0] - T[i - 1]![0], T[i]![1] - T[i - 1]![1]));
-  // (the segments by the 200 m cells their bounds cross: a point looks only at those in its cell and the eight round it,
+  // (the segments by the 60 m cells their bounds cross: a point looks only at those in its cell and the eight round it,
   // in order, which hold every segment within 60 m of it; a skeleton leg runs the length of the country)
-  const C = 200, cells = new Map<number, number[]>(), key = (i: number, j: number) => i * 1_000_003 + j;
+  const C = 60, cells = new Map<number, number[]>(), key = (i: number, j: number) => i * 1_000_003 + j;
   for (let i = 1; i < T.length; i++) {
     const [ax, ay] = T[i - 1]!, [bx, by] = T[i]!;
     for (let ci = Math.floor(Math.min(ax, bx) / C); ci <= Math.floor(Math.max(ax, bx) / C); ci++) for (let cj = Math.floor(Math.min(ay, by) / C); cj <= Math.floor(Math.max(ay, by) / C); cj++) {
       const l = cells.get(key(ci, cj)); if (l) l.push(i); else cells.set(key(ci, cj), [i]);
     }
-  }
+}
   // where a point is along the track, if within 60 m of it
-  const along = (q: [number, number]): number | null => {
+  return (q: [number, number]): number | null => {
     const [x, y] = xy(q); let best: number | null = null, bd = 60;
     const ci = Math.floor(x / C), cj = Math.floor(y / C), near = new Set<number>();
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of cells.get(key(ci + a, cj + b)) ?? []) near.add(i);
@@ -605,6 +630,18 @@ function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
     }
     return best;
   };
+}
+
+/** A station under its own roof isn't a tunnel: OpenStreetMap tags the tracks under a terminus's train shed or
+ *  canopies tunnel=yes (London Paddington's, Victoria's), which would darken the platform like a bore and hide the sky.
+ *  On a train's line, each tunnel loses the stretch alongside a station's shed and canopies (their outlines' corners
+ *  put on the track, within 60 m of it), and a tunnel with a mouth among a station's platforms the stretch alongside
+ *  them (a terminus's roof that isn't mapped: Victoria's); what's left of it stays a tunnel, and a bore going on
+ *  through a station's platforms at both ends (an underground station's) keeps them. By rule, from the stations' data; a
+ *  metro's stations underground keep their halls (src/render/line/tunnels.ts, hallsOf). */
+function coverStations(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
+  if (leg.mode || !leg.features.some(f => f.kind === 'tunnel')) return;
+  const along = alongOf(leg.track);
   // (a roof covers what it's over; a station's platforms cover a tunnel that ends among them, a terminus's tracks
   // under a roof that isn't mapped, but not a bore going on through both ends, an underground station's)
   const covers: { c0: number; c1: number; roof: boolean; used?: boolean }[] = [];
@@ -711,7 +748,15 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     if (corridor.includes(JOIN) && !joined.has(corridor) && offer[0]) {
       const d0 = offer[0], [i, j] = span(deps.find(x => x.id === d0.id)!, a, b), segs = segsBetween(deps.find(x => x.id === d0.id)!.pattern, i, j);
       const combos = [...new Set(offer.map(d => d.pattern.path))].map(x => x.split('|'));
-      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, parts.corridors, ownFrame.has(segs[0]!.corridor) ? net.regions[parts.corridors[segs[0]!.corridor]!.region]!.origin : region.origin);
+      const o = ownFrame.has(segs[0]!.corridor) ? net.regions[parts.corridors[segs[0]!.corridor]!.region]!.origin : region.origin;
+      // (a skeleton line's chainage is along the ground: each measured in the frame first, the whole of it, so its stations
+      // stay where its track is once joined, as a skeleton line ridden alone is: clipSkeleton)
+      const inFrame: Record<string, CorridorDef> = { ...parts.corridors };
+      for (const g of segs) {
+        const c = parts.corridors[g.corridor], P = c?.paths[c.ref];
+        if (c && P?.stations.length && c.tier === 0 && !c.reframed) inFrame[g.corridor] = clipSkeleton(c, P.stations[0]!.place, P.stations[P.stations.length - 1]!.place, o, Infinity, Infinity);
+      }
+      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, inFrame, o);
       if (c) { joined.set(corridor, c); joinedTracks.set(corridor, joinTracks(segs.map(g => parts.tracks[g.corridor]))); }
     }
     const c0 = corridorOf(corridor); if (!c0) return null;
@@ -719,8 +764,10 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const c = c0.tier === 0 && !c0.reframed ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
-    if (leg) { fillPlatforms(leg, parts.places); coverStations(leg, parts.places); }
-    if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
+    // (a skeleton line, or skeleton lines joined: Paris to Venezia over four)
+    const skel = c.tier === 0 || corridorsOf(corridor).every(id => net.corridors[id]?.tier === 0);
+    if (leg) { fillPlatforms(leg, parts.places); if (skel) seatOnPlatforms(leg, parts.places, region.origin); coverStations(leg, parts.places); }
+    if (leg) { if (skel) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
   const wayDefs: WayDef[] = [];

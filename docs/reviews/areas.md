@@ -855,3 +855,77 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
 - **Paddington confirmed fixed:** the approach tracks, platforms and train shed draw again. gwml-paddington-shed is at 6.7 and gwml-paddington-platform at 10.1, both under where they were before round 36. Round 36's finding is closed.
 - **Golden views, a third (--quick, 14):** 10 changed, 4 slight, none failed. The sizes match round 35's.
 - **Regions:** no new regions or skeleton lines.
+
+## Round 38 (15 December, 18:00)
+
+- **Merged:** short lines now built in sections near the train, as long lines are, with a check that every section in sight is built after a jump. Also the overhead's masts placed on the leg's chainage, field edges and boundaries kept off the track, the haze glowing towards the sun, and the renderer's view, people and sound folders.
+- **The golden views, all 74:** 56 changed, 17 slight, 1 same, none failed. Nothing is lost at Piccadilly, Stockport or the other short lines.
+  - tier0-crossing-traffic (29 → 42): a car park, pavements and road lines by the crossing. Good.
+  - albula-landwasser-along (26 → 42) and -seat (14 → 21): the Landwasser now shows wider arches, about 5 across the frame where the reference had about 8 narrow ones, with the train the same size. The real viaduct has six arches of about 20 m, so it's likely nearer life. But it changed with the sectioning, so architecture is asked to confirm it was meant.
+  - albula-winter-seat (22): the overhead's masts and wires now show past the shelter.
+- **Regions:** no new regions or skeleton lines.
+- **Landwasser answered (architecture):** the reference had the viaduct drawn twice, once by each direction's corridor (both 121 m, 6 arches, on the same track), with the piers offset, which read as narrow arches. Shared track and structures are now claimed in the journey's order, so it's drawn once, with six arches of about 20 m as the data and the real viaduct have it. albula-landwasser-along and -seat accepted as the new references.
+
+## Round 39 (16 December, 00:00)
+
+- **Merged:** the Class 323 built in Blender (on trial behind `?model=1`, off by default) and its own cab front. Also the passes over a square's buildings moved into the shared builder, the renderer's systems given one shape and a budget each, the slice's landmarks read once the line round the train is built, and the rail level looked for in 50 m cells.
+- **Golden views, a third (--quick, 14):** 10 changed, 2 slight, 2 same, none failed. albula-landwasser-along and -seat are now the same as their new references. stk-approach (12.9) gains an overhead mast at its left edge, and stk-chapel-cutting-ahead (15.0) shows no change to the eye. Nothing new to report.
+- **Regions:** no new regions or skeleton lines.
+
+## Round 40 (16 December, 06:00)
+
+- **Merged:** a sleeper's night run at its own pace (real time at calls, lit stations, borders and dawn, fast between; shown under the clock), a line's ends aimed at its own trains' platforms, and the far seats built in slices of about 4 ms.
+- **Golden views, a third (--quick, 14):** 10 changed, 3 slight, 1 same, none failed. The sizes match round 39's, so the platform aiming moves nothing in these views. Nothing new to report.
+- **Regions:** no new regions or skeleton lines; the data bundle is unchanged.
+
+## Round 41 (16 December, 12:00)
+
+- **Merged:** calls that only pick up or only set down (data, planner and crowd), the night passed in about two hours, a line's stations kept in their own country when the skeleton has a namesake abroad, and the rail's nearest stretches found by grid cells (same answers).
+- **Regions:** nothing that changes a region's look and no new regions, so all are skipped, with no renders this round.
+
+## Round 42 (16 December, 18:00)
+
+- **Merged:** Paddington to Bristol rebuilt from the surface platforms on the relief lines through Pangbourne (data bundle 908599b66aed), the sleepers' pick-up and set-down calls said on the boards and aboard, the morning called on a sleeper, and a skeleton line's borders placed by rule, its trains welcomed into Austria, Switzerland and Italy.
+- **The Great Western golden views (4):**
+  - gwml-paddington-shed changed 83.8, all framing: the journey now starts at the surface platforms, so the view sees the train shed's roofs from the other side, all drawn. Accepted as the new reference.
+  - -platform (14.8), -maidenhead-bridge (6.1) and temple-meads-shed (9.6) moved slightly. The platform's black advert back (round 30, with artwork) is still there.
+- **Regions:** no new regions or skeleton lines.
+
+## Round 43 (16 December, 23:50): the three named sleepers rated
+
+The coordinator asked for this round. Each sleeper was opened at its evening departure with the night's pace on and jumped to its moments on the phone profile: the start screen, boarding, three points in the night, each border, the morning call, arriving and arrived. The announcements were read with their languages. None of the three page-errored. Not marked down, as asked: the berth (cities), the dark world (art-direction), the stand-in train. In `src/data/ratings.json`, none iconic:
+
+| Journey | Score | The worst fault |
+| --- | --- | --- |
+| The Caledonian Sleeper | 3.5 | Calls at Glasgow Queen Street, which the real Fort William portion doesn't (it runs Edinburgh, Westerton, Dalmuir) |
+| The Nightjet to Roma | 4 | No platform at München (Plat – on the board and the train), though a Gleis 4 sign stands where the passenger waits |
+| Paris to Venice by the Simplon | 3.5 | Arrives onto grass by a tree at Venezia Santa Lucia, no platform drawn; and its platform at Paris is voie A;C, the map's raw value |
+
+- **Good on all three:** the pick-up-only and set-down-only calls are said, each in the train's language, and the border welcomes switch language: Austria in Austrian German, Switzerland in its three languages, Italy in Italian beside the train's own. The morning call is in both languages abroad. The night's chip reads "Night ×n · real time at <next call>".
+- **Shared fault:** the start screen's summary line ("About 381 min · 2 changes at…") is the day's quickest plan, not the sleeper the board below has picked.
+- **Card notes:** the Caledonian's "Rannoch Moor at first light" is full daylight on the game's date in May (Corrour at 08:36). The Nightjet wakes south of Firenze, and Paris to Venice by a lake near Verona, both as their cards say.
+- The night chip showed ×2 at times on this machine: it gives the rate the clock achieved, which software rendering holds down. It isn't a fault.
+- **CI on d6a55aba: red, not from the ratings.** Two online checks fail: the friend gets the lead's seat (80 for both), and a page riding with a friend throws "Cannot read properties of undefined (reading 'u')". The same two fail locally with ratings.json as before this round, so the fault is already on the coordinator's branch. Its 07f54a8 run didn't run the online group, and ratings.json is in that group's Covers. Sent to the coordinator to route to online. The likely cause is the renderer moves of 15 December (people/ and traffic/).
+- **The Caledonian re-rated (17 December):** cities checked the Glasgow Queen Street call. OSM, ScotRail and live data agree the northbound sleeper calls there to pick up only, so it's right, and cities is adding the role. Now 4. Its worst fault is the start screen's summary (2 changes, not the sleeper picked) and the card's "first light" on Rannoch Moor, which is full daylight in May.
+
+## Round 44 (17 December, 06:30): the three sleepers re-rated
+
+Same method as round 43: each sleeper opened at its evening departure with the night's pace on, then jumped to its moments on the phone profile. No page errors. All of round 43's faults are fixed: the platforms (München Gleis 18, Gare de Lyon voie C, a platform at every stop), the summary line (each reads "direct"), the cards ("waking in Scotland", "waking in Italy", true all year) and Queen Street's pick-up role.
+
+| Journey | Score | Worst remaining |
+| --- | --- | --- |
+| The Caledonian Sleeper | 4.5 | Nothing wrong seen; short of iconic only on its checks |
+| The Nightjet to Roma | 4.5 | Nothing wrong seen; short of iconic only on its checks |
+| Paris to Venice by the Simplon | 4 | At Venezia Santa Lucia the passenger steps out onto grass beside a fence: no platform's paving |
+
+None is iconic. The bar needs every check, and none of the three yet has a hero sight named, a ride picture on its page, a ride end to end, or its lights judged past the dark world already known.
+
+## Round 44, continued: heroes and the ride
+
+- **Heroes need a structure the map names, passed in daylight in both May and December** (pictures.mjs finds a hero among the journey's structures or landmarks):
+  - **The Caledonian: Spean Viaduct** (set in iconic.json). It's passed at about 09:03, just after a December sunrise at Fort William and in full daylight in May. Guar (08:02) and Tulloch (08:48) come before December's light. The golden view caledonian-spean-viaduct, alongside on the sleeper's morning, is taken as its reference. It shows the train beside the Spean in morning light, but the viaduct barely reads as a structure, so the picture may be weak.
+  - **The Nightjet:** no hero yet. After Firenze its journey has no structures or passes at all, so nothing south of Firenze can be named. It needs the Firenze–Roma stretch's structures from the skeleton.
+  - **Paris to Venice:** no hero yet. The Ponte della Libertà isn't among its structures (none between Venezia Porto Marghera and Santa Lucia), so the picture tool can't find it.
+- **New in the golden tool:** a view can give `depart`, the start screen's `?at=`, so a sleeper's evening run is among the board's for `run` to pick (tools/golden.mjs, and the note in tools/golden.json).
+- **Found (cities):** the Spean Viaduct on Glasgow to Fort William barely reads as a structure (golden caledonian-spean-viaduct): the train seems to run at the river's level. It's the Caledonian's hero, so its page picture depends on it.
+- **The ride, agreed with the coordinator:** "ridden" for a sleeper is end to end at 16× with the night's pace on, sampling pop-in and blank tiles. Running for the Caledonian and the Nightjet.

@@ -115,8 +115,9 @@ function factsOfRoute(N, route, from, to) {
     x.detail = { ...(w.year ? { built: w.year } : {}), ...(w.height ? { height: w.height } : {}), ...(w.length ? { length: w.length } : {}), ...(x.detail ?? {}) };
     if (w.names) x.names = w.names;
   }
-  const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
-  const corridors = [...new Set(route.legs.filter(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))).map(l => l.corridor).filter(Boolean))];
+  // (a through train's leg runs on joined lines, 'a+b': the first names the journey's line, and each counts as ridden)
+  const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor?.split('+')[0] ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
+  const corridors = [...new Set(route.legs.filter(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))).flatMap(l => l.corridor?.split('+') ?? []))];
   return { ...sum, corridor, corridors, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };
 }
 

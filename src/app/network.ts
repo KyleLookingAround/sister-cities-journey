@@ -5,7 +5,7 @@
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import { builtupKey } from '../sim/tier0.ts';
 import netJson from '../data/network/network.json';
-import { JOIN, departuresFrom, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Onward, type Parts, type Way } from '../sim/network.ts';
+import { JOIN, departuresFrom, destinations, morning, needs, plan, routeFor, sleepersFrom, starts, zoneFrom, type Onward, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, addSkeletonLines, addSkeletonPlaces, briefIndex, corridorOf, countriesBetween, fillStations, idsOf, indexOf, placeOf, stationParts, whereKey } from '../sim/skeleton.ts';
@@ -16,8 +16,10 @@ import { retrying } from './retry.ts';
 import { dataFiles, fetchData, type Loaders } from './data.ts';
 import { traveller } from './traveller.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonStationsDef, SkeletonWhereDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
+import { callRules } from '../sim/calls.ts';
+import { timeSleepers } from '../sim/sleepers.ts';
 
-export const NET = netJson as unknown as NetworkDef;
+export const NET = callRules(timeSleepers(netJson as unknown as NetworkDef));
 const PLACES = dataFiles<PlaceFileDef>('network/places');
 const CORRIDORS = dataFiles<CorridorDef>('network/corridors');
 // each corridor's tracks (drawn only, never read by the sim) streamed: a small index and a chunk per square of the map
@@ -266,6 +268,14 @@ function onward(c: Choice): Choice {
   if (!at) return c;
   return { ...c, clock: +at[1]! * 3600 + +at[2]! * 60 + +(at[3] ?? 0), ...(run ? { first: run } : {}) };
 }
+/** The Night train for a journey a sleeper serves (src/sim/network.ts, sleepersFrom): when the first leaves, HH:MM in the
+ *  journey's clock (the page's ?at=), else null. Only once the lines it runs on are in. */
+export function nightTrain(from: string, to: string): string | null {
+  const t = sleepersFrom(NET, from, to, 1, zoneFrom(NET, from, askedDate()))[0];
+  return t === undefined ? null : `${String(Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
+}
+/** The clock the address asks for (?at=HH:MM), as written, or null. */
+export const askedAt = (): string | null => { const a = new URLSearchParams(location.search).get('at'); return a && /^\d{1,2}:\d{2}(:\d{2})?$/.test(a) ? a : null; };
 /** Whether a journey has a train at some time of day the start screen offers. */
 // (a journey through countries whose skeleton lines aren't loaded yet is taken on trust: they load with it, and every
 // station in one part of the network plans to every other, overnight if need be)
@@ -322,7 +332,7 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
       if (c2) parts.corridors[id] = c2;
       if (t) {
         trackIndex.set(id, t); const net: TrackNetDef = { pieces: [], nodes: [] }; parts.tracks[id] = net; target(id, net);
-        // the chunks round the start; a short line's all (it's drawn whole at once, src/render/line.ts)
+        // the chunks round the start; a short line's all (it's drawn whole at once, src/render/line/line.ts)
         const p0 = NET.places[c.from], ref = c2?.paths[c2.ref], len = ref?.stations[ref.stations.length - 1]?.at ?? Infinity;
         await Promise.all(Object.keys(t.chunks).filter(k => len < SHORT_LINE || (p0 && chunkAway(t, k, p0.lat, p0.lon) < START_TRACKS)).map(k => trackChunk(id, k)));
       }
@@ -517,8 +527,9 @@ export function journeyLine(from: string, to: string): string {
   return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
 }
 
-/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
-export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags, and
+ *  where it's ridden at a time of its own (a sleeper's evening), its departure clock (HH:MM, the page's ?at=). */
+export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[]; at?: string }
 /** The ratings (src/data/ratings.json, docs/DESIGN.md, Rating lines and journeys): a journey's own, `iconic` when it
  *  clears the iconic bar (every line it rides 4 or more, its own 4.5 or more, every extra check passed). */
 const RATINGS = ratingsJson as unknown as { journeys: Record<string, { iconic?: boolean }> };

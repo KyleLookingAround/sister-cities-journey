@@ -8,7 +8,7 @@
 // - Once the start is in, every square's skyline is fetched in the background, nearest first, for the horizon.
 // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
 import * as THREE from 'three';
-import { shapedPoints } from './landmark-shapes.ts';
+import { shapedPoints } from './line/landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';

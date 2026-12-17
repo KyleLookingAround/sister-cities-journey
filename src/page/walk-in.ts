@@ -4,9 +4,9 @@ import type * as THREE from 'three';
 import type { Journey } from '../sim/journey.ts';
 import { toXZ } from '../sim/geo.ts';
 import { PLATFORM } from '../sim/units.ts';
-import type { Ground } from '../render/train.ts';
+import type { Ground } from '../render/traffic/train.ts';
 import { platformGround } from '../render/view/walk.ts';
-import { walkDeck } from '../render/underpass.ts';
+import { walkDeck } from '../render/line/underpass.ts';
 import type { Page } from './page.ts';
 
 /** The walk in's ground and its floor, for the page's journeys. */
@@ -17,7 +17,7 @@ export function walkInFloor(pg: Page): { walkInGround(jj: Journey): Ground; walk
     const end = jj.walkIn?.walk?.points.at(-1); if (!end) return pg.ground;
     let g = walkInGrounds.get(jj); if (!g) { g = platformGround(end, pg.ground); walkInGrounds.set(jj, g); } return g;
   }
-  /** The floor under the walk in where it crosses ground no mapped area of its station covers (src/render/underpass.ts
+  /** The floor under the walk in where it crosses ground no mapped area of its station covers (src/render/line/underpass.ts
    *  walkDeck), made again when the platform's level comes in or moves. */
   let deckOf: Journey | null = null, deckBase = NaN, deck: THREE.Mesh | null = null;
   function walkDeckFor(jj: Journey): void {

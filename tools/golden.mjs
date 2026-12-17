@@ -80,7 +80,7 @@ if (!has('no-render')) {
   /** Move the held clock on by ms and wait till a frame has been drawn with it. */
   const step = (page, ms) => page.evaluate(ms => new Promise(r => { window.__hold += ms; requestAnimationFrame(() => r()); }), ms);
   // the views that start the same (journey, date, light, weather) share a page
-  const setupOf = v => JSON.stringify({ from: v.from, to: v.to, way: v.way ?? null, tier: v.tier ?? null, run: v.run ?? null, walkIn: !!v.at?.walkIn, date: v.date ?? '2026-11-28', when: v.when ?? 'midday', weather: v.weather ?? 'clear' });
+  const setupOf = v => JSON.stringify({ from: v.from, to: v.to, way: v.way ?? null, tier: v.tier ?? null, run: v.run ?? null, depart: v.depart ?? null, walkIn: !!v.at?.walkIn, date: v.date ?? '2026-11-28', when: v.when ?? 'midday', weather: v.weather ?? 'clear' });
   const renderGroup = async (browser, key) => {
     const cfg = JSON.parse(key), group = views.filter(v => setupOf(v) === key).map(resolve);
     console.log(`${cfg.from} → ${cfg.to} (${cfg.date}, ${cfg.when}, ${cfg.weather}${cfg.tier !== null ? `, tier ${cfg.tier}` : ''}): ${group.map(v => v.id).join(', ')}`);
@@ -99,7 +99,8 @@ if (!has('no-render')) {
     page.on('pageerror', e => errors.push(e.message));
     const opened = Date.now();
     try {
-      await page.goto(server.url);
+      // (a departure time asked, as the start screen's ?at= gives it: a sleeper's evening run among the board's)
+      await page.goto(cfg.depart ? `${server.url}?at=${cfg.depart}` : server.url);
       await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
       await page.evaluate(() => window.__view?.ready);
     } catch (e) { errors.push(`didn't open: ${e.message.split('\n')[0]}`); }

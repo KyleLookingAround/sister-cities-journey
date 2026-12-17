@@ -1,6 +1,6 @@
 // Departure boards by country (src/data/countries/signs.json: boards, words, clocks; docs/DESIGN.md, Boards and clocks
 // by country): what a station's board says, in its country's words and way of writing times, from the timetable the
-// route carries. Pure: the view draws it (src/render/boards.ts), the same everywhere.
+// route carries. Pure: the view draws it (src/render/line/boards.ts), the same everywhere.
 import SIGNS from '../data/countries/signs.json';
 import { runsOf } from './services.ts';
 import type { RouteDef } from './types.ts';

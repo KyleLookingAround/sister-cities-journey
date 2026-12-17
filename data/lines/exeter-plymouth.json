@@ -41,10 +41,16 @@
    "CrossCountry"
   ],
   "units": [
-   "Class 802 IET",
-   "Class 220 Voyager",
-   "Class 150 Sprinter"
+   "Class 150 Sprinter",
+   "Class 220 Voyager"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/exeter-plymouth",
+ "sizes": {
+  "fine": 683,
+  "world": 228,
+  "bytes": 7939486,
+  "gzip": 3884387
  },
  "relations": [
   {
@@ -55,6 +61,11 @@
    "from": "Exmouth",
    "to": "Paignton",
    "stops": [
+    [
+     50.726535,
+     -3.533127,
+     "Exeter Central"
+    ],
     [
      50.729217,
      -3.543604,
@@ -99,10 +110,9 @@
   },
   {
    "id": 125414,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Penzance",
-   "ref": "PAD–PNZ",
    "from": "London Paddington",
    "to": "Penzance",
    "stops": [
@@ -133,8 +143,7 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Edinburgh → Plymouth",
-   "ref": "EDB–PLY",
-   "from": "Edinburgh Waverley",
+   "from": "Edinburgh",
    "to": "Plymouth",
    "stops": [
     [
@@ -164,9 +173,8 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Edinburgh",
-   "ref": "PLY–EDB",
    "from": "Plymouth",
-   "to": "Edinburgh Waverley",
+   "to": "Edinburgh",
    "stops": [
     [
      50.378624,
@@ -192,10 +200,9 @@
   },
   {
    "id": 9774000,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Great Western Railway",
    "name": "GWR: Penzance → London Paddington",
-   "ref": "PNZ–PAD",
    "from": "Penzance",
    "to": "London Paddington",
    "stops": [
@@ -276,7 +283,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Glasgow Central",
-   "ref": "PLY–GLC",
    "from": "Plymouth",
    "to": "Glasgow Central",
    "stops": [
@@ -307,7 +313,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Glasgow Central → Plymouth",
-   "ref": "GLC–PLY",
    "from": "Glasgow Central",
    "to": "Plymouth",
    "stops": [
@@ -338,7 +343,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Plymouth → Aberdeen",
-   "ref": "PLY–ABD",
    "from": "Plymouth",
    "to": "Aberdeen",
    "stops": [
@@ -369,7 +373,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Aberdeen → Plymouth",
-   "ref": "ABD–PLY",
    "from": "Aberdeen",
    "to": "Plymouth",
    "stops": [
@@ -403,6 +406,11 @@
    "from": "Exmouth",
    "to": "Paignton",
    "stops": [
+    [
+     50.726535,
+     -3.533127,
+     "Exeter Central"
+    ],
     [
      50.729217,
      -3.543604,
@@ -465,21 +473,14 @@
   "exeter-st-davids-plymouth": [
    [
     0,
-    84258.57595769141
+    84258.55348526442
    ]
   ],
   "plymouth-exeter-st-davids": [
    [
     0,
-    84293.08574869059
+    84293.64181037447
    ]
   ]
- },
- "sizes": {
-  "fine": 683,
-  "world": 228,
-  "bytes": 7939486,
-  "gzip": 3884387
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/exeter-plymouth"
+ }
 }

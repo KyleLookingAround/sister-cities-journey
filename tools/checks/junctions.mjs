@@ -8,7 +8,7 @@
 // water within 120 m of the line at Dawlish, the sea wall before Teignmouth and Blackpool's promenade, none at Stockport; and the
 // bridge rule draws a deck between its ends, never under the ground it crosses. No browser
 // (the hosted squares are fetched, and cached in data/raw/junction-tiles/).
-// Covers: tools/line/coast.mjs tools/line/bounds.mjs tools/line/barriers.mjs src/render/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
+// Covers: tools/line/coast.mjs tools/line/bounds.mjs tools/line/barriers.mjs src/render/line/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/line/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { register } from 'tsx/esm/api';

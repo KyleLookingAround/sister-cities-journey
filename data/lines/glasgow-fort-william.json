@@ -56,9 +56,16 @@
    "ScotRail"
   ],
   "units": [
-   "Class 195",
+   "Mark 5 sleeper coaches (Class 73/9)",
    "Class 385"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/glasgow-fort-william",
+ "sizes": {
+  "fine": 1604,
+  "world": 507,
+  "bytes": 14206210,
+  "gzip": 5735387
  },
  "relations": [
   {
@@ -336,7 +343,7 @@
   },
   {
    "id": 3224918,
-   "kind": "long",
+   "kind": "regional",
    "operator": "ScotRail",
    "name": "West Highland Line: Glasgow Queen Street => Mallaig",
    "from": "Glasgow Queen Street",
@@ -426,7 +433,7 @@
   },
   {
    "id": 3224919,
-   "kind": "long",
+   "kind": "regional",
    "operator": "ScotRail",
    "name": "West Highland Line: Mallaig => Glasgow Queen Street",
    "from": "Mallaig",
@@ -604,8 +611,8 @@
      "Dalreoch"
     ],
     [
-     55.960109,
-     -4.652687,
+     55.960113,
+     -4.652658,
      "Cardross"
     ],
     [
@@ -639,8 +646,8 @@
      "Craigendoran"
     ],
     [
-     55.959911,
-     -4.652142,
+     55.959919,
+     -4.652124,
      "Cardross"
     ],
     [
@@ -1832,21 +1839,14 @@
   "glasgow-queen-street-fort-william": [
    [
     0,
-    197652.78201568278
+    197648.17867382657
    ]
   ],
   "fort-william-glasgow-queen-street": [
    [
     0,
-    197582.69783490087
+    197581.26290974903
    ]
   ]
- },
- "sizes": {
-  "fine": 1604,
-  "world": 507,
-  "bytes": 14206210,
-  "gzip": 5735387
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/glasgow-fort-william"
+ }
 }
