@@ -149,6 +149,10 @@ export interface JourneyOptions {
   avoid?: number[];
   /** A seat (Journey.seats order) to sit as near as possible to, for a player joining another's journey. */
   near?: number;
+  /** The trains (their runs' ids) the seats in `avoid` and `near` are on: on any other the seat numbers mean nothing
+   *  and are left out (a day planned for riding together plans every train with them: a Pendolino's cars have no
+   *  seat 80). Absent, they hold on any train. */
+  avoidOn?: string; nearOn?: string;
   /** Start at the station's entrance and walk in to the platform (src/sim/walkin.ts), rather than on the platform. Not
    *  for a leg reached from another (arriveAt). */
   walkIn?: boolean;
@@ -371,10 +375,11 @@ export class Journey {
     if (this.walkIn?.walk) this.passengers.setWalkIn(this.walkIn.walk, this.tPlatform);
     // other real players on a shared departure (src/sim/shared.ts) hold their seats: the crowd plans round them, and
     // neither it nor the passenger takes them; a player joining another's journey sits as near them as the car allows
-    const avoid = new Set(opts.avoid ?? []);
+    const ours = (run?: string) => !run || run === opts.state?.id;
+    const avoid = new Set(ours(opts.avoidOn) ? (opts.avoid ?? []).filter(i => i >= 0 && i < this.seats.length) : []);
     if (avoid.size) this.passengers.addExternal([...avoid].map((seat, k) => ({ id: PLAYER_IDS + k, from: 0, to: this.stops.length - 1, car: this.car, seat })));
     const taken = (i: number) => avoid.has(i) || this.passengers.takenOnArrival(this.car, i);
-    const by = opts.near !== undefined ? this.seats[opts.near] : undefined;
+    const by = opts.near !== undefined && ours(opts.nearOn) ? this.seats[opts.near] : undefined;
     this.seat = by ? nearestSeat(this.seats, by, i => taken(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, taken));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
