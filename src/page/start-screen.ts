@@ -73,9 +73,22 @@ export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<t
     if (w !== NIGHT && onNight) { pg.prefs.when = w as When; pg.prefs.weather = c as typeof pg.prefs.weather; pg.prefs.season = sn as typeof pg.prefs.season; pg.keepPrefs(); q.delete('at'); q.delete('run'); reload(pg.journey.from, pg.journey.to, q); return; }
     d.setSky(w === NIGHT ? pg.prefs.when : w, c, sn);
   }
+  /** The journey loaded in a few words, from the train chosen on the board (the sleeper picked, not the day's quickest
+   *  way: round 43): "About 545 min · direct", or with its changes; another journey's from the planner. */
+  function chosenLine(): string {
+    // (none yet while the start screen is first made: the planner's till the trip's in)
+    let t: typeof pg.trip | undefined; try { t = pg.trip; } catch { t = undefined; }
+    const first = t?.firstJourney, s0 = first?.stops[0];
+    if (!t) return journeyLine(pg.journey.from, pg.journey.to);
+    if (!first || !s0 || !Number.isFinite(s0.ttDep)) return journeyLine(pg.journey.from, pg.journey.to);
+    const mins = Math.max(1, Math.round((t.arrives - (first.start + s0.ttDep)) / 60));
+    const rides = t.steps.filter(x => x.kind === 'rail' || x.kind === 'bus'), at = rides.slice(1).map(x => x.kind === 'rail' ? x.journey.stops[0]?.name ?? '' : x.kind === 'bus' ? x.ride.stops[x.ride.from]?.name ?? '' : '');
+    return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
+  }
+  const lineOf = (from: string, to: string): string => (from === pg.journey.from && to === pg.journey.to ? chosenLine() : journeyLine(from, to));
   /** The journey's picker's data, from the network as loaded (all of it once the skeleton is in). */
   function tripData(): PickerData {
-    return { from: pg.journey.from, to: pg.journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
+    return { from: pg.journey.from, to: pg.journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: lineOf,
       iconic: iconic(NET.places[pg.journey.from]!.region), saved: pg.prefs.saved ?? [], recent: pg.prefs.recent ?? [],
       countries: pg.prefs.pickCountries ?? [], tier: pg.prefs.pickTier ?? 'all', change: goTo,
       daily: d.daily ? { ...d.daily, streak: streakOf(pg.prefs.dailyDays ?? [], pg.localDay()) } : null,
@@ -104,6 +117,8 @@ export function startScreen(pg: Page, d: StartScreenDeps): { start: ReturnType<t
     const fresh = buildBoard(pg.plans, id => { pg.choose(id); refreshStart(); }, false, pg.prefs.allDeps ? d.others(3) : [], d.fromName,
       { cap: START_ROWS, all: !!pg.prefs.allDeps, setAll: on => { pg.prefs.allDeps = on; pg.keepPrefs(); refreshStart(); }, local: d.localAt });
     start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
+    // (the journey's words under From and To follow the train picked)
+    const words = start.el.querySelector('.trip-line'); if (words) words.textContent = chosenLine();
     // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
     // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
     const firstSeen = Math.min(...pg.plans.flatMap(p => p.journey ? [p.journey.start] : []), secs(pg.route.start));
