@@ -189,8 +189,11 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
   const flat = !dem;
   // ---- the ground with the formation ----
   const near = { d: 0, y: 0, inside: 0 }, wet = { level: NaN, d: 0 };
+  // (whether the last point groundAt read is inside the map's water with a level of its own, the sea, a lagoon, a lake:
+  // the grids mark it, and the ground is drawn the water's colour there)
+  let wetAt = false;
   const groundAt = (x: number, z: number): number => {
-    index.near(x, z, near);
+    index.near(x, z, near); wetAt = false;
     // (the point's latitude and longitude once, for the heights and the water both)
     const p = dem ? toLatLon(x, z, o) : null, h0 = p ? dem!.at(p.lat, p.lon) : NaN;
     let g = h0 === h0 ? Math.max(-10, h0) : NaN;
@@ -199,7 +202,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // (a coarse model smears a shore into a slope, so the water's colour stood on a cliff)
     if (dem?.water && g === g) {
       dem.water(p!.lat, p!.lon, wet);
-      if (wet.level === wet.level) g = wet.d === 0 ? wet.level - 0.3 : Math.min(g, wet.level - 0.3 + wet.d * 0.35);
+      if (wet.level === wet.level) { g = wet.d === 0 ? wet.level - 0.3 : Math.min(g, wet.level - 0.3 + wet.d * 0.35); wetAt = wet.d === 0; }
     }
     if (g !== g) {
       // flat by rule: the rail's level, a few metres up and down by a smooth noise well away from the line
@@ -219,9 +222,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     if (near.d > 30 && Math.abs(g - f) <= lim) return g;
     return near.inside === 2 || near.inside === 6 ? Math.min(g, h) : h;
   };
-  const grid = (x0: number, z0: number, cell: number, n: number): string => {
-    const v = new Int32Array(n * n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = Math.round(groundAt(x0 + i * cell, z0 + j * cell) * 10);
+  // a grid's samples, and where it's given a key and a record, its samples in the map's water as runs (TerrainData's
+  // sea: alternately land and sea from land, base 36, joined by dots), so the lagoon at Venice, a loch or a bay away from
+  // the world squares' own water is drawn water, not grass (17 December)
+  const grid = (x0: number, z0: number, cell: number, n: number, sea?: { key: string; into: Record<string, string> }): string => {
+    const v = new Int32Array(n * n), m = sea ? new Uint8Array(n * n) : null; let anyWet = false;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { v[j * n + i] = Math.round(groundAt(x0 + i * cell, z0 + j * cell) * 10); if (m && wetAt) { m[j * n + i] = 1; anyWet = true; } }
+    if (m && anyWet && sea) sea.into[sea.key] = seaRunsOf(m);
     return encodeGrid(v, n, n);
   };
   // ---- which tiles: those within reach of any rail sample ----
@@ -236,13 +243,14 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     }
     return [...out.values()];
   };
-  const tiles: Record<string, string> = {}, nearT: Record<string, string> = {};
+  const tiles: Record<string, string> = {}, nearT: Record<string, string> = {}, seaFar: Record<string, string> = {}, seaNear: Record<string, string> = {};
   if (opts.grids !== false) {
-    for (const [i, j] of within(FAR, FAR_REACH)) if (!opts.has?.(true, `${i},${j}`)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1);
-    for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
+    for (const [i, j] of within(FAR, FAR_REACH)) if (!opts.has?.(true, `${i},${j}`)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1, { key: `${i},${j}`, into: seaFar });
+    for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1, { key: `${i},${j}`, into: seaNear });
   }
+  const anySea = Object.keys(seaFar).length + Object.keys(seaNear).length > 0;
   const fineKeys = within(FINE, FINE_BAND).map(([i, j]) => `${i}_${j}`);
-  const data: TerrainData = { source: flat ? 'flat' : 'dem', route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
+  const data: TerrainData = { source: flat ? 'flat' : 'dem', route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData, ...(anySea ? { sea: { far: seaFar, near: seaNear, note: "the map's water with a level of its own (the sea, a lagoon, a lake), from OpenFreeMap's water layer near the line (src/render/tier0/dem.ts)" } } : {}) };
   return {
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
@@ -255,4 +263,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
 /** A running filter over a window of half-width `half`. */
 function filter(src: Float64Array, half: number, f: (w: number[]) => number): Float64Array {
   return Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
+}
+
+/** A grid's samples in the water as runs, alternately land and sea starting with land, in base 36 joined by dots
+ *  (src/render/terrain.ts seaRuns reads them back). */
+export function seaRunsOf(m: Uint8Array): string {
+  const out: string[] = []; let v = 0, n = 0;
+  for (let k = 0; k < m.length; k++) { if (m[k] === v) { n++; continue; } out.push(n.toString(36)); v = m[k]!; n = 1; }
+  out.push(n.toString(36));
+  return out.join('.');
 }
