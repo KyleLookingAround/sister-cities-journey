@@ -869,22 +869,22 @@
     "gare-de-lyon>venezia-santa-lucia": {
       "score": 4,
       "iconic": false,
-      "round": 44,
+      "round": 45,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: arriving at Venezia Santa Lucia the passenger steps out onto grass. The train now stands beside a fence and wall, but no platform's paving is drawn under them",
-        "fixed since round 43: voie C at Gare de Lyon, said in the announcement; the start screen reads About 537 min · direct; the card says waking in Italy",
+        "worst remaining: the last minutes into Venezia Santa Lucia cross green fields, not the lagoon: the 3.6 km viaduct is in the skeleton's structures but no water is drawn either side (tier 0's buried viaducts, a next step already noted)",
+        "fixed since round 44: arrival at Venezia Santa Lucia onto a paved platform beside the train, with lamps and fences",
         "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
         "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time",
+        "ridden: key moments jumped to on the phone profile with the night's pace on; the sleepers ridden end to end were the two 4.5s",
         "for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known"
       ],
       "lines": [],
       "checks": {
         "why": true,
         "hero": false,
-        "ends": false,
+        "ends": true,
         "ridden": false,
         "lights": false,
         "sound": true,
