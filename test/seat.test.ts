@@ -76,3 +76,14 @@ test('at Venezia Santa Lucia the platform the train stops at is drawn beside it,
   assert.ok(fit.measured, `${c.platform}: beside the train, not guessed`);
   assert.ok(Math.abs(fit.depth - 3.6) < 0.5, `as deep as it's made (${fit.depth})`);
 });
+
+test('a track already beside its platform stays where the map has it: Cork Kent\'s still runs under its train shed', () => {
+  const r = routeOf(skeletonNet({ countries: ['IE'] }), 'dublin-heuston', 'cork-kent', 0), leg = r.legs.find(l => l.kind === 'rail')!, pl = r.places['cork-kent']!;
+  const R = 6371000, rad = Math.PI / 180, k = Math.cos(pl.lat * rad) * R * rad, at = (q: [number, number]): [number, number] => [(q[1] - pl.lon) * k, (q[0] - pl.lat) * R * rad];
+  const shed = pl.structures!.find(s => s.kind === 'shed')!.outline.map(at);
+  const inside = (x: number, y: number) => { let c = false; for (let i = 0, j = shed.length - 1; i < shed.length; j = i++) { const [xi, yi] = shed[i]!, [xj, yj] = shed[j]!; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const pts = leg.track.map(at).filter(([x, y]) => Math.hypot(x, y) < 600);
+  let run = 0; for (let i = 1; i < pts.length; i++) if (inside(...pts[i]!) && inside(...pts[i - 1]!)) run += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
+  // (the shed is spanned along the running track inside it: src/render/line/stations.ts, trackRun, 40 m at least)
+  assert.ok(run >= 70, `${Math.round(run)} m of track under the shed`);
+});
