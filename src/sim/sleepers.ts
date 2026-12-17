@@ -1,7 +1,7 @@
 // A sleeper's times by rule (R26, the night trains): it leaves in the evening, not before about half past eight, and
 // arrives an hour and a half after the day has come at its destination, so the last of the ride is in daylight; the
 // time that leaves over it spends standing at its quiet calls in the small hours, as real night trains ease along and
-// wait, and where that would be more than a few hours it leaves earlier instead. Applied to every sleeper the skeleton
+// wait, and where that would be more than a few hours it leaves later instead. Applied to every sleeper the skeleton
 // folds in (src/sim/skeleton.ts) and to the night services made by rule (src/data/network/nights.json), the same code.
 // Pure.
 import { sunAt } from './sun.ts';
@@ -9,10 +9,11 @@ import { countryOfLang } from './borders.ts';
 import { clockKey, utcOffset } from './zones.ts';
 import type { NetworkDef, PatternDef } from './types.ts';
 
-/** The rule's numbers: the earliest it leaves, how long after dawn it arrives, the most it stands in all before leaving
- *  earlier instead, the small hours its quiet calls are in (s after midnight, its first call's clock) and the sun's
+/** The rule's numbers: the earliest it leaves and the latest (in the small hours), how long after dawn it arrives, the
+ *  most it stands in all before leaving later instead, the small hours its quiet calls are in (s after midnight, its
+ *  first call's clock) and the sun's
  *  height at dawn (civil twilight's edge, degrees). */
-export const SLEEPER = { earliest: 20.5 * 3600, afterDawn: 1.5 * 3600, mostStands: 3 * 3600, quietFrom: 0, quietTo: 5 * 3600, dawn: -6 } as const;
+export const SLEEPER = { earliest: 20.5 * 3600, latest: 5 * 3600, afterDawn: 1.5 * 3600, mostStands: 3 * 3600, quietFrom: 0, quietTo: 5 * 3600, dawn: -6 } as const;
 
 const DAY = 86400;
 
@@ -42,11 +43,12 @@ export function retime(p: PatternDef, dawn: number): void {
   // (the morning after it leaves)
   const morning = dawn < dep ? dawn + DAY : dawn, want = Math.max(dep + run, morning + SLEEPER.afterDawn);
   dep = Math.max(dep, SLEEPER.earliest);
-  // more to wait than it stands in all: it leaves earlier, not before the earliest
+  // more to wait than it stands in all (a short one, a portion run on from a sleeper's main train): it leaves later,
+  // in the small hours if need be, but no later than five
   const over = want - (dep + run) - SLEEPER.mostStands;
-  if (over > 0) dep = Math.max(SLEEPER.earliest, dep - over);
+  if (over > 0) dep = Math.min(SLEEPER.latest + DAY, dep + over);
   const slack = Math.max(0, Math.round((want - (dep + run)) / 60));
-  p.hours = [Math.floor(dep / 3600), Math.floor(dep / 3600)]; p.minutes = [Math.floor(dep / 60) % 60];
+  p.hours = [Math.floor(dep % DAY / 3600), Math.floor(dep % DAY / 3600)]; p.minutes = [Math.floor(dep / 60) % 60];
   if (!slack) return;
   // (its least ride longer by what it stands, so a short hop over a stand still isn't sold)
   if (p.minRide) p.minRide += slack;
