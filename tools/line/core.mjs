@@ -774,8 +774,12 @@ function featuresOf(c) {
       const beneath = [];
       for (const w of under) { if (w.tags.bridge && layer(w) >= layer(r.w)) continue; if (w.tags.railway && layer(w) >= layer(r.w)) continue; for (const x of crossings(w)) if (x.s >= r.s0 - 3 && x.s <= r.s1 + 3) beneath.push({ w, s: x.s, p: x.p }); }
       const names = [...new Set(beneath.sort((a, b) => a.s - b.s || a.w.id - b.w.id).filter(b => b.w.tags.footway !== 'sidewalk').map(b => label(b.w)))];
-      const named = r.w.tags['bridge:name'], mb = r.segs.map(g => bridgeAt({ x: (g.a.x + g.b.x) / 2, z: (g.a.z + g.b.z) / 2 })).find(Boolean);
-      const len = r.s1 - r.s0, isVia = r.w.tags.bridge === 'viaduct' || len > 120;
+      // its name: the bridge's own, else the track's way's where that names the structure (OSM often names the bridge's
+      // run of track, not the bridge: "Spean Viaduct", "Tulloch Viaduct"); a name that says viaduct makes it one
+      const wayName = r.segs.map(g => g.w.tags.name).find(n => /\b(viaduct|bridge|aqueduct)\b/i.test(n ?? ''));
+      const named = r.w.tags['bridge:name'] ?? wayName, mb = r.segs.map(g => bridgeAt({ x: (g.a.x + g.b.x) / 2, z: (g.a.z + g.b.z) / 2 })).find(Boolean);
+      const own = named ?? mb?.tags?.['bridge:name'] ?? mb?.tags?.name;
+      const len = r.s1 - r.s0, isVia = r.w.tags.bridge === 'viaduct' || /viaduct/i.test(own ?? '') || len > 120;
       const nm = named ?? mb?.tags?.['bridge:name'] ?? mb?.tags?.name ?? (names.length ? (isVia ? `Viaduct over ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}` : `Bridge over ${names.slice(0, 2).join(' and ')}`) : isVia ? 'Viaduct' : 'Underbridge');
       const detail = { crosses: names.join('; ') || 'nothing OSM marks', length: Math.round(len), osmBridge: r.w.tags.bridge };
       if (mb?.tags?.ref) detail.ref = mb.tags.ref; if (mb?.tags?.['bridge:structure']) detail.structure = mb.tags['bridge:structure'];
@@ -783,7 +787,7 @@ function featuresOf(c) {
       // valley under a high bridge to it: a coarse terrain model fills a gorge)
       { const h = parseFloat(r.w.tags.height ?? r.w.tags['bridge:height'] ?? mb?.tags?.height ?? ''); if (h > 3 && h < 150) detail.height = h; }
       const f = { id: named ? slug(named) : `under-${Math.round(r.s0)}`, kind: isVia ? 'viaduct' : 'bridge', name: nm, from: Math.round(r.s0), to: Math.round(r.s1), detail, osm: `way/${r.w.id}`,
-        note: `${src}: the run of the train's track tagged bridge=${r.w.tags.bridge}${named ? ` (bridge:name ${named})` : ''}; what it crosses from the ways beneath it${mb ? `; its outline is way ${mb.id}` : ''}.` };
+        note: `${src}: the run of the train's track tagged bridge=${r.w.tags.bridge}${named ? ` (${r.w.tags['bridge:name'] ? 'bridge:name' : 'its way\'s name'} ${named})` : ''}; what it crosses from the ways beneath it${mb ? `; its outline is way ${mb.id}` : ''}.` };
       if (mb) f.path = ringOf(mb).map(p => ll(p.x, p.z));
       add(f);
       for (const b of beneath) {
