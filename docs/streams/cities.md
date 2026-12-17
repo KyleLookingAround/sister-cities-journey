@@ -1,5 +1,11 @@
 # Cities: built UK lines
 
+## Now (17 December 2026): the Class 158, the fifth unit by the count
+
+- **The count:** the 158 and Southern's 377 tie (one iconic journey each, nine built trains each); the 158 wins as it also runs through Stockport, the first slice (East Midlands' Liverpool to Norwich), as well as Northern's Settle to Carlisle.
+- **Its spec** (src/sim/units.ts modelOf): a GB Class 158 on a stopping or regional service is its own unit: 22.6 m cars, a single plug door at each end (`ends`), 2+2 in airline rows and table bays, diesel, model `class-158`; its colours are its operator's (Northern's, East Midlands').
+- **Built in Blender** (`tools/models/class-158.py`, behind `?model=1`): the 150's script with the body run on past the driving car's end door for the cab (`NOSE_OUT`, as the 390's), a narrower, nearly upright section under a rounder roof, the front raked back through wide windscreens wrapped round the corners either side of the gangway door, yellow below the glass. Pieces laid on the face now follow it up as well as across, so they sit on a raked front. 119 KB near, 81 KB far; the same draw calls. From memory: the section, the cab front, the screens, the lamps, roof and underframe detail. Not yet right: the yellow meets the side in small steps where it wraps the corner.
+
 ## Now (17 December 2026): intercity or regional by the service
 
 The coordinator: the 150s on Paddington to Penzance are this stream's data (OPERATOR_UNITS), so give GWR's intercity trains their IETs by rule.
