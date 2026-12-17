@@ -20,7 +20,11 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
    language (f), rate Fort William to Mallaig, and re-rate as fixes land (`node tools/ratings.mjs stale`). Then the
    built lines by how many content-passing pages ride them, then the skeleton by country.
 2. Build `tools/ratings.mjs auto`'s browser part (the phone budgets and the pictures) from this round's rate.mjs.
-3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish).
+3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish); `gwml-paddington-platform`
+   (architecture's 91b16b18, the hoardings' backs), then check the other station views for boards that went missing.
+   Set the heroes once skeleton-europe's structures are in the data bundle: the lagoon viaduct ("linea ponte vecchio")
+   for Paris to Venice, its golden view after world-on-device's lagoon water; La Fornace or Fasciano for the Nightjet, if
+   either is passed in daylight on its side in May and December.
 4. The map: answer what other streams write here that they want it to answer.
 
 ## Audit (13 December, docs/reviews/audit-2026-12-13.md)
