@@ -1,5 +1,6 @@
 // The units of the built lines' trains by rule (tools/line/core.mjs unitFor): OSM's route tags, the line's own data,
-// the operator's row, else the labelled generic stand-in; never a particular class nothing gave the train.
+// the operator's row, else the labelled generic stand-in; never a particular class nothing gave the train; and each
+// train's times run from its unit by the builders' rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -70,4 +71,11 @@ test('the lines that give their own units: Manchester\'s south lines 323s, the S
   assert.equal(unitOf('northern-through-manchester-piccadilly-crewe'), 'Class 323');
   assert.equal(unitOf('northern-through-hazel-grove-manchester-piccadilly'), 'Class 323');
   assert.equal(unitOf('northern-stopper'), 'Class 323');   // (the hand-written stopper, from its own note)
+});
+
+test('the built trains\' units and times are the rule\'s: tools/line/units.mjs finds nothing to change', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, [new URL('../tools/line/units.mjs', import.meta.url).pathname], { encoding: 'utf8' });
+  assert.match(out, /^0 patterns change unit/m, out);
+  assert.match(out, /^0 retimed from their units/m, out);
 });

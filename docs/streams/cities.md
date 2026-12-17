@@ -1,11 +1,21 @@
 # Cities: built UK lines
 
-## Now (17 December 2026): Eurostar's e320
+## Now (17 December 2026): the changed units' times
+
+The coordinator's follow-up: the 109 trains whose unit changed kept their old unit's times. `tools/line/units.mjs` now times every built train again from its unit by the rule that made it (core.mjs's for a line's own trains, condensed where they were; through.mjs's over several lines), the minute it leaves kept.
+
+- **The rule is the builders':** run on the timetables as they were before the units changed, it gives back exactly the times of 152 of the 160 trains whose unit never changed. The 8 others are through trains over Stockport's lines, a minute off each, because Stockport to Oxford Road and to Hazel Grove were rebuilt this morning after those trains were timed; their new times are the rebuilt lines'.
+- **42 trains' times change** (listed in the commit): the West Midlands 730s on the West Coast slower than the 323s were (up to 5 minutes to Euston), the Settle and Carlisle's 158s a minute or two, ScotRail's 156s and the generic diesels on the West Highland a minute either way, and the 8 Stockport through trains. The other changed units run as their old ones did to the minute.
+- **The e320** keeps its times: its class row has the sim's power (20), as the generic high-speed train's had, so the builder and the sim agree (the crossing test holds it to within a minute or two).
+- **test/unit-rule.test.ts** now fails if units.mjs would change any train's unit or times.
+
+## Earlier (17 December 2026): Eurostar's e320
 
 The third unit by what players ride (after the 390 and the Capricorn): London to Paris, both ways.
 
 - **Its unit by rule:** Eurostar's operator row is now the Class 374 e320, sixteen cars (`OPERATOR_UNITS`; the e300s and ex-Thalys sets that run some London trains aren't drawn). A fast service on a high-speed line takes its operator's row where that is a high-speed train itself (vmax 140 mph or more), else the generic one, so Avanti on a high-speed line stays generic, never a Pendolino by default. Applied in place: the 2 Eurostar patterns change, nothing else.
 - **Built in Blender** (`tools/models/eurostar-e320.py`, behind `?model=1`): the 390's window, door, partition and nose-building on the Velaro's section (sides almost upright, roof full and round, 3.86 m), a longer, lower nose rising to a wide wrapped windscreen, the dark lower body and its yellow line swept up the nose (the nose's section has its points on the livery's lines, so the edges run smoothly, not in steps), bogies 17.4 m apart, pantographs on the second and seventh car of each half (`pans` [1, 6, 9, 14]). 126 KB near, 86 KB far; the same parts, so the same draw calls; mid-shell 2760 triangles. From memory: the nose's shape, the livery's lines on it, which cars carry pantographs.
+- **Found: trains stand past the end of their track at a terminus.** Sixteen cars (400 m) put the e320's rear about 60 m behind the start of London to Paris's track at St Pancras, on the shed's floor. That isn't the e320's alone: the corridors start at about the first call's stop point rather than at the buffers, and 38 built patterns' trains overhang their track at an end call today (the 390s 81 m at Piccadilly, Thameslink's 12-car 700s 52 m at Brighton, the 377s at Victoria). For the builder: start and end a line's track at the platform's buffers (or its far end), not at the stop.
 - **Shared with the 390 by copy, not by kit:** the window, door, `across` and nose functions are the 390's with other numbers. When a third long single-deck unit wants them, they move into kit.py.
 
 ## Earlier (17 December 2026): the built lines' units by rule
