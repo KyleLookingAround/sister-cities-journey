@@ -937,3 +937,11 @@ None is iconic. The bar needs every check, and none of the three yet has a hero 
   - **The Caledonian:** 05:39 to Fort William platform. No errors, at most 1 tile waiting, blank only at the jump. In December the sun isn't up until near the Spean, so Rannoch Moor passes in the half-light.
   - **The Nightjet:** 05:47 to Roma Termini. No errors, at most 2 waiting, blank only at the jump. The Direttissima south of Firenze is mostly cutting and tunnel at the window.
   - `ridden` is now met for both. The Caledonian's two blank moments in the night (about 01:03 and 01:24) went to world-on-device through the coordinator, and don't hold `ridden`.
+
+## Round 45 (17 December, 12:03): the merge, the goldens, Paris to Venice
+
+The merge brought the sleepers' timing rule for built lines, terminus platforms measured past the track's end, skeleton tracks eased onto platforms only where they run off, and seat and crowd changes. The data bundle is unchanged (6e849a86d67a), so skeleton-europe's bridges and tunnels aren't in it yet. No render code changed, so regions not touched by these were skipped.
+
+- **Golden views, all 75:** 58 changed, 15 slight, 2 the same, no page errors. Nearly all are trains, cars and crowds in different places, or the shifted timings. 72 taken as references. Not taken: gwml-paddington-platform, where a large black panel now stands on the far platform (Found, for architecture).
+- **Paris to Venice re-rated:** the arrival at Venezia Santa Lucia is now onto a paved platform beside the train, so `ends` is met. It stays at 4. The new worst: the last minutes cross green fields where the lagoon should be (Found, for tier0-scenery).
+- **Heroes:** skeleton-europe has named candidates (the lagoon viaduct into Santa Lucia; the Nightjet's tunnels and the Pontebbana viaduct). They wait for its data to reach the bundle. For the Nightjet, only structures south of Firenze are passed in December daylight, and the only named ones there are tunnels.
