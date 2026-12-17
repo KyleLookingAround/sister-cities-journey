@@ -113,7 +113,7 @@ export const CLASSES = {
   '345': { unit: 'Class 345 Aventra', cars: 9, vmax: 90, accel: 1.0 }, '350': { unit: 'Class 350 Desiro', cars: 4, vmax: 110, accel: 0.8 },
   '360': { unit: 'Class 360 Desiro', cars: 4, vmax: 110, accel: 0.8 }, '377': { unit: 'Class 377 Electrostar', cars: 8, vmax: 100, accel: 0.7 },
   '385': { unit: 'Class 385', cars: 7, vmax: 100, accel: 0.8 }, '387': { unit: 'Class 387 Electrostar', cars: 4, vmax: 110, accel: 0.75 },
-  '374': { unit: 'Class 374 e320', cars: 16, vmax: 186, accel: 0.45 },
+  '374': { unit: 'Class 374 e320', cars: 16, vmax: 186, accel: 0.45, power: 20 },   // (power: the sim's, src/sim/units.ts)
   '390': { unit: 'Class 390 Pendolino', cars: 9, vmax: 125, accel: 0.5 }, '397': { unit: 'Class 397 Civity', cars: 5, vmax: 125, accel: 0.6 },
   '700': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 }, '730': { unit: 'Class 730 Aventra', cars: 5, vmax: 90, accel: 0.9 },
   '777': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 }, '800': { unit: 'Class 800 Azuma', cars: 9, vmax: 125, accel: 0.55 },

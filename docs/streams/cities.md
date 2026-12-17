@@ -1,6 +1,15 @@
 # Cities: built UK lines
 
-## Now (17 December 2026): Eurostar's e320
+## Now (17 December 2026): the changed units' times
+
+The coordinator's follow-up: the 109 trains whose unit changed kept their old unit's times. `tools/line/units.mjs` now times every built train again from its unit by the rule that made it (core.mjs's for a line's own trains, condensed where they were; through.mjs's over several lines), the minute it leaves kept.
+
+- **The rule is the builders':** run on the timetables as they were before the units changed, it gives back exactly the times of 152 of the 160 trains whose unit never changed. The 8 others are through trains over Stockport's lines, a minute off each, because Stockport to Oxford Road and to Hazel Grove were rebuilt this morning after those trains were timed; their new times are the rebuilt lines'.
+- **42 trains' times change** (listed in the commit): the West Midlands 730s on the West Coast slower than the 323s were (up to 5 minutes to Euston), the Settle and Carlisle's 158s a minute or two, ScotRail's 156s and the generic diesels on the West Highland a minute either way, and the 8 Stockport through trains. The other changed units run as their old ones did to the minute.
+- **The e320** keeps its times: its class row has the sim's power (20), as the generic high-speed train's had, so the builder and the sim agree (the crossing test holds it to within a minute or two).
+- **test/unit-rule.test.ts** now fails if units.mjs would change any train's unit or times.
+
+## Earlier (17 December 2026): Eurostar's e320
 
 The third unit by what players ride (after the 390 and the Capricorn): London to Paris, both ways.
 
