@@ -869,11 +869,11 @@
     "gare-de-lyon>venezia-santa-lucia": {
       "score": 4,
       "iconic": false,
-      "round": 45,
+      "round": 46,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: the last minutes into Venezia Santa Lucia cross green fields, not the lagoon: the 3.6 km viaduct is in the skeleton's structures but no water is drawn either side (tier 0's buried viaducts, a next step already noted)",
-        "fixed since round 44: arrival at Venezia Santa Lucia onto a paved platform beside the train, with lamps and fences",
+        "worst remaining: across the lagoon, green and ploughed field shards lie on the water either side of the viaduct, seen from the seat as thin green strips (golden tier0-venice-lagoon, with world-on-device)",
+        "fixed since round 44: the lagoon is water now, Venice ahead across it in the morning sun (world-on-device's 59af8cfd); arrival at Venezia Santa Lucia onto a paved platform",
         "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
         "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",

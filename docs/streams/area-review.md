@@ -20,8 +20,7 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
    language (f), rate Fort William to Mallaig, and re-rate as fixes land (`node tools/ratings.mjs stale`). Then the
    built lines by how many content-passing pages ride them, then the skeleton by country.
 2. Build `tools/ratings.mjs auto`'s browser part (the phone budgets and the pictures) from this round's rate.mjs.
-3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish); `gwml-paddington-platform`
-   (architecture's 91b16b18, the hoardings' backs), then check the other station views for boards that went missing.
+3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish).
    Set the heroes once skeleton-europe's structures are in the data bundle: the lagoon viaduct ("linea ponte vecchio")
    for Paris to Venice, its golden view after world-on-device's lagoon water; La Fornace or Fasciano for the Nightjet, if
    either is passed in daylight on its side in May and December.
@@ -33,9 +32,8 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (17 December) Paddington: a large black panel now stands on the far platform (golden gwml-paddington-platform, its reference not taken). No render code changed in round 45's merge, so it came with the platform or crowd changes (platform.ts, crowd.ts). It looks like a board's back or a blank screen. For architecture.
-- (17 December) Paris to Venice: the last 3.6 km into Venezia Santa Lucia cross green fields, not the lagoon. Tier 0's buried viaducts, already a noted next step. For tier0-scenery.
-- (17 December) Glasgow to Fort William: the Spean Viaduct barely reads as a structure. Alongside on the Caledonian's morning (golden caledonian-spean-viaduct), the train seems to run at the river's level. It's now the Caledonian's hero, so its page picture depends on it. For cities (the built line's structures).
+- (17 December) Paris to Venice: the lagoon is water now (59af8cfd), but field shards, green and ploughed, lie on it either side of the viaduct. From the seat they're thin green strips; from above, triangles (golden tier0-venice-lagoon). The map's farmland outlines reach into the water. For world-on-device.
+- (17 December) Glasgow to Fort William: the Spean Viaduct barely reads as a structure. Alongside on the Caledonian's morning (golden caledonian-spean-viaduct), the train seems to run at the river's level. It's now the Caledonian's hero, so its page picture depends on it. Still so after the tier 0 carve (ff0f3c01, the skeleton's only): no arches read from either side, low or high, and in December it's passed at dawn. For cities (the built line's structures).
 
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
 
@@ -43,7 +41,6 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `PRESETS` (src/render/outside.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 
-- (13 December) Paddington: the back of the new advert panel on the far platform is plain black (golden gwml-paddington-platform). It should be dark grey or the frame's colour. For decals.
 
 Fixed since found: Paddington's shed, Preda's shelter and the pier buildings (round 24); Paris Métro 4 and 6 with no city (cities), Loch Eil's far shore flattened (junctions) and Piccadilly's walkway black from above (slice-polish), round 21; trains on grass beside the rails on skeleton lines (world-on-device and junctions, round 19); Central Pier's buildings as brick blocks (junctions, round 18); the Outside camera hidden behind pitched roofs (this stream, round 17); the Kneippallee crossing's dark sheet (a mapped car park, its cars in it now) and no traffic waiting there (trams, round 16); towns in countries with no style pack built in English brick (this stream, round 15); the raised house at Bloomfield Road (junctions, round 15); Brighton's sea stopping offshore (junctions, round 14); a long tunnel's windows showing daylight, dry-stone walls as boxes, and the bus's bridges with no parapets (this stream, round 13); the orange slab over Blackpool's Promenade, which was a review camera standing inside a building (this stream, round 12); the sea at Dawlish and the Landwasser gorge (round 11); the tier-0 shores along Loch Eil and the Albula's steep formation faces (round 9); the Outside camera inside tree crowns and behind buildings (this stream, round 10: it now owns the Outside camera).
 

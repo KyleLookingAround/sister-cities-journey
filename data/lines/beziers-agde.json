@@ -28,7 +28,8 @@
   ],
   "units": [
    "Régiolis",
-   "TGV inOui"
+   "TGV inOui",
+   "Electric unit"
   ]
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/beziers-agde",

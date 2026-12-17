@@ -1,7 +1,8 @@
 // Calls as sleepers make them (src/sim/calls.ts, src/data/network/calls.json; R26 step 5): the Caledonian Sleeper only
 // picks up at its English calls going north and only sets down at them coming south (the skeleton's whole trains and
 // the built network's pieces of them alike); the planner never boards anyone at a call made only to set down or lets
-// them off at one made only to pick up, the next trains out don't offer one, and the crowd keeps to it too; a pattern no rule names is unchanged.
+// them off at one made only to pick up, the next trains out don't offer one, and the crowd keeps to it too; elsewhere a
+// call is so where the map's stop roles say (stop_entry_only, stop_exit_only).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { departuresFrom, plan } from '../src/sim/network.ts';
@@ -21,12 +22,15 @@ test("the sleeper's English calls pick up only going north and set down only com
   assert.ok(sleepers.length >= 8, `${sleepers.length} sleepers`);
   let n = 0, s = 0;
   for (const p of sleepers) for (const c of p.calls) {
-    const want = c.place === 'london-euston' || !english.has(c.place) ? undefined : north(p) ? 'pick-up' : south(p) ? 'set-down' : undefined;
-    assert.equal(c.only, want, `${p.id} at ${c.place}`);
-    if (want === 'pick-up') n++; if (want === 'set-down') s++;
+    // (its English calls by the rule; elsewhere the map's own stop roles, the Lowland's Carstairs picking up going south)
+    const want = north(p) ? 'pick-up' : south(p) ? 'set-down' : undefined;
+    if (english.has(c.place)) assert.equal(c.only, want, `${p.id} at ${c.place}`);
+    if (c.only === 'pick-up') n++; if (c.only === 'set-down') s++;
   }
   assert.ok(n > 0 && s > 0, `${n} north, ${s} south`);
-  for (const p of net.patterns) if (p.service.operator !== 'Caledonian Sleeper') assert.ok(p.calls.every(c => !c.only), p.id);
+  // (any other train's, from the map's roles: never at its own ends; the sleeper's pieces in the built network are
+  // pieces, cut at its calls)
+  for (const p of net.patterns) if (p.service.operator !== 'Caledonian Sleeper') assert.ok(!p.calls[0]!.only && !p.calls[p.calls.length - 1]!.only, p.id);
 });
 
 test('every ride the planner finds on a sleeper boards where it may and gets off where it may', () => {
@@ -85,7 +89,8 @@ test('aboard the sleeper the calls only to pick up are named after the welcome, 
   const back = south.announcements.filter(a => a.where === 'train').map(a => a.text);
   assert.ok(back.some(t => /^Please note: this train calls at .*Preston.* to set down passengers only\.$/.test(t)), back.slice(0, 4).join(' | '));
   assert.ok(back.includes('This train is for setting down only.'));
-  // and a train no rule names says none of it
-  const day = new Journey(routeOf(sk, 'london-euston', 'fort-william', 0), 1, {});
-  assert.ok(day.announcements.every(a => !/pick up passengers only|setting down only|set down passengers only/.test(a.text)));
+  // and a day train says it only of the calls its own data makes so (Lumo picks up only at Stevenage going north, by the map)
+  const day = new Journey(routeOf(sk, 'london-euston', 'fort-william', 0), 1, {}), only = day.stops.filter(x => x.call.only).map(x => x.name);
+  for (const a of day.announcements.filter(x => /^Please note: this train calls at /.test(x.text))) assert.ok(only.length && only.every(n => a.text.includes(n)), a.text);
+  if (!only.length) assert.ok(day.announcements.every(a => !/pick up passengers only|setting down only|set down passengers only/.test(a.text)));
 });

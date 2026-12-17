@@ -28,7 +28,8 @@ const clockOf = (t: number): string => {
   const r = Math.round(t), h = Math.floor(r / 3600), m = Math.floor(r / 60) % 60, s = r % 60;
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (s ? ':' + String(s).padStart(2, '0') : '');
 };
-const stamp = (t: number): string => { const r = Math.round(t); return String(Math.floor(r / 3600)).padStart(2, '0') + String(Math.floor(r / 60) % 60).padStart(2, '0'); };
+// (a train that left the day before, as y and its clock then: y2245)
+const stamp = (t: number): string => { const r = Math.round(t); if (r < 0) return `y${stamp(r + DAY)}`; return String(Math.floor(r / 3600)).padStart(2, '0') + String(Math.floor(r / 60) % 60).padStart(2, '0'); };
 /** FNV-1a: a stable 32-bit hash of a string. */
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
@@ -45,13 +46,15 @@ export interface Departure {
 
 /** When a pattern leaves its first call through the day (s after midnight, in order): at its minutes past each hour in
  *  its hours, or with only `every` that often from a minute drawn from the seed. */
-function timesOf(p: PatternDef, seed: number, shift = 0, days = 2): number[] {
+function timesOf(p: PatternDef, seed: number, shift = 0, days = 2, before = 0): number[] {
   const times: number[] = [], [h0, h1] = p.hours;
   if (p.minutes?.length) { for (let h = h0; h <= h1; h++) for (const m of p.minutes) times.push(h * 3600 + m * 60 - shift); }
   else if (p.every) { const every = p.every * 60, off = (hash(`${seed}:${p.id}`) % p.every) * 60; for (let t = h0 * 3600 + off; t < (h1 + 1) * 3600; t += every) times.push(t - shift); }
   // and the next day's the same, for a journey that runs on overnight (Penzance to Thurso: the night at a change), and
   // the days after for one longer still (Los Angeles to Toronto)
+  // (and the day before's, where asked: a journey from 00:19 boards the sleeper that left München at 22:45)
   const n = times.length; for (let d = 1; d < days; d++) for (let i = 0; i < n; i++) times.push(times[i]! + d * DAY);
+  for (let d = 1; d <= before; d++) for (let i = 0; i < n; i++) times.push(times[i]! - d * DAY);
   return times.sort((x, y) => x - y);
 }
 const DAY = 86400;
@@ -361,7 +364,7 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
 }
 function planWithin(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone, opts: PlanOptions, span: number): Way[] {
   const ix = indexOf(net), [, end0] = spanOf(net, clock, span), tkey = `${seed}:${zone.base}:${zone.date}`, near = nearOf(net, ix);
-  let times = ix.times.get(tkey); if (!times) { times = net.patterns.map(p => timesOf(p, seed, shiftOf(net, p, zone))); ix.times.set(tkey, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
+  let times = ix.times.get(tkey); if (!times) { times = net.patterns.map(p => timesOf(p, seed, shiftOf(net, p, zone), 2, 1)); ix.times.set(tkey, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
   const found: Way[] = [];
   for (const [penalty, best] of PENALTIES) {
     // the third way leans towards the city's trams and metros: a minute on a train costs more than one on a tram

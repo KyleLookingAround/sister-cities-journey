@@ -1,5 +1,41 @@
 # Cities: built UK lines
 
+## Now (17 December 2026): trains at a terminus stand on their track
+
+The coordinator's ask after the e320's rear stood on St Pancras' shed floor. Counted with each built train's unit (its length) against its corridor's track: **36 first or last calls stood past the track's end** (the 390s 81 m at Piccadilly, the e320 55 m at St Pancras, Thameslink's 700s 52 m at Brighton, GWR's IETs 58 m at Paddington, Paris metro 6's ends 9 m). The builder's track already runs to the buffers: 31 of the 36 ends have OSM's buffer stop within 30 m of the track's end (extend() goes on until the rails stop). What put the trains past it is the stop mark, the platform's middle or the station's node (27 m from Piccadilly's buffers), at which the train's middle stood. The other 5 are track cut short at a through station (Oxford Road), Piccadilly to the Airport's start, and the metro's loops.
+
+- **The rule** (`standAt`, src/sim/journey.ts): at a leg's first or last call the train stands at the mark unless its far end would be past the track drawn; then it draws up to 8 m (END_GAP) short of the track's end, its whole length on the track, as a train draws up to a terminus's buffers. The platform it uses, its doors and the passenger's walk follow from where it stands (platformFit at the new place).
+- **After: 0** (test/terminus.test.ts, every built pattern's two ends, and three journeys into and out of termini played by the sim; without the rule St Pancras and the Airport fail).
+- Not the builder's: no corridor needed rebuilding. The stop mark still says where the platform's middle is, which the times are run from.
+
+## Earlier (17 December 2026): the changed units' times
+
+The coordinator's follow-up: the 109 trains whose unit changed kept their old unit's times. `tools/line/units.mjs` now times every built train again from its unit by the rule that made it (core.mjs's for a line's own trains, condensed where they were; through.mjs's over several lines), the minute it leaves kept.
+
+- **The rule is the builders':** run on the timetables as they were before the units changed, it gives back exactly the times of 152 of the 160 trains whose unit never changed. The 8 others are through trains over Stockport's lines, a minute off each, because Stockport to Oxford Road and to Hazel Grove were rebuilt this morning after those trains were timed; their new times are the rebuilt lines'.
+- **42 trains' times change** (listed in the commit): the West Midlands 730s on the West Coast slower than the 323s were (up to 5 minutes to Euston), the Settle and Carlisle's 158s a minute or two, ScotRail's 156s and the generic diesels on the West Highland a minute either way, and the 8 Stockport through trains. The other changed units run as their old ones did to the minute.
+- **The e320** keeps its times: its class row has the sim's power (20), as the generic high-speed train's had, so the builder and the sim agree (the crossing test holds it to within a minute or two).
+- **test/unit-rule.test.ts** now fails if units.mjs would change any train's unit or times.
+
+## Earlier (17 December 2026): Eurostar's e320
+
+The third unit by what players ride (after the 390 and the Capricorn): London to Paris, both ways.
+
+- **Its unit by rule:** Eurostar's operator row is now the Class 374 e320, sixteen cars (`OPERATOR_UNITS`; the e300s and ex-Thalys sets that run some London trains aren't drawn). A fast service on a high-speed line takes its operator's row where that is a high-speed train itself (vmax 140 mph or more), else the generic one, so Avanti on a high-speed line stays generic, never a Pendolino by default. Applied in place: the 2 Eurostar patterns change, nothing else.
+- **Built in Blender** (`tools/models/eurostar-e320.py`, behind `?model=1`): the 390's window, door, partition and nose-building on the Velaro's section (sides almost upright, roof full and round, 3.86 m), a longer, lower nose rising to a wide wrapped windscreen, the dark lower body and its yellow line swept up the nose (the nose's section has its points on the livery's lines, so the edges run smoothly, not in steps), bogies 17.4 m apart, pantographs on the second and seventh car of each half (`pans` [1, 6, 9, 14]). 126 KB near, 86 KB far; the same parts, so the same draw calls; mid-shell 2760 triangles. From memory: the nose's shape, the livery's lines on it, which cars carry pantographs.
+- **Found: trains stand past the end of their track at a terminus** (done: see above). Sixteen cars (400 m) put the e320's rear about 60 m behind the start of London to Paris's track at St Pancras, on the shed's floor. That isn't the e320's alone: the corridors start at about the first call's stop point rather than at the buffers, and 38 built patterns' trains overhang their track at an end call today (the 390s 81 m at Piccadilly, Thameslink's 12-car 700s 52 m at Brighton, the 377s at Victoria). For the builder: start and end a line's track at the platform's buffers (or its far end), not at the stop.
+- **Shared with the 390 by copy, not by kit:** the window, door, `across` and nose functions are the 390's with other numbers. When a third long single-deck unit wants them, they move into kit.py.
+
+## Earlier (17 December 2026): the built lines' units by rule
+
+The coordinator's ask, after two iconic journeys boarded a "Class 323" that wasn't theirs: no fallback to a particular class.
+
+- **The rule** (`tools/line/core.mjs` `unitFor`, used by the builder and the through trains): OSM's route tags (`rolling_stock`, `train`), then the line's own data (`units` in data/lines/<line>.json, each with its source), then a high-speed line's generic high-speed train (now: unless the operator's row is a high-speed train), then the operator's row (`OPERATOR_UNITS`, now with Northern's 331s and 195s, GWR's 387s, East Midlands' 158s, ScotRail's 156s off the wires, the Rhaetian Railway's Capricorn), else a labelled generic stand-in (`GENERIC`). Each service says where its unit came from (`unitFrom`). The through trains take a line as wired by the builder's own 90 per cent rule (`pathWired`), not by any wire at all.
+- **Applied in place** (`node tools/line/units.mjs --write`; the times kept, the lines not rebuilt, so nothing else about them moves): 109 of the 326 built patterns change unit (network and set aside), listed in the commit. OSM tags none of the 191 relations with `rolling_stock` or `train` in the raw store.
+- **Lines' own units:** Manchester's south lines' Class 323s (Piccadilly to Stockport, Stockport to Crewe and Hazel Grove, the Airport, Oxford Road, Cheadle Hulme to Stoke) and the Settle and Carlisle's 158s (`any`: the Leeds trains are 158s the whole way), from memory, each line's note saying so.
+- **Still wrong, not mine:** the skeleton's patterns take the country's table (`COUNTRIES`, tools/build-network.mjs), so the skeleton's GWR London to Cardiff, which Paddington to Bristol boards, is still a "Class 323" until skeleton-europe takes `unitFor` and rebuilds; raised with the coordinator.
+- **test/unit-rule.test.ts:** every built train says where its unit comes from, and none names a class nothing gave it.
+
 ## Now (17 December 2026): trains that look like the real ones, the next two units
 
 The owner's ask, "trains that look like the real ones", after the 323: the units players ride most, built in Blender behind ?model=1 like the 323, while the owner decides whether models replace the procedural trains (Q41).

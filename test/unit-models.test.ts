@@ -10,6 +10,8 @@ const built = [
   { operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity', model: 'class-390' },
   { operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 11, kind: 'intercity', model: 'class-390' },
   { operator: 'RhB', unit: 'Stadler Capricorn', cars: 4, model: 'rhb-capricorn' },
+  { operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed', model: 'eurostar-e320' },
+  { operator: 'Eurostar', unit: 'Class 374 e320', cars: 8, kind: 'high-speed', model: 'eurostar-e320' },
 ];
 for (const sv of built) test(`${sv.unit}, ${sv.cars} cars: drawn from ${sv.model}`, () => {
   const spec = unitFor(sv as Parameters<typeof unitFor>[0]);
@@ -20,6 +22,10 @@ for (const sv of built) test(`${sv.unit}, ${sv.cars} cars: drawn from ${sv.model
 
 test('a Pendolino carries its pantographs on the third car from each end', () => {
   assert.deepEqual(unitFor({ operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity' } as Parameters<typeof unitFor>[0]).pans, [2, 6]);
+});
+
+test('an e320 carries its pantographs on the second and seventh car of each half', () => {
+  assert.deepEqual(unitFor({ operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed' } as Parameters<typeof unitFor>[0]).pans, [1, 6, 9, 14]);
 });
 
 test('the other metre-gauge units stay procedural', () => {

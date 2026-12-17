@@ -57,12 +57,13 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "London Euston",
-    "unit": "Class 195",
-    "cars": 2,
+    "unit": "Mark 5 sleeper coaches (Class 73/9)",
+    "cars": 6,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit from memory of what Caledonian Sleeper runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -79,85 +80,85 @@
     {
      "place": "roy-bridge",
      "platform": "1",
-     "arr": 16,
-     "dep": 16
+     "arr": 17,
+     "dep": 17
     },
     {
      "place": "tulloch",
      "platform": "1",
-     "arr": 26,
-     "dep": 26
+     "arr": 27,
+     "dep": 27
     },
     {
      "place": "corrour",
      "platform": "1",
-     "arr": 41,
-     "dep": 41
+     "arr": 42,
+     "dep": 42
     },
     {
      "place": "rannoch",
      "platform": "1",
-     "arr": 51,
-     "dep": 51
+     "arr": 53,
+     "dep": 53
     },
     {
      "place": "bridge-of-orchy",
      "platform": "2",
-     "arr": 69,
-     "dep": 69
+     "arr": 72,
+     "dep": 72
     },
     {
      "place": "upper-tyndrum",
      "platform": "1",
-     "arr": 80,
-     "dep": 80
+     "arr": 83,
+     "dep": 83
     },
     {
      "place": "crianlarich",
      "platform": "1",
-     "arr": 88,
-     "dep": 88
+     "arr": 91,
+     "dep": 91
     },
     {
      "place": "ardlui",
      "platform": "1",
-     "arr": 102,
-     "dep": 102
+     "arr": 106,
+     "dep": 106
     },
     {
      "place": "arrochar-and-tarbet",
      "platform": "1",
-     "arr": 115,
-     "dep": 115
+     "arr": 119,
+     "dep": 119
     },
     {
      "place": "garelochhead",
      "platform": "2",
-     "arr": 132,
-     "dep": 132
+     "arr": 136,
+     "dep": 136
     },
     {
      "place": "helensburgh-upper",
      "platform": "1",
-     "arr": 142,
-     "dep": 142
+     "arr": 146,
+     "dep": 146
     },
     {
      "place": "dumbarton-central",
      "platform": "1",
-     "arr": 153,
-     "dep": 154
+     "arr": 158,
+     "dep": 159
     },
     {
      "place": "dalmuir",
      "platform": "2",
-     "arr": 162,
-     "dep": 163
+     "arr": 167,
+     "dep": 168
     },
     {
      "place": "glasgow-queen-street",
      "platform": "9",
-     "arr": 175
+     "arr": 181
     }
    ],
    "minutes": [
@@ -297,7 +298,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit from memory of what Caledonian Sleeper runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -520,7 +522,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit from memory of what Caledonian Sleeper runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -756,7 +759,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-hazel-grove.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -834,7 +838,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-hazel-grove.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -912,7 +917,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Buxton",
-    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-hazel-grove.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -991,7 +997,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what East Midlands Railway runs on its regional services, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1056,7 +1063,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-oxford-road.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -1147,7 +1155,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit from memory of what Caledonian Sleeper runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1201,7 +1210,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit from memory of what Caledonian Sleeper runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1255,7 +1265,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what London Northwestern Railway runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1308,7 +1319,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit from memory of what CrossCountry runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1356,12 +1368,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Carlisle",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Leeds",
-    "note": "From OpenStreetMap's route relation 9902816 (Train NR07: Leeds → Carlisle, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9902816 (Train NR07: Leeds → Carlisle, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1434,12 +1447,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Morecambe",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Leeds",
-    "note": "From OpenStreetMap's route relation 9904690 (Train NR07: Leeds → Morecambe, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9904690 (Train NR07: Leeds → Morecambe, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1512,12 +1526,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Leeds",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Carlisle",
-    "note": "From OpenStreetMap's route relation 9902815 (Train NR07: Carlisle → Leeds, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9902815 (Train NR07: Carlisle → Leeds, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1595,7 +1610,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 6357826 (North Transpennine: Manchester Airport => Redcar Central, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6357826 (North Transpennine: Manchester Airport => Redcar Central, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1648,7 +1664,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 6357827 (North Transpennine: Manchester Airport => York, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6357827 (North Transpennine: Manchester Airport => York, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1701,7 +1718,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Redcar Central",
-    "note": "From OpenStreetMap's route relation 6363084 (North Transpennine: Redcar Central => Manchester Airport, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6363084 (North Transpennine: Redcar Central => Manchester Airport, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1754,7 +1772,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what East Midlands Railway runs on its regional services off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1846,7 +1865,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Liverpool Lime Street",
-    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -1925,7 +1945,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 6357828 (North Transpennine: Manchester Piccadilly => Hull, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6357828 (North Transpennine: Manchester Piccadilly => Hull, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2056,7 +2077,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Liverpool Lime Street",
-    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2148,7 +2170,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Hull",
-    "note": "From OpenStreetMap's route relation 8847849 (North Transpennine: Hull => Manchester Piccadilly, operator North TransPennine): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 8847849 (North Transpennine: Hull => Manchester Piccadilly, operator North TransPennine): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2279,7 +2302,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Redcar Central",
-    "note": "From OpenStreetMap's route relation 6363084 (North Transpennine: Redcar Central => Manchester Airport, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6363084 (North Transpennine: Redcar Central => Manchester Airport, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2340,12 +2364,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Blackpool North",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2431,12 +2456,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Manchester Airport",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2522,12 +2548,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Hazel Grove",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2605,7 +2632,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what London Northwestern Railway runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -2718,12 +2746,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Carlisle",
-    "unit": "Class 195",
+    "unit": "Class 158",
     "cars": 2,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Leeds",
-    "note": "From OpenStreetMap's route relation 9902816 (Train NR07: Leeds → Carlisle, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9902816 (Train NR07: Leeds → Carlisle, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The line's own unit (data/lines/skipton-carlisle.json): Northern runs the Settle and Carlisle with Class 158s, the whole way from Leeds: from memory of the line in 2026 (Wikipedia, Settle–Carlisle line, rolling stock), not checked train by train.",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -2758,8 +2787,8 @@
     {
      "place": "horton-in-ribblesdale",
      "platform": "2",
-     "arr": 28,
-     "dep": 28
+     "arr": 29,
+     "dep": 29
     },
     {
      "place": "ribblehead",
@@ -2776,43 +2805,43 @@
     {
      "place": "garsdale",
      "platform": "1",
-     "arr": 47,
-     "dep": 47
+     "arr": 48,
+     "dep": 48
     },
     {
      "place": "kirkby-stephen",
      "platform": "2",
-     "arr": 58,
-     "dep": 58
+     "arr": 59,
+     "dep": 59
     },
     {
      "place": "appleby",
      "platform": "2",
-     "arr": 70,
-     "dep": 70
+     "arr": 71,
+     "dep": 71
     },
     {
      "place": "langwathby",
      "platform": "1",
-     "arr": 82,
-     "dep": 82
+     "arr": 83,
+     "dep": 83
     },
     {
      "place": "lazonby-and-kirkoswald",
      "platform": "2",
-     "arr": 88,
-     "dep": 88
+     "arr": 89,
+     "dep": 89
     },
     {
      "place": "armathwaite",
      "platform": "2",
-     "arr": 94,
-     "dep": 94
+     "arr": 95,
+     "dep": 95
     },
     {
      "place": "carlisle",
      "platform": "5",
-     "arr": 107
+     "arr": 108
     }
    ],
    "minutes": [
@@ -2939,12 +2968,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Morecambe",
-    "unit": "Class 195",
+    "unit": "Class 158",
     "cars": 2,
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Leeds",
-    "note": "From OpenStreetMap's route relation 9904690 (Train NR07: Leeds → Morecambe, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9904690 (Train NR07: Leeds → Morecambe, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The line's own unit (data/lines/skipton-carlisle.json): Northern runs the Settle and Carlisle with Class 158s, the whole way from Leeds: from memory of the line in 2026 (Wikipedia, Settle–Carlisle line, rolling stock), not checked train by train.",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -3017,12 +3047,13 @@
    "service": {
     "operator": "Northern",
     "headsign": "Leeds",
-    "unit": "Class 195",
+    "unit": "Class 158",
     "cars": 2,
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Carlisle",
-    "note": "From OpenStreetMap's route relation 9902815 (Train NR07: Carlisle → Leeds, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9902815 (Train NR07: Carlisle → Leeds, ref NR 07, operator Northern): who runs it, where it goes and which stations it stops at. The line's own unit (data/lines/skipton-carlisle.json): Northern runs the Settle and Carlisle with Class 158s, the whole way from Leeds: from memory of the line in 2026 (Wikipedia, Settle–Carlisle line, rolling stock), not checked train by train.",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -3069,8 +3100,8 @@
     {
      "place": "dent",
      "platform": "2",
-     "arr": 64,
-     "dep": 64
+     "arr": 65,
+     "dep": 65
     },
     {
      "place": "ribblehead",
@@ -3087,31 +3118,31 @@
     {
      "place": "settle",
      "platform": "1",
-     "arr": 86,
-     "dep": 86
+     "arr": 87,
+     "dep": 87
     },
     {
      "place": "long-preston",
      "platform": "1",
-     "arr": 91,
-     "dep": 91
+     "arr": 92,
+     "dep": 92
     },
     {
      "place": "hellifield",
      "platform": "1",
-     "arr": 93,
-     "dep": 93
+     "arr": 94,
+     "dep": 94
     },
     {
      "place": "gargrave",
      "platform": "1",
-     "arr": 101,
-     "dep": 101
+     "arr": 102,
+     "dep": 102
     },
     {
      "place": "skipton",
      "platform": "2",
-     "arr": 106
+     "arr": 107
     }
    ],
    "minutes": [
@@ -3243,7 +3274,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9818982 (CrossCountry: Manchester Piccadilly → Bournemouth, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9818982 (CrossCountry: Manchester Piccadilly → Bournemouth, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit from memory of what CrossCountry runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3308,7 +3340,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Birmingham International",
-    "note": "From OpenStreetMap's route relation 20588743 (TfW: Birmingham International => Holyhead, operator Transport for Wales): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20588743 (TfW: Birmingham International => Holyhead, operator Transport for Wales): who runs it, where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3373,7 +3406,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Birmingham International",
-    "note": "From OpenStreetMap's route relation 20626997 (TfW: Birmingham International => Aberystwyth, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20626997 (TfW: Birmingham International => Aberystwyth, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3438,7 +3472,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 6343608 (Manchester Piccadilly => London Euston (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6343608 (Manchester Piccadilly => London Euston (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit from memory of what Avanti West Coast runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3504,7 +3539,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3570,7 +3606,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20655745 (TfW: Manchester Piccadilly → Fishguard Harbour, ref MAN–FGH, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20655745 (TfW: Manchester Piccadilly → Fishguard Harbour, ref MAN–FGH, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3636,7 +3673,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20655746 (TfW: Manchester Piccadilly → Milford Haven, ref MAN–MFH, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20655746 (TfW: Manchester Piccadilly → Milford Haven, ref MAN–MFH, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -3702,7 +3740,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20726899 (NT: Manchester Piccadilly → Crewe via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20726899 (NT: Manchester Piccadilly → Crewe via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-crewe.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -3858,7 +3897,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20726897 (NT: Manchester Piccadilly → Alderley Edge, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20726897 (NT: Manchester Piccadilly → Alderley Edge, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-crewe.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -3949,7 +3989,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9491512 (Northern: Manchester Piccadilly => Stoke, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9491512 (Northern: Manchester Piccadilly => Stoke, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-crewe.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -4001,7 +4042,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20726898 (NT: Crewe → Manchester Piccadilly via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20726898 (NT: Crewe → Manchester Piccadilly via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-crewe.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -4157,7 +4199,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 6345556 (London Euston => Manchester Piccadilly (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6345556 (London Euston => Manchester Piccadilly (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit from memory of what Avanti West Coast runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4223,7 +4266,8 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit from memory of what CrossCountry runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4276,7 +4320,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Cardiff Central",
-    "note": "From OpenStreetMap's route relation 20636913 (TfW: Cardiff Central → Manchester Piccadilly, ref CDF–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20636913 (TfW: Cardiff Central → Manchester Piccadilly, ref CDF–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4342,7 +4387,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Fishguard Harbour",
-    "note": "From OpenStreetMap's route relation 20655744 (TfW: Fishguard Harbour → Manchester Piccadilly, ref FGH–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20655744 (TfW: Fishguard Harbour → Manchester Piccadilly, ref FGH–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4408,7 +4454,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Milford Haven",
-    "note": "From OpenStreetMap's route relation 20655747 (TfW: Milford Haven → Manchester Piccadilly, ref MFH–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20655747 (TfW: Milford Haven → Manchester Piccadilly, ref MFH–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4469,11 +4516,12 @@
    "service": {
     "operator": "Northern",
     "headsign": "Manchester Airport",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4484,7 +4532,7 @@
     {
      "place": "leyland",
      "platform": "1",
-     "arr": 4
+     "arr": 5
     }
    ],
    "minutes": [
@@ -4520,11 +4568,12 @@
    "service": {
     "operator": "Northern",
     "headsign": "Manchester Airport",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4571,11 +4620,12 @@
    "service": {
     "operator": "Northern",
     "headsign": "Manchester Airport",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4628,8 +4678,8 @@
     {
      "place": "salford-crescent",
      "platform": "3",
-     "arr": 52,
-     "dep": 53
+     "arr": 53,
+     "dep": 54
     },
     {
      "place": "deansgate",
@@ -4640,7 +4690,7 @@
     {
      "place": "oxford-road",
      "platform": "5",
-     "arr": 58
+     "arr": 59
     }
    ],
    "minutes": [
@@ -4739,11 +4789,12 @@
    "service": {
     "operator": "Northern",
     "headsign": "Hazel Grove",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -4772,8 +4823,8 @@
     {
      "place": "lostock",
      "platform": "1",
-     "arr": 18,
-     "dep": 18
+     "arr": 19,
+     "dep": 19
     },
     {
      "place": "bolton",
@@ -4885,7 +4936,8 @@
     "cars": 3,
     "lang": "en-GB",
     "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The line's own unit (data/lines/piccadilly-airport.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -4931,11 +4983,12 @@
    "service": {
     "operator": "Northern",
     "headsign": "Blackpool North",
-    "unit": "Class 323",
+    "unit": "Class 331",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit from memory of what Northern runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5000,7 +5053,7 @@
     {
      "place": "preston",
      "platform": "5",
-     "arr": 38
+     "arr": 39
     }
    ],
    "minutes": [
@@ -5103,7 +5156,8 @@
     "cars": 3,
     "lang": "en-GB",
     "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The line's own unit (data/lines/piccadilly-airport.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -5155,7 +5209,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what East Midlands Railway runs on its regional services, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5219,7 +5274,8 @@
     "cars": 2,
     "lang": "en-GB",
     "origin": "Aberystwyth",
-    "note": "From OpenStreetMap's route relation 454579 (TfW: Aberystwyth => Birmingham International, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 454579 (TfW: Aberystwyth => Birmingham International, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5270,7 +5326,8 @@
     "cars": 3,
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9491512 (Northern: Manchester Piccadilly => Stoke, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9491512 (Northern: Manchester Piccadilly => Stoke, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/cheadle-hulme-stoke.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -5412,7 +5469,8 @@
     "cars": 3,
     "lang": "en-GB",
     "origin": "Stoke-on-Trent",
-    "note": "From OpenStreetMap's route relation 9491244 (Northern: Stoke => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9491244 (Northern: Stoke => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/cheadle-hulme-stoke.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -5554,7 +5612,8 @@
     "cars": 9,
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 6345557 (London Euston => Manchester Piccadilly (via Stoke & Macclesfield), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6345557 (London Euston => Manchester Piccadilly (via Stoke & Macclesfield), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit from memory of what Avanti West Coast runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5606,7 +5665,8 @@
     "cars": 5,
     "lang": "en-GB",
     "origin": "Cleethorpes",
-    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs off the wires, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5666,11 +5726,12 @@
    "service": {
     "operator": "East Midlands",
     "headsign": "Liverpool Lime Street",
-    "unit": "Class 195",
+    "unit": "Diesel unit",
     "cars": 2,
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it, where it goes and which stations it stops at. No unit known for East Midlands here (no OSM tag, line data or operator row): the generic diesel unit, a stand-in, not a particular class.",
+    "unitFrom": "generic"
    },
    "calls": [
     {
@@ -5681,25 +5742,25 @@
     {
      "place": "warrington-central",
      "platform": "1",
-     "arr": 15,
-     "dep": 15
+     "arr": 16,
+     "dep": 16
     },
     {
      "place": "widnes",
      "platform": "2",
-     "arr": 21,
-     "dep": 21
+     "arr": 23,
+     "dep": 23
     },
     {
      "place": "liverpool-south-parkway",
      "platform": "2",
-     "arr": 28,
-     "dep": 29
+     "arr": 30,
+     "dep": 31
     },
     {
      "place": "liverpool-lime-street",
      "platform": "14",
-     "arr": 37
+     "arr": 40
     }
    ],
    "minutes": [
@@ -5760,7 +5821,8 @@
     "cars": 5,
     "lang": "en-GB",
     "origin": "Cleethorpes",
-    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit from memory of what TransPennine Express runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5806,11 +5868,12 @@
    "service": {
     "operator": "North TransPennine",
     "headsign": "Manchester Piccadilly",
-    "unit": "Class 195",
-    "cars": 2,
+    "unit": "Intercity train",
+    "cars": 7,
     "lang": "en-GB",
     "origin": "Hull",
-    "note": "From OpenStreetMap's route relation 8847849 (North Transpennine: Hull => Manchester Piccadilly, operator North TransPennine): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 8847849 (North Transpennine: Hull => Manchester Piccadilly, operator North TransPennine): who runs it, where it goes and which stations it stops at. No unit known for North TransPennine here (no OSM tag, line data or operator row): the generic intercity train, a stand-in, not a particular class.",
+    "unitFrom": "generic"
    },
    "calls": [
     {
@@ -5827,8 +5890,8 @@
     {
      "place": "dewsbury",
      "platform": "2",
-     "arr": 10,
-     "dep": 10
+     "arr": 11,
+     "dep": 11
     },
     {
      "place": "huddersfield",
@@ -5839,8 +5902,8 @@
     {
      "place": "slaithwaite",
      "platform": "2",
-     "arr": 25,
-     "dep": 25
+     "arr": 24,
+     "dep": 24
     },
     {
      "place": "mossley",
@@ -5857,7 +5920,7 @@
     {
      "place": "piccadilly",
      "platform": "3",
-     "arr": 52
+     "arr": 53
     }
    ],
    "minutes": [
@@ -5939,7 +6002,8 @@
     "cars": 2,
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -5989,7 +6053,8 @@
     "cars": 9,
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 6345555 (London Euston => Manchester Piccadilly (via Stoke & Milton Keynes), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6345555 (London Euston => Manchester Piccadilly (via Stoke & Milton Keynes), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit from memory of what Avanti West Coast runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -6040,7 +6105,8 @@
     "cars": 5,
     "lang": "en-GB",
     "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what West Midlands Railway runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -6068,19 +6134,19 @@
     },
     {
      "place": "atherstone",
-     "arr": 29,
-     "dep": 29,
+     "arr": 30,
+     "dep": 30,
      "platform": "1"
     },
     {
      "place": "nuneaton",
-     "arr": 33,
-     "dep": 34
+     "arr": 36,
+     "dep": 37
     },
     {
      "place": "rugby",
      "platform": "6",
-     "arr": 45
+     "arr": 48
     }
    ],
    "minutes": [
@@ -6157,7 +6223,8 @@
     "cars": 4,
     "lang": "en-GB",
     "origin": "Bournemouth",
-    "note": "From OpenStreetMap's route relation 9819112 (CrossCountry: Bournemouth → Manchester Piccadilly, ref BMH–MAN, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9819112 (CrossCountry: Bournemouth → Manchester Piccadilly, ref BMH–MAN, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit from memory of what CrossCountry runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -6174,7 +6241,7 @@
     {
      "place": "stafford",
      "platform": "2",
-     "arr": 26
+     "arr": 25
     }
    ],
    "minutes": [
@@ -6221,7 +6288,8 @@
     "cars": 9,
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 6345556 (London Euston => Manchester Piccadilly (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6345556 (London Euston => Manchester Piccadilly (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit from memory of what Avanti West Coast runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -6232,8 +6300,8 @@
     {
      "place": "wilmslow",
      "platform": "3",
-     "arr": 13,
-     "dep": 14
+     "arr": 14,
+     "dep": 15
     },
     {
      "place": "stockport",
@@ -6285,7 +6353,8 @@
     "cars": 2,
     "lang": "en-GB",
     "origin": "Cardiff Central",
-    "note": "From OpenStreetMap's route relation 20636913 (TfW: Cardiff Central → Manchester Piccadilly, ref CDF–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20636913 (TfW: Cardiff Central → Manchester Piccadilly, ref CDF–MAN, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -6302,7 +6371,7 @@
     {
      "place": "stockport",
      "platform": "3",
-     "arr": 20
+     "arr": 21
     }
    ],
    "minutes": [
@@ -6349,7 +6418,8 @@
     "cars": 3,
     "lang": "en-GB",
     "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20726898 (NT: Crewe → Manchester Piccadilly via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20726898 (NT: Crewe → Manchester Piccadilly via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-crewe.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -6366,8 +6436,8 @@
     {
      "place": "holmes-chapel",
      "platform": "1",
-     "arr": 9,
-     "dep": 9
+     "arr": 10,
+     "dep": 10
     },
     {
      "place": "goostrey",
@@ -6390,14 +6460,14 @@
     {
      "place": "wilmslow",
      "platform": "3",
-     "arr": 21,
-     "dep": 22
+     "arr": 22,
+     "dep": 23
     },
     {
      "place": "handforth",
      "platform": "2",
-     "arr": 24,
-     "dep": 24
+     "arr": 25,
+     "dep": 25
     },
     {
      "place": "cheadle-hulme",
@@ -6408,7 +6478,7 @@
     {
      "place": "stockport",
      "platform": "3",
-     "arr": 31
+     "arr": 32
     }
    ],
    "minutes": [
@@ -6504,7 +6574,8 @@
     "cars": 2,
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit from memory of what Transport for Wales runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -6568,7 +6639,8 @@
     "cars": 3,
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20726899 (NT: Manchester Piccadilly → Crewe via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20726899 (NT: Manchester Piccadilly → Crewe via Stockport, operator Northern Trains): who runs it (Northern now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-crewe.json): Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs).",
+    "unitFrom": "line"
    },
    "calls": [
     {
