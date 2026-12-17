@@ -335,6 +335,108 @@
         "at most 114 calls and 0.55M triangles; on time"
       ],
       "pass": true
+    },
+    "london-euston-fort-william": {
+      "score": 4,
+      "pass": true,
+      "round": 47,
+      "date": "2026-12-17",
+      "why": [
+        "the Caledonian's skeleton leg: ridden end to end at 16× in two halves (the night with its pace on, the morning from 05:30), no errors; Rannoch Moor, Tulloch and the Spean in the morning, arrival at Fort William platform 2",
+        "worst: the Spean Viaduct drawn about 165 m past the real bridge, so its arches stand over land (skeleton chainage drift, with skeleton-europe); the world blank twice for a moment in the night at 16× (with world-on-device)",
+        "at most 185 calls and 0.71M triangles on a phone at 16 points along it; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "munchen-hauptbahnhof-roma-termini": {
+      "score": 4,
+      "pass": true,
+      "round": 47,
+      "date": "2026-12-17",
+      "why": [
+        "the Nightjet's skeleton leg: ridden end to end at 16× in two halves, no errors, no blank tiles; Tauern and the Canal Valley at night, the Direttissima's cuttings and tunnels in the morning, arrival under Roma Termini's canopy",
+        "worst: the tunnel mouths south of Firenze drawn too faintly to see from beside the train",
+        "at most 194 calls and 0.62M triangles on a phone at 16 points along it; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "gare-de-lyon-lausanne": {
+      "score": 3.5,
+      "pass": true,
+      "round": 47,
+      "date": "2026-12-17",
+      "why": [
+        "the Simplon sleeper's first leg, almost all in the dark: boarding at Gare de Lyon voie C under the night sky; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "worst: nothing wrong seen, but little seen: its daylight isn't judged",
+        "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "geneve-milano-centrale": {
+      "score": 3.5,
+      "pass": true,
+      "round": 47,
+      "date": "2026-12-17",
+      "why": [
+        "under the Simplon in the small hours, Switzerland welcomed in three languages; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "worst: nothing wrong seen, but little seen: its daylight isn't judged",
+        "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "milano-centrale-verona-porta-nuova": {
+      "score": 3.5,
+      "pass": true,
+      "round": 47,
+      "date": "2026-12-17",
+      "why": [
+        "the Simplon sleeper's morning: a lake in the window by Verona at 07:02; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "worst: nothing wrong seen at the moments looked at",
+        "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
+    },
+    "verona-porta-nuova-venezia-santa-lucia": {
+      "score": 3.5,
+      "pass": true,
+      "round": 47,
+      "date": "2026-12-17",
+      "why": [
+        "into Venice: open water across the lagoon on its 3.6 km viaduct, Venice ahead in the morning sun, arrival at Santa Lucia onto a paved platform; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "worst: field shards, green and ploughed, lie on the lagoon either side of the viaduct (with world-on-device); the viaduct's deck doesn't show from above in the page picture",
+        "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
+      ],
+      "checks": {
+        "ride": true,
+        "world": true,
+        "phone": true,
+        "journey": true
+      }
     }
   },
   "regions": {},
@@ -820,10 +922,10 @@
     "london-euston>fort-william": {
       "score": 4.5,
       "iconic": false,
-      "round": 44,
+      "round": 47,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; its lights judged only in the dark already known)",
+        "worst remaining: the hero, the Spean Viaduct, fails: the skeleton draws it about 165 m past the real bridge, so its picture shows the train over land beside a carved gap (with skeleton-europe); for iconic still: hero, page (its page isn't published yet, and its picture fails with the hero), lights",
         "fixed since round 43: the start screen reads About 604 min · direct; Glasgow Queen Street said as pick-up only (right, as cities checked); the card says waking in Scotland, true all year",
         "sound: English throughout, every pick-up-only call said, the morning called at dawn (05:00 in May)",
         "ends: boarding at Euston platform 9 and arrival at Fort William platform 2 with people, both fine",
@@ -831,7 +933,9 @@
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
         "ridden: end to end in two halves on the phone profile at 16×: the night with its pace on, Euston to about 05:52 (no errors, at most 4 tiles waiting; blank twice for a moment at about 01:03 and 01:24, with world-on-device), then the morning with the pace off, 05:30 to Fort William (no errors, at most 1 waiting, no blank tiles)"
       ],
-      "lines": [],
+      "lines": [
+        "london-euston-fort-william"
+      ],
       "checks": {
         "why": true,
         "hero": false,
@@ -848,14 +952,16 @@
       "round": 47,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; for iconic it has no hero: south of Firenze OSM names only tunnels, Galleria Fasciano and La Fornace, passed at about 07:12 and 07:18 on the 22:45 run, before December's sunrise (about 07:35); the viaducts beside them are unnamed",
+        "worst remaining: no hero: south of Firenze OSM names only tunnels, whose mouths tier 0 draws too faintly to read even in May daylight (world-on-device's portals); its page picture falls back to an unnamed bridge, captioned \"crossing Bridge\" (for artwork); for iconic still: hero, page (not published yet), lights",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
         "ends: boarding under München's roof, arrival at Roma Termini under the canopy with people",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
         "ridden: end to end in two halves on the phone profile at 16×: the night with its pace on, München to about 06:43, then the morning with the pace off, 05:30 to Roma Termini; no errors, no blank tiles past the jump, at most 2 waiting"
       ],
-      "lines": [],
+      "lines": [
+        "munchen-hauptbahnhof-roma-termini"
+      ],
       "checks": {
         "why": true,
         "hero": false,
@@ -875,13 +981,19 @@
         "worst remaining: across the lagoon, green and ploughed field shards lie on the water either side of the viaduct, seen from the seat as thin green strips (golden tier0-venice-lagoon, with world-on-device)",
         "fixed since round 44: the lagoon is water now, Venice ahead across it in the morning sun (world-on-device's 59af8cfd); arrival at Venezia Santa Lucia onto a paved platform",
         "hero: the lagoon viaduct into Santa Lucia (OSM's \"linea ponte vecchio\"), crossed at about 08:18, after sunrise in December and May; golden simplon-lagoon-viaduct",
+        "page: its published page carries the ride picture at its hero (facts.json picture.sight \"linea ponte vecchio\"), the train crossing the lagoon, checked 17 December; the sight's name is the map's railway name, lower-case, not the bridge's",
         "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
         "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
         "ridden: key moments jumped to on the phone profile with the night's pace on; the sleepers ridden end to end were the two 4.5s",
-        "for iconic still: no journey page, so no ride picture; not ridden end to end; its lights judged only in the dark already known"
+        "for iconic still: not ridden end to end; its lines rate 3.5, under the 4 iconic needs; its lights judged only in the dark already known"
       ],
-      "lines": [],
+      "lines": [
+        "gare-de-lyon-lausanne",
+        "geneve-milano-centrale",
+        "milano-centrale-verona-porta-nuova",
+        "verona-porta-nuova-venezia-santa-lucia"
+      ],
       "checks": {
         "why": true,
         "hero": true,
@@ -889,7 +1001,7 @@
         "ridden": false,
         "lights": false,
         "sound": true,
-        "page": false
+        "page": true
       }
     }
   }

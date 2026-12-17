@@ -981,3 +981,15 @@ Artwork has given every iconic journey a page (647c32ce), so the three sleepers 
 - **The Caledonian:** the train over pale ground at the Spean, with a carved gap beside it, not under it. That's the skeleton's viaduct 165 m off the real bridge, as world-on-device found. The picture waits on that fix.
 - **The Nightjet:** no hero, so the rules pick its sight: the train on an open plain under hills. It's plain but not wrong.
 - **The golden views of the sleepers' heroes are pinned to their trains** (`run`), so a timetable change can't move them. Pinning Paris to Venice's view left it the same.
+
+## Round 47, continued (17 December, 23:30): the sleepers' lines and pages
+
+- **Phone budget along each sleeper** (16 points each, phone profile, Low, each after the world filled in): the Caledonian at most 185 calls and 0.71M triangles, the Nightjet 194 and 0.62M, the Simplon 163 and 0.77M. All within the phone's budget.
+- **Lines rated** (skeleton legs, rated by hand: `ratings.mjs auto` is for built lines):
+  - london-euston-fort-william, **4**, passes. Ridden end to end. Worst: the Spean Viaduct 165 m off its bridge.
+  - munchen-hauptbahnhof-roma-termini, **4**, passes. Ridden end to end. Worst: faint tunnel mouths.
+  - The Simplon's four legs (gare-de-lyon-lausanne, geneve-milano-centrale, milano-centrale-verona-porta-nuova, verona-porta-nuova-venezia-santa-lucia), **3.5** each, pass. Seen only at its key moments, mostly in the dark. Worst into Venice: the field shards on the lagoon.
+- **Pages:** the Simplon's is published, and its picture is at its hero: the train crossing the lagoon (picture.sight "linea ponte vecchio"). `page` is met. The Caledonian's and the Nightjet's aren't published yet (404). Locally, the Caledonian's picture misses the Spean, and the Nightjet's is captioned "crossing Bridge", an unnamed bridge (for artwork). `page` stays unmet for both.
+- **The sight's name:** "linea ponte vecchio" is OSM's name for the railway, not for the bridge. On a page, "Linea ponte vecchio" reads as a mistake (and Florence's Ponte Vecchio comes to mind). Better: a display name for the hero in iconic.json, such as "the lagoon viaduct", for artwork to show.
+- **Still noindex after the ratings:** the gate also wants content of 12 (each sleeper has 6) and a passing ride score (a skeleton line scores −5 or −6). So rating the lines alone can't lift it. For artwork and the coordinator.
+- **None reaches iconic:** the Caledonian and the Nightjet lack a hero, a published page and lights. The Simplon lacks an end-to-end ride and lights, and its lines are under 4.
