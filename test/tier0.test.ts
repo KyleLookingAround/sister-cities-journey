@@ -7,8 +7,8 @@ import { asSkeleton, dressStations, townsOf } from '../src/sim/tier0.ts';
 import { platformFit } from '../src/sim/platform.ts';
 import { Track } from '../src/sim/route.ts';
 import { toLatLon, toXZ } from '../src/sim/geo.ts';
-import { decodeGrid, Heights } from '../src/render/terrain.ts';
-import { tier0Ground } from '../src/render/tier0/ground.ts';
+import { decodeGrid, Heights, seaRuns } from '../src/render/terrain.ts';
+import { seaRunsOf, tier0Ground } from '../src/render/tier0/ground.ts';
 import { sceneryFor } from '../src/render/tier0/scenery.ts';
 import { clearOfTrack } from '../src/world/build/geometry.ts';
 import { buildStyleAt, type Packs } from '../src/sim/packs.ts';
@@ -263,4 +263,21 @@ test("the map's boundaries and hedges are cut where they cross the line, not whe
   assert.equal(pieces.length, 2);
   for (const l of pieces) for (let k = 1; k < l.pts.length; k += 2) assert.ok(Math.abs(l.pts[k]!) > 3.4, 'no point of it within the bed');
   assert.deepEqual([...out.find(l => l.kind === 'f')!.pts], [-50, 5, 50, 5]);
+});
+
+test("a skeleton station's platforms are drawn on the side each says, whatever order its file lists them", () => {
+  const bare = asSkeleton(built), track = new Track(rail.track, skel.origin);
+  const meanOffset = (p: { outline?: [number, number][] }) => { const n = p.outline!.map(([la, lo]) => { const q = toXZ(la, lo, skel.origin); return track.nearest(q.x, q.z).offset; }); return n.reduce((a, b) => a + b, 0) / n.length; };
+  const listed = (order: { id: string; side: 'left' | 'right' }[]) => dressStations({ ...bare, places: { ...bare.places, woodsmoor: { ...bare.places['woodsmoor']!, platforms: order } } }).places['woodsmoor']!;
+  const a = listed([{ id: '1', side: 'left' }, { id: '2', side: 'right' }]), b = listed([{ id: '2', side: 'right' }, { id: '1', side: 'left' }]);
+  for (const id of ['1', '2']) {
+    const pa = a.platforms!.find(p => p.id === id)!, pb = b.platforms!.find(p => p.id === id)!;
+    assert.equal(Math.sign(meanOffset(pa)), Math.sign(meanOffset(pb)), `platform ${id} on the same side either way`);
+    assert.equal(pa.side, pb.side);
+  }
+  assert.notEqual(Math.sign(meanOffset(a.platforms!.find(p => p.id === '1')!)), Math.sign(meanOffset(a.platforms!.find(p => p.id === '2')!)), 'the two on opposite sides');
+});
+
+test("tier 0's water marks read back as the terrain reads the sea", () => {
+  for (const m of [Uint8Array.from([0, 0, 1, 1, 1, 0]), Uint8Array.from([1, 1, 0, 1]), Uint8Array.from(Array.from({ length: 900 }, (_, k) => (k % 37 < 12 ? 1 : 0)))]) assert.deepEqual([...seaRuns(seaRunsOf(m), m.length)], [...m]);
 });

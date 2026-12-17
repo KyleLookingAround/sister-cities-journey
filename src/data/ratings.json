@@ -823,20 +823,20 @@
       "round": 44,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known)",
+        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; its lights judged only in the dark already known)",
         "fixed since round 43: the start screen reads About 604 min · direct; Glasgow Queen Street said as pick-up only (right, as cities checked); the card says waking in Scotland, true all year",
         "sound: English throughout, every pick-up-only call said, the morning called at dawn (05:00 in May)",
         "ends: boarding at Euston platform 9 and arrival at Fort William platform 2 with people, both fine",
         "platforms: every stop has one",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time"
+        "ridden: end to end in two halves on the phone profile at 16×: the night with its pace on, Euston to about 05:52 (no errors, at most 4 tiles waiting; blank twice for a moment at about 01:03 and 01:24, with world-on-device), then the morning with the pace off, 05:30 to Fort William (no errors, at most 1 waiting, no blank tiles)"
       ],
       "lines": [],
       "checks": {
         "why": true,
         "hero": false,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": false,
         "sound": true,
         "page": false
@@ -848,19 +848,19 @@
       "round": 44,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known)",
+        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; its lights judged only in the dark already known)",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
         "ends: boarding under München's roof, arrival at Roma Termini under the canopy with people",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time"
+        "ridden: end to end in two halves on the phone profile at 16×: the night with its pace on, München to about 06:43, then the morning with the pace off, 05:30 to Roma Termini; no errors, no blank tiles past the jump, at most 2 waiting"
       ],
       "lines": [],
       "checks": {
         "why": true,
         "hero": false,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": false,
         "sound": true,
         "page": false
@@ -869,22 +869,22 @@
     "gare-de-lyon>venezia-santa-lucia": {
       "score": 4,
       "iconic": false,
-      "round": 44,
+      "round": 45,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: arriving at Venezia Santa Lucia the passenger steps out onto grass. The train now stands beside a fence and wall, but no platform's paving is drawn under them",
-        "fixed since round 43: voie C at Gare de Lyon, said in the announcement; the start screen reads About 537 min · direct; the card says waking in Italy",
+        "worst remaining: the last minutes into Venezia Santa Lucia cross green fields, not the lagoon: the 3.6 km viaduct is in the skeleton's structures but no water is drawn either side (tier 0's buried viaducts, a next step already noted)",
+        "fixed since round 44: arrival at Venezia Santa Lucia onto a paved platform beside the train, with lamps and fences",
         "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
         "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time",
+        "ridden: key moments jumped to on the phone profile with the night's pace on; the sleepers ridden end to end were the two 4.5s",
         "for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known"
       ],
       "lines": [],
       "checks": {
         "why": true,
         "hero": false,
-        "ends": false,
+        "ends": true,
         "ridden": false,
         "lights": false,
         "sound": true,
