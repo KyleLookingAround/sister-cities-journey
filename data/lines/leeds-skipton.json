@@ -44,7 +44,7 @@
  "relations": [
   {
    "id": 9902815,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Northern",
    "name": "Train NR07: Carlisle → Leeds",
    "ref": "NR 07",
@@ -80,7 +80,7 @@
   },
   {
    "id": 9902816,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Northern",
    "name": "Train NR07: Leeds → Carlisle",
    "ref": "NR 07",

@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { register } from 'tsx/esm/api';
-import { unitFor, unitEntry, pathWired, runTimes } from './core.mjs';
+import { unitFor, unitEntry, pathWired, runTimes, routeKind, farApartWith, intercityOnBoard } from './core.mjs';
 register();
 const { Condensed } = await import('../../src/sim/condense.ts');
 const { Track } = await import('../../src/sim/route.ts');
@@ -23,7 +23,20 @@ const netFile = join(root, 'src/data/network/network.json'), thrFile = join(root
 const net = JSON.parse(readFileSync(netFile, 'utf8')), thr = JSON.parse(readFileSync(thrFile, 'utf8'));
 const recs = lineRecords(root).filter(r => r.id !== '_through');
 const lineOf = new Map(); for (const r of recs) for (const c of r.owns?.corridors ?? []) lineOf.set(c, r);
-const relKind = new Map(); for (const r of recs) for (const rel of r.relations ?? []) relKind.set(rel.id, rel.kind);
+// each relation's kind by the builder's rule (routeKind), again: a regional train between places far apart is an
+// intercity (only ever up), its places found by name in the network's own places, else the skeleton's stations in its line's country
+const skIdx = JSON.parse(readFileSync(join(root, 'src/data/network/skeleton/index.json'), 'utf8'));
+const placeAt = (name, cc) => {
+  const q = Object.values(net.places).find(x => x.name === name && x.lat !== undefined); if (q) return [q.lat, q.lon];
+  const p = skIdx.stations.find(x => x[1] === name && skIdx.regions[skIdx.regionIds[x[2]]]?.country === cc); return p ? [p[3], p[4]] : null;
+};
+const relKind = new Map(), kindsChanged = [];
+for (const r of recs) for (const rel of r.relations ?? []) {
+  // (only ever up to an intercity: the record keeps a few of OSM's tags, so a fast or intercity kind they gave stays)
+  const k = rel.kind === 'regional' ? routeKind(rel, farApartWith(n => placeAt(n, r.country))) === 'long' ? 'long' : rel.kind : rel.kind;
+  if (k !== rel.kind) { kindsChanged.push(`${r.id} ${rel.id} ${rel.name ?? ''}: ${rel.kind} → ${k}`); rel.kind = k; r.__dirty = true; }
+  relKind.set(rel.id, rel.kind);
+}
 // OSM's tags for the relations, where the raw store has them (tools/rawstore.mjs; the builder's own cache)
 const tagsFile = join(root, 'build/reltags.json'), relTags = existsSync(tagsFile) ? JSON.parse(readFileSync(tagsFile, 'utf8')) : {};
 const corridor = id => { const f = join(root, 'src/data/network/corridors', `${id}.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; };
@@ -42,6 +55,8 @@ function redo(p, where) {
   const kind = (p.relation && relKind.get(p.relation)) ?? KIND[sv.kind] ?? 'regional';
   const u = unitFor({ op: sv.operator, kind, wired, gauge: Math.min(...files.map(f => f.gauge ?? 1435)), tags: relTags[p.relation], relation: p.relation, lines: [...new Set(cs.map(c => lineOf.get(c)).filter(Boolean))], highSpeed });
   const was = sv.unit;
+  // (a train the rule moves onto its operator's intercity row is an intercity on board too: intercityOnBoard)
+  if (kind === 'long' && intercityOnBoard(sv.operator, u) && (sv.kind === 'regional' || sv.kind === 'stopping')) sv.kind = 'intercity';
   const note = OLD.reduce((n, rx) => n.replace(rx, u.why), sv.note).replace(/(No unit known|The line's own unit|The unit from memory of what|OSM's route relation names it|The generic high-speed train)[^]*$/, m => OLD.some(rx => rx.test(sv.note)) ? m : u.why);
   Object.assign(sv, { unit: u.unit, cars: u.cars, unitFrom: u.from, note });
   if (!net.units[u.unit]) {
@@ -103,6 +118,7 @@ function retime(p, u, paths, files, where) {
 }
 for (const p of net.patterns) redo(p, 'network');
 for (const p of thr.aside ?? []) redo(p, 'aside');
+console.log(`${kindsChanged.length} relations change kind by rule`); if (process.argv.includes('--list')) for (const k of kindsChanged) console.log(`  ${k}`);
 const by = {}; for (const c of changed) { const k = `${c.op}: ${c.was} → ${c.now} (${c.from})`; by[k] = (by[k] ?? 0) + 1; }
 console.log(`${changed.length} patterns change unit, ${kept.length} keep theirs (by rule now, their source noted):`);
 for (const [k, n] of Object.entries(by).sort((a, b) => b[1] - a[1])) console.log(`  ${n} × ${k}`);
