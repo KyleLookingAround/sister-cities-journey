@@ -210,8 +210,16 @@ export class BuildingsLayer {
   get loaded(): number { return this.squares.size; }
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
-   *  whatever else dresses it (src/render/decals.ts), or null if it was in already. */
+   *  whatever else dresses it (src/render/decals.ts), or null if it was in already. All at once: `adding` gives the
+   *  same work a step at a time. */
   add(key: string, text: string | WorldSquare): WorldSquare | null {
+    const g = this.adding(key, text); let r = g.next(); while (!r.done) r = g.next(); return r.value;
+  }
+  /** A square's adding a step at a time (each next() a stage: its rules' bounds and sheds, its buildings placed, its
+   *  trees, its walls and hedges, its far meshes, its lamps and bridges, then it's in), so the look can spread one
+   *  square over frames (src/render/world.ts): a square on a skeleton line took up to 230 ms at once at the night's
+   *  pace (17 December). Nothing shows, and `has` stays false, till the last step; one dropped half way is just let go. */
+  *adding(key: string, text: string | WorldSquare): Generator<void, WorldSquare | null> {
     if (this.squares.has(key)) return null;
     const sq = typeof text === 'string' ? decodeWorld(key, text) : text;
     if (!this.skyline.has(key)) this.addSkyline(key, sq);
@@ -228,6 +236,7 @@ export class BuildingsLayer {
     // follows and the gardens of the houses near the line (src/render/world/bounds.ts), with their sheds
     const reach = this.low ? BOUND_REACH.low : BOUND_REACH.high, bstyle = (x: number, z: number) => this.boundsAt(x, z);
     const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach, rail: (x, z) => this.h.rail.distance(x, z) });
+    yield;
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
     // where the buildings are (25 m cells), to tell a garden's or a street's wall from one out in the fields
     const built = new Set<string>(); for (const q of sq.pieces) built.add(`${Math.floor(q.x / 25)},${Math.floor(q.z / 25)}`);
@@ -259,6 +268,7 @@ export class BuildingsLayer {
       if (this.h.rail.distance(x, z) < RAIL_CLEAR + 4) continue;
       chunk(x, z).chimneys.push(x, this.h.heightAt(x, z), z, sq.chimneys[k + 2]!, sq.chimneys[k + 3]!);
     }
+    yield;
     // (a square's own trees measured where its header says so: the LIDAR's, a German state's nDOM or a canopy height
     // map's crowns; the rest, and the rule's, by rule: sized in clumps, placeTrees)
     const measured = /LIDAR|nDOM|canopy height/.test(String(sq.head.src ?? ''));
@@ -267,6 +277,7 @@ export class BuildingsLayer {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
     }
+    yield;
     // a vineyard's rows (ruleBounds), on their ground, on Low only the nearer
     for (let k = 0; k < rule.vines.length; k += 4) {
       const ax = rule.vines[k]!, az = rule.vines[k + 1]!, bx = rule.vines[k + 2]!, bz = rule.vines[k + 3]!;
@@ -275,16 +286,23 @@ export class BuildingsLayer {
     }
     { const bs = this.placeBounds(walls, reach); for (let k = 0; k < bs.length; k += BOUND) chunk((bs[k]! + bs[k + 2]!) / 2, (bs[k + 1]! + bs[k + 3]!) / 2).bounds.push(...bs.slice(k, k + BOUND)); }
     { const hedges = this.placeHedges(hedgeList, this.low ? HEDGE_STEP_LOW : HEDGE_STEP, this.low ? HEDGE_REACH_LOW : Infinity); for (let k = 0; k < hedges.length; k += HEDGE) chunk((hedges[k]! + hedges[k + 2]!) / 2, (hedges[k + 1]! + hedges[k + 3]!) / 2).hedges.push(...hedges.slice(k, k + HEDGE)); }
+    yield;
     const chunks = [...by.values()];
     for (const c of chunks) {
       // far off: those by the line with their roofs, the rest as blocks (on Low, not the small ones)
       const shown = c.list.filter(q => q.near || q.p.w * q.p.d >= SMALL || q.p.h >= 9 || !this.low);
       if (shown.length || c.chimneys.length) c.far = this.mesh(shown, 'far', 'buildings-far', c.chimneys).geometry;
     }
+    yield;
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
-    for (const m of lamps) this.group.add(m);
-    const under = underLine(sq.cover, this.h, this.styleAt?.((Number(key.split('_')[0]) + 0.5) * SQUARE, (Number(key.split('_')[1]) + 0.5) * SQUARE)?.roads); for (const m of under) this.group.add(m);
+    const under = underLine(sq.cover, this.h, this.styleAt?.((Number(key.split('_')[0]) + 0.5) * SQUARE, (Number(key.split('_')[1]) + 0.5) * SQUARE)?.roads);
+    yield;
+    // (in: shown from here on; a square dropped before this step never got this far, so it left nothing in the scene, and
+    // one another add finished first is let go)
+    if (this.squares.has(key)) { for (const c of chunks) c.far?.dispose(); for (const m of [...lamps, ...under]) this.dispose(m); return null; }
     const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
+    for (const m of lamps) this.group.add(m);
+    for (const m of under) this.group.add(m);
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
@@ -374,13 +392,14 @@ export class BuildingsLayer {
 
   /** Each loaded chunk's buildings in full within `reach` m of (x, z), far off further; each cell's trees in full within
    * the trees' own (shorter) reach, the chunk's other trees in one plainer mesh, made again as cells come and go; at most
-   * `budget` chunks or cells built a call. */
-  near(x: number, z: number, reach: number, budget = 2, until = Infinity): void {
+   * `budget` chunks or cells built a call, and none past `until` but the first, and that only when `force` (this part
+   * has waited long enough, src/render/world.ts FORCED). How many it built. */
+  near(x: number, z: number, reach: number, budget = 2, until = Infinity, force = true): number {
     let built = 0;
     for (const sq of this.squares.values()) for (const c of sq.chunks) {
       const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7;
       if (d < reach && !c.full) {
-        if (built >= budget) continue;
+        if (built >= budget || ((built > 0 || !force) && performance.now() > until)) continue;
         built++;
         c.full = [];
         if (c.list.length || c.chimneys.length) c.full.push(this.mesh(c.list, 'full', 'buildings', c.chimneys));
@@ -397,7 +416,7 @@ export class BuildingsLayer {
         t.fine = t.full && !this.low && dt < TREE_FINE + (t.fine ? 25 : -25);
         key += t.full ? (t.fine ? 'f' : 'n') : '-';
       }
-      if (key !== c.nearKey && (built < budget * 2 || !key.replace(/-/g, ''))) {
+      if (key !== c.nearKey && ((built < budget * 2 && ((built === 0 && force) || performance.now() <= until)) || !key.replace(/-/g, ''))) {
         built++; c.nearKey = key;
         for (const m of c.nearTrees) this.dispose(m);
         // the plain cells' trees first, then the fine cells' (only their broadleaf crowns differ: a mesh of their own)
@@ -416,6 +435,7 @@ export class BuildingsLayer {
       const [i, j] = sq.key.split('_').map(Number) as [number, number];
       this.lamps.night(sq.lamps, Math.hypot(Math.max(i * SQUARE - x, 0, x - (i + 1) * SQUARE), Math.max(j * SQUARE - z, 0, z - (j + 1) * SQUARE)));
     }
+    return built;
   }
   /** A square's far buildings, in one mesh: its chunks' far geometry (kept), for the chunks not drawn in full. */
   private farBuildings(sq: Square): void {

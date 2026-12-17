@@ -887,10 +887,13 @@ export class TerrainLayer {
   /** Build the ground round a point and drop what's far off (a long line's base has thousands of blocks and far tiles):
    *  the blocks within BLOCK_SHOW, the far tiles within FAR_SHOW (the camera sees 9 km), each far tile with holes where
    *  its blocks are drawn. Cheap when nothing changes. */
-  update(x: number, z: number, until = Infinity): boolean {
+  /** How many blocks' groups and far tiles the last update built. */
+  built = 0;
+  update(x: number, z: number, until = Infinity, force = true): boolean {
     // (nearest first, and only while there's time this frame, `until` by performance.now(): after a jump the ground round
-    // the new place is many groups and far tiles, built across frames instead of in one long one; the first is always
-    // built, so it moves on however slow the device; false while some are left for the next frame)
+    // the new place is many groups and far tiles, built across frames instead of in one long one; the first is built
+    // whatever the time when `force` (the ground has waited long enough, src/render/world.ts FORCED), so it moves on however slow the device;
+    // false while some are left for the next frame)
     const h = this.h, G = h.nearSize * BLOCKS_MERGED, todo: [number, () => void][] = [];
     for (const [gk, keys] of this.groupKeys) {
       const [gi, gj] = gk.split(',').map(Number) as [number, number], d = Math.hypot(Math.max(gi * G - x, 0, x - (gi + 1) * G), Math.max(gj * G - z, 0, z - (gj + 1) * G));
@@ -898,8 +901,8 @@ export class TerrainLayer {
       else if (d > BLOCK_SHOW + 800 && this.groupMeshes.has(gk)) this.dropGroup(gk, keys);
     }
     todo.sort((a, b) => a[0] - b[0]);
-    let built = 0, done = true;
-    for (const [, build] of todo) { if (built > 0 && performance.now() > until) { done = false; break; } build(); built++; }
+    let built = 0, done = true; this.built = 0;
+    for (const [, build] of todo) { if ((built > 0 || !force) && performance.now() > until) { done = false; break; } build(); built++; }
     // (the far tiles after the blocks, whose holes they're cut with, gathered once the blocks are in: a block group built
     // marks the far tiles under it; one left dirty stays dirty for the next frame)
     const F = h.farSize, far: [number, string, Grid][] = [];
@@ -910,8 +913,9 @@ export class TerrainLayer {
     }
     far.sort((a, b) => a[0] - b[0]);
     const left = new Set<string>();
-    for (const [, key, g] of far) { if (!done || (built > 0 && performance.now() > until)) { done = false; if (this.farDirty.has(key)) left.add(key); continue; } this.buildFar(key, g); built++; }
+    for (const [, key, g] of far) { if (!done || ((built > 0 || !force) && performance.now() > until)) { done = false; if (this.farDirty.has(key)) left.add(key); continue; } this.buildFar(key, g); built++; }
     this.farDirty = left;
+    this.built = built;
     return done;
   }
   /** The far tiles a block group overlaps, to draw again with their holes. */
