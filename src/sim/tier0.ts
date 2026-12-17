@@ -101,17 +101,24 @@ export function dressStations(route: RouteDef): RouteDef {
     const offs = besideAt(route, leg, track, stop), left = Math.min(...offs), right = Math.max(...offs);
     const sides: ('left' | 'right')[] = n === 1 ? [given[0]?.side ?? 'left'] : ['left', 'right'];
     // (numbered after the mapped ones, where the station has some elsewhere)
-    const used = new Set(mapped.flatMap(p => p.id.split(';'))); let next = 1;
+    const used = new Set([...mapped, ...given].flatMap(p => p.id.split(';'))); let next = 1;
     const free = (): string => { while (used.has(String(next))) next++; used.add(String(next)); return String(next); };
+    // (each side drawn takes the given platform that says it's on that side, else one that says nothing, in the file's
+    // order: by order alone, a file listing 2 before 1 put each on the other's side, Woodsmoor, 17 December)
+    const taken = new Set<PlatformDef>();
+    const pick = (side: 'left' | 'right'): PlatformDef | undefined => {
+      const g = given.find(q => q.side === side && !taken.has(q)) ?? given.find(q => !q.side && !taken.has(q)) ?? (n === 1 ? given[0] : undefined);
+      if (g) taken.add(g); return g;
+    };
     const platforms: PlatformDef[] = sides.map((side, k) => {
-      const g = given[k], sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
+      const g = pick(side), sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
       const a = base + sg * EDGE, b = base + sg * (EDGE + WIDTH), { ring, near } = band(track, o, s0, s1, Math.min(a, b), Math.max(a, b));
-      return { ...g, id: g?.id ?? (mapped.length ? free() : String(k + 1)), side: g?.side ?? side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
+      return { ...g, id: g?.id ?? free(), side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
         note: `By rule (tier 0)${mapped.length ? ', none of its mapped platforms beside this line' : ''}: ${L} m by ${WIDTH} m beside the track, ${side} of travel, its far end 30 per cent of its length past where the train stops (src/sim/tier0.ts).` };
     });
     // the platforms the station really has beyond the two drawn keep their numbers, without an outline; mapped ones stay,
     // and a rule one that would overlap one of them isn't drawn
-    for (const p of given.slice(platforms.length)) platforms.push(p);
+    for (const p of given) if (!taken.has(p)) platforms.push(p);
     const clear = platforms.filter(p => !mapped.some(m => m.outline && overlap(p.outline ?? [], m.outline)));
     platforms.length = 0; platforms.push(...clear, ...mapped);
     const structures = pl.structures?.length ? pl.structures : ruleStructures(track, o, pl, n, { s0, s1, left, right, sides });
