@@ -102,7 +102,8 @@ if (todo.length) {
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     try {
       const stage = { at: 'opening the page' }, t1 = Date.now();
-      await Promise.race([render(ctx, url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
+      // (a journey with a clock of its own, a sleeper, opened at it, as its page's ride link opens it)
+      await Promise.race([render(ctx, x.j.night || /&at=/.test(x.j.ride ?? '') ? `${url}?at=${encodeURIComponent((x.j.ride.match(/&at=([^&]+)/) ?? [])[1] ?? '')}` : url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
       made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s`);
     } catch (e) { failed++; if (/opening the page|waiting for the journey to be ready/.test(e.message) && !/ready after/.test(e.message)) inRow++; else inRow = 0; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]}${/screenshot/.test(e.message) ? ', a frame of the view took too long to draw' : ''})`); }
     finally { await ctx.close().catch(() => {}); }
@@ -114,7 +115,7 @@ if (todo.length) {
 /** One picture: the ride opened, jumped to the target, the window on its side, the world settled, a JPEG. */
 async function render(ctx, url, x, stage) {
   await ctx.addInitScript(a => {
-    window.__seed = 1; window.__from = a.from; window.__to = a.to; window.__when = 'midday'; window.__weather = 'clear'; window.__sw = 0;
+    window.__seed = 1; window.__from = a.from; window.__to = a.to; if (!/[?&]at=/.test(location.search)) window.__when = 'midday'; window.__weather = 'clear'; window.__sw = 0;
     try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false })); } catch { /* none */ }
     addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.ui,.sheet,.overheard,.said,.toast,#loading{display:none!important}'; document.head.append(st); });
   }, { from: x.j.from.id, to: x.j.to.id });
