@@ -927,3 +927,5 @@ None is iconic. The bar needs every check, and none of the three yet has a hero 
   - **The Nightjet:** no hero yet. After Firenze its journey has no structures or passes at all, so nothing south of Firenze can be named. It needs the Firenze–Roma stretch's structures from the skeleton.
   - **Paris to Venice:** no hero yet. The Ponte della Libertà isn't among its structures (none between Venezia Porto Marghera and Santa Lucia), so the picture tool can't find it.
 - **New in the golden tool:** a view can give `depart`, the start screen's `?at=`, so a sleeper's evening run is among the board's for `run` to pick (tools/golden.mjs, and the note in tools/golden.json).
+- **Found (cities):** the Spean Viaduct on Glasgow to Fort William barely reads as a structure (golden caledonian-spean-viaduct): the train seems to run at the river's level. It's the Caledonian's hero, so its page picture depends on it.
+- **The ride, agreed with the coordinator:** "ridden" for a sleeper is end to end at 16× with the night's pace on, sampling pop-in and blank tiles. Running for the Caledonian and the Nightjet.
