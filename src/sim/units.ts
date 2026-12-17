@@ -380,6 +380,12 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
     const n = cars || 9;
     return { ...enlarge(ends('390', 'Class 390', n, 23.9, 1.36, 1.26, [-1.0, -0.54, 0.54, 1.0], 'pointed', AVANTI, (a, b) => evenWindows(a, b, 1.62, 0.95), 'A stand-in for an Alstom Class 390 Pendolino: 2+2, plug doors at the car ends, its small windows, from memory.')), model: 'class-390', ...(n >= 6 ? { pans: [2, n - 3] } : {}) };
   }
+  if (cls === 374 && rule.kind === 'high-speed') {
+    // two eight-car halves, each with its pantographs on the transformer cars, the second and seventh
+    const n = cars || 16;
+    return withPower({ ...enlarge(ends('374', 'Class 374 e320', n, 24.2, 1.46, 1.38, [-1.06, -0.58, 0.58, 1.06], 'bullet', HST, (a, b) => evenWindows(a, b, 2.0, 1.45), 'A stand-in for a Siemens Class 374 e320 (Velaro): 2+2 in airline rows, a plug door at each end of the car, its long windows, from memory.')),
+      model: 'eurostar-e320', ...(n === 16 ? { pans: [1, 6, 9, 14] } : n >= 6 ? { pans: [1, n - 2] } : {}) }, 20);
+  }
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
     return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))

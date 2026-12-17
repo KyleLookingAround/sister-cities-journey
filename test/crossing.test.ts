@@ -1,5 +1,5 @@
 // The first crossing, London St Pancras to Paris Gare du Nord (and back), on the network as built: it plans; the train
-// is the generic high-speed one and its run is condensed (a seam leaving out the middle of the Channel Tunnel, the
+// is Eurostar's e320 and its run is condensed (a seam leaving out the middle of the Channel Tunnel, the
 // train never between a seam's ends); it plays in under an hour and arrives within a minute or two of its own
 // timetable, which was worked out by the same rule; and crossing the border it says the welcome in the new country's
 // language, then its own, once out of the tunnel. node:test.
@@ -11,7 +11,7 @@ import { routeOf } from './net.ts';
 for (const [from, to, lang, word] of [['london-st-pancras-international', 'paris-gare-du-nord', 'fr-FR', 'France'], ['paris-gare-du-nord', 'london-st-pancras-international', 'en-GB', 'United Kingdom']] as const) {
   test(`${from} to ${to}: condensed, on time, welcomed over the border`, () => {
     const j = new Journey(routeOf(from, to), 7, { state: { delay: 0, known: [], crowd: 0.3, cars: 8, alter: false } as never });
-    assert.equal(j.unit.name, 'High-speed train');
+    assert.equal(j.unit.name, 'Class 374 e320');
     assert.ok(j.condensed, 'condensed');
     const tunnel = j.condensed!.seams.find(m => m.to - m.from > 30_000);
     assert.ok(tunnel, `the Channel Tunnel's seam: ${JSON.stringify(j.condensed!.seams)}`);

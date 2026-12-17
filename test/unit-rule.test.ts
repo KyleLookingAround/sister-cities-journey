@@ -55,6 +55,9 @@ test('the order: OSM tags, then the line, then the operator', () => {
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: true, lines: [line] }).unit, 'Class 158');
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: true }).unit, 'Class 331');
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: false }).unit, 'Class 195');
+  // a fast train on a high-speed line: its operator's own high-speed unit, else the generic one, never a slower class
+  assert.equal(core.unitFor({ op: 'Eurostar', kind: 'fast', wired: true, highSpeed: true }).unit, 'Class 374 e320');
+  assert.equal(core.unitFor({ op: 'Avanti West Coast', kind: 'fast', wired: true, highSpeed: true }).unit, 'High-speed train');
   // a train over two lines takes a line's unit only where both give it, unless the line's says `any`
   const other = { id: 'y', units: [] };
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: true, lines: [line, other] }).unit, 'Class 331');

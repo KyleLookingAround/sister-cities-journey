@@ -9332,6 +9332,10 @@
   "Intercity train": {
    "cars": 7,
    "note": "A generic stand-in (src/sim/units.ts draws the body of its kind), where nothing names the train's unit."
+  },
+  "Class 374 e320": {
+   "cars": 16,
+   "note": "A unit named by OSM, a line's data or its operator's row (tools/line/core.mjs unitFor), its cars and speed from memory of the fleet."
   }
  },
  "patterns": [
@@ -12986,7 +12990,7 @@
     "cars": 2,
     "lang": "de-DE",
     "origin": "Fürth (Bayern) Hauptbahnhof",
-    "note": "From OpenStreetMap's route relation 15466163 (Regionalbahn RB 11: Nürnberg Hauptbahnhof => Cadolzburg, ref RB 11, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. No unit known for DB Regio AG - Regio Bayern here (no OSM tag, line data or operator row): the generic diesel unit, a stand-in, not a particular class. The short service over the branch, made by rule: OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable.",
+    "note": "From OpenStreetMap's route relation 15466163 (Regionalbahn RB 11: Nürnberg Hauptbahnhof => Cadolzburg, ref RB 11, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. No unit known for DB Regio AG - Regio Bayern here (no OSM tag, line data or operator row): the generic diesel unit, a stand-in, not a particular class.",
     "unitFrom": "generic"
    },
    "calls": [
@@ -19573,13 +19577,13 @@
    "service": {
     "operator": "Eurostar",
     "headsign": "Paris Gare du Nord",
-    "unit": "High-speed train",
-    "cars": 8,
+    "unit": "Class 374 e320",
+    "cars": 16,
     "kind": "high-speed",
     "lang": "en-GB",
     "origin": "London St. Pancras",
-    "note": "From OpenStreetMap's route relation 2905896 (Eurostar : London → Paris, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line where no particular model is drawn yet.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 2905896 (Eurostar : London → Paris, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The unit from memory of what Eurostar runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -19712,13 +19716,13 @@
    "service": {
     "operator": "Eurostar",
     "headsign": "London St Pancras",
-    "unit": "High-speed train",
-    "cars": 8,
+    "unit": "Class 374 e320",
+    "cars": 16,
     "kind": "high-speed",
     "lang": "fr-FR",
     "origin": "Paris Gare du Nord",
-    "note": "From OpenStreetMap's route relation 2905798 (Eurostar : Paris → London, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line where no particular model is drawn yet.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 2905798 (Eurostar : Paris → London, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The unit from memory of what Eurostar runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -19778,7 +19782,7 @@
     "kind": "high-speed",
     "lang": "fr-FR",
     "origin": "Paris Gare du Nord",
-    "note": "From OpenStreetMap's route relation 5926451 (TGV InOui 261E : Paris Gare du Nord → Lille Europe → Calais - Fréthun → Boulogne-Ville → Rang-du-Fliers - Verton - Berck, ref 261E, operator SNCF Voyageurs): who runs it (TER now, from memory), where it goes and which stations it stops at. The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line where no particular model is drawn yet.",
+    "note": "From OpenStreetMap's route relation 5926451 (TGV InOui 261E : Paris Gare du Nord → Lille Europe → Calais - Fréthun → Boulogne-Ville → Rang-du-Fliers - Verton - Berck, ref 261E, operator SNCF Voyageurs): who runs it (TER now, from memory), where it goes and which stations it stops at. The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line whose operator has no high-speed unit of its own here.",
     "unitFrom": "generic"
    },
    "calls": [
