@@ -929,3 +929,7 @@ None is iconic. The bar needs every check, and none of the three yet has a hero 
 - **New in the golden tool:** a view can give `depart`, the start screen's `?at=`, so a sleeper's evening run is among the board's for `run` to pick (tools/golden.mjs, and the note in tools/golden.json).
 - **Found (cities):** the Spean Viaduct on Glasgow to Fort William barely reads as a structure (golden caledonian-spean-viaduct): the train seems to run at the river's level. It's the Caledonian's hero, so its page picture depends on it.
 - **The ride, agreed with the coordinator:** "ridden" for a sleeper is end to end at 16× with the night's pace on, sampling pop-in and blank tiles. Running for the Caledonian and the Nightjet.
+- **The rides, at 16× with the night's pace on, phone profile** (each run stops itself after 170 minutes):
+  - **The Caledonian:** 6 h 52 min of 10 h 8 min, Euston to about 05:52. From dawn the page holds the clock at 1×, so Rannoch Moor, the Spean Viaduct and Fort William weren't reached. No page errors. At most 4 tiles waiting, never for more than 6 samples in a row. The world was blank twice for a moment in the night, at about 01:03 and 01:24 (0 tiles, 26–33 pending).
+  - **The Nightjet:** 8 h 43 min of 10 h 3 min, München to about 06:43. No page errors, no blank tiles, at most 2 waiting.
+  - Neither is end to end, so `ridden` stays unmet for both. The ends were seen by jumping to them in round 44.
