@@ -380,7 +380,7 @@ function restart(): void {
   start.setResume(false); refreshStart();
   hud.show(false); start.show(); chrome.reset();
 }
-function jumpTo(t: number): void { rig.cut(); if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
+function jumpTo(t: number): void { rig.cut(); if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); line.stale(); }
 function skip(): void {
   const s = aboard.skipStop(T, stepSkip(T));
   // with others on the public clock, Skip hops to an earlier departure at the matching point (src/together.ts)
