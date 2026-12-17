@@ -20,15 +20,19 @@ export default async function ({ open, ok, url }) {
     ok('waking: the Nightjet to Roma has its borders, its morning and the night\'s pace', set.stops[0] === 'München Hauptbahnhof' && set.stops.at(-1) === 'Roma Termini' && set.borders.map(b => b.to).join() === 'AT,IT' && set.morning !== null && set.night && set.welcome.startsWith('Willkommen im ÖBB Nightjet'),
       JSON.stringify({ first: set.stops[0], last: set.stops.at(-1), borders: set.borders.map(b => b.to), morning: set.morning, welcome: set.welcome.slice(0, 40) }));
     if (!set.night || set.morning === null || set.borders.length < 2) return;
-    // from a moment, the frames until the journey's time is past `until` (at most a quarter of a second of the clock a
-    // frame, two and a half minutes at the most): the fastest the pace ran, and what was said
+    // from a moment, the frames until the journey's time is past `until`: the fastest the pace ran, and what was said
     const ride = (from, until) => page.evaluate(async ([from, until]) => {
       const j = window.__journey; window.__said = []; j.jumpTo(from);
-      await new Promise(done => { const t0 = performance.now(); const wait = () => (window.__lineWaiting === 0 || performance.now() - t0 > 60000 ? done() : setTimeout(wait, 250)); wait(); });
+      // (the world round it settled first, its squares as well as its line: the page holds the clock while the world is
+      // behind, so on a slow machine a ride started early sat held, south of Firenze, past its limit: issue 34)
+      await new Promise(done => { const t0 = performance.now(); const wait = () => ((window.__lineWaiting === 0 && !window.__view.streaming().behind) || performance.now() - t0 > 120000 ? done() : setTimeout(wait, 250)); wait(); });
       window.__said = []; j.jumpTo(from);
-      let fastest = 0; const t0 = performance.now();
-      await new Promise(done => { const tick = () => { fastest = Math.max(fastest, j.night()?.ran ?? 1); if (j.t < until && performance.now() - t0 < 150000) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });
-      return { fastest, reached: j.t >= until, said: (window.__said ?? []).map(a => [a.lang, a.text]) };
+      // (frames counted, not seconds: each moves the clock a quarter of a second at most, so a slow machine draws as many
+      // as it needs, four times what the stretch takes, not counting those the page holds the clock in while the world
+      // round it catches up; ten minutes at the very most)
+      let fastest = 0, frames = 0, held = 0; const t0 = performance.now(), most = Math.ceil((until - from) / 0.25) * 4;
+      await new Promise(done => { const tick = () => { if (window.__lineWaiting || window.__view.streaming().behind) held++; else frames++; fastest = Math.max(fastest, j.night()?.ran ?? 1); if (j.t < until && frames < most && performance.now() - t0 < 600000) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });
+      return { fastest, reached: j.t >= until, frames, held, secs: Math.round((performance.now() - t0) / 1000), said: (window.__said ?? []).map(a => [a.lang, a.text]) };
     }, [from, until]);
     // (the border into Italy is in the Galleria Leila: the welcome comes as the train leaves it, still at real time)
     const into = set.borders[1].t, b = await ride(into - 6, into + 14);
@@ -39,7 +43,7 @@ export default async function ({ open, ok, url }) {
     ok('waking: welcomed into Italy at real time, in Italian then German', tw !== null && tw - into < 240 && w.reached && w.fastest < 1.05 && it >= 0 && de > it, JSON.stringify({ after: tw === null ? null : Math.round(tw - into), fastest: +w.fastest.toFixed(2), said: w.said.map(a => a[0] + ': ' + a[1].slice(0, 30)) }));
     const m = await ride(set.morning - 6, set.morning + 16);
     const gm = m.said.findIndex(a => a[0] === 'de-DE' && a[1].startsWith('Guten Morgen. Wir erreichen Roma Termini')), bg = m.said.findIndex(a => a[0] === 'it-IT' && a[1].startsWith('Buongiorno. L\'arrivo a Roma Termini'));
-    ok('waking: the morning called at real time, in German then Italian', m.reached && m.fastest < 1.05 && gm >= 0 && bg > gm, JSON.stringify({ fastest: +m.fastest.toFixed(2), reached: m.reached, said: m.said.map(a => a[0] + ': ' + a[1].slice(0, 30)) }));
+    ok('waking: the morning called at real time, in German then Italian', m.reached && m.fastest < 1.05 && gm >= 0 && bg > gm, JSON.stringify({ fastest: +m.fastest.toFixed(2), reached: m.reached, frames: m.frames, held: m.held, secs: m.secs, said: m.said.map(a => a[0] + ': ' + a[1].slice(0, 30)) }));
     ok('waking: no page errors', !errs.length, errs.slice(0, 2).join(' | '));
     // the grand sleeper, made by rule (src/data/network/nights.json): one train from Paris over four lines to Venezia,
     // its welcome in French, into Switzerland and Italy, and its morning
