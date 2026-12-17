@@ -351,6 +351,7 @@ export function reverseBody(b: SkeletonCorridorDef): SkeletonCorridorDef {
     stations: b.stations.map(([p, at]): [string, number] => [p, Math.max(0, Math.round(L - at))]).reverse(),
     ...(b.gauge ? { gauge: b.gauge } : {}), ...(b.features ? { features: b.features.map(([k, n, f, t]): [typeof k, string, number, number] => [k, n, Math.round(L - t), Math.round(L - f)]).reverse() } : {}),
     ...(b.street ? { street: runs(b.street) } : {}),
+    ...(b.borders ? { borders: b.borders.map(([at, from, to]): [number, string, string] => [Math.max(0, Math.round(L - at)), to, from]).reverse() } : {}),
   };
 }
 
@@ -365,7 +366,7 @@ export function corridorOf(net: NetworkDef, id: string, file: SkeletonRegionDef)
   const features: FeatureDef[] = (body.features ?? []).map(([kind, name, from, to], i) => ({ id: `${kind}-${i}`, kind, name, from, to }));
   return {
     id, name: c.name, region: c.region, ref: 'main', tier: 0, ...(body.gauge ? { gauge: body.gauge } : {}), ...(c.mode ? { mode: c.mode } : {}),
-    paths: { main: { track: densify(decodeLine(body.line), c.mode ? 8 : 20), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), ...(body.street ? { street: body.street } : {}), stations: body.stations.map(([place0, at], k) => ({ place: sts && sts.length === body.stations.length ? sts[k]! : aliasOf(net, place0), at })) } },
+    paths: { main: { track: densify(decodeLine(body.line), c.mode ? 8 : 20), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), ...(body.street ? { street: body.street } : {}), ...(body.borders ? { borders: body.borders.map(([at, , to]) => ({ at, to })) } : {}), stations: body.stations.map(([place0, at], k) => ({ place: sts && sts.length === body.stations.length ? sts[k]! : aliasOf(net, place0), at })) } },
     features, ...(body.note ? { note: body.note } : {}),
   };
 }
@@ -393,6 +394,7 @@ export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: L
   return {
     ...c,
     paths: { [c.ref]: { ...P, track, speeds: runs(P.speeds), ...(P.electrified ? { electrified: runs(P.electrified) } : {}), ...(P.street ? { street: runs(P.street) } : {}),
+      ...(P.borders ? { borders: P.borders.filter(x => x.at > lo && x.at < hi).map(x => ({ ...x, at: map(x.at) })) } : {}),
       // (the journey's own ends always, held to the track's ends where OSM's track stops short of the station: Mallaig)
       stations: P.stations.filter(x => (x.at >= lo && x.at <= hi) || x.place === from || x.place === to).map(x => ({ ...x, at: map(x.at) })) } },
     features: c.features.filter(x => x.to > lo && x.from < hi).map(x => ({ ...x, from: map(x.from), to: map(x.to) })),

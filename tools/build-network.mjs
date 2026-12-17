@@ -156,10 +156,13 @@ const centre = g => {
   const pts = g.type === 'LineString' ? g.coordinates : g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0][0] : [];
   if (!pts.length) return null; let a = 0, b = 0; for (const [x, y] of pts) { a += y; b += x; } return [a / pts.length, b / pts.length];
 };
+/** Each country's national boundary, for where a line crosses from one to another. */
+const NATIONS = [];
 for (const cc of CCS) {
   const R = RULES[cc], dir = join(raw, 'skeleton', cc.toLowerCase()), country = COUNTRIES[cc];
   const polys = readAdmin(dir).filter(f => f.properties['@type'] === 'relation').map(polygonOf);
   const nation = polys.filter(p => p.tags.admin_level === '2' && p.tags['ISO3166-1'] === cc);
+  for (const p of nation) NATIONS.push({ cc, p });
   // (of two boundaries at one level holding it, the smaller: Greater Manchester's combined authority, not North West England)
   const area = p => (p.box[2] - p.box[0]) * (p.box[3] - p.box[1]);
   const at = (lvl, lat, lon) => polys.filter(p => p.tags.admin_level === lvl && p.tags.boundary === 'administrative' && p.tags.name && inPoly(p, lat, lon)).sort((a, b) => area(a) - area(b))[0]?.tags.name;
@@ -325,6 +328,26 @@ function bridgeAt(P, i0, i1) {
   for (let i = i0; i <= i1; i += step) { const [lat, lon] = P[i]; for (const b of bridgeCells.get(`${Math.floor(lat * 100)},${Math.floor(lon * 100)}`) ?? []) if (inPoly(b, lat, lon)) votes.set(b, (votes.get(b) ?? 0) + 1); }
   const best = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   return best ? (best.tags.name ?? best.tags['name:en'] ?? '') : '';
+}
+/** Where a track (points P, chainage ss) crosses from one country built to another, by their national boundaries:
+ *  [chainage, the country left, the country entered], each found to a metre or so between the last point in one and
+ *  the first in the next (a stretch outside every country built, the sea or one not built, left to the next it enters),
+ *  and a crossing out and back within 300 m dropped (a line along the border, the boundary's precision). */
+function bordersOf(P, ss) {
+  const inNation = (lat, lon, hint) => (hint && inPoly(hint.p, lat, lon) ? hint : NATIONS.find(n => inPoly(n.p, lat, lon)) ?? null);
+  const at = (s, i0, i1) => { let i = i0; while (i < i1 && ss[i + 1] < s) i++; const t = (s - ss[i]) / ((ss[i + 1] - ss[i]) || 1); return [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t]; };
+  const out = []; let cur = null, ci = -1;
+  for (let i = 0; i < P.length; i++) {
+    const n = inNation(P[i][0], P[i][1], cur); if (!n) continue;
+    if (cur && n.cc !== cur.cc) {
+      let lo = ss[ci], hi = ss[i];
+      for (let k = 0; k < 24 && hi - lo > 1; k++) { const m = (lo + hi) / 2, [la, lo2] = at(m, ci, i); if (inPoly(cur.p, la, lo2)) lo = m; else hi = m; }
+      out.push([Math.round((lo + hi) / 2), cur.cc, n.cc]);
+    }
+    cur = n; ci = i;
+  }
+  for (let k = 1; k < out.length; k++) if (out[k][2] === out[k - 1][1] && out[k][0] - out[k - 1][0] < 300) { out.splice(k - 1, 2); k = Math.max(0, k - 2); }
+  return out;
 }
 const rels2 = rels0.filter(r => r.tags.route === 'train' && r.tags.type === 'route').sort((a, b) => a.id - b.id);
 console.log(`${rels2.length} route relations, ${ways.size} ways, ${nodes.size} member nodes`);
@@ -525,7 +548,7 @@ const intervalOf = t => { const v = t.interval; if (!v) return null; const m = S
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
-let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0;
+let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
   const t = rel.tags ?? {};
@@ -538,12 +561,14 @@ for (const rel of rels2) {
   // the stops, as stations, in order
   const stopM = rel.members.filter(m => /^stop/.test(m.role ?? '') && m.type === 'node');
   const platM = rel.members.filter(m => /^platform/.test(m.role ?? ''));
+  // (a stop's role says where it only picks up or only sets down, PTv2's stop_entry_only and stop_exit_only: 1 and 2)
+  const onlyOf = role => (/entry_only/.test(role ?? '') ? 1 : /exit_only/.test(role ?? '') ? 2 : 0);
   const pts = (stopM.length >= 2 ? stopM : platM).map(m => {
-    if (m.type === 'node') { const n = nodes.get(m.ref); return n && { lat: n.lat, lon: n.lon, name: n.tags?.name }; }
-    const w = ways.get(m.ref); if (!w?.geometry?.length) return null; const g = w.geometry, n = g.length / 2; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += g[2 * i]; b += g[2 * i + 1]; } return { lat: a / n, lon: b / n, name: w.tags?.name };
+    if (m.type === 'node') { const n = nodes.get(m.ref); return n && { lat: n.lat, lon: n.lon, name: n.tags?.name, only: onlyOf(m.role) }; }
+    const w = ways.get(m.ref); if (!w?.geometry?.length) return null; const g = w.geometry, n = g.length / 2; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += g[2 * i]; b += g[2 * i + 1]; } return { lat: a / n, lon: b / n, name: w.tags?.name, only: onlyOf(m.role) };
   }).filter(Boolean);
-  const stops0 = [];
-  for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
+  const stops0 = [], only = new Map();
+  for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) { stops0.push(s); if (p.only) only.set(s, p.only); } }
   if (process.env.DEBUG_REL && String(rel.id) === process.env.DEBUG_REL) console.log('rel', rel.id, t.name, pts.map(p => [p.name, p.lat, p.lon]), '->', stops0.map(x => x.id), pts[0] && near(pts[0].lat, pts[0].lon, 1500).slice(0, 4).map(([x, d]) => [x.id, x.name, Math.round(d)]), stations.filter(x => x.cc === 'KR').length);
   const g = graphOf(rel); if (g.pos.size < 2) { skipped.track++; continue; }
   // a relation whose stops end short of the station its `to` (or `from`) names, its own ways running on to it (the
@@ -633,9 +658,10 @@ for (const rel of rels2) {
   let line = lines.get(key);
   if (!line) {
     const keep = simplify(P, 3, all.map(x => ss.indexOf(x.at)).filter(i => i >= 0));
-    const kept = P.filter((_, i) => keep[i]);
+    const kept = P.filter((_, i) => keep[i]), crossings = bordersOf(P, ss);
+    if (crossings.length) crossed++;
     line = { key, stations: all, ids: stIds, first: stops[0], last: stops[stops.length - 1], osm: rel.id, km: Math.round(total / 100) / 10,
-      body: { line: encodeLine(kept), speeds, ...(electrified.length ? { electrified } : {}), stations: all.map(x => [x.s.id, Math.round(x.at)]), ...(gauge !== 1435 ? { gauge } : {}), ...(feats.length ? { features: feats } : {}) },
+      body: { line: encodeLine(kept), speeds, ...(electrified.length ? { electrified } : {}), stations: all.map(x => [x.s.id, Math.round(x.at)]), ...(gauge !== 1435 ? { gauge } : {}), ...(feats.length ? { features: feats } : {}), ...(crossings.length ? { borders: crossings } : {}) },
       region: stops[0].region, name: `${stops[0].name} to ${stops[stops.length - 1].name}` };
     lines.set(key, line);
   }
@@ -653,8 +679,10 @@ for (const rel of rels2) {
   callStops.forEach((_, k) => {
     if (k === 0) { calls.push([callIdx[0], -1, 0]); return; }
     const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1;
-    calls.push([callIdx[k], arr, dep]); prevDep = dep;
+    const o = k < callStops.length - 1 ? only.get(stops[k]) : 0;
+    calls.push(o ? [callIdx[k], arr, dep, o] : [callIdx[k], arr, dep]); prevDep = dep;
   });
+  if (calls.some(c => c[3])) roled++;
   // (at most hourly: a pattern's trains are at set minutes past each hour, the same for the planner and the route)
   const every = night === 'sleeper' ? 1440 : Math.min(60, intervalOf(t) ?? (kind === 'regional' ? (isWired ? 30 : 60) : 60));
   const pid0 = slug(`${op}-${stops[0].name}-${stops[stops.length - 1].name}`);
@@ -669,7 +697,7 @@ for (const rel of rels2) {
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
   }
 }
-console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name`);
+console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries`);
 
 // a train OSM names no operator for (a line's relation): the commonest operator of the trains calling at its stations
 for (const p of patterns.filter(x => x.operator === 'National Rail')) {
@@ -706,8 +734,9 @@ for (const l of [...lines.values()]) {
     const n = l.ids.length, callIdx = p.calls.map(c => n - 1 - c[0]).reverse();
     const featsRev = (l.body.features ?? []).map(([k, nm, f, t]) => [k, nm, L - t, L - f]).reverse(), cond = p.night === 'sleeper' ? null : condensedFor(st, featsRev, callIdx);
     const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);
+    // (its calls' roles the other way round: one only picking up going one way only sets down coming back)
     const calls = []; let prevDep = 0;
-    callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (p.night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
+    callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (p.night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1; const o = k < callStops.length - 1 ? p.calls[callStops.length - 1 - k][3] : 0; calls.push(o ? [callIdx[k], arr, dep, 3 - o] : [callIdx[k], arr, dep]); prevDep = dep; });
     const pid0 = slug(`${p.operator}-${slug(r.first.name) || r.first.id}-${slug(r.last.name) || r.last.id}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
     if (p.night === 'sleeper') padSleeper(calls, pid);
     const when = timesFor(p.night, p.every, pid, calls[calls.length - 1][1], p.kind === 'regional' ? 'regional' : 'long');

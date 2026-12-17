@@ -16,7 +16,8 @@ test('the night train to Roma crosses into Austria and into Italy, each between 
   const j = roma(), b = j.leg.borders ?? [], at = (name: string) => j.stops.find(s => s.name === name)!.at;
   assert.equal(j.stops.at(-1)!.name, 'Roma Termini');
   assert.deepEqual(b.map(x => x.to), ['AT', 'IT']);
-  assert.ok(b.every(x => x.estimated));
+  // (from the map's boundaries, the skeleton's body: not estimated)
+  assert.ok(b.every(x => !x.estimated));
   assert.ok(b[0]!.at > at('Rosenheim') && b[0]!.at < at('Salzburg Hauptbahnhof'), `${b[0]!.at}`);
   assert.ok(b[1]!.at > at('Villach Hauptbahnhof') && b[1]!.at < at('Tarvisio Boscoverde'), `${b[1]!.at}`);
 });

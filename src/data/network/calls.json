@@ -1,5 +1,5 @@
 {
-  "note": "Calls a service makes only to pick up or only to set down, where the map's route relations don't say (OpenStreetMap's stop_entry_only and stop_exit_only roles are the rule to read once the skeleton's lines are built again: docs/streams/skeleton-europe.md). Each rule is one of two forms (src/sim/calls.ts): a train of `operator` leaving `home` (its first call) only picks up at `places`, and one going to `home` (its last call) only sets down there; or a train of `operator` between `ends` only picks up in the countries of the side it leaves (`sides`, the first end's then the second's) and only sets down in those of the side it's going to.",
+  "note": "Calls a service makes only to pick up or only to set down, where the map's route relations don't say (a skeleton train's calls take OpenStreetMap's stop_entry_only and stop_exit_only roles first, tools/build-network.mjs; these fill in what the map leaves out). Each rule is one of two forms (src/sim/calls.ts): a train of `operator` leaving `home` (its first call) only picks up at `places`, and one going to `home` (its last call) only sets down there; or a train of `operator` between `ends` only picks up in the countries of the side it leaves (`sides`, the first end's then the second's) and only sets down in those of the side it's going to.",
   "rules": [
     {
       "operator": "Caledonian Sleeper",
