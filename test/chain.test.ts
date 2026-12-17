@@ -58,7 +58,8 @@ for (const [from, to, most, at0] of [['london-euston', 'paris-gare-du-nord', 8],
         if (s.kind === 'rail') {
           const dep = s.journey.stops[0]!.dep;
           assert.ok(dep >= 0, `${at}: step ${i}'s train (${s.leg.from} to ${s.leg.to}) leaves ${Math.round(-dep)} s before the passenger reaches it`);
-          assert.ok(s.end < 6 * 3600, `${at}: step ${i}'s train takes ${Math.round(s.end / 60)} minutes`);
+          // (a sleeper's night longer: the Köln Nightjet to Nürnberg, waited for and ridden, about six hours)
+          assert.ok(s.end < (s.leg.sleeper ? 8 : 6) * 3600, `${at}: step ${i}'s train takes ${Math.round(s.end / 60)} minutes`);
           // (its calls on its own track, in the route's frame: the Eurostar's 494 km in the Channel's frame is 477 in Manchester's)
           const last = s.journey.stops[s.journey.stops.length - 1]!;
           assert.ok(last.at <= s.journey.track.length + 1, `${at}: step ${i}'s train (${s.leg.from} to ${s.leg.to}) calls at ${Math.round(last.at)} m on a track of ${Math.round(s.journey.track.length)} m`);

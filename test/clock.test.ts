@@ -9,7 +9,7 @@ import { Journey } from '../src/sim/journey.ts';
 import { PACE, paceOf } from '../src/sim/pace.ts';
 import { routeOf, skeletonNet } from './skeleton-net.ts';
 
-const j = new Journey(routeOf(skeletonNet({ countries: ['GB'] }), 'london-euston', 'fort-william', 13.9), 1, {}), pace = paceOf(j);
+const j = new Journey(routeOf(skeletonNet({ countries: ['GB'] }), 'london-euston', 'fort-william', 13.6), 1, {}), pace = paceOf(j);
 // (a moment at the night's most: 20x, well inside a quiet stretch)
 let quiet = 0; for (let t = 0; t < pace.end; t += 10) if (pace.rate(t) === PACE.max && pace.rate(t - 600) === PACE.max && pace.rate(t + 600) === PACE.max) { quiet = t; break; }
 const frame = 1 / 60, slope = Math.exp(Math.log(PACE.max) * frame / PACE.easeReal) * 1.0001;
