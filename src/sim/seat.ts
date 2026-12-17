@@ -9,11 +9,13 @@ import { toXZ } from './geo.ts';
 import { EDGE } from './units.ts';
 import type { LatLon, PlaceFileDef, PlatformDef, RailLegDef } from './types.ts';
 
-/** How far a skeleton track may run from a platform and still be the platform's (m); how far either side of a platform
- *  the track eases over (m); and how far short of a terminus platform's end its track stops (m). The gap from a
- *  platform's edge to the middle of the track beside it is the units' (EDGE, src/sim/units.ts), as src/sim/tier0.ts
- *  builds a platform mapped as a line. */
-export const SEAT = { reach: 60, ramp: 200, buffer: 10 } as const;
+/** How far a skeleton track may run from a platform and still be the platform's (m); how near it may already run and be
+ *  left where the map has it (m: the built lines' rule, src/sim/network.ts fillPlatforms; a curved platform's straight
+ *  shape is too rough to move a track already beside it by, and moving Cork Kent's took it out from under its shed);
+ *  how far either side of a platform the track eases over (m); and how far short of a terminus platform's end its track
+ *  stops (m). The gap from a platform's edge to the middle of the track beside it is the units' (EDGE,
+ *  src/sim/units.ts), as src/sim/tier0.ts builds a platform mapped as a line. */
+export const SEAT = { reach: 60, beside: 6, ramp: 200, buffer: 10 } as const;
 
 const R = 6371000, RAD = Math.PI / 180;
 
@@ -86,8 +88,10 @@ export function seatOnPlatforms(leg: RailLegDef, places: Record<string, PlaceFil
     if (!n || n.d > SEAT.reach) continue;
     c.platform = platformRef(n.p, n.side, pl.platforms, xy);
     // the line beside its edge on the track's side, and the track eased onto it along the platform and off it either side
-    const s = n.s, want = n.side * (s.half + EDGE);
-    for (const i of idx) {
+    // (only where it runs off the platform: one already beside an outline stays; a platform mapped only as its edge is
+    // built from that edge outward, so its track belongs at EDGE from it)
+    const s = n.s, want = n.side * (s.half + EDGE), off = n.p.outline ? n.d > SEAT.beside : Math.abs(n.d - EDGE) > 1;
+    if (off) for (const i of idx) {
       const [x, y] = xy(leg.track[i]!), u = (x - s.cx) * s.ux + (y - s.cy) * s.uy, v = across(s, x, y);
       if (Math.abs(v - want) > SEAT.reach + s.half) continue;
       const out = u < s.u0 ? s.u0 - u : u > s.u1 ? u - s.u1 : 0, w = out >= SEAT.ramp ? 0 : out ? 0.5 + 0.5 * Math.cos(Math.PI * out / SEAT.ramp) : 1;
@@ -97,10 +101,11 @@ export function seatOnPlatforms(leg: RailLegDef, places: Record<string, PlaceFil
     // (at the leg's end, a track stopping short of its platform's far end runs on beside it to there, less a buffer's
     // length: the train to a terminus comes in alongside its platform, not off its start, Roma Termini)
     if (c === leg.calls[leg.calls.length - 1] && idx.includes(leg.track.length - 1)) {
-      const uv = (q: [number, number]) => { const [x, y] = xy(q); return [(x - s.cx) * s.ux + (y - s.cy) * s.uy, across(s, x, y)] as const; };
-      const [ue] = uv(leg.track[leg.track.length - 1]!), [up] = uv(leg.track[leg.track.length - 2]!), dir = Math.sign(ue - up) || 1;
-      const end = (dir > 0 ? s.u1 : s.u0) - dir * SEAT.buffer;
-      for (let u = ue + dir * 20; dir * (end - u) > 0; u += dir * 20) leg.track.push(ll(s.cx + s.ux * u + s.vx * want, s.cy + s.uy * u + s.vy * want));
+      // (on along the track's own end, as far as the platform reaches that way: a curved platform's straight shape would
+      // bend it off the track)
+      const [ex, ey] = xy(leg.track[leg.track.length - 1]!), [px, py] = xy(leg.track[leg.track.length - 2]!), L = Math.hypot(ex - px, ey - py) || 1, dx = (ex - px) / L, dy = (ey - py) / L;
+      const reach = Math.max(...(n.p.outline ?? n.p.edge ?? []).map(q => { const [x, y] = xy(q); return (x - ex) * dx + (y - ey) * dy; })) - SEAT.buffer;
+      for (let d = 20; d < reach; d += 20) leg.track.push(ll(ex + dx * d, ey + dy * d));
     }
     moved.set(c.place, { ...s, ll });
   }
