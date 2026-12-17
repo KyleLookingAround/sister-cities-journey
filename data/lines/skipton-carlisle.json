@@ -54,6 +54,13 @@
    "Class 195"
   ]
  },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/skipton-carlisle",
+ "sizes": {
+  "fine": 1156,
+  "world": 382,
+  "bytes": 9537790,
+  "gzip": 4095665
+ },
  "relations": [
   {
    "id": 9902815,
@@ -263,7 +270,7 @@
   "skipton-carlisle": [
    [
     0,
-    141765.0551881677
+    141200.77190948394
    ]
   ],
   "carlisle-skipton": [
@@ -272,12 +279,5 @@
     141161.46240264867
    ]
   ]
- },
- "sizes": {
-  "fine": 1156,
-  "world": 382,
-  "bytes": 9537790,
-  "gzip": 4095665
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/skipton-carlisle"
+ }
 }

@@ -58,6 +58,8 @@ export function tripOf(pg: Page, d: TripDeps): {
   function useTrain(): void {
     train?.dispose(); train = new TrainView(j.unit, d.env(), wantsShadows(pg.prefs)); pg.scene.add(train.group);
     pg.weatherView.hookTrain(train.glass, train.paint);
+    // a sleeper's rooms with two aboard, by rule from the seed (src/render/traffic/train.ts)
+    train.twoInRooms(pg.seed, j.car, j.seat);
     d.placePapers();
     // the unit built in Blender, on trial behind ?model=1 (src/render/traffic/unit-model.ts)
     if (wantsModel(j.unit)) void useModel(train);
