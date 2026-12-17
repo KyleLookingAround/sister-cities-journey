@@ -24,7 +24,9 @@ export default async function ({ open, ok, url }) {
     // frame, two and a half minutes at the most): the fastest the pace ran, and what was said
     const ride = (from, until) => page.evaluate(async ([from, until]) => {
       const j = window.__journey; window.__said = []; j.jumpTo(from);
-      await new Promise(done => { const t0 = performance.now(); const wait = () => (window.__lineWaiting === 0 || performance.now() - t0 > 60000 ? done() : setTimeout(wait, 250)); wait(); });
+      // (the world round it settled first, its squares as well as its line: the page holds the clock while the world is
+      // behind, so on a slow machine a ride started early sat held, south of Firenze, past its limit: issue 34)
+      await new Promise(done => { const t0 = performance.now(); const wait = () => ((window.__lineWaiting === 0 && !window.__view.streaming().behind) || performance.now() - t0 > 120000 ? done() : setTimeout(wait, 250)); wait(); });
       window.__said = []; j.jumpTo(from);
       let fastest = 0; const t0 = performance.now();
       await new Promise(done => { const tick = () => { fastest = Math.max(fastest, j.night()?.ran ?? 1); if (j.t < until && performance.now() - t0 < 150000) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });
