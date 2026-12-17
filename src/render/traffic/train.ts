@@ -412,7 +412,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // a sleeper's rooms (UnitSpec.rooms): a partition at each room's start (and the last's end), the corridor wall with
   // each room's door, shut, and the room's lowered ceiling; tools/models/mark-5-sleeper.py draws the same in Blender
   if (spec.rooms) {
-    const { length: rl, corridor: cw } = spec.rooms, veneer = col('berth-veneer', '#c8ab82'), zo = lin(sill), top = fl + spec.ceiling - 0.05;
+    const { length: rl, corridor: cw } = spec.rooms, veneer = col('berth-veneer', '#c8ab82'), blind = col('berth-blind', '#3d4a52'), light = col('cabin-light', '#fff3d9'), zo = lin(sill), top = fl + spec.ceiling - 0.05;
     const us = [...new Set(seatsDrawn(spec, cab, ia, ib).map(st => st.u))].sort((a, b) => a - b);
     for (const [k, u] of us.entries()) {
       const x0 = u - 0.5, x1 = u + rl - 0.5, d0 = x1 - 0.78, d1 = x1 - 0.08;
@@ -420,7 +420,17 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       inside.box(d0, d1, fl + 2.0, top, cw - 0.03, cw + 0.03, veneer); inside.box(d0, d1, fl, fl + 2.0, cw - 0.02, cw + 0.02, wall);
       for (const x of k === us.length - 1 ? [x0, x1] : [x0]) inside.box(x - 0.03, x + 0.03, fl, top, cw, zo, veneer);
       inside.box(x0, x1, fl + 2.08, fl + 2.11, cw, zo, ceil);
+      // the room's lamp, and its window's roller blind: the cassette over the glass, the blind's edge showing below it
+      lamps.box(u + 0.35, u + 0.95, fl + 2.06, fl + 2.08, 0.15, 0.55, light);
+      for (const [a, b] of wins) if (a < x1 && b > x0) {
+        const za = lin(head_) - 0.12, zb = lin(head_);
+        inside.box(a - 0.04, b + 0.04, head_ + 0.01, head_ + 0.11, za, zb, veneer);
+        inside.box(a, b, head_ - 0.07, head_ + 0.01, zb - 0.035, zb - 0.02, blind);
+      }
     }
+    // the corridor's own ceiling, lower than the rooms', and its strip of light along it
+    if (us.length) inside.box(us[0]! - 0.5, us[us.length - 1]! + rl - 0.5, fl + 2.0, fl + 2.03, -spec.inW, cw, ceil);
+    if (us.length) lamps.box(us[0]! - 0.3, us[us.length - 1]! + rl - 0.7, fl + 1.98, fl + 2.0, (-spec.inW + cw) / 2 - 0.06, (-spec.inW + cw) / 2 + 0.06, light);
   }
   // the roof, outside; the ends; the underframe and bogies
   const roofRing = roofProfile(spec, side(cant), cant, ROOF_RISE);
@@ -499,7 +509,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const ceilRing = roofProfile(spec, lin(cIn - 0.32) - 0.15, cIn - 0.32, spec.ceilRise * (iw - 0.15) / hw);
   inside.add(loft([{ x: ia, pts: ceilRing }, { x: ib, pts: ceilRing }], () => ceil, false));
   const lampY = dd ? cIn - 0.32 + spec.ceilRise * 0.9 : cant + 0.035;
-  for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, lampY - 0.015, lampY + 0.015, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
+  if (!spec.rooms) for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, lampY - 0.015, lampY + 0.015, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
   for (const e of [-1, 1]) {
     const ex = e < 0 ? ia : ib, w0 = e < 0 ? ex - 0.06 : ex, w1 = e < 0 ? ex : ex + 0.06;
     const ze = lin(cIn), wTop = dd ? cIn + spec.ceilRise * 0.6 : cIn + 0.2;

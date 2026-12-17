@@ -333,7 +333,7 @@ def car(prefix, cab, pan):
     cring = roof_ring(cw, CANT_IN - 0.32, RISE * (IW - 0.15) / HW, n=16)
     inside.rings([[(ib, y, z) for z, y in cring], [(ia, y, z) for z, y in cring]], lambda i, k: 'cabin-ceiling')
     ly = CANT + 0.035
-    for z in (-0.5, 0.5):
+    for z in ():   # (no saloon strips over the rooms: each room has its own lamp, the corridor its strip; rooms() )
         lights.box(ia + 0.5, ib - 0.5, ly - 0.015, ly + 0.015, z - 0.09, z + 0.09, 'cabin-light')
         inside.box(ia + 0.45, ib - 0.45, ly + 0.015, ly + 0.03, z - 0.12, z + 0.12, 'cabin-trim')
     for e in (-1, 1):
@@ -455,8 +455,15 @@ def rooms(inside, lights):
         inside.box(x0, x1, FL + 2.08, FL + 2.11, CW, zo, 'cabin-ceiling')
         lights.box(u + 0.35, u + 0.95, FL + 2.06, FL + 2.08, 0.15, 0.55, 'cabin-light')
         lights.box(u - 0.46, u - 0.4, FL + 1.12, FL + 1.18, 1.0, 1.1, 'cabin-light')
+        # the window's roller blind: its cassette over the glass, the blind's edge showing below it
+        for a, b in windows(-L / 2 + G, L / 2 - G):
+            if a < x1 and b > x0:
+                za, zb = lin(HEAD) - 0.12, lin(HEAD)
+                inside.box(a - 0.04, b + 0.04, HEAD + 0.01, HEAD + 0.11, za, zb, 'berth-veneer')
+                inside.box(a, b, HEAD - 0.07, HEAD + 0.01, zb - 0.035, zb - 0.02, 'berth-blind')
     # the corridor's own ceiling, lower than the room's, and the wall at each end of the rooms
     inside.box(a0, b1, FL + 2.0, FL + 2.03, -IW, CW, 'cabin-ceiling')
+    lights.box(a0 + 0.2, b1 - 0.2, FL + 1.98, FL + 2.0, (-IW + CW) / 2 - 0.06, (-IW + CW) / 2 + 0.06, 'cabin-light')
 
 def door():
     """One leaf of a bodyside door, centred on its middle: a panel with a window, bent to the body's lean (the right
