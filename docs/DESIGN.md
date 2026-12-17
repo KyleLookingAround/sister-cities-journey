@@ -126,7 +126,7 @@ Which side of the train a landmark is on is never written by hand: the feature g
 
 ### Choosing a journey
 
-The start screen shows the journey as two big fields, **From** and **To**, with a swap between them (only where a train goes back) and the journey in a few words under them from the planner ("About 9 min · direct", "About 25 min · 1 change at Manchester Piccadilly"). The fields only ever show the journey loaded, the same as the title: a choice commits at once and the page loads it (the loading screen as at boot), and a page brought back from the browser's history reloads, so nothing pending can drift out of step with the title (it once did: a native list's From was changed and To rebuilt from it while the title and board stayed on the old journey until a small Go was tapped).
+The start screen shows the journey as two big fields, **From** and **To**, with a swap between them (only where a train goes back) and the journey in a few words under them ("About 9 min · direct", "About 25 min · 1 change at Manchester Piccadilly"), from the train chosen on the board (a sleeper picked says the sleeper's, not the day's quickest way; round 43), another journey's in the picker from the planner. The fields only ever show the journey loaded, the same as the title: a choice commits at once and the page loads it (the loading screen as at boot), and a page brought back from the browser's history reloads, so nothing pending can drift out of step with the title (it once did: a native list's From was changed and To rebuilt from it while the title and board stayed on the old journey until a small Go was tapped).
 
 A **Save** under the fields keeps the journey loaded among the saved journeys (on the device, with the prefs).
 
