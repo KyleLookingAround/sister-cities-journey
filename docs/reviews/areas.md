@@ -907,3 +907,15 @@ The coordinator asked for this round. Each sleeper was opened at its evening dep
 - The night chip showed ×2 at times on this machine: it gives the rate the clock achieved, which software rendering holds down. It isn't a fault.
 - **CI on d6a55aba: red, not from the ratings.** Two online checks fail: the friend gets the lead's seat (80 for both), and a page riding with a friend throws "Cannot read properties of undefined (reading 'u')". The same two fail locally with ratings.json as before this round, so the fault is already on the coordinator's branch. Its 07f54a8 run didn't run the online group, and ratings.json is in that group's Covers. Sent to the coordinator to route to online. The likely cause is the renderer moves of 15 December (people/ and traffic/).
 - **The Caledonian re-rated (17 December):** cities checked the Glasgow Queen Street call. OSM, ScotRail and live data agree the northbound sleeper calls there to pick up only, so it's right, and cities is adding the role. Now 4. Its worst fault is the start screen's summary (2 changes, not the sleeper picked) and the card's "first light" on Rannoch Moor, which is full daylight in May.
+
+## Round 44 (17 December, 06:30): the three sleepers re-rated
+
+Same method as round 43: each sleeper opened at its evening departure with the night's pace on, then jumped to its moments on the phone profile. No page errors. All of round 43's faults are fixed: the platforms (München Gleis 18, Gare de Lyon voie C, a platform at every stop), the summary line (each reads "direct"), the cards ("waking in Scotland", "waking in Italy", true all year) and Queen Street's pick-up role.
+
+| Journey | Score | Worst remaining |
+| --- | --- | --- |
+| The Caledonian Sleeper | 4.5 | Nothing wrong seen; short of iconic only on its checks |
+| The Nightjet to Roma | 4.5 | Nothing wrong seen; short of iconic only on its checks |
+| Paris to Venice by the Simplon | 4 | At Venezia Santa Lucia the passenger steps out onto grass beside a fence: no platform's paving |
+
+None is iconic. The bar needs every check, and none of the three yet has a hero sight named, a ride picture on its page, a ride end to end, or its lights judged past the dark world already known.

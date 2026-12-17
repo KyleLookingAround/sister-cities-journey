@@ -818,22 +818,22 @@
       }
     },
     "london-euston>fort-william": {
-      "score": 4,
+      "score": 4.5,
       "iconic": false,
-      "round": 43,
+      "round": 44,
       "date": "2026-12-17",
       "why": [
-        "route: the Glasgow Queen Street call is right (OSM, ScotRail and live data: northbound it picks up only; cities is adding that role); re-rated 17 December without it",
-        "worst fault now: the start screen's summary says 2 changes at Motherwell and Glasgow Queen Street, not the direct sleeper picked below; and the card's 'Rannoch Moor at first light' is full daylight on the game's May date (Corrour 08:36)",
-        "sound: English throughout, the pick-up-only calls said at Watford, Crewe and Preston, the morning called at 05:00 (dawn in mid-May)",
-        "night pace: x20 between the pick-ups, back to real time from dawn, before Edinburgh",
-        "ends: boarding at Euston platform 9 and arrival at Fort William on its platform, both fine",
+        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known)",
+        "fixed since round 43: the start screen reads About 604 min · direct; Glasgow Queen Street said as pick-up only (right, as cities checked); the card says waking in Scotland, true all year",
+        "sound: English throughout, every pick-up-only call said, the morning called at dawn (05:00 in May)",
+        "ends: boarding at Euston platform 9 and arrival at Fort William platform 2 with people, both fine",
+        "platforms: every stop has one",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end"
+        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time"
       ],
       "lines": [],
       "checks": {
-        "why": false,
+        "why": true,
         "hero": false,
         "ends": true,
         "ridden": false,
@@ -843,18 +843,17 @@
       }
     },
     "munchen-hauptbahnhof>roma-termini": {
-      "score": 4,
+      "score": 4.5,
       "iconic": false,
-      "round": 43,
-      "date": "2026-12-16",
+      "round": 44,
+      "date": "2026-12-17",
       "why": [
-        "departure: Plat – on the board and the train, though a Gleis 4 sign stands at the platform; the worst fault",
-        "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German at Tarvisio, each stop in Italy said in both, the pick-up and set-down only calls said",
-        "morning: Guten Morgen and Buongiorno just after Firenze, as the card promises",
-        "ends: boarding under München Hauptbahnhof's roof, arrival at Roma Termini on a platform with people",
-        "start screen: its summary says 1 change at Bologna Centrale, not the direct sleeper picked below",
+        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known)",
+        "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
+        "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
+        "ends: boarding under München's roof, arrival at Roma Termini under the canopy with people",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end"
+        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time"
       ],
       "lines": [],
       "checks": {
@@ -868,18 +867,18 @@
       }
     },
     "gare-de-lyon>venezia-santa-lucia": {
-      "score": 3.5,
+      "score": 4,
       "iconic": false,
-      "round": 43,
-      "date": "2026-12-16",
+      "round": 44,
+      "date": "2026-12-17",
       "why": [
-        "arrival: at Venezia Santa Lucia the passenger steps out onto grass by a tree, no platform drawn; the worst fault",
-        "departure: the platform given as voie A;C (the map's raw value) on the board and in the announcement",
-        "sound: French throughout, Switzerland welcomed in German, French and Italian before Vallorbe, Italy in Italian and French, each stop in Italy said in both",
-        "morning: Bonjour and Buongiorno at 05:48 before Milano; a lake in the window at 07:02 by Verona, as the card's Lake Garda",
-        "start screen: its summary says 2 changes at Milano Porta Garibaldi and Bologna Centrale, not the direct sleeper picked below",
+        "worst remaining: arriving at Venezia Santa Lucia the passenger steps out onto grass. The train now stands beside a fence and wall, but no platform's paving is drawn under them",
+        "fixed since round 43: voie C at Gare de Lyon, said in the announcement; the start screen reads About 537 min · direct; the card says waking in Italy",
+        "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
+        "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end"
+        "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end in real time",
+        "for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known"
       ],
       "lines": [],
       "checks": {
