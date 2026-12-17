@@ -690,14 +690,19 @@ for (const [k, o] of Object.entries(operators)) {
 // reference, `reverse`, in the same region's file) and its trains the same, their times run again the other way
 /** Runs [from, value] along a line of length L, the other way round. */
 const reverseRuns = (rs, L) => rs.map((r, i) => [Math.round(L - (rs[i + 1]?.[0] ?? L)), r[1]]).reverse().map((r, i) => (i ? r : [0, r[1]]));
+// (not where the map has a train of the same operator between its ends the other way, over other stops: NJ 294 Roma to
+// München beside NJ 295 the other way, which would otherwise be two trains each way)
 let reversed = 0;
+const endsOf = (op, l) => `${op}|${l.ids[0]}>${l.ids[l.ids.length - 1]}`, mapped = new Set(patterns.map(p => endsOf(p.operator, p.line)));
 for (const l of [...lines.values()]) {
   const rkey = [...l.ids].reverse().join('>'); if (lines.has(rkey)) continue;
+  const back = { ids: [...l.ids].reverse() }, mine = patterns.filter(x => x.line === l && !mapped.has(endsOf(x.operator, back)));
+  if (!mine.length) continue;
   const L = l.stations[l.stations.length - 1].at;
   const st = [...l.stations].reverse().map(x => ({ ...x, at: L - x.at }));
   const r = { key: rkey, stations: st, ids: st.map(x => x.s.id), first: l.last, last: l.first, osm: l.osm + 0.5, km: l.km, body: { reverse: l }, region: l.region, name: `${l.last.name} to ${l.first.name}`, speedsRev: reverseRuns(l.body.speeds, L) };
   lines.set(rkey, r); reversed++;
-  for (const p of patterns.filter(x => x.line === l)) {
+  for (const p of mine) {
     const n = l.ids.length, callIdx = p.calls.map(c => n - 1 - c[0]).reverse();
     const featsRev = (l.body.features ?? []).map(([k, nm, f, t]) => [k, nm, L - t, L - f]).reverse(), cond = p.night === 'sleeper' ? null : condensedFor(st, featsRev, callIdx);
     const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);

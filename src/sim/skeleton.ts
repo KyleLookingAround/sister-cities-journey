@@ -11,7 +11,6 @@
 //   stationParts(idx, file, id, p) a skeleton station's mapped platforms and buildings, from its region's platforms file
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { countryOfLang } from './borders.ts';
-import { brandFor } from './brands.ts';
 import { applyCallRules, callRules } from './calls.ts';
 import { toXZ } from './geo.ts';
 import { dawnAt, retime } from './sleepers.ts';
@@ -301,8 +300,8 @@ function foldPattern(net: NetworkDef, idx: SkeletonIndexDef, p: SkeletonPatternD
   // tools/build-network.mjs: not its operator's, whose country is where most of its trains start, so a Nightjet out
   // of München spoke Italian)
   const home = net.places[sts[p.calls[0]![0]]!], cc = home ? idx.regions[home.region]?.country : undefined;
-  // (its brand where the map names it by one of the operators that run it: src/data/network/brands.json)
-  const operator = brandFor(net, p.operator, sts[p.calls[0]![0]], sts[p.calls[p.calls.length - 1]![0]]);
+  // (a night train's operator is its brand where the map gives one, tools/build-network.mjs: the Nightjet as ÖBB Nightjet)
+  const operator = p.operator;
   const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
   const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
   if (calls.some(c => !net.places[c.place])) return false;

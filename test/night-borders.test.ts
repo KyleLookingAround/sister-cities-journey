@@ -81,7 +81,8 @@ test('it runs as ÖBB\'s Nightjet, picking up only in Germany and Austria and se
   const j = roma();
   assert.equal(j.leg.service.operator, 'ÖBB Nightjet');
   assert.ok(j.announcements.some(a => a.text.startsWith('Willkommen im ÖBB Nightjet nach Roma Termini.')));
-  const p = sk.net.patterns.filter(x => x.service.operator === 'ÖBB Nightjet');
+  const ends = new Set(['munchen-hauptbahnhof', 'roma-termini']);
+  const p = sk.net.patterns.filter(x => x.service.operator === 'ÖBB Nightjet' && ends.has(x.calls[0]!.place) && ends.has(x.calls[x.calls.length - 1]!.place));
   assert.ok(p.length >= 2, `${p.length} Nightjets`);
   for (const x of p) {
     const south = x.calls[0]!.place === 'munchen-hauptbahnhof';
