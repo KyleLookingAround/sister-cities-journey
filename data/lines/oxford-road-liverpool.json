@@ -62,13 +62,26 @@
    "liverpool-lime-street-oxford-road"
   ],
   "operators": [
-   "East Midlands",
+   "East Midlands Railway",
    "Northern",
-   "Transpennine Express"
+   "TransPennine Express",
+   "Transport for Wales",
+   "London Northwestern Railway"
   ],
   "units": [
-   "Class 195"
+   "Class 158",
+   "Class 195",
+   "Class 802 Nova 1",
+   "Class 197",
+   "Class 350 Desiro"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/oxford-road-liverpool",
+ "sizes": {
+  "fine": 447,
+  "world": 163,
+  "bytes": 8207148,
+  "gzip": 3654405
  },
  "relations": [
   {
@@ -147,7 +160,7 @@
   {
    "id": 2268969,
    "kind": "long",
-   "operator": "Transpennine Express",
+   "operator": "TransPennine Express",
    "name": "North Transpennine: Liverpool Lime Street => Scarborough",
    "ref": "TP N",
    "from": "Liverpool Lime Street",
@@ -176,50 +189,9 @@
    ]
   },
   {
-   "id": 6375712,
-   "kind": "regional",
-   "operator": "Northern",
-   "name": "Blackpool North => Manchester Airport",
-   "from": "Blackpool North",
-   "to": "Manchester Airport",
-   "stops": [
-    [
-     53.47405,
-     -2.250223,
-     "Deansgate"
-    ],
-    [
-     53.473827,
-     -2.241531,
-     "Manchester Oxford Road"
-    ]
-   ]
-  },
-  {
-   "id": 6383954,
-   "kind": "regional",
-   "operator": "Northern",
-   "name": "Blackpool North => Hazel Grove",
-   "ref": "NT",
-   "from": "Blackpool North",
-   "to": "Hazel Grove",
-   "stops": [
-    [
-     53.47405,
-     -2.250223,
-     "Deansgate"
-    ],
-    [
-     53.473827,
-     -2.241531,
-     "Manchester Oxford Road"
-    ]
-   ]
-  },
-  {
    "id": 9498839,
    "kind": "regional",
-   "operator": "East Midlands",
+   "operator": "East Midlands Railway",
    "name": "East Midlands: Norwich → Liverpool",
    "ref": "Liverpool - Norwich",
    "from": "Norwich",
@@ -255,7 +227,7 @@
   {
    "id": 9499296,
    "kind": "regional",
-   "operator": "East Midlands",
+   "operator": "East Midlands Railway",
    "name": "East Midlands: Liverpool => Norwich",
    "ref": "Liverpool - Norwich",
    "from": "Liverpool Lime Street",
@@ -289,22 +261,54 @@
    ]
   },
   {
-   "id": 14164228,
+   "id": 14097264,
    "kind": "regional",
-   "operator": "Northern",
-   "name": "Manchester Airport => Blackpool North",
-   "from": "Manchester Airport",
-   "to": "Blackpool North",
+   "operator": "Merseyrail",
+   "name": "Northern Line (Southport to Hunts Cross)",
+   "ref": "Northern",
+   "from": "Southport",
+   "to": "Hunts Cross",
    "stops": [
     [
-     53.473725,
-     -2.242477,
-     "Manchester Oxford Road"
+     53.40406,
+     -2.979025,
+     "Liverpool Central"
     ],
     [
-     53.474148,
-     -2.251581,
-     "Deansgate"
+     53.357094,
+     -2.890901,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.360749,
+     -2.856248,
+     "Hunts Cross"
+    ]
+   ]
+  },
+  {
+   "id": 14097265,
+   "kind": "regional",
+   "operator": "Merseyrail",
+   "name": "Northern Line (Hunts Cross to Southport)",
+   "ref": "Northern",
+   "from": "Hunts Cross",
+   "to": "Southport",
+   "stops": [
+    [
+     53.360749,
+     -2.856248,
+     "Hunts Cross"
+    ],
+    [
+     53.357053,
+     -2.8905,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.404259,
+     -2.979671,
+     "Liverpool Central"
     ]
    ]
   },
@@ -411,7 +415,7 @@
   {
    "id": 20686441,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
    "from": "Liverpool Lime Street",
    "to": "Birmingham New Street",
@@ -431,7 +435,7 @@
   {
    "id": 20686442,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
    "from": "Birmingham New Street",
    "to": "Liverpool Lime Street",
@@ -451,7 +455,7 @@
   {
    "id": 20686443,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Liverpool Lime Street → Birmingham New Street (fast)",
    "from": "Liverpool Lime Street",
    "to": "Birmingham New Street",
@@ -476,7 +480,7 @@
   {
    "id": 20686451,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Birmingham New Street → Liverpool Lime Street (fast)",
    "from": "Birmingham New Street",
    "to": "Liverpool Lime Street",
@@ -684,11 +688,18 @@
    ]
   }
  ],
- "sizes": {
-  "fine": 447,
-  "world": 163,
-  "bytes": 8207148,
-  "gzip": 3654405
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/oxford-road-liverpool"
+ "kept": {
+  "oxford-road-liverpool-lime-street": [
+   [
+    0,
+    55554.12905148201
+   ]
+  ],
+  "liverpool-lime-street-oxford-road": [
+   [
+    0,
+    55074.3493477224
+   ]
+  ]
+ }
 }

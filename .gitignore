@@ -17,3 +17,4 @@ src/data/packs-index.json
 /src/data/network/tracks/
 /src/data/network/corridors/
 /src/data/regions/
+__pycache__/

@@ -137,14 +137,21 @@
   "stockport-oxford-road": [
    [
     0,
-    11202.133025396311
+    11203.216801231152
    ]
   ],
   "oxford-road-stockport": [
    [
     0,
-    11217.747385191191
+    11210.210976478833
    ]
   ]
- }
+ },
+ "units": [
+  {
+   "operator": "Northern",
+   "class": "323",
+   "note": "Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs)."
+  }
+ ]
 }

@@ -41,6 +41,16 @@ function across(track: Track, s: number, v: number): { x: number; z: number } {
   return { x: p.x - p.dz * v, z: p.z + p.dx * v };
 }
 
+/** The platform a call's number names: the one with that id, else one with it among its numbers ("18" of an island mapped
+ *  "18;19": a call's number is its side's, src/sim/seat.ts); of several, the nearest by `far` (to where the train
+ *  stops). */
+export function platformNamed<P extends { id: string }>(pfs: readonly P[], ref: string | null | undefined, far?: (p: P) => number): P | undefined {
+  if (!ref) return undefined;
+  const whole = pfs.find(p => p.id === ref); if (whole) return whole;
+  const some = pfs.filter(p => p.id.split(';').some(x => x.trim() === ref));
+  return some.length > 1 && far ? some.reduce((a, b) => (far(b) < far(a) ? b : a)) : some[0];
+}
+
 /** The platform a call names (or a station's first), and where it is beside a train whose middle stands at chainage
  *  `at` on `track`, `length` m long: the side with more of the outline beside the train, and its depth there. */
 export function platformFit(route: RouteDef, place: string, platform: string | null | undefined, track: Track, at?: number, length = SPAN): PlatformFit {
@@ -52,7 +62,13 @@ export function platformFit(route: RouteDef, place: string, platform: string | n
     for (const p of pfs) for (const [la, lo] of p.edge ?? p.outline ?? []) { const e = toXZ(la, lo, route.origin), d = Math.hypot(e.x - q.x, e.z - q.z); if (d < best) { best = d; out = p; } }
     return out;
   };
-  const pf = pfs.find(p => p.id === platform) ?? (platform ? undefined : nearest());
+  const dist = (p: PlatformDef): number => {
+    if (at === undefined) return 0;
+    const q = track.at(Math.max(0, Math.min(track.length, at)));
+    let best = Infinity; for (const [la, lo] of p.edge ?? p.outline ?? []) { const e = toXZ(la, lo, route.origin); best = Math.min(best, Math.hypot(e.x - q.x, e.z - q.z)); }
+    return best;
+  };
+  const pf = platformNamed(pfs, platform, dist) ?? (platform ? undefined : nearest());
   const P = pf ? outlineXZ(route, pf) : [];
   let s0 = at;
   if (s0 === undefined && P.length) {

@@ -10,12 +10,10 @@
 //   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
 //   stationParts(idx, file, id, p) a skeleton station's mapped platforms and buildings, from its region's platforms file
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
-import { countryOfLang } from './borders.ts';
 import { applyCallRules, callRules } from './calls.ts';
 import { toXZ } from './geo.ts';
-import { dawnAt, retime } from './sleepers.ts';
+import { timeSleeper, timeSleepers } from './sleepers.ts';
 import { NIGHTS, nightPattern } from './nights.ts';
-import { clockKey, utcOffset } from './zones.ts';
 import type { PlaceDef, PlatformDef,
   AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPatternDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, SkeletonStation, SkeletonStationsDef, SkeletonWhereDef,
 } from './types.ts';
@@ -107,7 +105,7 @@ const COARSE = new WeakMap<NetworkDef, Set<string>>();
  *  corridors and patterns (addSkeletonLines). A skeleton station near a built one is the built one. */
 export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef {
   const skel = SKEL_REGIONS.get(net) ?? new Set<string>(); SKEL_REGIONS.set(net, skel);
-  callRules(net);   // (the built network's own patterns, as the skeleton's get them folding in)
+  timeSleepers(net); callRules(net);   // (the built network's own patterns, as the skeleton's get them folding in)
   for (const [id, r] of Object.entries(idx.regions)) {
     skel.add(id);
     if (net.regions[id]) continue;
@@ -316,11 +314,7 @@ function foldPattern(net: NetworkDef, idx: SkeletonIndexDef, p: SkeletonPatternD
   const made = net.patterns[net.patterns.length - 1]!;
   // a sleeper's times by rule: leaving in the evening, arriving after the day's come at its destination
   // (src/sim/sleepers.ts), the destination's dawn in its first call's clock
-  const end = net.places[last];
-  if (p.minRide && end && home) {
-    const date = net.regions[end.region]?.date ?? net.regions[home.region]?.date ?? '2026-11-28', country = cc ?? countryOfLang(home.lang ?? 'en-GB');
-    retime(made, dawnAt(date, end.lat, end.lon) + utcOffset(clockKey(country, home.region), date));
-  }
+  timeSleeper(net, made, cc);
   applyCallRules(net, made);
   return true;
 }

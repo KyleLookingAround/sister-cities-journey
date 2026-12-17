@@ -397,6 +397,9 @@ export interface ServiceDef {
   /** The unit, e.g. "Class 323", and how many cars. */
   unit: string;
   cars: number;
+  /** Where a built line's unit comes from (tools/line/core.mjs unitFor): OSM's route tags, the line's own data, the
+   *  operator's row, or the labelled generic stand-in; a hand-written pattern's note says. */
+  unitFrom?: 'osm' | 'line' | 'operator' | 'generic';
   /** A city line's own name or number where it has one ("1", "U2"; tools/line/transit.mjs): a driverless line is known by it. */
   line?: string;
   /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */

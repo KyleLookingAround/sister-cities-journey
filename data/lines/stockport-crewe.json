@@ -39,11 +39,13 @@
   ],
   "operators": [
    "Avanti West Coast",
+   "CrossCountry",
    "Transport for Wales",
    "Northern"
   ],
   "units": [
    "Class 390 Pendolino",
+   "Class 220 Voyager",
    "Class 197",
    "Class 323"
   ]
@@ -152,9 +154,8 @@
    "id": 13311798,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
-   "ref": "XC",
-   "from": "Bournemouth",
+   "name": "CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe)",
+   "from": "Birmingham New Street",
    "to": "Manchester Piccadilly",
    "stops": [
     [
@@ -173,8 +174,7 @@
    "id": 13311799,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
-   "ref": "XC",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe)",
    "from": "Manchester Piccadilly",
    "to": "Bournemouth",
    "stops": [
@@ -657,6 +657,27 @@
      "Crewe"
     ]
    ]
+  }
+ ],
+ "kept": {
+  "stockport-crewe": [
+   [
+    0,
+    41155.95300047767
+   ]
+  ],
+  "crewe-stockport": [
+   [
+    0,
+    41075.537731966535
+   ]
+  ]
+ },
+ "units": [
+  {
+   "operator": "Northern",
+   "class": "323",
+   "note": "Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs)."
   }
  ]
 }

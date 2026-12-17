@@ -63,7 +63,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Bristol Temple Meads → Manchester Piccadilly",
-   "ref": "BRI–MAN",
    "from": "Bristol Temple Meads",
    "to": "Manchester Piccadilly",
    "stops": [
@@ -289,7 +288,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Manchester Piccadilly → Bournemouth",
-   "ref": "MAN–BMH",
    "from": "Manchester Piccadilly",
    "to": "Bournemouth",
    "stops": [
@@ -315,7 +313,6 @@
    "kind": "long",
    "operator": "CrossCountry",
    "name": "CrossCountry: Bournemouth → Manchester Piccadilly",
-   "ref": "BMH–MAN",
    "from": "Bournemouth",
    "to": "Manchester Piccadilly",
    "stops": [
@@ -340,9 +337,8 @@
    "id": 13311798,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
-   "ref": "XC",
-   "from": "Bournemouth",
+   "name": "CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe)",
+   "from": "Birmingham New Street",
    "to": "Manchester Piccadilly",
    "stops": [
     [
@@ -366,8 +362,7 @@
    "id": 13311799,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
-   "ref": "XC",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe)",
    "from": "Manchester Piccadilly",
    "to": "Bournemouth",
    "stops": [
@@ -747,19 +742,44 @@
      "Stafford"
     ]
    ]
+  },
+  {
+   "id": 22784393,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester Piccadilly → Bristol Temple Meads",
+   "from": "Manchester Piccadilly",
+   "to": "Bristol Temple Meads",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.587827,
+     -2.119744,
+     "Wolverhampton"
+    ],
+    [
+     52.477651,
+     -1.897867,
+     "Birmingham New Street"
+    ]
+   ]
   }
  ],
  "kept": {
   "stafford-birmingham-new-street": [
    [
     0,
-    46238.391224485466
+    46258.9212428456
    ]
   ],
   "birmingham-new-street-stafford": [
    [
     0,
-    46193.69330572789
+    46197.53329131388
    ]
   ]
  }

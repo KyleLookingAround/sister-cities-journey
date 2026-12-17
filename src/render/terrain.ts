@@ -23,7 +23,8 @@ import { BORE_MIN } from './line/tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
 import { runIds, runOf } from '../sim/route.ts';
-import type { RailLegDef, RouteDef } from '../sim/types.ts';
+import { viaductDrop } from '../world/build/rules.ts';
+import type { FeatureDef, RailLegDef, RouteDef } from '../sim/types.ts';
 
 declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager?: boolean }) => Record<string, T> } }
 
@@ -267,6 +268,14 @@ export class Formation {
     }
     this.pending = keep;
   }
+  /** A bridge's height over what it crosses: OSM's where the data gives it, else a viaduct's by the shared rule
+   *  (viaductDrop, src/world/build/rules.ts: on a coarse model only, over water or named). */
+  private heightOf(f: FeatureDef, leg: RailLegDef): number {
+    if (typeof f.detail?.height === 'number') return f.detail.height;
+    if (f.kind !== 'viaduct') return NaN;
+    const river = leg.features.some(w => w.kind === 'river' && w.from >= f.from - 10 && w.from <= f.to + 10);
+    return viaductDrop(f.to - f.from, { coarse: this.coarse, mode: leg.mode, river, crosses: f.detail?.crosses, name: f.name });
+  }
   constructor(route: RouteDef, private rail: RailLine, private coarse = false) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
     // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
@@ -308,7 +317,7 @@ export class Formation {
       // the valleys under the high bridges whose height the data gives: the terrain models fill a narrow gorge (a 30 m
       // model can't see one), so the ground under the span is carved down to the valley floor that height below
       for (const f of leg.features) {
-        const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+        const hgt = this.heightOf(f, leg);
         if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
         const tr = new Track(leg.track, o), pts: number[] = [];
         for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
@@ -322,7 +331,7 @@ export class Formation {
       // the rivers under them: a steep-walled channel along the water's own course, so the gorge opens up and down the
       // river from the bridge, not just under its span (the terrain models fill a narrow one with the hillsides)
       for (const f of leg.features) {
-        const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+        const hgt = this.heightOf(f, leg);
         if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
         const reach = Math.min(CHANNEL_MAX, Math.max(CHANNEL_MIN, (f.to - f.from) * CHANNEL_ALONG)), tr = new Track(leg.track, o), mid = tr.at((f.from + f.to) / 2);
         for (const w of leg.features) {

@@ -69,3 +69,25 @@ export const OMT_LANDUSE: Record<string, string> = { industrial: 'y', commercial
  *  unclassified; its service and track are drawn too). */
 export const STREET_OSM: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, unclassified: 8, residential: 8, living_street: 6, pedestrian: 6, motorway_link: 8, trunk_link: 8, primary_link: 8, secondary_link: 7, tertiary_link: 7 };
 export const STREET_OMT: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, minor: 8, service: 5, track: 3.5, raceway: 8 };
+
+/** A masonry viaduct's bay, m (src/render/line/landmarks.ts draws its arches about this far apart). */
+export const VIADUCT_BAY = 10.5;
+/** What a viaduct crosses, named as water (OSM's waterways under it, as the route builder lists them). */
+const VIADUCT_WATER = /\b(river|burn|water|stream|loch|lake|canal|beck|brook|creek|bach|fluss|rhein|rhine|tobel|eau|rivi[eè]re)\b/i;
+
+/** How far a viaduct stands over what it crosses where the data gives no height, m, or NaN where the rule doesn't
+ *  apply: on a coarse terrain model only (which fills the valley: a 30 m model can't see a river's gorge; never a
+ *  survey's ground, LIDAR, where the valley under it is the real one), for a train's viaduct (never a tram's, a metro's
+ *  elevated line or a suspended railway's beam, `mode`, which stand over streets) over water (a river mapped under its
+ *  span, `river`, or what it crosses named as water) or with a name of its own ("Spean Viaduct": a skeleton line maps
+ *  no river under it). The estimate is from its bays as the page draws them, VIADUCT_BAY each: an arch's rise about 0.8
+ *  of its span over piers of 2 m, held between 6 and 30 m. One rule for the built lines' ground (src/render/terrain.ts)
+ *  and tier 0's (src/render/tier0/ground.ts). */
+export function viaductDrop(len: number, o: { coarse: boolean; mode?: string | null; river?: boolean; crosses?: unknown; name?: string | null }): number {
+  if (!o.coarse || o.mode || !(len > 0)) return NaN;
+  const water = !!o.river || VIADUCT_WATER.test(String(o.crosses ?? ''));
+  const named = /viadu[ck]t|viadotto|viaduc\b/i.test(o.name ?? '') && !/^(viaduct|bridge)\b/i.test(o.name ?? '');
+  if (!water && !named) return NaN;
+  const n = Math.max(1, Math.round(len / VIADUCT_BAY));
+  return Math.max(6, Math.min(30, (len / n) * 0.8 + 2));
+}

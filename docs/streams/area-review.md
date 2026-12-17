@@ -20,7 +20,11 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
    language (f), rate Fort William to Mallaig, and re-rate as fixes land (`node tools/ratings.mjs stale`). Then the
    built lines by how many content-passing pages ride them, then the skeleton by country.
 2. Build `tools/ratings.mjs auto`'s browser part (the phone budgets and the pictures) from this round's rate.mjs.
-3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish).
+3. Take the held golden references when their fixes land: `stk-concourse` (slice-polish); `gwml-paddington-platform`
+   (architecture's 91b16b18, the hoardings' backs), then check the other station views for boards that went missing.
+   Set the heroes once skeleton-europe's structures are in the data bundle: the lagoon viaduct ("linea ponte vecchio")
+   for Paris to Venice, its golden view after world-on-device's lagoon water; La Fornace or Fasciano for the Nightjet, if
+   either is passed in daylight on its side in May and December.
 4. The map: answer what other streams write here that they want it to answer.
 
 ## Audit (13 December, docs/reviews/audit-2026-12-13.md)
@@ -28,6 +32,10 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 - [x] 1. Delete tools/preview: done 13 December. Removed tools/preview/, withWalkable (src/sim/walkable.ts), withTracks and TracksDef (src/sim/tracks.ts), and the `?route=heilbronn-approach` alias. Kept `strands`, `EndKind` and the heilbronn-approach data. Fixed DATA.md and the owners row, and marked the Heilbronn spike historical. world-on-device agreed first.
 
 ## Found
+
+- (17 December) Paddington: a large black panel now stands on the far platform (golden gwml-paddington-platform, its reference not taken). No render code changed in round 45's merge, so it came with the platform or crowd changes (platform.ts, crowd.ts). It looks like a board's back or a blank screen. For architecture.
+- (17 December) Paris to Venice: the last 3.6 km into Venezia Santa Lucia cross green fields, not the lagoon. Tier 0's buried viaducts, already a noted next step. For tier0-scenery.
+- (17 December) Glasgow to Fort William: the Spean Viaduct barely reads as a structure. Alongside on the Caledonian's morning (golden caledonian-spean-viaduct), the train seems to run at the river's level. It's now the Caledonian's hero, so its page picture depends on it. For cities (the built line's structures).
 
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
 

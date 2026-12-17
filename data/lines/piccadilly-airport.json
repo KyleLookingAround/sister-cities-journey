@@ -603,5 +603,12 @@
   "bytes": 2117453,
   "gzip": 868393
  },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-airport"
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-airport",
+ "units": [
+  {
+   "operator": "Northern",
+   "class": "323",
+   "note": "Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs)."
+  }
+ ]
 }

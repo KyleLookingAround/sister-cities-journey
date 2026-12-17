@@ -85,6 +85,8 @@
   --map-overground-body:#f2f2f2; --map-overground-lower:#0019a8; --map-overground-band:#ee7623; --map-overground-door:#ee7623;
   --map-lumo-body:#1f3fd1; --map-lumo-lower:#142a8f; --map-lumo-band:#7fd8ff; --map-lumo-door:#142a8f;
   --map-sleeper-body:#2c3c45; --map-sleeper-lower:#1f2b32; --map-sleeper-band:#b8975a; --map-sleeper-door:#2c3c45;
+  /* a sleeper's room (tools/models/mark-5-sleeper.py, from memory): white bedding, a tartan throw, a pale oak veneer, the mirror */
+  --map-berth-linen:#eeeae2; --map-berth-throw:#2f4a5a; --map-berth-veneer:#c8ab82; --map-berth-mirror:#9fb0b8; --map-berth-blind:#3d4a52;
   --map-grandcentral-body:#1c1c1e; --map-grandcentral-lower:#1c1c1e; --map-grandcentral-band:#ff6a00; --map-grandcentral-door:#1c1c1e;
   --map-nir-body:#f0f0f0; --map-nir-lower:#1d3b8f; --map-nir-band:#00a1de; --map-nir-door:#1d3b8f;
   --map-irishrail-body:#d9dcdf; --map-irishrail-lower:#00843d; --map-irishrail-band:#00843d; --map-irishrail-door:#00843d;

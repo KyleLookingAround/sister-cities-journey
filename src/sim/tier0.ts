@@ -59,11 +59,19 @@ function band(track: Track, origin: { lat: number; lon: number }, s0: number, s1
 
 /** A mapped platform's outline in the route's frame against a track: [chainage, offset (m, + right of travel)] of each point. */
 function across(track: Track, origin: { lat: number; lon: number }, pts: [number, number][]): { s: number; v: number }[] {
-  return pts.map(([la, lo]) => { const q = toXZ(la, lo, origin), n = track.nearest(q.x, q.z); return { s: n.s, v: n.offset }; });
+  return pts.map(([la, lo]) => {
+    const q = toXZ(la, lo, origin), n = track.nearest(q.x, q.z);
+    // (a point beyond the track's end, a terminus platform running on past where the track stops: measured along the
+    // end's own line, not as its distance from the end, which put Venezia Santa Lucia's platform 8 m off at its far end)
+    if (n.s > 0 && n.s < track.length) return { s: n.s, v: n.offset };
+    const e = track.at(n.s <= 0 ? 0 : track.length), dx = q.x - e.x, dz = q.z - e.z, along = dx * e.dx + dz * e.dz;
+    return { s: (n.s <= 0 ? 0 : track.length) + along, v: dx * -e.dz + dz * e.dx };
+  });
 }
-/** The point v m right of chainage s, as [lat, lon]. */
+/** The point v m right of chainage s, as [lat, lon] (beyond the track's ends, on along its end's line). */
 function at(track: Track, origin: { lat: number; lon: number }, s: number, v: number): [number, number] {
-  const p = track.at(Math.max(0, Math.min(track.length, s))), q = toLatLon(p.x - p.dz * v, p.z + p.dx * v, origin);
+  const c = Math.max(0, Math.min(track.length, s)), p = track.at(c), x = p.x + p.dx * (s - c), z = p.z + p.dz * (s - c);
+  const q = toLatLon(x - p.dz * v, z + p.dx * v, origin);
   return [+q.lat.toFixed(7), +q.lon.toFixed(7)];
 }
 
@@ -101,17 +109,24 @@ export function dressStations(route: RouteDef): RouteDef {
     const offs = besideAt(route, leg, track, stop), left = Math.min(...offs), right = Math.max(...offs);
     const sides: ('left' | 'right')[] = n === 1 ? [given[0]?.side ?? 'left'] : ['left', 'right'];
     // (numbered after the mapped ones, where the station has some elsewhere)
-    const used = new Set(mapped.flatMap(p => p.id.split(';'))); let next = 1;
+    const used = new Set([...mapped, ...given].flatMap(p => p.id.split(';'))); let next = 1;
     const free = (): string => { while (used.has(String(next))) next++; used.add(String(next)); return String(next); };
+    // (each side drawn takes the given platform that says it's on that side, else one that says nothing, in the file's
+    // order: by order alone, a file listing 2 before 1 put each on the other's side, Woodsmoor, 17 December)
+    const taken = new Set<PlatformDef>();
+    const pick = (side: 'left' | 'right'): PlatformDef | undefined => {
+      const g = given.find(q => q.side === side && !taken.has(q)) ?? given.find(q => !q.side && !taken.has(q)) ?? (n === 1 ? given[0] : undefined);
+      if (g) taken.add(g); return g;
+    };
     const platforms: PlatformDef[] = sides.map((side, k) => {
-      const g = given[k], sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
+      const g = pick(side), sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
       const a = base + sg * EDGE, b = base + sg * (EDGE + WIDTH), { ring, near } = band(track, o, s0, s1, Math.min(a, b), Math.max(a, b));
-      return { ...g, id: g?.id ?? (mapped.length ? free() : String(k + 1)), side: g?.side ?? side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
+      return { ...g, id: g?.id ?? free(), side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
         note: `By rule (tier 0)${mapped.length ? ', none of its mapped platforms beside this line' : ''}: ${L} m by ${WIDTH} m beside the track, ${side} of travel, its far end 30 per cent of its length past where the train stops (src/sim/tier0.ts).` };
     });
     // the platforms the station really has beyond the two drawn keep their numbers, without an outline; mapped ones stay,
     // and a rule one that would overlap one of them isn't drawn
-    for (const p of given.slice(platforms.length)) platforms.push(p);
+    for (const p of given) if (!taken.has(p)) platforms.push(p);
     const clear = platforms.filter(p => !mapped.some(m => m.outline && overlap(p.outline ?? [], m.outline)));
     platforms.length = 0; platforms.push(...clear, ...mapped);
     const structures = pl.structures?.length ? pl.structures : ruleStructures(track, o, pl, n, { s0, s1, left, right, sides });

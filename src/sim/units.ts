@@ -59,6 +59,12 @@ export interface UnitSpec {
   /** A model built in Blender for this unit (tools/models/<model>.py, public/models/<model>.glb), drawn in place of
    *  the procedural body when the page asks for it (src/render/traffic/unit-model.ts). */
   model?: string;
+  /** The cars that carry a pantograph (0 the rear), where the unit's model draws them apart from its other middle
+   *  cars (a Pendolino's two pantograph trailers, the third car from each end). */
+  pans?: number[];
+  /** A sleeper's rooms off a side corridor (the Mark 5's): each room's length along the car, from a row's place on its
+   *  lower berth, and the corridor wall across the car, m. The train draws the rooms and a berth at each place. */
+  rooms?: { length: number; corridor: number };
 }
 
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
@@ -368,8 +374,12 @@ export function unitFor(service: ServiceIn, deck: 'upper' | 'lower' = 'upper', l
 function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (rule.shape === 'double-deck' || rule.shape === 'duplex' || rule.shape === 'kiss') return null;
   const cls = rule.country === 'gb' ? Number((/class (\d{3})/i.exec(service.unit ?? '') ?? [])[1] ?? 0) : 0, cars = Math.max(1, service.cars || 0);
+  if (/mark 5 sleeper/i.test(service.unit ?? '')) return mk5Sleeper(cars);
   if (cls === 390 && rule.kind === 'intercity')
-    return enlarge(ends('390', 'Class 390', cars || 9, 23.9, 1.36, 1.26, [-1.0, -0.54, 0.54, 1.0], 'pointed', AVANTI, (a, b) => evenWindows(a, b, 1.62, 0.95), 'A stand-in for an Alstom Class 390 Pendolino: 2+2, plug doors at the car ends, its small windows, from memory.'));
+  {
+    const n = cars || 9;
+    return { ...enlarge(ends('390', 'Class 390', n, 23.9, 1.36, 1.26, [-1.0, -0.54, 0.54, 1.0], 'pointed', AVANTI, (a, b) => evenWindows(a, b, 1.62, 0.95), 'A stand-in for an Alstom Class 390 Pendolino: 2+2, plug doors at the car ends, its small windows, from memory.')), model: 'class-390', ...(n >= 6 ? { pans: [2, n - 3] } : {}) };
+  }
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
     return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
@@ -377,6 +387,21 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (cls === 323 && rule.kind === 'stopping')
     return { ...enlarge(thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate')), model: 'class-323' };
   return null;
+}
+
+/** A Caledonian Sleeper's Mark 5 sleeping car (CAF, from memory, not drawings): a corridor down one side and ten rooms
+ *  off it, each with its window; the passenger sits on the lower berth, which runs along the room under the window, and
+ *  rides facing forwards. Loco-hauled, so no cab. A stand-in body until the berth's model (tools/models/mark-5-sleeper.py,
+ *  shown with ?model=1): the procedural train draws the rooms and a berth at each (src/render/traffic/train.ts). */
+const MK5 = { car: 22.2, rooms: 10, room: 1.9, corridor: -0.5, berth: 0.85 };
+function mk5Sleeper(cars: number): UnitSpec {
+  const s = ends('mk5s', 'Mark 5 sleeper', cars || 8, MK5.car, 1.38, 1.3, [MK5.berth], 'round', DB, () => [],
+    'A stand-in for a CAF Mark 5 sleeping car: a side corridor and ten rooms, the passenger on the lower berth along the glass, from memory.');
+  const u0 = -MK5.rooms * MK5.room / 2;
+  s.rows = Array.from({ length: MK5.rooms }, (_, i): Row => ({ u: u0 + MK5.room * (i + 0.5) - 0.45, facing: 1, table: false }));
+  s.windows = Array.from({ length: MK5.rooms }, (_, i) => ({ c: u0 + MK5.room * (i + 0.5), w: 0.95 }));
+  s.aisleV = MK5.corridor; s.cab = 0; s.rooms = { length: MK5.room, corridor: MK5.corridor };
+  return { ...enlarge(s), model: 'mark-5-sleeper' };
 }
 
 /** The generic body for a rule's shape (each a stand-in from memory of such trains, no one model). */
@@ -401,7 +426,11 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
     }
     case 'railcar': return enlarge(thirds('railcar', name || 'Regional diesel unit', n || 2, rule.car && rule.car > 19 ? rule.car : 20.9, [-1.0, -0.55, 0.55, 1.0], 0, nose('round'), 'The generic regional diesel railcar: a stand-in for any (a Class 195 or 158, a Desiro Classic, a Coradia LINT, an X 73500): 2+2, doors a third of the way along, exhaust on the roof, from memory.', 'alternate'));
     case 'suburban': return enlarge(thirds('suburban', name || 'Suburban unit', n || 4, rule.car ?? 20.0, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, nose('round'), 'The generic suburban unit: 2+3 in bays, doors a third of the way along, from memory of such trains (a Class 450, 357 or 700).', 'alternate'));
-    case 'metre': return enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
+    case 'metre': {
+      const m = enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
+      // the Capricorn built in Blender (tools/models/rhb-capricorn.py), its pantograph on the second car from the front
+      return /capricorn/i.test(name) && m.cars >= 3 ? { ...m, model: 'rhb-capricorn', pans: [m.cars - 2] } : m;
+    }
     // a city line's (docs/DESIGN.md, Trams and metros): the generic tram or metro
     case 'bus': return withBest(busUnit(service), rule, service);
     case 'ferry': return withBest(ferryUnit(service), rule, service);

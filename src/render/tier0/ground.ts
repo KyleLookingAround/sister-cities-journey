@@ -6,7 +6,8 @@
 //   20 m, the line the other way, or a built line's rail on a journey from tiled lines onto skeleton ones) takes that level. With no heights, the leg's own profile if it has one, else level.
 // - The formation: within 12 m of a track the rail level less 0.6 m, eased back to the ground by 30 m: the cuttings
 //   and embankments a coarse model can't see; none in a tunnel (the hill stays over it, never less than the bore and some cover), only cut on a viaduct or over
-//   an underbridge (the road under it keeps its level).
+//   an underbridge (the road under it keeps its level); under a viaduct, cut to its height over what it crosses (the
+//   map's, else the shared rule's, viaductDrop in src/world/build/rules.ts), so its arches stand clear.
 // - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
 // (every 2 m within the fine band) as the train nears them (fineTile).
@@ -16,6 +17,7 @@ import type { TerrainData } from '../terrain.ts';
 import { toLatLon, toXZ } from '../../sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../../sim/types.ts';
 import type { Dem } from './dem.ts';
+import { viaductDrop } from '../../world/build/rules.ts';
 
 const STEP = 10, OUT = 10;                 // m between the rail's samples, and between those kept
 const UNDER = 5.5;                       // m under the rail: the ground under an underbridge's deck (a road's headroom)
@@ -47,8 +49,9 @@ function noise(x: number, z: number): number {
   return ((h(i, j) * (1 - su) + h(i + 1, j) * su) * (1 - sw) + (h(i, j + 1) * (1 - su) + h(i + 1, j + 1) * su) * sw) * 2 - 1;
 }
 
-/** One leg's rail, levelled: its points every STEP m, their levels, and what each is in (1 a tunnel, 2 a viaduct). */
-interface Rail { xs: Float64Array; zs: Float64Array; ys: Float64Array; inside: Uint8Array }
+/** One leg's rail, levelled: its points every STEP m, their levels, and what each is in (1 a tunnel, 2 a viaduct); on
+ *  a viaduct, how far it stands over what it crosses (`drop`, m; NaN where nothing says: viaductDrop). */
+interface Rail { xs: Float64Array; zs: Float64Array; ys: Float64Array; inside: Uint8Array; drop?: Float32Array }
 
 /** The rails' nearest point to anywhere, quickly: a 50 m grid of segments within 40 m of each cell. */
 class RailIndex {
@@ -65,13 +68,13 @@ class RailIndex {
     }
   }
   /** The nearest rail point within 40 m: distance, level and what it's in; d Infinity beyond. */
-  near(x: number, z: number, out: { d: number; y: number; inside: number }): typeof out {
-    out.d = Infinity; out.y = 0; out.inside = 0;
+  near(x: number, z: number, out: { d: number; y: number; inside: number; drop?: number }): typeof out {
+    out.d = Infinity; out.y = 0; out.inside = 0; out.drop = NaN;
     const l = this.cells.get((Math.floor(x / 50) + 40000) * 80000 + (Math.floor(z / 50) + 40000)); if (!l) return out;
     for (const id of l) {
       const r = this.rails[Math.floor(id / 1e6)]!, k = id % 1e6, ax = r.xs[k]!, az = r.zs[k]!, ex = r.xs[k + 1]! - ax, ez = r.zs[k + 1]! - az;
       const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9))), d = Math.hypot(ax + ex * t - x, az + ez * t - z);
-      if (d < out.d) { out.d = d; out.y = r.ys[k]! + (r.ys[k + 1]! - r.ys[k]!) * t; out.inside = t < 0.5 ? r.inside[k]! : r.inside[k + 1]!; }
+      if (d < out.d) { out.d = d; out.y = r.ys[k]! + (r.ys[k + 1]! - r.ys[k]!) * t; out.inside = t < 0.5 ? r.inside[k]! : r.inside[k + 1]!; out.drop = r.drop ? r.drop[t < 0.5 ? k : k + 1]! : NaN; }
     }
     return out;
   }
@@ -136,7 +139,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       const pr = leg.profile;
       ys = Float64Array.from({ length: n }, (_, k) => { const s = k * STEP; let i = 0; while (i < pr.length - 2 && pr[i + 1]![0] < s) i++; const [s0, y0] = pr[i]!, [s1, y1] = pr[Math.min(pr.length - 1, i + 1)]!; return s1 > s0 ? y0 + (y1 - y0) * Math.max(0, Math.min(1, (s - s0) / (s1 - s0))) : y0; });
     } else ys = new Float64Array(n).fill(FLAT);
-    const inside = new Uint8Array(n);
+    const inside = new Uint8Array(n), drop = new Float32Array(n).fill(NaN);
     for (const f of leg.features) {
       if ((f.kind !== 'tunnel' && f.kind !== 'viaduct') || f.to <= f.from) continue;
       const k0 = Math.max(0, Math.floor((f.from - 10) / STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / STEP));
@@ -146,7 +149,11 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       for (let k = k0; k <= k1; k++) ys[k] = f.kind === 'viaduct' ? hi : ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
       if (f.kind === 'tunnel' && f.to - f.from < BORE) continue;
       const pad = f.kind === 'tunnel' ? 6 : 0;
-      for (let k = Math.max(0, Math.ceil((f.from + pad) / STEP)); k <= Math.min(n - 1, Math.floor((f.to - pad) / STEP)); k++) inside[k] = f.kind === 'tunnel' ? 1 : 2;
+      // (a viaduct's height over what it crosses: the map's where it gives one, else by the shared rule, viaductDrop: tier 0's
+      // ground is always a coarse model, which fills the valley under it; the Spean Viaduct's arches stood buried, 17 December)
+      const h = f.kind !== 'viaduct' ? NaN : typeof f.detail?.height === 'number' ? f.detail.height
+        : viaductDrop(f.to - f.from, { coarse: true, mode: leg.mode, river: leg.features.some(w => w.kind === 'river' && w.from >= f.from - 10 && w.from <= f.to + 10), crosses: f.detail?.crosses, name: f.name });
+      for (let k = Math.max(0, Math.ceil((f.from + pad) / STEP)); k <= Math.min(n - 1, Math.floor((f.to - pad) / STEP)); k++) { inside[k] = f.kind === 'tunnel' ? 1 : 2; if (h === h) drop[k] = h; }
     }
     // an underbridge (a road, a stream under the line; marked 6): the ground under it only cut, never filled, and cut
     // to UNDER m below the rail, so a road under the deck has the headroom a coarse model's smoothed ground hides, and
@@ -171,7 +178,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // a suspension railway: SUSPENDED_RISE over the ground, which is left as it is under it (4)
     if (leg.mode === 'suspended') for (let k = 0; k < n; k++) { ys[k] = ys[k]! + SUSPENDED_RISE; inside[k] = 4; }
     if (leg.mode === 'ferry') { let lo = Infinity; for (let k = 0; k < n; k++) lo = Math.min(lo, under[k] === under[k] ? under[k]! : Infinity); if (!Number.isFinite(lo)) lo = ys[0]!; for (let k = 0; k < n; k++) { ys[k] = lo; inside[k] = 4; } }
-    rails.push({ xs, zs, ys, inside });
+    rails.push({ xs, zs, ys, inside, drop });
   }
   const index = new RailIndex(rails);
   const core = opts.core;
@@ -188,9 +195,12 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
   const levelFar = (x: number, z: number): number => { let best = Infinity, y = FLAT; for (const [a, b, c] of coarse) { const d = (a - x) ** 2 + (b - z) ** 2; if (d < best) { best = d; y = c; } } return y; };
   const flat = !dem;
   // ---- the ground with the formation ----
-  const near = { d: 0, y: 0, inside: 0 }, wet = { level: NaN, d: 0 };
+  const near = { d: 0, y: 0, inside: 0, drop: NaN }, wet = { level: NaN, d: 0 };
+  // (whether the last point groundAt read is inside the map's water with a level of its own, the sea, a lagoon, a lake:
+  // the grids mark it, and the ground is drawn the water's colour there)
+  let wetAt = false;
   const groundAt = (x: number, z: number): number => {
-    index.near(x, z, near);
+    index.near(x, z, near); wetAt = false;
     // (the point's latitude and longitude once, for the heights and the water both)
     const p = dem ? toLatLon(x, z, o) : null, h0 = p ? dem!.at(p.lat, p.lon) : NaN;
     let g = h0 === h0 ? Math.max(-10, h0) : NaN;
@@ -199,7 +209,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // (a coarse model smears a shore into a slope, so the water's colour stood on a cliff)
     if (dem?.water && g === g) {
       dem.water(p!.lat, p!.lon, wet);
-      if (wet.level === wet.level) g = wet.d === 0 ? wet.level - 0.3 : Math.min(g, wet.level - 0.3 + wet.d * 0.35);
+      if (wet.level === wet.level) { g = wet.d === 0 ? wet.level - 0.3 : Math.min(g, wet.level - 0.3 + wet.d * 0.35); wetAt = wet.d === 0; }
     }
     if (g !== g) {
       // flat by rule: the rail's level, a few metres up and down by a smooth noise well away from the line
@@ -211,7 +221,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // from 16 m off the line to 40 m (wide enough for the 32 m blocks to carry it)
     if (near.inside === 1 && near.d < 40) { const t = Math.max(0, Math.min(1, (near.d - 16) / 24)); return Math.max(g, near.y + COVER * (1 - t * t * (3 - 2 * t))); }
     if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
-    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.inside === 6 ? near.y - UNDER : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
+    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.inside === 6 ? near.y - UNDER : near.inside === 2 && near.drop === near.drop ? near.y - near.drop : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
     // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing
     // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff); on a
     // hillside too high for that within the 70 m reach, as steep as it takes to meet it there, so it never ends in a step
@@ -219,9 +229,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     if (near.d > 30 && Math.abs(g - f) <= lim) return g;
     return near.inside === 2 || near.inside === 6 ? Math.min(g, h) : h;
   };
-  const grid = (x0: number, z0: number, cell: number, n: number): string => {
-    const v = new Int32Array(n * n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = Math.round(groundAt(x0 + i * cell, z0 + j * cell) * 10);
+  // a grid's samples, and where it's given a key and a record, its samples in the map's water as runs (TerrainData's
+  // sea: alternately land and sea from land, base 36, joined by dots), so the lagoon at Venice, a loch or a bay away from
+  // the world squares' own water is drawn water, not grass (17 December)
+  const grid = (x0: number, z0: number, cell: number, n: number, sea?: { key: string; into: Record<string, string> }): string => {
+    const v = new Int32Array(n * n), m = sea ? new Uint8Array(n * n) : null; let anyWet = false;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { v[j * n + i] = Math.round(groundAt(x0 + i * cell, z0 + j * cell) * 10); if (m && wetAt) { m[j * n + i] = 1; anyWet = true; } }
+    if (m && anyWet && sea) sea.into[sea.key] = seaRunsOf(m);
     return encodeGrid(v, n, n);
   };
   // ---- which tiles: those within reach of any rail sample ----
@@ -236,13 +250,14 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     }
     return [...out.values()];
   };
-  const tiles: Record<string, string> = {}, nearT: Record<string, string> = {};
+  const tiles: Record<string, string> = {}, nearT: Record<string, string> = {}, seaFar: Record<string, string> = {}, seaNear: Record<string, string> = {};
   if (opts.grids !== false) {
-    for (const [i, j] of within(FAR, FAR_REACH)) if (!opts.has?.(true, `${i},${j}`)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1);
-    for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
+    for (const [i, j] of within(FAR, FAR_REACH)) if (!opts.has?.(true, `${i},${j}`)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1, { key: `${i},${j}`, into: seaFar });
+    for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1, { key: `${i},${j}`, into: seaNear });
   }
+  const anySea = Object.keys(seaFar).length + Object.keys(seaNear).length > 0;
   const fineKeys = within(FINE, FINE_BAND).map(([i, j]) => `${i}_${j}`);
-  const data: TerrainData = { source: flat ? 'flat' : 'dem', route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
+  const data: TerrainData = { source: flat ? 'flat' : 'dem', route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData, ...(anySea ? { sea: { far: seaFar, near: seaNear, note: "the map's water with a level of its own (the sea, a lagoon, a lake), from OpenFreeMap's water layer near the line (src/render/tier0/dem.ts)" } } : {}) };
   return {
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
@@ -255,4 +270,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
 /** A running filter over a window of half-width `half`. */
 function filter(src: Float64Array, half: number, f: (w: number[]) => number): Float64Array {
   return Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
+}
+
+/** A grid's samples in the water as runs, alternately land and sea starting with land, in base 36 joined by dots
+ *  (src/render/terrain.ts seaRuns reads them back). */
+export function seaRunsOf(m: Uint8Array): string {
+  const out: string[] = []; let v = 0, n = 0;
+  for (let k = 0; k < m.length; k++) { if (m[k] === v) { n++; continue; } out.push(n.toString(36)); v = m[k]!; n = 1; }
+  out.push(n.toString(36));
+  return out.join('.');
 }
