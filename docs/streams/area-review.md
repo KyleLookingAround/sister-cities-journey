@@ -32,7 +32,7 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (17 December) Paris to Venice: the last 3.6 km into Venezia Santa Lucia cross green fields, not the lagoon. Tier 0's buried viaducts, already a noted next step. For tier0-scenery.
+- (17 December) Paris to Venice: the lagoon is water now (59af8cfd), but field shards, green and ploughed, lie on it either side of the viaduct. From the seat they're thin green strips; from above, triangles (golden tier0-venice-lagoon). The map's farmland outlines reach into the water. For world-on-device.
 - (17 December) Glasgow to Fort William: the Spean Viaduct barely reads as a structure. Alongside on the Caledonian's morning (golden caledonian-spean-viaduct), the train seems to run at the river's level. It's now the Caledonian's hero, so its page picture depends on it. Still so after the tier 0 carve (ff0f3c01, the skeleton's only): no arches read from either side, low or high, and in December it's passed at dawn. For cities (the built line's structures).
 
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
