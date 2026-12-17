@@ -17,8 +17,9 @@ import { dataFiles, fetchData, type Loaders } from './data.ts';
 import { traveller } from './traveller.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonStationsDef, SkeletonWhereDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 import { callRules } from '../sim/calls.ts';
+import { timeSleepers } from '../sim/sleepers.ts';
 
-export const NET = callRules(netJson as unknown as NetworkDef);
+export const NET = callRules(timeSleepers(netJson as unknown as NetworkDef));
 const PLACES = dataFiles<PlaceFileDef>('network/places');
 const CORRIDORS = dataFiles<CorridorDef>('network/corridors');
 // each corridor's tracks (drawn only, never read by the sim) streamed: a small index and a chunk per square of the map

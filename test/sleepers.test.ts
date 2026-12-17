@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Journey } from '../src/sim/journey.ts';
 import { dawnOf } from '../src/sim/dawn.ts';
-import { SLEEPER, retime } from '../src/sim/sleepers.ts';
+import { SLEEPER, retime, timeSleepers } from '../src/sim/sleepers.ts';
 import { routeOf, skeletonNet } from './skeleton-net.ts';
 import type { PatternDef } from '../src/sim/types.ts';
 
@@ -58,11 +58,22 @@ test('one that would stand more than three hours leaves earlier, never before ha
   assert.equal(q.hours[0] * 3600 + q.minutes![0]! * 60, SLEEPER.earliest, 'not before half past eight');
 });
 
-test('every sleeper the skeleton has leaves no earlier than half past eight', () => {
-  const all = skeletonNet().net.patterns.filter(p => p.minRide && p.corridor && p.minutes?.length === 1);
+test('no sleeper, built or the skeleton\'s, leaves before half past eight or runs more than once a night each way', () => {
+  const all = skeletonNet().net.patterns.filter(p => p.minRide);
   assert.ok(all.length > 20, `${all.length} sleepers`);
   for (const p of all) {
+    assert.ok(p.hours[0] === p.hours[1] && p.minutes?.length === 1 && !p.every, `${p.id}: once a night (${p.hours.join('-')} at ${p.minutes?.join(',')})`);
     const dep = p.hours[0] * 3600 + p.minutes![0]! * 60;
     assert.ok(dep >= SLEEPER.earliest - 1, `${p.id} leaves ${hm(dep)}`);
   }
+});
+
+test('a built line\'s sleeper is timed by the same rule, once', () => {
+  const { net } = skeletonNet({ countries: ['GB'] }), calls = ['glasgow-queen-street', 'fort-william'];
+  const p = { ...made(19 * 3600, 6), id: 'test-built-sleeper', calls: made(19 * 3600, 6).calls.map((c, k) => ({ ...c, place: k ? calls[1]! : calls[0]! })) };
+  timeSleepers({ ...net, patterns: [p] });
+  const dep = p.hours[0] * 3600 + p.minutes![0]! * 60, ride = p.calls.at(-1)!.arr! * 60;
+  assert.equal(dep, SLEEPER.earliest, `leaves ${hm(dep)}`);
+  timeSleepers({ ...net, patterns: [p] });
+  assert.equal(p.calls.at(-1)!.arr! * 60, ride, 'not stood twice');
 });

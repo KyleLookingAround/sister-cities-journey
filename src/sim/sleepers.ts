@@ -5,7 +5,9 @@
 // folds in (src/sim/skeleton.ts) and to the night services made by rule (src/data/network/nights.json), the same code.
 // Pure.
 import { sunAt } from './sun.ts';
-import type { PatternDef } from './types.ts';
+import { countryOfLang } from './borders.ts';
+import { clockKey, utcOffset } from './zones.ts';
+import type { NetworkDef, PatternDef } from './types.ts';
 
 /** The rule's numbers: the earliest it leaves, how long after dawn it arrives, the most it stands in all before leaving
  *  earlier instead, the small hours its quiet calls are in (s after midnight, its first call's clock) and the sun's
@@ -61,4 +63,22 @@ export function retime(p: PatternDef, dawn: number): void {
     if (quiet[q] === i) { added += share(q); q++; }
     if (c.dep !== undefined) c.dep += added;
   });
+}
+
+/** The sleepers already timed: timing one twice would stand it twice over. */
+const TIMED = new WeakSet<PatternDef>();
+/** A sleeper (a pattern with a least ride) timed by the rule, once: its destination's dawn on its region's day, in its
+ *  first call's clock (`country` that call's where the network can't say, a skeleton station's). */
+export function timeSleeper(net: NetworkDef, p: PatternDef, country?: string): void {
+  if (!p.minRide || TIMED.has(p)) return;
+  TIMED.add(p);
+  const first = net.places[p.calls[0]?.place ?? ''], end = net.places[p.calls[p.calls.length - 1]?.place ?? ''];
+  if (!first || !end) return;
+  const date = net.regions[end.region]?.date ?? net.regions[first.region]?.date ?? '2026-11-28', cc = country ?? countryOfLang(first.lang ?? 'en-GB');
+  retime(p, dawnAt(date, end.lat, end.lon) + utcOffset(clockKey(cc, first.region), date));
+}
+/** Every sleeper in a network timed by the rule (a built line's too), as its call rules are applied. */
+export function timeSleepers(net: NetworkDef): NetworkDef {
+  for (const p of net.patterns) timeSleeper(net, p);
+  return net;
 }
