@@ -1,5 +1,6 @@
 // The units of the built lines' trains by rule (tools/line/core.mjs unitFor): OSM's route tags, the line's own data,
-// the operator's row, else the labelled generic stand-in; never a particular class nothing gave the train.
+// the operator's row, else the labelled generic stand-in; never a particular class nothing gave the train; and each
+// train's times run from its unit by the builders' rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -55,6 +56,9 @@ test('the order: OSM tags, then the line, then the operator', () => {
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: true, lines: [line] }).unit, 'Class 158');
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: true }).unit, 'Class 331');
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: false }).unit, 'Class 195');
+  // a fast train on a high-speed line: its operator's own high-speed unit, else the generic one, never a slower class
+  assert.equal(core.unitFor({ op: 'Eurostar', kind: 'fast', wired: true, highSpeed: true }).unit, 'Class 374 e320');
+  assert.equal(core.unitFor({ op: 'Avanti West Coast', kind: 'fast', wired: true, highSpeed: true }).unit, 'High-speed train');
   // a train over two lines takes a line's unit only where both give it, unless the line's says `any`
   const other = { id: 'y', units: [] };
   assert.equal(core.unitFor({ op: 'Northern', kind: 'regional', wired: true, lines: [line, other] }).unit, 'Class 331');
@@ -85,4 +89,11 @@ test('no skeleton train carries a class nothing gave it', () => {
   assert.ok(n > 10000 && fromRow > 1000, `${n} skeleton patterns, ${fromRow} from their operator's row`);
   // (a Great Western stopper with nothing else to say runs its row's 387, never a 323)
   assert.equal(core.unitFor({ op: 'Great Western Railway', kind: 'regional', wired: true }).unit, 'Class 387 Electrostar');
+});
+
+test('the built trains\' units and times are the rule\'s: tools/line/units.mjs finds nothing to change', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, [new URL('../tools/line/units.mjs', import.meta.url).pathname], { encoding: 'utf8' });
+  assert.match(out, /^0 patterns change unit/m, out);
+  assert.match(out, /^0 retimed from their units/m, out);
 });

@@ -26,6 +26,15 @@ const START = 3000, START_WATER = 800, START_WAIT = 6000, START_REACH = 600;
 // degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which water each pixel is
 // in: the ground under it is laid level at the water's level (src/render/tier0/ground.ts)
 const WZ = OFM_Z, WATER_NEAR = 1000, WATER_BANK = 120, WATER_SLACK = 400;
+// Water the line's band reaches into, followed out (17 December: the Venetian lagoon drew as fields beyond the band): a
+// sea or lake that covers SPREAD_AREA of a water tile or more and runs out along a quarter or more of its edge
+// (SPREAD_EDGE: a lagoon, a bay, a wide lake; not a pond that brushes it, nor a reservoir down a valley) asks for the
+// tile on that side, up to SPREAD_STEPS tiles out from the band, and a line
+// asks for at most SPREAD_BASE tiles and one more each SPREAD_KM km of it (SPREAD_CAP at most). They're fetched as the
+// train nears them (SPREAD_GRACE m nearer than a band's tile), never for the start: spreading starts once the start
+// screen is down (window-seat-started).
+const SPREAD_STEPS = 2, SPREAD_EDGE = 0.25, SPREAD_AREA = 0.3, SPREAD_BASE = 12, SPREAD_KM = 8, SPREAD_CAP = 192, SPREAD_GRACE = 2600;
+const SPREADS = new Set(['ocean', 'lake']);
 const waterWanted = (): boolean => typeof location === 'undefined' || (new URLSearchParams(location.search).get('osm') !== '0' && (globalThis as { __osm?: number }).__osm !== 0);
 /** One water tile: each pixel's water (0 none, else 1 + its index), and each water's class and a few of its outline's points. */
 interface WaterTile { mask: Uint16Array; /** each pixel's distance to the nearest water (pixels) and which water that is */ dist: Float32Array; nid: Uint16Array; waters: { cls: string; pts: [number, number][]; level?: number }[] }
@@ -122,6 +131,10 @@ export class DemStream implements Dem {
   private withWater = waterWanted();
   private settled = new Set<string>();
   private queue: Queued[] = [];
+  /** Water tiles asked for by spreading (key: how many steps out from the band), and whether spreading has started. */
+  private spread = new Map<string, number>(); private spreading = false;
+  /** How many tiles spreading asked for (for the checks and the bytes). */
+  spreadTiles = 0; private spreadMax = SPREAD_BASE;
   private busy = 0; private stopped = false;
   /** Fetched only within `horizon` m of these points (lat, lon): the start, then the train and the way ahead. */
   private focus: [number, number][] = []; private horizon = Infinity; private wetHorizon = Infinity;
@@ -138,6 +151,8 @@ export class DemStream implements Dem {
       const [lat, lon] = t[k]!;
       for (const key of this.keys(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push(queued(key)); }
     }
+    let m = 0; for (const t of tracks) for (let k = 1; k < t.length; k++) { const [a, b] = t[k - 1]!, [c, e] = t[k]!; m += Math.hypot((c - a) * 111320, (e - b) * 111320 * cosLat(a)); }
+    this.spreadMax = Math.min(SPREAD_CAP, SPREAD_BASE + Math.floor(m / 1000 / SPREAD_KM));
   }
   /** Tiles still to come within the horizon (those beyond wait till the ride nears them: the settled signal is these). */
   get waiting(): number { let n = this.busy; for (const q of this.queue) if (!this.focus.length || this.away(q) <= this.horizon) n++; return n; }
@@ -160,11 +175,31 @@ export class DemStream implements Dem {
       const i = !this.focus.length ? 0 : this.queue.findIndex(q => this.away(q) <= (q.key.startsWith('w') ? this.wetHorizon : this.horizon)); if (i < 0) break;
       const q = this.queue.splice(i, 1)[0]!; this.busy++;
       const done = () => { this.busy--; this.settled.add(q.key); if (!this.stopped) this.run(); };
-      if (q.key.startsWith('w')) void this.fetchWet(q.key).then(v => { if (v) this.wet.set(q.key, v); done(); });
+      if (q.key.startsWith('w')) void this.fetchWet(q.key).then(v => { if (v) { this.wet.set(q.key, v); this.spreadFrom(q.key, v); } done(); });
       else void this.fetch(q.key).then(v => { if (v) { this.got.set(q.key, v); this.tiles++; this.streak = 0; } else { this.failed++; this.streak++; } done(); });
     }
   }
   stop(): void { this.stopped = true; }
+  /** Spreading on (once the start's wait is over): from every water tile in, and from each as it comes. */
+  startSpreading(): void { if (this.spreading) return; this.spreading = true; for (const [k, v] of this.wet) this.spreadFrom(k, v); this.run(); }
+  /** The tiles beside a water tile that a sea or lake in it runs into (it touches that edge), asked for. */
+  private spreadFrom(key: string, t: WaterTile): void {
+    if (!this.spreading || !this.withWater) return;
+    const step = this.spread.get(key) ?? 0; if (step >= SPREAD_STEPS) return;
+    const [x, y] = key.slice(1).split('/').slice(1).map(Number) as [number, number];
+    const wets = (k: number) => { const id = t.mask[k]!; return id > 0 && SPREADS.has(t.waters[id - 1]?.cls ?? ''); };
+    let wet = 0; for (let j = 0; j < 256; j += 4) for (let i = 0; i < 256; i += 4) if (wets(j * 256 + i)) wet++;
+    if (wet < 64 * 64 * SPREAD_AREA) return;
+    const sides: [number, number, (q: number) => number][] = [[0, -1, q => q], [0, 1, q => 255 * 256 + q], [-1, 0, q => q * 256], [1, 0, q => q * 256 + 255]];
+    for (const [dx, dy, at] of sides) {
+      let n = 0; for (let q = 0; q < 256; q += 4) if (wets(at(q))) n++;
+      if (n < 64 * SPREAD_EDGE) continue;
+      const nk = `w${WZ}/${x + dx}/${y + dy}`;
+      if (this.spread.has(nk) || this.wet.has(nk) || this.settled.has(nk) || this.queue.some(q => q.key === nk) || this.spreadTiles >= this.spreadMax) continue;
+      this.spread.set(nk, step + 1); this.spreadTiles++; SPREAD_KEYS.add(nk);
+      this.queue.push({ ...queued(nk), spread: true });
+    }
+  }
   /** A tile from the source, tried FIRST_TRIES times; else from the fallback, tried TRIES times (null: flat by rule). */
   private async fetch(key: string): Promise<Tile | null> {
     for (const [src, tries] of [[SRC, BACK ? FIRST_TRIES : TRIES], ...(BACK ? [[BACK, TRIES]] : [])] as [HeightSource, number][]) {
@@ -182,7 +217,13 @@ export class DemStream implements Dem {
     return fetchWater(x, y);   // (the shared set tries again itself)
   }
   /** The tiles round a point: the heights', and the water's where the map's water is wanted. */
-  private keys(lat: number, lon: number): string[] { return this.withWater ? [...keysNear(lat, lon), ...waterKeysNear(lat, lon)] : keysNear(lat, lon); }
+  private keys(lat: number, lon: number): string[] {
+    if (!this.withWater) return keysNear(lat, lon);
+    const out = [...keysNear(lat, lon), ...waterKeysNear(lat, lon)];
+    // (and the spread water within the grace of here, so a stretch of ground waits for the lagoon it borders)
+    for (const k of this.spread.keys()) if (reachOf(extent(k), lat, lon) <= SPREAD_GRACE + HORIZON_SPREAD) out.push(k);
+    return out;
+  }
   /** Whether the heights' tiles under a point are in (fetched, not given up): the checks wait on this before reading a
    *  level, so a slow network isn't read as a low rail (tools/checks/fetch.mjs). */
   heightsIn(lat: number, lon: number): boolean { return keysNear(lat, lon).every(k => dist(extent(k), lat, lon) > 0 || this.got.has(k)); }
@@ -236,8 +277,12 @@ export class DemStream implements Dem {
   }
 }
 /** A tile waiting to be fetched, with its extent (degrees). */
-interface Queued { key: string; s: number; n: number; w: number; e: number }
+interface Queued { key: string; s: number; n: number; w: number; e: number; /** asked for by spreading */ spread?: boolean }
 const EXTENTS = new Map<string, Queued>();
+/** The keys spreading asked for, so settledNear's distance (by extent) counts them as the queue does. */
+const SPREAD_KEYS = new Set<string>();
+/** m beyond the grace a stretch's points look for spread water to wait for. */
+const HORIZON_SPREAD = 600;
 /** A tile's extent, once. */
 function extent(key: string): Queued { let q = EXTENTS.get(key); if (!q) { q = queued(key); EXTENTS.set(key, q); } return q; }
 /** How far a point (lat, lon) is from a tile's extent, m (0 inside), as the queue counts it: a water tile (zoom 14,
@@ -246,7 +291,7 @@ function extent(key: string): Queued { let q = EXTENTS.get(key); if (!q) { q = q
 function dist(q: Queued, la: number, lo: number): number {
   // (a far tile counts as near anywhere within FAR: wanted with the stretch it reaches, not once the ride is beside it,
   // since the far ground a stretch makes reaches kilometres out and is kept as made)
-  return q.key.startsWith('w') ? reachOf(q, la, lo) + WATER_SLACK : q.key.startsWith(`${ZF}/`) ? Math.max(0, reachOf(q, la, lo) - FAR) : reachOf(q, la, lo);
+  return q.spread || SPREAD_KEYS.has(q.key) ? Math.max(0, reachOf(q, la, lo) - SPREAD_GRACE) : q.key.startsWith('w') ? reachOf(q, la, lo) + WATER_SLACK : q.key.startsWith(`${ZF}/`) ? Math.max(0, reachOf(q, la, lo) - FAR) : reachOf(q, la, lo);
 }
 function reachOf(q: Queued, la: number, lo: number): number {
   const dy = Math.max(q.s - la, 0, la - q.n), dx = Math.max(q.w - lo, 0, lo - q.e) * Math.cos(la * Math.PI / 180);
@@ -296,5 +341,6 @@ export async function loadDem(tracks: [number, number][][], from?: [number, numb
     };
     poll();
   });
+  if (typeof addEventListener === 'function') addEventListener('window-seat-started', () => d.startSpreading(), { once: true });
   return d;
 }

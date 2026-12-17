@@ -682,8 +682,8 @@ function cover(key, els) {
   }
   // the traffic lights on those streets, inside the square
   const signals = [...onStreet].map(id => nodes.get(id)).filter(n => n?.tags && signalNode(n.tags)).map(n => toGame(n.lat, n.lon)).filter(([x, z]) => x >= x0 + 20 && x < x1 - 20 && z >= z0 + 20 && z < z1 - 20);
-  // the big areas first, so a park's pond or a yard's car park draws over it
-  areas.sort((a, b) => b.a - a.a);
+  // the big areas first, so a park's pond or a yard's car park draws over it, and water over the wetland across it
+  areas.sort(RULES_T.coverOrder);
   return { areas, streets, signals };
 }
 const area_ = area;

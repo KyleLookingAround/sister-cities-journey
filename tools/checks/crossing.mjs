@@ -1,5 +1,5 @@
 // The first crossing: London St Pancras to Paris Gare du Nord through the Channel Tunnel plans and plays on the
-// generic high-speed train; its long run is condensed by rule (seams in the dark of the long tunnels, the middle of the
+// Eurostar's e320 (its operator's row); its long run is condensed by rule (seams in the dark of the long tunnels, the middle of the
 // Channel Tunnel among them, and the train never between a seam's ends; the play is under an hour against the real two
 // and a quarter); in a tunnel the bore is drawn round the train, it's dark and the world is put away, and out of it the
 // world is back; crossing into France the welcome is said in French then English, after the train is out of the tunnel;
@@ -16,7 +16,7 @@ export default async function ({ open, ok, side }) {
       await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 120000 }).catch(() => {});
       const s = await page.evaluate(() => { const j = window.__journey; return { h2: document.querySelector('.start h2')?.textContent, runs: j.runs().length, unit: j.unit, steps: j.steps().map(x => x.kind) }; });
       ok('crossing: St Pancras to Paris plans and offers its trains', /Paris/.test(s.h2 ?? '') && s.runs >= 1 && s.steps.includes('rail'), JSON.stringify(s));
-      ok('crossing: a fast train on a high-speed line is the generic high-speed train', s.unit === 'High-speed train', s.unit);
+      ok('crossing: Eurostar\'s fast train on the high-speed line is its own e320, by its operator\'s row', s.unit === 'Class 374 e320', s.unit);
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
       const c = await page.evaluate(() => { const j = window.__journey, c = j.condensed(), st = j.stops(); return { seams: c?.seams ?? [], played: (st[st.length - 1].arr - st[0].dep) / 60, events: j.events() }; });
       const channel = c.seams.find(m => m.to - m.from > 30000);
