@@ -59,6 +59,9 @@ export interface UnitSpec {
   /** A model built in Blender for this unit (tools/models/<model>.py, public/models/<model>.glb), drawn in place of
    *  the procedural body when the page asks for it (src/render/traffic/unit-model.ts). */
   model?: string;
+  /** The cars that carry a pantograph (0 the rear), where the unit's model draws them apart from its other middle
+   *  cars (a Pendolino's two pantograph trailers, the third car from each end). */
+  pans?: number[];
   /** A sleeper's rooms off a side corridor (the Mark 5's): each room's length along the car, from a row's place on its
    *  lower berth, and the corridor wall across the car, m. The train draws the rooms and a berth at each place. */
   rooms?: { length: number; corridor: number };
@@ -373,7 +376,10 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   const cls = rule.country === 'gb' ? Number((/class (\d{3})/i.exec(service.unit ?? '') ?? [])[1] ?? 0) : 0, cars = Math.max(1, service.cars || 0);
   if (/mark 5 sleeper/i.test(service.unit ?? '')) return mk5Sleeper(cars);
   if (cls === 390 && rule.kind === 'intercity')
-    return enlarge(ends('390', 'Class 390', cars || 9, 23.9, 1.36, 1.26, [-1.0, -0.54, 0.54, 1.0], 'pointed', AVANTI, (a, b) => evenWindows(a, b, 1.62, 0.95), 'A stand-in for an Alstom Class 390 Pendolino: 2+2, plug doors at the car ends, its small windows, from memory.'));
+  {
+    const n = cars || 9;
+    return { ...enlarge(ends('390', 'Class 390', n, 23.9, 1.36, 1.26, [-1.0, -0.54, 0.54, 1.0], 'pointed', AVANTI, (a, b) => evenWindows(a, b, 1.62, 0.95), 'A stand-in for an Alstom Class 390 Pendolino: 2+2, plug doors at the car ends, its small windows, from memory.')), model: 'class-390', ...(n >= 6 ? { pans: [2, n - 3] } : {}) };
+  }
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
     return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
@@ -420,7 +426,11 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
     }
     case 'railcar': return enlarge(thirds('railcar', name || 'Regional diesel unit', n || 2, rule.car && rule.car > 19 ? rule.car : 20.9, [-1.0, -0.55, 0.55, 1.0], 0, nose('round'), 'The generic regional diesel railcar: a stand-in for any (a Class 195 or 158, a Desiro Classic, a Coradia LINT, an X 73500): 2+2, doors a third of the way along, exhaust on the roof, from memory.', 'alternate'));
     case 'suburban': return enlarge(thirds('suburban', name || 'Suburban unit', n || 4, rule.car ?? 20.0, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, nose('round'), 'The generic suburban unit: 2+3 in bays, doors a third of the way along, from memory of such trains (a Class 450, 357 or 700).', 'alternate'));
-    case 'metre': return enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
+    case 'metre': {
+      const m = enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
+      // the Capricorn built in Blender (tools/models/rhb-capricorn.py), its pantograph on the second car from the front
+      return /capricorn/i.test(name) && m.cars >= 3 ? { ...m, model: 'rhb-capricorn', pans: [m.cars - 2] } : m;
+    }
     // a city line's (docs/DESIGN.md, Trams and metros): the generic tram or metro
     case 'bus': return withBest(busUnit(service), rule, service);
     case 'ferry': return withBest(ferryUnit(service), rule, service);

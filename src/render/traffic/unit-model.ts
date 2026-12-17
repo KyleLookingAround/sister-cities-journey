@@ -6,7 +6,8 @@
 // (UnitSpec.model) and the page asks with ?model=1, so today's train stays the default while the owner judges the trial.
 //
 // The file's nodes (tools/models/class-323.py): cab-* and mid-* for a driving car (its cab at +x; the rear one turned
-// round) and a middle car, door-leaf and door-pane, one seat and a table one metre across. Their materials are named
+// round) and a middle car, pan-* for a middle car with a pantograph where the unit draws those apart (UnitSpec.pans),
+// door-leaf and door-pane, one seat and a table one metre across. Their materials are named
 // by the colour tokens (--map-<name>), turned into vertex colours here, so a livery stays data and each car draws in
 // the same few calls as today's. The far file (<model>-far.glb, a quarter of the triangles) draws a car's shell beyond
 // FAR m and the seats seen from another car.
@@ -66,7 +67,7 @@ function load(model: string): Promise<{ near: Parts; far: Parts }> {
       const read = async (file: string): Promise<Parts> => {
         const gltf = await loader.loadAsync(`${base}models/${file}`), root = gltf.scene; root.updateMatrixWorld(true);
         const parts: Parts = {};
-        root.traverse(o => { if (o.name && /^(cab|mid|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name); });
+        root.traverse(o => { if (o.name && /^(cab|mid|pan|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name); });
         // the loader's own geometry and materials are copied out; let them go
         root.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); } });
         return parts;
@@ -114,7 +115,8 @@ export async function useModel(train: TrainView): Promise<boolean> {
   const leaf = keep(join([{ g: near['door-leaf']!, m: I }])), pane = keep(join([{ g: near['door-pane']!, m: I }]));
   const seatNear = keep(join([{ g: near['seat']!, m: I }], seatShade)), seatFar = keep(join([{ g: far['seat']!, m: I }], seatShade));
   for (const [k, car] of train.cars.entries()) {
-    const cab = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0, pre = cab ? 'cab' : 'mid', m = cab === -1 ? turn : I;
+    const cab = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0, m = cab === -1 ? turn : I;
+    const pre = cab ? 'cab' : spec.pans?.includes(k) && near['pan-shell'] ? 'pan' : 'mid';
     const byName = (n: string) => car.group.getObjectByName(n) as THREE.Mesh;
     const part = (src: Parts, n: string) => src[`${pre}-${n}`];
     // the shell: near, and the far file's beyond FAR m (one drawn at a time)

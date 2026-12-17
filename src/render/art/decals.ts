@@ -426,6 +426,9 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
           if (!blocks.some(o => inPoly({ x: cx, z: cz }, o))) placeBoard(cx, cz, nx, nz, ux, uz);
           continue;
         }
+        // a back takes a board only with no track in sight beyond it: a track further off than a face's (a platform drawn
+        // narrower than its track's reach) would see the board's back
+        if (ctx.index.nearest(px - nx * 1.6, pz - nz * 1.6, 10)) continue;
         if (!inPoly({ x: px + nx * 3, z: pz + nz * 3 }, poly)) continue;
         // every third board along a straight back is a 48-sheet (6 by 3 m), as on a real platform's back wall
         const qa = along(t - 3.6), qb = along(t + 3.6);
