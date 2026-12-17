@@ -962,3 +962,11 @@ The merge brought the sleepers' timing rule for built lines, terminus platforms 
 ## Round 46 (17 December, 18:03): nothing new
 
 The coordinator's branch hasn't moved since the 17:46 merge, and that merge's lagoon and tier 0 views were reviewed then. No region changed, so there's nothing to shoot.
+
+## Round 47 (17 December, 20:40): the sleepers' heroes, on skeleton-europe's structures
+
+The data bundle is now 1c25a8112b0e, with skeleton-europe's bridges and tunnels.
+
+- **Paris to Venice: the lagoon viaduct** (OSM's "linea ponte vecchio"; the Ponte della Libertà is the road beside it), set in iconic.json. The 23:11 run crosses it at about 08:18, after sunrise in December as well as May. The new golden view simplon-lagoon-viaduct, alongside on the sleeper's morning, shows the train on the viaduct with water either side. It's taken as the reference. `hero` is met.
+- **The Nightjet: no hero.** The run now leaves at 22:45. South of Firenze the only named structures are tunnels: Galleria Fasciano (about 07:12) and Galleria La Fornace (about 07:18), both before December's sunrise in Lazio (about 07:35). The viaducts beside them are unnamed. Before Firenze, everything is passed at night.
+- **None of the three sleepers has a journey page** (no london-euston-to-fort-william, munchen-hauptbahnhof-to-roma-termini or gare-de-lyon-to-venezia-santa-lucia in dist/journeys), so `page` stays unmet for all three, and no ride picture can be checked.
