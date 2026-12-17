@@ -818,17 +818,16 @@
       }
     },
     "london-euston>fort-william": {
-      "score": 3.5,
+      "score": 4,
       "iconic": false,
       "round": 43,
-      "date": "2026-12-16",
+      "date": "2026-12-17",
       "why": [
-        "route: calls at Glasgow Queen Street, which the real Fort William portion doesn't (it runs Edinburgh, Westerton, Dalmuir); the worst fault",
+        "route: the Glasgow Queen Street call is right (OSM, ScotRail and live data: northbound it picks up only; cities is adding that role); re-rated 17 December without it",
+        "worst fault now: the start screen's summary says 2 changes at Motherwell and Glasgow Queen Street, not the direct sleeper picked below; and the card's 'Rannoch Moor at first light' is full daylight on the game's May date (Corrour 08:36)",
         "sound: English throughout, the pick-up-only calls said at Watford, Crewe and Preston, the morning called at 05:00 (dawn in mid-May)",
         "night pace: x20 between the pick-ups, back to real time from dawn, before Edinburgh",
         "ends: boarding at Euston platform 9 and arrival at Fort William on its platform, both fine",
-        "why: Rannoch Moor (Corrour 08:36) is in full daylight in May, not first light as the card says",
-        "start screen: its summary says 2 changes at Motherwell and Glasgow Queen Street, not the direct sleeper picked below",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
         "ridden: key moments jumped to on the phone profile with the night's pace on, not ridden end to end"
       ],
