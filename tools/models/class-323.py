@@ -18,9 +18,12 @@
 # (dashes, not dots: three's loader takes the dots out of a node's name)
 #   seat table                                                    one seat facing +x at its spot on the floor; a table
 #                                                                 one metre across (scaled to the bay)
-import argparse, json, math, os, re, sys
-import bpy, bmesh
+import argparse, json, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
 from mathutils import Matrix, Vector
+import kit
+from kit import Part, spans, mat, SURROUND
 
 NOTE = ('Hunslet TPL Class 323 in Northern livery, from the spec\'s measurements and public photographs (reference '
         'only). From memory: the cab front\'s lamp clusters, valance and coupler, the window surrounds, the underframe cases, the bogie detail and the roof pods.')
@@ -30,38 +33,9 @@ ap.add_argument('--spec', required=True); ap.add_argument('--out', required=True
 ap.add_argument('--samples', type=int, default=48)
 A = ap.parse_args()
 S = json.load(open(A.spec))
-ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
-
-# ---- the colours, from the tokens (for Blender's own renders; the page maps the names itself) ----
-TOK = {}
-for m in re.finditer(r'--map-([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})', open(os.path.join(ROOT, 'src/ui/styles/tokens.css')).read()):
-    TOK.setdefault(m.group(1), m.group(2))
 LIV = S['livery']
 BODY, LOWER, BAND, DOOR, ROOF, SEAT, SEATHEAD = LIV['body'], LIV['lower'], LIV['band'], LIV['door'], LIV['roof'], LIV['seat'], LIV['seatHead']
-SURROUND = 'windscreen'   # the black round the windows and the windscreen
-
-def srgb(h):
-    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c] + [1.0]
-
-MATS = {}
-def mat(name):
-    if name in MATS: return MATS[name]
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    b = m.node_tree.nodes.get('Principled BSDF')
-    b.inputs['Base Color'].default_value = srgb(TOK.get(name, '#ff00ff'))
-    rough = {'glass': 0.03, SURROUND: 0.12, BODY: 0.32, LOWER: 0.32, BAND: 0.32, DOOR: 0.32, 'warning': 0.35}.get(name, 0.6)
-    b.inputs['Roughness'].default_value = rough
-    b.inputs['Metallic'].default_value = 0.0
-    if name == 'glass':
-        b.inputs['Alpha'].default_value = 0.18
-        m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
-        try: m.surface_render_method = 'BLENDED'
-        except Exception: pass
-    if name in ('headlight', 'tail', 'cabin-light', 'board-led'):
-        b.inputs['Emission Color'].default_value = srgb(TOK.get(name, '#ffffff'))
-        b.inputs['Emission Strength'].default_value = 3.0 if name != 'cabin-light' else 1.5
-    MATS[name] = m; return m
+kit.gloss(BODY, LOWER, BAND, DOOR)
 
 # ---- the spec's numbers ----
 L, GAP, HW, IW, FL = S['car'], S['gap'], S['halfW'], S['inW'], S['floor']
@@ -95,105 +69,18 @@ def knots(y0, y1):
     ks = [BOTTOM, BOTTOM + 0.04, BOTTOM + 0.1, BOTTOM + 0.18, BOTTOM + 0.26, BOTTOM + 0.34, WAIST] + [WAIST + (CANT - WAIST) * k / 6 for k in range(1, 7)]
     return [y0] + [k for k in ks if y0 + 1e-4 < k < y1 - 1e-4] + [y1]
 
-def roof_ring(w, y0, rise, n=20):
-    e = 2 / SHOULDER
-    out = []
-    for i in range(n + 1):
-        a = i / n * math.pi; c, s = math.cos(a), math.sin(a)
-        out.append((w * math.copysign(abs(c) ** e, c), y0 + rise * (s ** e)))
-    return out
+def roof_ring(w, y0, rise, n=20): return kit.roof_ring(w, y0, rise, SHOULDER, n)
 
 def body_profile():
     right = [(side(y), y) for y in knots(BOTTOM, CANT)]
     roof = roof_ring(side(CANT), CANT, CROWN - CANT)[1:-1]
     return right + roof + [(-z, y) for z, y in reversed(right)]
 
-# ---- a part: vertices and faces in the car's frame, each face a material ----
-class Part:
-    def __init__(self): self.v = []; self.f = []; self.m = []; self.mats = []; self.uv = []
-    def mi(self, name):
-        if name not in self.mats: self.mats.append(name)
-        return self.mats.index(name)
-    def face(self, pts, name, uvs=None):
-        k = len(self.v)
-        for p in pts: self.v.append((p[0], -p[2], p[1]))   # (x, y up, z right) -> Blender (x, y, z up)
-        self.f.append(list(range(k, k + len(pts)))); self.m.append(self.mi(name))
-        self.uv.append(uvs or [(p[0], p[1] + p[2]) for p in pts])
-    def box(self, x0, x1, y0, y1, z0, z1, name, M=None):
-        if x1 <= x0 or y1 <= y0 or z1 <= z0: return
-        c = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
-        if M: c = [tuple(M @ Vector(p)) for p in c]
-        for q in ((4, 5, 6, 7), (1, 0, 3, 2), (3, 7, 6, 2), (0, 1, 5, 4), (5, 1, 2, 6), (0, 4, 7, 3)):
-            self.face([c[i] for i in q], name)
-    def cyl(self, centre, axis, r, length, name, n=12, caps=True):
-        """A cylinder along axis 'x' or 'z' (game frame) about centre."""
-        cx, cy, cz = centre
-        ring = []
-        for i in range(n):
-            a = 2 * math.pi * i / n; u, w = r * math.cos(a), r * math.sin(a)
-            ring.append((u, w))
-        def P(t, u, w): return (cx + t, cy + w, cz + u) if axis == 'x' else (cx + u, cy + w, cz + t)
-        h = length / 2
-        for i in range(n):
-            (u0, w0), (u1, w1) = ring[i], ring[(i + 1) % n]
-            self.face([P(-h, u0, w0), P(-h, u1, w1), P(h, u1, w1), P(h, u0, w0)], name)
-        if caps:
-            self.face([P(h, u, w) for u, w in ring], name); self.face([P(-h, u, w) for u, w in reversed(ring)], name)
-    def skin(self, a, b, y0, y1, s, name, inset=0.0, zf=None):
-        """The body's side between x a and b, heights y0 to y1, on side s, following the section."""
-        ys = knots(y0, y1); zf = zf or (lambda y: side(y) - inset)
-        for i in range(len(ys) - 1):
-            p, q = ys[i], ys[i + 1]
-            pts = [(a, p, s * zf(p)), (b, p, s * zf(p)), (b, q, s * zf(q)), (a, q, s * zf(q))]
-            self.face(pts if s > 0 else pts[::-1], name)
-    def rings(self, rs, colour, closed=False):
-        m = len(rs[0])
-        for i in range(len(rs) - 1):
-            for k in range(m - 1):
-                q = [rs[i][k], rs[i + 1][k], rs[i + 1][k + 1], rs[i][k + 1]]
-                self.face(q, colour(i, k))
-    def build(self, name, smooth=40):
-        me = bpy.data.meshes.new(name)
-        me.from_pydata(self.v, [], self.f)
-        for n in self.mats: me.materials.append(mat(n))
-        for p, m in zip(me.polygons, self.m): p.material_index = m
-        uvl = me.uv_layers.new(name='UVMap')
-        for p, uvs in zip(me.polygons, self.uv):
-            for li, uv in zip(p.loop_indices, uvs): uvl.data[li].uv = uv
-        bm = bmesh.new(); bm.from_mesh(me)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
-        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.0002)
-        bm.to_mesh(me); bm.free()
-        me.validate()
-        for p in me.polygons: p.use_smooth = True
-        me.set_sharp_from_angle(angle=math.radians(smooth))
-        ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
-        return ob
-
-def spans(cuts, a, b):
-    out, x = [], a
-    for c0, c1 in sorted(cuts):
-        if c1 <= a or c0 >= b: continue
-        if c0 > x: out.append((x, c0))
-        x = max(x, c1)
-    if x < b: out.append((x, b))
-    return out
+kit.use(side, knots)
 
 def windows(xa, xb):
     ws = [(max(xa + 0.3, w['c'] - w['w'] / 2), min(xb - 0.3, w['c'] + w['w'] / 2)) for w in S['windows']]
     return [w for w in ws if w[1] - w[0] > 0.8]
-
-def seats_of(k):
-    """src/sim/units.ts seatsOf: the seats of car k, by row and position across."""
-    out, front, rear, lim = [], k == S['cars'] - 1, k == 0, L / 2 - CABLEN
-    av = S['aisleV']; left = [v for v in S['seatV'] if v < av]; right = [v for v in S['seatV'] if v > av]
-    for r in S['rows']:
-        if (front and r['u'] > lim) or (rear and r['u'] < -lim): continue
-        for v in S['seatV']:
-            sd = left if v < av else right
-            aisle = v == (sd[-1] if v < av else sd[0])
-            out.append(dict(u=r['u'], v=v, facing=r['facing'], table=r['table'], aisle=aisle))
-    return out
 
 # ---- a car ----
 def car(prefix, cab, pan):
@@ -284,41 +171,11 @@ def car(prefix, cab, pan):
     if not pan:
         for x in (-8.5, 8.5) if not cab else (-8.5,):
             shell.box(x - 0.4, x + 0.4, top - 0.04, top + 0.08, -0.3, 0.3, 'roof-gear')
-    if pan:
-        pc = 'pantograph'
-        shell.box(-1.0, 1.0, top - 0.04, top + 0.08, -0.6, 0.6, 'roof-gear')                   # the well's plate
-        for z in (-0.45, 0.45):
-            for x in (-0.8, 0.8): shell.box(x - 0.05, x + 0.05, top + 0.08, top + 0.26, z - 0.05, z + 0.05, 'roof-gear')   # insulators
-            shell.box(-0.9, 0.9, top + 0.26, top + 0.31, z - 0.04, z + 0.04, pc)                  # the base frame
-        def arm(p, q, r, name):
-            d = Vector(q) - Vector(p); l = d.length; mid = (Vector(p) + Vector(q)) / 2
-            ang = math.atan2(d.y, d.x)
-            M = Matrix.Translation(mid) @ Matrix.Rotation(ang, 4, 'Z')
-            shell.box(-l / 2, l / 2, -r, r, -r, r, name, M=M)
-        for z in (-0.3, 0.3):
-            arm((-0.7, top + 0.3, z), (0.5, top + 0.95, z * 0.4), 0.035, pc)     # the lower arms
-        arm((0.5, top + 0.95, -0.1), (-0.25, top + 1.55, -0.1), 0.025, pc)       # the upper arm
-        arm((0.5, top + 0.95, 0.1), (-0.25, top + 1.55, 0.1), 0.025, pc)
-        shell.box(-0.42, -0.08, top + 1.53, top + 1.6, -0.85, 0.85, pc)             # the collector head
-        shell.box(-0.4, -0.1, top + 1.6, top + 1.62, -0.75, 0.75, 'roof-gear')
+    if pan: kit.pantograph(shell, 0.0, top)
     # the underframe: the solebar, the equipment cases between the bogies, the bogies
     shell.box(xa + 0.2, xb - 0.2, BOTTOM - 0.12, BOTTOM, -HW + 0.2, HW - 0.2, 'underframe')
-    cases = [(-6.8, -4.3, 0.42), (-4.0, -2.2, 0.36), (-1.8, 1.9, 0.5), (2.3, 3.6, 0.32), (4.0, 6.6, 0.44)]
-    for x0, x1, d in cases:
-        shell.box(x0, x1, BOTTOM - 0.12 - d, BOTTOM - 0.12, -HW + 0.28, HW - 0.28, 'underframe')
-        shell.box(x0 + 0.08, x1 - 0.08, BOTTOM - 0.12 - d * 0.7, BOTTOM - 0.18, -HW + 0.26, HW - 0.26, 'bogie')
-    for e in (-1, 1):
-        bx = e * (L / 2 - 3.2)
-        shell.box(bx - 1.55, bx + 1.55, 0.5, 0.72, -1.0, -0.88, 'bogie'); shell.box(bx - 1.55, bx + 1.55, 0.5, 0.72, 0.88, 1.0, 'bogie')
-        shell.box(bx - 0.3, bx + 0.3, 0.55, 0.75, -0.95, 0.95, 'bogie')      # the transom
-        shell.box(bx - 0.9, bx + 0.9, 0.74, 0.84, -1.05, 1.05, 'underframe') # the bolster and air springs
-        for z in (-1.0, 1.0): shell.cyl((bx, 0.79, z * 0.95), 'z', 0.2, 0.12, 'cabin-rubber', n=10)
-        for w in (-1.3, 1.3):
-            for z in (-0.745, 0.745):
-                shell.cyl((bx + w, 0.42, z), 'z', 0.42, 0.11, 'bogie', n=14)
-                shell.cyl((bx + w, 0.42, z * 1.25), 'z', 0.1, 0.14, 'underframe', n=8)   # the axlebox
-            shell.cyl((bx + w, 0.42, 0), 'z', 0.07, 1.4, 'bogie', n=6, caps=False)     # the axle
-            for z in (-0.94, 0.94): shell.box(bx + w * 0.7 - 0.08, bx + w * 0.7 + 0.08, 0.6, 0.86, z - 0.07, z + 0.07, 'cabin-rubber')
+    kit.cases(shell, BOTTOM - 0.12, 1.0, HW, [(-6.8, -4.3, 0.42), (-4.0, -2.2, 0.36), (-1.8, 1.9, 0.5), (2.3, 3.6, 0.32), (4.0, 6.6, 0.44)])
+    for e in (-1, 1): kit.bogie(shell, e * (L / 2 - 3.2))
     # a gangway end: the end wall with its door, the bellows and coupler (both ends of the middle car, the inner end
     # of a driving car)
     prof = body_profile()
@@ -458,127 +315,17 @@ def door():
         out.append(p.build(name, smooth=30))
     return out
 
-def seat():
-    """One seat facing +x, its spot on the floor at the origin: a cushion, a back leaning back, a headrest and its
-    cover, the frame and leg under it."""
-    sw = S['seatW'] - 0.03; cy = 0.47  # src/sim/units.ts CUSHION
-    obs = []
-    def rbox(cx, cy_, cz, w, h, d, r, name, tilt=0.0, pivot=None):
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        ob = bpy.context.active_object; ob.scale = (w, d, h)
-        bpy.ops.object.transform_apply(scale=True)
-        bv = ob.modifiers.new('b', 'BEVEL'); bv.width = r; bv.segments = 1; bv.limit_method = 'NONE'
-        bpy.ops.object.modifier_apply(modifier='b')
-        ob.data.materials.append(mat(name))
-        M = Matrix.Translation((cx, -cz, cy_))
-        if tilt:
-            px, py = pivot
-            M = Matrix.Translation((px, 0, py)) @ Matrix.Rotation(tilt, 4, 'Y') @ Matrix.Translation((-px, 0, -py)) @ M
-        ob.matrix_world = M
-        obs.append(ob)
-    bx = -0.27
-    rbox(0.01, cy - 0.045, 0, 0.48, 0.1, sw, 0.035, SEAT)
-    rbox(bx, cy + 0.3, 0, 0.11, 0.64, sw, 0.04, SEAT, tilt=-0.2, pivot=(bx, cy))
-    rbox(bx - 0.005, cy + 0.71, 0, 0.13, 0.22, sw - 0.03, 0.05, SEAT, tilt=-0.2, pivot=(bx, cy))
-    rbox(bx + 0.066, cy + 0.71, 0, 0.02, 0.17, sw - 0.09, 0.006, SEATHEAD, tilt=-0.2, pivot=(bx, cy))
-    rbox(0.0, 0.21, 0, 0.4, 0.3, 0.08, 0.01, 'cabin-rubber')   # the frame and leg under it
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in obs: o.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
-    bpy.ops.object.join(); ob = bpy.context.active_object
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    ob.name = ob.data.name = 'seat'
-    for p in ob.data.polygons: p.use_smooth = True
-    ob.data.set_sharp_from_angle(angle=math.radians(50))
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.cube_project(cube_size=0.5); bpy.ops.object.mode_set(mode='OBJECT')
-    return ob
-
-def table():
-    t = Part()
-    t.box(-0.27, 0.27, 0.72, 0.75, -0.5, 0.5, 'cabin-table'); t.box(-0.27, 0.27, 0.705, 0.72, -0.5, 0.5, 'cabin-trim')
-    t.box(-0.04, 0.04, 0, 0.705, -0.04, 0.04, 'cabin-rubber')
-    return t.build('table', smooth=30)
-
 # ---- build, export ----
-for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
-for m in list(bpy.data.materials): bpy.data.materials.remove(m)
-model = car('cab', True, False) + car('mid', False, S['cars'] > 2) + door() + [table(), seat()]
-for o in model: o['note'] = NOTE
-bpy.ops.object.select_all(action='DESELECT')
-for o in model: o.select_set(True)
-os.makedirs(os.path.dirname(os.path.abspath(A.out)), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=A.out, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
-                          export_extras=True, export_cameras=False, export_lights=False, export_materials='EXPORT')
-tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in model}
-print('  triangles: ' + ', '.join(f'{k} {v}' for k, v in tris.items()))
+kit.clear()
+model = car('cab', True, False) + car('mid', False, S['cars'] > 2) + door() + [kit.table(), kit.seat(S)]
+kit.export(model, A.out, NOTE)
 
 if not A.render: sys.exit(0)
 
 # ---- the renders: the unit assembled on a stretch of track, in daylight ----
-def inst(src, M, name):
-    o = bpy.data.objects.new(name, src.data); o.matrix_world = M; bpy.context.scene.collection.objects.link(o); return o
-def G2B(x, y, z): return Matrix.Translation((x, -z, y))
-by = {o.name: o for o in model}
-for o in model: o.hide_render = True
-pitch = L
-for k in range(S['cars']):
-    mid = (k - (S['cars'] - 1) / 2) * pitch
-    cabk = -1 if k == 0 else 1 if k == S['cars'] - 1 else 0
-    turn = Matrix.Rotation(math.pi, 4, 'Z') if cabk == -1 else Matrix.Identity(4)
-    pre = 'mid' if cabk == 0 else 'cab'
-    names = ['shell', 'inside', 'glass', 'lights'] + (['head' if cabk == 1 else 'tail'] if cabk else [])
-    for n in names: inst(by[f'{pre}-{n}'], G2B(mid, 0, 0) @ turn, f'car{k}.{n}')
-    for d in S['doors']:
-        for s in (-1, 1):
-            for l in range(LEAVES):
-                dirn = -1 if l == 0 else 1
-                x = d + dirn * DOORW / LEAVES / 2
-                M = G2B(mid + x, ENT, s * (HW - 0.035)) @ (Matrix.Rotation(math.pi, 4, 'Z') if s < 0 else Matrix.Identity(4))
-                inst(by['door-leaf'], M, 'leaf'); inst(by['door-pane'], M, 'pane')
-    for st in seats_of(k):
-        M = G2B(mid + st['u'], FL, st['v']) @ (Matrix.Rotation(math.pi, 4, 'Z') if st['facing'] < 0 else Matrix.Identity(4))
-        inst(by['seat'], M, 'seat')
-scn = bpy.context.scene
-# the track: ballast, sleepers, rails
-def slab(x0, x1, y0, y1, z0, z1, name):
-    p = Part(); p.box(x0, x1, y0, y1, z0, z1, name); return p
-trk = Part()
-trk.box(-60, 60, -0.35, -0.02, -2.2, 2.2, 'underframe')
-x = -60
-while x < 60: trk.box(x, x + 0.25, -0.02, 0.0, -1.3, 1.3, 'cabin-trim'); x += 0.65
-for z in (-0.7175, 0.7175): trk.box(-60, 60, 0.0, 0.16, z - 0.035, z + 0.035, 'roof-gear')
-trk.box(-200, 200, -0.6, -0.35, -200, 200, 'cabin-floor')
-trk.build('track')
-MATS['cabin-floor'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.16, 0.2, 0.12, 1)
-scn.render.engine = 'CYCLES'; scn.cycles.samples = A.samples; scn.cycles.use_denoising = True
-try: scn.cycles.device = 'CPU'
-except Exception: pass
-scn.render.resolution_x, scn.render.resolution_y = 1600, 900
-scn.view_settings.view_transform = 'Standard'; scn.view_settings.exposure = -0.9
-w = bpy.data.worlds.new('sky'); scn.world = w; w.use_nodes = True
-sky = w.node_tree.nodes.new('ShaderNodeTexSky')
-try: sky.sky_type = 'NISHITA'
-except Exception: pass
-try: sky.sun_elevation = math.radians(35); sky.sun_rotation = math.radians(140)
-except Exception: pass
-w.node_tree.links.new(sky.outputs[0], w.node_tree.nodes['Background'].inputs[0])
-w.node_tree.nodes['Background'].inputs[1].default_value = 0.18
-sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 2.6; sun.angle = math.radians(2)
-so = bpy.data.objects.new('sun', sun); so.rotation_euler = (math.radians(50), 0, math.radians(140)); scn.collection.objects.link(so)
-cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); scn.collection.objects.link(co); scn.camera = co
-front = (S['cars'] - 1) / 2 * pitch + L / 2
-views = {
+front = (S['cars'] - 1) / 2 * L + L / 2
+kit.render(S, model, A.render, A.samples, {
     'three-quarter': ((front + 9, -9, 2.6), (front - 14, 0, 2.0), 40),
     'side': ((0, -38, 2.4), (0, 0, 2.0), 50),
     'cab': ((front + 7.5, -1.2, 2.3), (front, 0, 2.1), 45),
-}
-os.makedirs(A.render, exist_ok=True)
-for name, (eye, look, lens) in views.items():
-    co.location = eye
-    d = Vector(look) - Vector(eye); co.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-    cam.lens = lens
-    scn.render.filepath = os.path.join(A.render, f'{name}.png')
-    bpy.ops.render.render(write_still=True)
-    print('  rendered ' + scn.render.filepath)
+})
