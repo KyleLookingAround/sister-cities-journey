@@ -845,10 +845,10 @@
     "munchen-hauptbahnhof>roma-termini": {
       "score": 4.5,
       "iconic": false,
-      "round": 44,
+      "round": 47,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; its lights judged only in the dark already known)",
+        "worst remaining: nothing wrong seen on the ride; for iconic it has no hero: south of Firenze OSM names only tunnels, Galleria Fasciano and La Fornace, passed at about 07:12 and 07:18 on the 22:45 run, before December's sunrise (about 07:35); the viaducts beside them are unnamed",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
         "ends: boarding under München's roof, arrival at Roma Termini under the canopy with people",
@@ -869,21 +869,22 @@
     "gare-de-lyon>venezia-santa-lucia": {
       "score": 4,
       "iconic": false,
-      "round": 46,
+      "round": 47,
       "date": "2026-12-17",
       "why": [
         "worst remaining: across the lagoon, green and ploughed field shards lie on the water either side of the viaduct, seen from the seat as thin green strips (golden tier0-venice-lagoon, with world-on-device)",
         "fixed since round 44: the lagoon is water now, Venice ahead across it in the morning sun (world-on-device's 59af8cfd); arrival at Venezia Santa Lucia onto a paved platform",
+        "hero: the lagoon viaduct into Santa Lucia (OSM's \"linea ponte vecchio\"), crossed at about 08:18, after sunrise in December and May; golden simplon-lagoon-viaduct",
         "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
         "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
         "ridden: key moments jumped to on the phone profile with the night's pace on; the sleepers ridden end to end were the two 4.5s",
-        "for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known"
+        "for iconic still: no journey page, so no ride picture; not ridden end to end; its lights judged only in the dark already known"
       ],
       "lines": [],
       "checks": {
         "why": true,
-        "hero": false,
+        "hero": true,
         "ends": true,
         "ridden": false,
         "lights": false,
