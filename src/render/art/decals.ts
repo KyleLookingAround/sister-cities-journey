@@ -122,15 +122,24 @@ export class DecalAtlas {
     for (const k of [`${d.kind}|${d.kind === 'graffiti' ? d.style : ''}`, `${d.kind}|`]) { let l = this.byKind.get(k); if (!l) { l = []; this.byKind.set(k, l); } if (l.length < 40) l.push({ d, r }); }
     return r;
   }
-  /** A decal's rect, or once the atlas is sealed and it isn't painted, one of the same kind (and form) that is, by the
-   *  key: a section of a long line built later, or one built once the atlas is full, still gets its paint. Returns the
-   *  decal drawn with its rect. */
-  rectOr(d: Decal, variant: number, key: string): { d: Decal; r: Rect } | null {
-    const r = this.rect(d, variant); if (r) return { d, r };
-    // (sealed, or full: either way a painted one of its kind)
-    const list = this.byKind.get(`${d.kind}|${d.kind === 'graffiti' ? d.style : ''}`) ?? this.byKind.get(`${d.kind}|`); if (!list?.length) return null;
+  /** A decal's rect, or once the atlas is sealed and it isn't painted, one of the same kind (and form) that is: the
+   *  one painted nearest where it stands (x, z), by the key among the nearest few, so a section of a long line built
+   *  after the seal, or once the atlas is full, wears the paint of its own place, not of whichever section was built
+   *  first. Returns the decal drawn with its rect. */
+  rectOr(d: Decal, variant: number, key: string, x = NaN, z = NaN): { d: Decal; r: Rect } | null {
+    const r = this.rect(d, variant), form = `${d.kind}|${d.kind === 'graffiti' ? d.style : ''}`;
+    if (r) { if (Number.isFinite(x)) { let l = this.byPlace.get(form); if (!l) { l = []; this.byPlace.set(form, l); } l.push({ d, r, x, z }); } return { d, r }; }
+    // (sealed, or full: either way a painted one of its kind, from the places nearest)
+    const here = Number.isFinite(x) ? (this.byPlace.get(form) ?? (d.kind === 'graffiti' ? [...this.byPlace.entries()].filter(([k]) => k.startsWith('graffiti|')).flatMap(([, l]) => l) : [])) : [];
+    if (here.length) {
+      const near = here.map(p => ({ p, d2: (p.x - x) ** 2 + (p.z - z) ** 2 })).sort((a, b) => a.d2 - b.d2).slice(0, 3);
+      const p = near[Math.floor(unit(key + ':alt') * near.length)]!.p; return { d: p.d, r: p.r };
+    }
+    const list = this.byKind.get(form) ?? this.byKind.get(`${d.kind}|`); if (!list?.length) return null;
     const p = list[Math.floor(unit(key + ':alt') * list.length)]!; return { d: p.d, r: p.r };
   }
+  /** What's painted where it stands, by kind (and graffiti's form): rectOr's choice once the atlas is sealed. */
+  private byPlace = new Map<string, { d: Decal; r: Rect; x: number; z: number }[]>();
   private byKind = new Map<string, { d: Decal; r: Rect }[]>();
   /** How much of the atlas is used, 0 to 1 (by its shelves' height). */
   fill(): number { const l = this.shelves[this.shelves.length - 1]; return l ? (l.y + l.h) / this.size : 0; }
@@ -190,7 +199,7 @@ export function shelterAdverts(stops: THREE.Group, decor: Decor, atlas: DecalAtl
     const cs = Math.cos(o.ang), sn = Math.sin(o.ang), at = (lx: number, lz: number) => ({ x: o.x + lx * cs + lz * o.side * sn, z: o.z - lx * sn + lz * o.side * cs });
     const c = at(-4.06, 0.55), key = `adshel:${Math.round(c.x)}:${Math.round(c.z)}`;
     const d = decalFor(decor.packs, decor.at(toLatLon(c.x, c.z, origin), { extra: ['station'] }), 'hoarding', key); if (!d || d.kind === 'notice') continue;
-    const got = atlas.rectOr(d, variantOf(d, c.x, c.z, false, key), key); if (!got) continue;
+    const got = atlas.rectOr(d, variantOf(d, c.x, c.z, false, key), key, c.x, c.z); if (!got) continue;
     const [w, h] = fit(got.d, 0.82, 1.3);
     wallQuad(b, { x: c.x, y: o.y + 0.7, z: c.z }, { x: o.side * sn, z: o.side * cs }, w, h, { x: -cs, z: sn }, got.r, true);
   }
@@ -284,7 +293,7 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
         const x = p.x + W.x * (off - dir * 0.24), z = p.z + W.z * (off - dir * 0.24);
         const key = `wall:${slot(x, z)}`; if (!kept(decor, key)) return;
         const d = decalFor(decor.packs, ctxAt(x, z, 'cutting'), 'cutting', key); if (!d) return;
-        const got = atlas.rectOr(d, variantOf(d, x, z), key); if (!got) return;
+        const got = atlas.rectOr(d, variantOf(d, x, z), key, x, z); if (!got) return;
         const [w, h] = fit(onRail(got.d), 12, 2.4), rect = got.r;
         const y = rail - 0.1 + Math.max(0, 2.5 - h) * unit(`y:${slot(x, z)}`) * 0.6;
         wallQuad(at(x, z), { x, y, z }, { x: p.dx, z: p.dz }, w, h, { x: -W.x * dir, z: -W.z * dir }, rect);
@@ -302,7 +311,7 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
       const band = B.top - crown - 0.25;
       if (band > 0.5) {
         const d = kept(decor, `bridge:${slot(face.x, face.z)}`) ? decalFor(decor.packs, ctxAt(face.x, face.z, 'bridge'), 'bridge', `bridge:${slot(face.x, face.z)}`) : null;
-        const got = d ? atlas.rectOr(d, 0, `bridge:${slot(face.x, face.z)}`) : null;
+        const got = d ? atlas.rectOr(d, 0, `bridge:${slot(face.x, face.z)}`, face.x, face.z) : null;
         if (got) { const [w, h] = fit(onRail(got.d), B.inner * 0.9, band), rect = got.r; if (rect) wallQuad(at(face.x, face.z), { x: face.x, y: crown + 0.1 + (band - h) / 2, z: face.z }, B.R, w, h, n, rect); }
       }
       // beside the opening: what's left of the face either side, if there's room for a tag
@@ -311,7 +320,7 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
         const c = { x: face.x + B.R.x * k * (B.inner / 2 + side / 2), z: face.z + B.R.z * k * (B.inner / 2 + side / 2) };
         if (!kept(decor, `abut:${slot(c.x, c.z)}`)) continue;
         const d = decalFor(decor.packs, ctxAt(c.x, c.z, 'bridge'), 'bridge', `abut:${slot(c.x, c.z)}`); if (!d || d.kind === 'mural') continue;
-        const got = atlas.rectOr(d, variantOf(d, c.x, c.z), `abut:${slot(c.x, c.z)}`); if (!got || got.d.kind === 'mural') continue;
+        const got = atlas.rectOr(d, variantOf(d, c.x, c.z), `abut:${slot(c.x, c.z)}`, c.x, c.z); if (!got || got.d.kind === 'mural') continue;
         const [w, h] = fit(onRail(got.d), side - 0.4, 2.6), rect = got.r; if (rect) wallQuad(at(c.x, c.z), { x: c.x, y: B.rail + 0.4, z: c.z }, B.R, w, h, n, rect);
       }
     }
@@ -331,7 +340,7 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
         const key = `pier:${slot(x, z)}`; if (!kept(decor, key)) continue;
         const d = decalFor(decor.packs, ctxAt(x, z, 'bridge'), 'bridge', key); if (!d || d.kind === 'mural') continue;
         // a pier's face is narrow: the paint wraps on to the spandrel's foot either side, so allow the pier and a bit
-        const got = atlas.rectOr(d, variantOf(d, x, z), key); if (!got || got.d.kind === 'mural') continue;
+        const got = atlas.rectOr(d, variantOf(d, x, z), key, x, z); if (!got || got.d.kind === 'mural') continue;
         const [w, h] = fit(onRail(got.d), pier + span * 0.35, Math.min(3, deck - g0 - 3)), rect = got.r;
         wallQuad(at(x, z), { x: x + W.x * dir * 0.03, y: g0 + 0.3, z: z + W.z * dir * 0.03 }, { x: p.dx, z: p.dz }, w, h, { x: W.x * dir, z: W.z * dir }, rect);
       }
@@ -348,7 +357,7 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
       for (const [o, dir] of [[L + 0.06, 1], [R - 0.06, -1]] as const) {
         const x = p.x + rx * o, z = p.z + rz * o, key = `hall:${slot(x, z)}:${week}`;
         const d = decalFor(decor.packs, ctxAt(x, z, 'station'), 'big', key); if (!d) continue;
-        const got = atlas.rectOr(d, variantOf(d, x, z, false, key), key); if (!got) continue;
+        const got = atlas.rectOr(d, variantOf(d, x, z, false, key), key, x, z); if (!got) continue;
         const [w, h] = fit(got.d, 4, 2.6);
         wallQuad(at(x, z), { x, y: y + 1.35, z }, { x: p.dx, z: p.dz }, w, h, { x: rx * dir, z: rz * dir }, got.r, 'always');
       }
@@ -365,7 +374,7 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
     for (const wl of subwayWalls(ctx, pl, 1.4)) {
       if (!kept(decor, `subway:${slot(wl.x, wl.z)}`)) continue;
       const d = decalFor(decor.packs, ctxAt(wl.x, wl.z, 'subway', id), 'subway', `subway:${slot(wl.x, wl.z)}:${d0(wl.x)}:${week}`); if (!d) continue;
-      const got = atlas.rectOr(d, variantOf(d, wl.x, wl.z), `subway:${slot(wl.x, wl.z)}`); if (!got) continue;
+      const got = atlas.rectOr(d, variantOf(d, wl.x, wl.z), `subway:${slot(wl.x, wl.z)}`, wl.x, wl.z); if (!got) continue;
       const [w, h] = fit(got.d, 1.6, 1.5), rect = got.r;
       wallQuad(at(wl.x, wl.z), { x: wl.x + wl.nx * 0.02, y: wl.y + 0.45 + (1.5 - h) / 2, z: wl.z + wl.nz * 0.02 }, { x: wl.ux, z: wl.uz }, w, h, { x: wl.nx, z: wl.nz }, rect);
     }
@@ -464,7 +473,7 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
     // the atlas's paper share spent: a poster already up at this station
     if (d && !rect && posted.length) { const p = posted[Math.floor(unit(gk + ':again') * posted.length)]!; d = p.d; v = p.v; rect = atlas.rect(d, v); }
     // (none up here yet: any painted poster, so a board is never left out)
-    if (d && !rect) { const got = atlas.rectOr(d, v, gk); if (got) { d = got.d; rect = got.r; } }
+    if (d && !rect) { const got = atlas.rectOr(d, v, gk, x, z); if (got) { d = got.d; rect = got.r; } }
     if (!d || !rect) return;
     if (PAPER.includes(d.kind)) posted.push({ d, v });
     const [w, h] = fit(d, 1.2, 1.7);
