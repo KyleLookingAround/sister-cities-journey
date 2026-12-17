@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, countryShort } from './facts.mjs';
+import { shownName } from './names.mjs';
 // the structured data, typed against schema.org (tools/pages/ld.ts, schema-dts; tsx is registered by facts.mjs)
 const { breadcrumbs, trainTrip, trainStation } = await import('./ld.ts');
 
@@ -75,7 +76,7 @@ export function page(L, { path, title, description, crumbs, body, ld, index, jso
 /** A sight's name on a page: Wikidata's in the page's language where it has one (src/data/wikidata.json), else the map's. */
 // (not a heritage register's entry for a name: "Baudenkmal D-5-73-134-19 in Zirndorf", a listing's number)
 const REGISTER = /^(baudenkmal|bodendenkmal|monument historique|grade i|listed building)|\d{3}|\d-\d/i;
-const sightName = (L, s) => { const n = L.code !== 'en' ? s.names?.[L.code] : null; return n && !REGISTER.test(n) ? n : s.name; };
+const sightName = (L, s) => { if (L.code === 'en' && s.label) return s.label; const n = L.code !== 'en' ? s.names?.[L.code] : null; return n && !REGISTER.test(n) ? n : s.name; };
 /** What's known of a sight, briefly: when it was built, how high, how long (the map's details, else Wikidata's). */
 function sightDetail(L, s) {
   const d = s.detail ?? {}, bits = [];
@@ -97,9 +98,8 @@ export function journeySentences(f, L = kit('en')) {
   const L1 = marks.filter(s => s.side === 'left'), R1 = marks.filter(s => s.side === 'right'), best = L1.length >= R1.length ? 'left' : 'right', bestL = best === 'left' ? L1 : R1, other = best === 'left' ? R1 : L1, otherSide = best === 'left' ? 'right' : 'left';
   if (bestL.length) out.push(L.t('sit', { side: L.t(best), from: f.fromName, list: L.list(bestL.slice(0, 2).map(s => L.t('sitItem', { name: sightName(L, s), km: L.km(s.km) }))), more: bestL.length > 2 ? L.t('sitMore', { n: bestL.length - 2, sights: L.pl('sights', bestL.length - 2) }) : '' }));
   if (other.length) out.push(L.t('other', { side: L.t(L.S[otherSide + 'Other'] ? otherSide + 'Other' : otherSide), list: L.list(other.slice(0, 2).map(s => L.t('otherItem', { name: sightName(L, s), km: L.km(s.km) }))) }));
-  const generic = st => isGeneric(st, L);
-  const single = st => (generic(st) ? L.t(st.kind === 'tunnel' ? 'genericTunnel' : 'genericViaduct', { m: L.m(st.length) }) : L.t('namedThing', { name: upper(st.name), m: L.m(st.length) }));
-  const longest = st => (generic(st) ? L.t('oneOf', { m: L.m(st.length) }) : L.t('namedThing', { name: upper(st.name), m: L.m(st.length) }));
+  const single = st => { const n = shownName(st, L.code); return n ? L.t('namedThing', { name: n, m: L.m(st.length) }) : L.t(st.kind === 'tunnel' ? 'genericTunnel' : 'genericViaduct', { m: L.m(st.length) }); };
+  const longest = st => { const n = shownName(st, L.code); return n ? L.t('namedThing', { name: n, m: L.m(st.length) }) : L.t('oneOf', { m: L.m(st.length) }); };
   for (const kind of ['viaduct', 'tunnel']) {
     const xs = f.structures.filter(s => s.kind === kind); if (!xs.length) continue;
     const top = [...xs].sort((a, b) => b.length - a.length)[0];
@@ -114,13 +114,18 @@ export function journeySentences(f, L = kit('en')) {
   return out;
 }
 
-/** Whether a structure's name is no name of its own: the kind alone, or (on a page not in English) a name the line
- *  builder wrote in English from what the structure crosses ("Viaduct over a road"); place names aren't translated. */
-const isGeneric = (st, L) => new RegExp(`^(the |a |an )?(${st.kind}|bridge|brücke|br[uü]cke|viadukt|pont|ponte|viadotto|viaduc|galleria|tunnel|traforo|unnamed)$`, 'i').test(st.name.trim()) || /^covered way$/i.test(st.name) || (L.code !== 'en' && /^(viaduct|bridge|tunnel) (over|under)\b/i.test(st.name));
-/** A name to start a phrase with: the map's own, its first letter a capital (OSM's "linea ponte vecchio"). */
-const upper = name => name.replace(/^\p{Ll}/u, c => c.toUpperCase());
 /** A structure's name in a list: its own, or the kind in the page's language. */
-const structName = (st, L) => (isGeneric(st, L) ? L.t(st.kind).replace(/^./, c => c.toUpperCase()) : st.name);
+const structName = (st, L) => (shownName(st, L.code) ?? L.t(st.kind)).replace(/^\p{Ll}/u, c => c.toUpperCase());
+
+/** A sleeper's night by the clock (facts' night.timeline): each call, the borders, first light, the morning call. */
+function nightList(f, L, go) {
+  const step = x => x.what === 'border' ? L.t('tlBorder', { country: L.countryIn(x.country) }) : x.what === 'dawn' ? L.t('tlDawn') : x.what === 'morning' ? L.t('tlMorning') : null;
+  const stop = x => f.stops.find(s => s.name === x.name);
+  return `<h2>${esc(L.t('hNight'))}</h2><ol class="sights">${f.night.timeline.map(x => {
+    const s = x.name ? stop(x) : null, name = x.name ? (s ? `<a href="${go(`stations/${esc(s.id)}/`)}">${esc(x.name)}</a>` : esc(x.name)) : esc(step(x));
+    return `<li><span class="side">${esc(x.clock)}</span> ${x.what === 'leave' ? esc(L.t('tlLeave')) + ' ' : x.what === 'arrive' ? esc(L.t('tlArrive')) + ' ' : ''}${name}</li>`;
+  }).join('')}</ol><p class="note">${esc(L.t('nightNote'))}</p>`;
+}
 
 /** An elevation profile as inline SVG: the rail's height over the journey, the stations ticked. */
 function profileSvg(f, L) {
@@ -150,8 +155,9 @@ export function journeyPage(f, rel, L, langs) {
 <p class="lede">${esc(says[0])}</p>${says.slice(1).map(s => `<p class="facts">${esc(s)}</p>`).join('')}
 <a class="ride" href="${esc(ride)}">${esc(L.t('ride', { site: site.name }))}</a>${L.S.gameLang ? `<p class="note">${esc(L.S.gameLang)}</p>` : ''}
 <dl class="stats"><div><dt>${esc(L.t('statDistance'))}</dt><dd>${L.km(f.distanceKm)}</dd></div><div><dt>${esc(L.t('statTime'))}</dt><dd>${esc(L.time(f.minutes))}</dd></div><div><dt>${esc(L.t('statStops'))}</dt><dd>${f.stops.length}</dd></div>${f.highest ? `<div><dt>${esc(L.t('statHighest'))}</dt><dd>${L.m(f.highest[1])}</dd></div>` : ''}${f.operator ? `<div><dt>${esc(L.t('statTrain'))}</dt><dd>${esc(f.operator)}</dd></div>` : ''}</dl>
+${f.night?.timeline?.length ? nightList(f, L, go) : ''}
 ${f.sights.length ? `<h2>${esc(L.t('hSights'))}</h2><ol class="sights">${f.sights.map(s => `<li><span class="side">${esc(L.cell(s.side))}</span> ${esc(sightName(L, s))}${sightDetail(L, s)} <span class="km">${L.km(s.km)}</span></li>`).join('')}</ol><p class="note">${esc(L.t('sidesNote'))}</p>` : ''}
-${f.structures.length ? `<h2>${esc(L.t('hStructures'))}</h2><ul class="plain">${f.structures.map(s => `<li>${esc(structName(s, L))}${isGeneric(s, L) ? '' : `: ${esc(L.t(s.kind))}`}, ${L.m(s.length)}, <span class="km">${L.km(s.km)}</span></li>`).join('')}</ul>` : ''}
+${f.structures.length ? `<h2>${esc(L.t('hStructures'))}</h2><ul class="plain">${f.structures.map(s => `<li>${esc(structName(s, L))}${shownName(s, L.code) ? `: ${esc(L.t(s.kind))}` : ''}, ${L.m(s.length)}, <span class="km">${L.km(s.km)}</span></li>`).join('')}</ul>` : ''}
 ${f.profile ? `<h2>${esc(L.t('hProfile'))}</h2>${profileSvg(f, L)}<p class="note">${esc(L.t('profileNote', { source: f.profile.source || 'Copernicus DEM' }))}</p>` : ''}
 <h2>${esc(L.t('hSun'))}</h2>${sunTable(f, L)}
 <h2>${esc(L.t('hStops'))}</h2><ol class="sights">${f.stops.map(s => `<li><a href="${go(`stations/${esc(s.id)}/`)}">${esc(s.name)}</a> <span class="km">${s.km !== null ? L.km(s.km) : ''} · ${s.minutes} ${esc(L.t('min'))}</span></li>`).join('')}</ol>
