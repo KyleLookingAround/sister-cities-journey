@@ -13,7 +13,7 @@ import { rawKeep, rawPull } from '../rawstore.mjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash, operatorNow } from './core.mjs';
+import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash, operatorNow, nameOnBoard } from './core.mjs';
 import { lineRecords, junctionsOf } from './network.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -273,7 +273,7 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   const [offset, choice] = fit; last.path = [last.path, ...last.alike][choice]; options[choice].forEach((c, n) => { platforms[n] = c.platform; });
   for (const t of then) delete t.alike;
   keys.add(key); replaced.add(rel.id);
-  const callNames = calls.slice(1).map(nameOf), lname = rel.ref ?? op, endsHere = headsign === nameOf(calls[calls.length - 1]);
+  const callNames = calls.slice(1).map(nameOf), lname = nameOnBoard(rel.ref, op, 'GB'), endsHere = headsign === nameOf(calls[calls.length - 1]);
   const announcements = [{ when: { board: true }, lang: country.lang, text: AN.board(lname, headsign, listOf(callNames, AN.and)) },
     ...calls.slice(1).map((pl, k) => ({ when: { approach: pl }, lang: country.lang, text: k === calls.length - 2 && endsHere ? AN.last(nameOf(pl), op) : AN.next(nameOf(pl), null) }))];
   made.push({
