@@ -33,9 +33,11 @@ export default async function ({ open, ok, side }) {
         j.jumpTo(w.tReady + 1); await wait(200); const ready = j.snapshot();
         const stops = j.stops(), arrive = j.events().find(e => e.kind === 'arrive');
         // the ride: a dozen moments from boarding to the far end, every one in the train's phases in order
-        // (the landmarks gathered along it: a line over 3 km is built in sections near the train, src/render/line/line.ts)
+        // (the landmarks gathered along it: a line over 3 km is built in sections near the train, src/render/line/line.ts;
+        // read once none within sight is still to build, window.__lineWaiting, not after a set time: on a slow runner the
+        // sections at Stockport weren't in by the arrival's read, 15 December)
         const phases = [], order = ['waiting', 'arriving', 'boarding', 'seated', 'alighting', 'arrived'], seen = new Set(window.__view.landmarks());
-        for (let k = 0; k <= 12; k++) { j.jumpTo(arrive.t + (j.duration - arrive.t) * k / 12); await wait(120); phases.push(j.phase); window.__view.landmarks().forEach(l => seen.add(l)); }
+        for (let k = 0; k <= 12; k++) { j.jumpTo(arrive.t + (j.duration - arrive.t) * k / 12); await wait(120); phases.push(j.phase); for (let n = 0; n < 300 && window.__lineWaiting !== 0; n++) await wait(100); window.__view.landmarks().forEach(l => seen.add(l)); }
         const inOrder = phases.every((p, k) => k === 0 || order.indexOf(p) >= order.indexOf(phases[k - 1]));
         // stepping off: where they stood up, and where they are once arrived (walked clear along the platform)
         const end = j.events().find(e => e.kind === 'end'), stand = j.duration - 12;

@@ -4,6 +4,7 @@
 // another. Where a line crosses is data (a path's `borders`, found from OpenStreetMap's boundaries by
 // tools/build-line.mjs), never written by hand. Pure.
 import PACKS from '../data/countries/borders.json';
+import type { BorderDef } from './types.ts';
 
 interface CountryPack { name: string; lang: string; langs?: string[]; welcome: Record<string, string> }
 const COUNTRIES = (PACKS as { countries: Record<string, CountryPack> }).countries;
@@ -25,4 +26,18 @@ export function borderWords(code: string, trainLang: string): { lang: string; te
   const langs = [...(p.langs ?? [p.lang])];
   if (!langs.some(l => l.split('-')[0] === trainLang.split('-')[0])) langs.push(trainLang);
   return langs.map(l => ({ lang: l, text: p.welcome[l.split('-')[0]!] ?? '' })).filter(w => w.text);
+}
+
+/** A line's borders by rule, where its data names none (a skeleton line's: only the built lines carry the map's
+ *  crossings): between two places along it in a row (its calls and the stations it passes) in different countries (by
+ *  their language tags), a border halfway between them. Estimated: with every station passed counted, it's within half
+ *  the gap between two stations of the real one. */
+export function bordersByRule(calls: { place: string; at: number }[], passes: { place: string; at: number }[], places: Record<string, { lang?: string } | undefined>): BorderDef[] {
+  const along = [...calls, ...passes].map(x => ({ at: x.at, lang: places[x.place]?.lang })).filter((x): x is { at: number; lang: string } => !!x.lang).sort((a, b) => a.at - b.at);
+  const out: BorderDef[] = [];
+  for (let k = 1; k < along.length; k++) {
+    const a = along[k - 1]!, b = along[k]!, ca = countryOfLang(a.lang), cb = countryOfLang(b.lang);
+    if (ca !== cb) out.push({ at: Math.round((a.at + b.at) / 2), to: cb, estimated: true });
+  }
+  return out;
 }

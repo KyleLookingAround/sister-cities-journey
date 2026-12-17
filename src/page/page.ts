@@ -1,6 +1,7 @@
 // The page's live parts, as the feature modules in src/page/ read them: one object the start-up file (src/main.ts)
 // makes, its getters reading the start-up file's own state, so a module moved out of it reads and sets the same values
 // it did there. A part moves into the module that owns it as the start-up file shrinks (docs/decisions/ADR-2026-12-13-architecture.md).
+import type { SystemClock } from '../render/system.ts';
 import type * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
 import type { Journey, Snapshot } from '../sim/journey.ts';
@@ -95,6 +96,10 @@ export interface Page {
   readonly frameNow: string | null;
   readonly swapping: Promise<void> | null;
   readonly heldRate: Rate | null;
+  /** The night's pace let go for this journey (the player's 1× or the night chip): src/page/loop.ts. */
+  nightOff: boolean;
+  /** Each renderer system's part of the frame, timed (src/render/system.ts). */
+  readonly systems: SystemClock;
   readonly overShown: boolean;
   /** Where the passenger's train is (x, z, and its heading), as the loop last placed it. */
   readonly trainAt: { x: number; z: number; dx: number; dz: number };

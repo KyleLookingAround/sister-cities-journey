@@ -38,6 +38,9 @@ export default async function ({ open, ok, side }) {
   const key = (page, k, shift = false) => page.evaluate(([k, shift]) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: shift, bubbles: true, cancelable: true })), [k, shift]);
   const state = page => page.evaluate(OPEN);
   // wait for the sheets' transitions to finish (a loaded machine can take a while over them)
+  // (a sheet that's fetched when first asked for, Report a problem's, can come a moment after the tap: wait for one to be
+  // open before waiting for it to finish rising, or it's measured half risen)
+  const opened = page => page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone)'), null, { timeout: 8000, polling: 100 }).catch(() => {});
   const wait = async page => { await page.waitForTimeout(200); await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.closest?.('.sheet')), null, { timeout: 8000, polling: 100 }).catch(() => {}); };
 
   await side(
@@ -120,7 +123,7 @@ export default async function ({ open, ok, side }) {
         const spills = [];
         for (const sel of ['.start .seat:not(.sky) .btn', '.start .sky .btn', '.start .foot .btn']) {
           if (!await page.evaluate(q => !!document.querySelector(q), sel)) continue;
-          await tap(page, sel); await wait(page); const s = await state(page);
+          await tap(page, sel); await opened(page); await wait(page); const s = await state(page);
           if (!s.count || s.spill || !s.inside || s.small.length) spills.push(`${s.title}: ${JSON.stringify(s)}`);
           await key(page, 'Escape'); await wait(page);
         }

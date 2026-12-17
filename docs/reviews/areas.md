@@ -865,3 +865,28 @@ the Tōkaidō's seat in the frames looked at (to check at the sight itself).
   - albula-winter-seat (22): the overhead's masts and wires now show past the shelter.
 - **Regions:** no new regions or skeleton lines.
 - **Landwasser answered (architecture):** the reference had the viaduct drawn twice, once by each direction's corridor (both 121 m, 6 arches, on the same track), with the piers offset, which read as narrow arches. Shared track and structures are now claimed in the journey's order, so it's drawn once, with six arches of about 20 m as the data and the real viaduct have it. albula-landwasser-along and -seat accepted as the new references.
+
+## Round 39 (16 December, 00:00)
+
+- **Merged:** the Class 323 built in Blender (on trial behind `?model=1`, off by default) and its own cab front. Also the passes over a square's buildings moved into the shared builder, the renderer's systems given one shape and a budget each, the slice's landmarks read once the line round the train is built, and the rail level looked for in 50 m cells.
+- **Golden views, a third (--quick, 14):** 10 changed, 2 slight, 2 same, none failed. albula-landwasser-along and -seat are now the same as their new references. stk-approach (12.9) gains an overhead mast at its left edge, and stk-chapel-cutting-ahead (15.0) shows no change to the eye. Nothing new to report.
+- **Regions:** no new regions or skeleton lines.
+
+## Round 40 (16 December, 06:00)
+
+- **Merged:** a sleeper's night run at its own pace (real time at calls, lit stations, borders and dawn, fast between; shown under the clock), a line's ends aimed at its own trains' platforms, and the far seats built in slices of about 4 ms.
+- **Golden views, a third (--quick, 14):** 10 changed, 3 slight, 1 same, none failed. The sizes match round 39's, so the platform aiming moves nothing in these views. Nothing new to report.
+- **Regions:** no new regions or skeleton lines; the data bundle is unchanged.
+
+## Round 41 (16 December, 12:00)
+
+- **Merged:** calls that only pick up or only set down (data, planner and crowd), the night passed in about two hours, a line's stations kept in their own country when the skeleton has a namesake abroad, and the rail's nearest stretches found by grid cells (same answers).
+- **Regions:** nothing that changes a region's look and no new regions, so all are skipped, with no renders this round.
+
+## Round 42 (16 December, 18:00)
+
+- **Merged:** Paddington to Bristol rebuilt from the surface platforms on the relief lines through Pangbourne (data bundle 908599b66aed), the sleepers' pick-up and set-down calls said on the boards and aboard, the morning called on a sleeper, and a skeleton line's borders placed by rule, its trains welcomed into Austria, Switzerland and Italy.
+- **The Great Western golden views (4):**
+  - gwml-paddington-shed changed 83.8, all framing: the journey now starts at the surface platforms, so the view sees the train shed's roofs from the other side, all drawn. Accepted as the new reference.
+  - -platform (14.8), -maidenhead-bridge (6.1) and temple-meads-shed (9.6) moved slightly. The platform's black advert back (round 30, with artwork) is still there.
+- **Regions:** no new regions or skeleton lines.

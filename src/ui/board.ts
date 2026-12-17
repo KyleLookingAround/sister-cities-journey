@@ -3,6 +3,7 @@
 // screen it's how the player picks a train; on the platform a small one keeps them told.
 import type { Plan } from '../sim/day.ts';
 import { boardStatus } from '../sim/day.ts';
+import { callName } from '../sim/calls.ts';
 import { hhmm, secs } from '../sim/journey.ts';
 import { h, text } from './dom.ts';
 
@@ -13,7 +14,7 @@ export interface OtherDep { id: string; dep: number; exp: number; headsign: stri
 
 /** Calling points as a board says them. */
 export function calling(plan: Plan): string {
-  const j = plan.journey, names = j ? j.stops.slice(1, -1).map(s => s.name) : [];
+  const j = plan.journey, names = j ? j.stops.slice(1, -1).map(s => callName(s.name, s.call.only)) : [];
   if (!names.length) return 'Non-stop';
   return 'Calling at ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]);
 }

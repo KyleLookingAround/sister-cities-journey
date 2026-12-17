@@ -20,6 +20,7 @@ import { choosable, runsOf, type Run } from './services.ts';
 import { Crowd } from './crowd.ts';
 import { walkInFor, type WalkIn } from './walkin.ts';
 import { fill, listIn, sayTime, sayingsFor } from './announce.ts';
+import { dawnOf } from './dawn.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, lineFacts, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, LatLon, PlaceDef, RailLegDef, RouteDef } from './types.ts';
 
@@ -51,6 +52,8 @@ const MPH = 0.44704;
 const LOOK = 8000;                   // m: farther ahead than this no drop in the limit matters yet (braking from 300 km/h takes 5.3 km)
 const SEAM_GAP = 60;                 // m: a step along the timeline longer than this is a seam's jump (condense.ts)
 const PLAYER_IDS = 1_000_000;        // the ids of the seats other real players hold (src/sim/crowd.ts addExternal)
+const MORNING_BEFORE = 45 * 60;     // a sleeper calls the morning this long before its last stop at the latest, s (dawn if sooner)
+const MORNING_FROM = 5 * 3600;      // and never before this on its clock, s after midnight
 
 export type Phase = 'waiting' | 'arriving' | 'boarding' | 'seated' | 'alighting' | 'arrived';
 export type Side = 'left' | 'right';
@@ -76,7 +79,7 @@ export interface Stop {
 }
 
 export interface JourneyEvent {
-  id: string; kind: 'arrive' | 'board' | 'call' | 'pass' | 'feature' | 'end'; name: string;
+  id: string; kind: 'arrive' | 'board' | 'call' | 'pass' | 'feature' | 'morning' | 'end'; name: string;
   /** When it happens, and where a skip to it lands (a few seconds before). */
   t: number; land: number;
   /** Close behind the one before it, so Skip goes past it. */
@@ -189,6 +192,9 @@ const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 const yawTo = (du: number, dv: number) => Math.atan2(-dv, du);
 /** A world heading (dx, dz) as a yaw from north (-z), positive turning left. */
 const yawWorld = (dx: number, dz: number) => Math.atan2(-dx, -dz);
+
+/** Each leg's best side worked out (Journey.bestSide): by the stretch ridden, the route's origin and the tracks of its runs. */
+const BEST_SIDE = new WeakMap<object, { first: number; last: number; origin: [number, number]; tracks: unknown[]; side: Side }[]>();
 
 export class Journey {
   readonly route: RouteDef; readonly seed: number;
@@ -618,6 +624,23 @@ export class Journey {
 
   // ---- what's worth seeing, and what's said ----
 
+  /** When a sleeper calls the morning: at the dawn at the train, or three quarters of an hour before its last stop if
+   *  that's sooner (a winter sleeper arrives in the dark), never before five on its clock or in its first hour, nor in
+   *  its last ten minutes; null for any other train. */
+  private morningMemo: number | null | undefined;
+  morningAt(): number | null {
+    if (this.morningMemo !== undefined) return this.morningMemo;
+    const first = this.stops[0]!, last = this.stops[this.stops.length - 1]!;
+    let t: number | null = null;
+    if (this.leg.sleeper) {
+      t = Math.min(dawnOf(this) ?? Infinity, last.arr - MORNING_BEFORE);
+      const clock = (((this.start + t) % 86400) + 86400) % 86400;
+      if (clock < MORNING_FROM) t += MORNING_FROM - clock;
+      if (t > last.arr - 600 || t < first.dep + 3600) t = null;
+    }
+    return (this.morningMemo = t);
+  }
+
   private makeEvents(): void {
     const first = this.stops[0]!, last = this.stops[this.stops.length - 1]!;
     const arriveLand = Math.max(first.arr - 28, this.alteration ? this.alteration.walked + 0.2 : this.tReady ? this.tReady + 0.2 : 0);
@@ -637,6 +660,8 @@ export class Journey {
       const t = this.timeAt(point ? f.from : f.from - this.length / 2);
       if (Number.isFinite(t) && f.from > first.at && t < last.arr) this.events.push({ id: 'feature:' + f.id, kind: 'feature', name: f.name, t, land: t - (point ? 8 : 6) });
     }
+    // a sleeper's morning (what a berth's blinds and lights will wake to)
+    const morning = this.morningAt(); if (morning !== null) this.events.push({ id: 'morning', kind: 'morning', name: 'Good morning', t: morning, land: morning - 5 });
     this.events.push({ id: 'end', kind: 'end', name: last.name, t: last.arr, land: last.arr - 30 });
     // never land before the passenger sits (bar the train's arrival), nor in the middle of their walk
     for (const e of this.events) if (e.kind !== 'arrive' && e.kind !== 'board') e.land = Math.max(e.land, this.tSeated + 0.5);
@@ -701,12 +726,42 @@ export class Journey {
     // where the data says nothing, the usual words, from the data
     if (!given.some(a => 'board' in a.when)) this.announcements.push({ t: first.dep + 15, lang: svc.lang, where: 'train', operator: op,
       text: fill(names.length > 1 ? T.welcome : T.welcomeLast, { op, to: svc.headsign, calls: listIn(names, T.and), next: names[0] ?? '' }) });
+    // a sleeper's calls only to pick up or only to set down (src/sim/calls.ts): named after the welcome, and said again
+    // on the way into each, after its next-station words
+    const between = this.stops.slice(1, -1);
+    for (const [only, list] of [['pick-up', T.pickUpList], ['set-down', T.setDownList]] as const) {
+      const at = between.filter(s => s.call.only === only).map(s => s.name);
+      if (at.length) this.announcements.push({ t: first.dep + (only === 'pick-up' ? 40 : 55), lang: svc.lang, where: 'train', operator: op, text: fill(list, { calls: listIn(at, T.and) }) });
+    }
+    for (const st of between) if (st.call.only) this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12) + 10, lang: svc.lang, where: 'train', operator: op,
+      text: st.call.only === 'pick-up' ? T.pickUpHere : T.setDownHere });
     for (let i = 1; i < this.stops.length; i++) {
       const st = this.stops[i]!;
       if (given.some(a => 'approach' in a.when && a.when.approach === st.id)) continue;
       const end = st === last;
       this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12), lang: svc.lang, where: 'train', operator: op,
         text: fill(end ? T.last : T.next, { next: st.name, op }) });
+    }
+    // a sleeper's morning: in the train's language, then the language of the country it's waking in, where it differs
+    // and there are words for it (src/data/countries/announce.json)
+    const tm = this.morningAt();
+    if (tm !== null) {
+      const ahead = this.stops.find(s => s.arr > tm) ?? last, hm = hhmm(this.start + last.arr);
+      const say = (L: ReturnType<typeof sayingsFor>) => fill(L.morning, { to: last.name, time: sayTime(hm, L.say) });
+      this.announcements.push({ t: tm, lang: svc.lang, where: 'train', operator: op, text: say(T) });
+      const L = sayingsFor(ahead.place.lang || svc.lang), tongue = (l: string) => l.split('-')[0];
+      if (tongue(L.lang) !== tongue(svc.lang) && tongue(L.lang) === tongue(ahead.place.lang || '')) this.announcements.push({ t: tm + 12, lang: L.lang, where: 'train', operator: op, text: say(L) });
+    }
+    // abroad, each stop said again in its own country's language after the train's (a night train out of München into
+    // Italy: "Nächster Halt: Firenze", then "Prossima fermata: Firenze"), where there are words for it and the line's
+    // data doesn't already say it in that language
+    const tongue = (l: string) => l.split('-')[0];
+    for (let i = 1; i < this.stops.length; i++) {
+      const st = this.stops[i]!, L = sayingsFor(st.place.lang || svc.lang);
+      if (tongue(L.lang) === tongue(svc.lang) || tongue(L.lang) !== tongue(st.place.lang || '')) continue;
+      if (given.some(a => 'approach' in a.when && a.when.approach === st.id && tongue(a.lang) === tongue(L.lang))) continue;
+      this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12) + 6, lang: L.lang, where: 'train', operator: op,
+        text: fill(st === last ? L.last : L.next, { next: st.name, op }) });
     }
     this.announcements.sort((a, b) => a.t - b.t);
   }
@@ -739,6 +794,17 @@ export class Journey {
    *  route's other lines and the other runs' tracks, within NEIGHBOUR m; the stretches over viaducts count thrice);
    *  where both sides are much alike, the side more of the landmarks stand on (sided from the track); the left on a tie. */
   private bestSide(): Side {
+    // (the same for every train of the day that runs this leg between the same two places on the same tracks: worked out
+    // once each, BEST_SIDE)
+    const first0 = this.stops[0]!.at, last0 = this.stops[this.stops.length - 1]!.at, tracks = this.runs.map(r => r.leg.track);
+    let known = BEST_SIDE.get(this.leg); if (!known) { known = []; BEST_SIDE.set(this.leg, known); }
+    const hit = known.find(e => e.first === first0 && e.last === last0 && e.origin[0] === this.origin.lat && e.origin[1] === this.origin.lon && e.tracks.length === tracks.length && e.tracks.every((t, i) => t === tracks[i]));
+    if (hit) return hit.side;
+    const side = this.workOutBestSide();
+    known.push({ first: first0, last: last0, origin: [this.origin.lat, this.origin.lon], tracks, side });
+    return side;
+  }
+  private workOutBestSide(): Side {
     // every other track as segments, in a grid of cells for the nearby ones
     const CELL = 25, grid = new Map<string, number[]>(), seg: number[] = [];
     const addLine = (pts: [number, number][]) => {

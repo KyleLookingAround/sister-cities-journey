@@ -21,6 +21,7 @@
           "country": { "$ref": "defs#/definitions/country" },
           "hero": { "type": "string" },
           "tags": { "$ref": "defs#/definitions/strings" },
+          "at": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "description": "Its departure clock (HH:MM) where it's ridden at a time of its own, a sleeper's evening: the page loads it at that clock (?at=)." },
           "note": { "type": "string" }
         }
       }

@@ -27,6 +27,13 @@ export function installHooks(pg: Page): void {
     /** The walk in through the station (src/sim/walkin.ts): where from and how, when it reaches the platform and when they stand there. */
     walkIn: () => (pg.j.walkIn ? { from: pg.j.walkIn.from, by: pg.j.walkIn.by, kinds: pg.j.walkIn.kinds, length: pg.j.walkIn.walk?.length ?? 0, tPlatform: pg.j.tPlatform, tReady: pg.j.tReady, platform: pg.j.walkTarget } : null),
     snapshot: () => ({ ...pg.snap, pax: { ...pg.snap.pax } }),
+    /** The night's pace (src/sim/pace.ts, applied by src/app/clock.ts), for the checks: its rate now, the rate the last
+     *  frame ran at, whether it's easing back to real time, and the next moment at or after `from` it speeds up. */
+    night: (from = pg.T) => {
+      const p = pg.clock.pace; if (!p) return null;
+      let ramp: number | null = null; for (let t = Math.max(0, from); t < p.end; t += 5) if (p.rate(t) > 1) { ramp = t; break; }
+      return { rate: p.rate(pg.T), ran: pg.clock.ran, dropping: pg.clock.dropping, peak: p.peak, end: p.end, ramp };
+    },
     events: () => pg.j.events.map(e => ({ ...e })),
     runs: () => pg.plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, pg.j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),
     stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
@@ -53,6 +60,9 @@ export function installHooks(pg: Page): void {
     /** The train's shorter journey (src/sim/condense.ts): its seams, and how much it hurries at a chainage. */
     condensed: () => (pg.j.condensed ? { seams: pg.j.condensed.seams.map(m => ({ ...m })), hurry: (s: number) => pg.j.condensed!.hurry(s) } : null),
     announcements: () => pg.j.announcements.map(a => ({ t: a.t, lang: a.lang, text: a.text, where: a.where })),
+    /** Where the journey's line crosses into another country, journey time (for the checks). */
+    borders: () => (pg.j.leg.borders ?? []).map(b => ({ to: b.to, t: pg.j.timeAt(b.at), estimated: !!b.estimated })),
+    morning: () => pg.j.morningAt(),
     aboard: pg.aboard.debug,
     // the trip's legs (src/sim/legs.ts)
     get way() { return pg.wayId; }, get step() { return pg.stepI; },
@@ -108,6 +118,8 @@ export function installHooks(pg: Page): void {
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
     stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
     /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
+    /** Each renderer system's budget: ms a frame, and its draw calls and triangles (src/render/system.ts). */
+    systems: () => pg.systems.report(perfReport(pg.scene, pg.camera, pg.parts.sun.castShadow ? pg.parts.sun.shadow.camera : null)),
     perf: () => ({ ...perfReport(pg.scene, pg.camera, pg.parts.sun.castShadow ? pg.parts.sun.shadow.camera : null), info: { calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles } }),
     /** What each of the scene's groups costs to draw on its own (calls, triangles), for finding what's over the budget. */
     costs: () => {

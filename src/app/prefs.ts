@@ -50,6 +50,8 @@ export interface Prefs {
   avatar: AvatarLook;
   /** Start at the station's entrance and walk in to the platform (on), or start on the platform. */
   walkIn: boolean;
+  /** On a sleeper, the dark hours between the stops run faster (the night's pace, src/sim/pace.ts). */
+  nightPace: boolean;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -57,7 +59,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.5, soundDetail: small ? 'light' : 'full', soundMix: 'calm', soundOut: small ? 'speaker' : 'headphones', soundBeds: true, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', season: 'best', lookSens: 1, lookInvert: false, gyro: false, walkIn: true, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
+  return { sound: true, volume: 0.5, soundDetail: small ? 'light' : 'full', soundMix: 'calm', soundOut: small ? 'speaker' : 'headphones', soundBeds: true, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', season: 'best', lookSens: 1, lookInvert: false, gyro: false, walkIn: true, nightPace: true, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
 }
 
 export function loadPrefs(): Prefs {
@@ -90,6 +92,7 @@ export function loadPrefs(): Prefs {
     hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,
     avatar: avatarOf(p.avatar),
     walkIn: typeof p.walkIn === 'boolean' ? p.walkIn : d.walkIn,
+    nightPace: typeof p.nightPace === 'boolean' ? p.nightPace : d.nightPace,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };

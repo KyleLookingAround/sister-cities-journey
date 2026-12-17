@@ -235,13 +235,17 @@ export interface RailLegDef {
   notes?: Record<string, string>;
   /** Whether its trains' dull stretches play shorter (src/sim/condense.ts), as the timetable that made their times did. */
   condense?: boolean;
+  /** Its train is a sleeper (its pattern's minRide): the night passes quickly, and the morning is called (src/sim/journey.ts). */
+  sleeper?: true;
   /** Where the track crosses into another country: chainage, and the country entered (ISO 3166 alpha-2). */
   borders?: BorderDef[];
   note?: string;
 }
 
 /** A border on a track: the chainage it's crossed at, and the country entered (GB, FR, BE...). */
-export interface BorderDef { at: number; to: string }
+/** Where a line crosses into another country (ISO 3166 alpha-2): its chainage, m. `estimated` where it's worked out from
+ *  the stations either side (src/sim/borders.ts, bordersByRule) rather than the map's boundary. */
+export interface BorderDef { at: number; to: string; estimated?: true }
 
 /** A lineside signal: where it stands (on its own track), its chainage along the default run, which way it faces
  *  ('with' a train running the leg's way, or 'against'), where it's mounted (OSM's left, right, or bridge for a
@@ -413,6 +417,8 @@ export interface CallDef {
   /** Timetabled times, "HH:MM" (or "HH:MM:SS"); the first call has only dep, the last only arr. */
   arr?: string;
   dep?: string;
+  /** Only to pick up, or only to set down (the pattern's call's, src/sim/calls.ts). */
+  only?: 'pick-up' | 'set-down';
 }
 
 /** A city line's kind: a tram (or light rail: street-running or on its own way, stops by the road), a metro (on its own
@@ -643,7 +649,10 @@ export interface PatternDef {
   service: ServiceDef;
   /** Its calls in order: minutes after it leaves the first (arr and dep), and the platform; `at` where the train stops
    *  somewhere other than the path's own stop for the place. */
-  calls: { place: string; platform?: string; arr?: number; dep?: number; at?: number }[];
+  calls: { place: string; platform?: string; arr?: number; dep?: number; at?: number;
+    /** A call made only to pick up (nobody gets off) or only to set down (nobody gets on): a sleeper's on its way out
+     *  of London and back (src/sim/calls.ts). Absent, both. */
+    only?: 'pick-up' | 'set-down' }[];
   /** When it leaves the first call: these minutes past each hour, from the first hour to the last inclusive; or, with
    *  `every` and no minutes, every so many minutes from a minute past the hour drawn from the timetable's seed. */
   minutes?: number[];
@@ -751,7 +760,9 @@ export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
   /** Its kind of service for the train by rule (src/sim/units.ts), where the skeleton import wrote it. */
   kind?: ServiceKind;
-  calls: [number, number, number][];
+  /** [index of its station on the line, arr, dep (minutes, -1 none), 1 pick up only or 2 set down only (OSM's
+   *  stop_entry_only and stop_exit_only)?]. */
+  calls: ([number, number, number] | [number, number, number, 1 | 2])[];
   minutes?: number[]; every?: number; hours: [number, number];
   /** Its announcements' language, where it isn't its operator's (a Flemish line of SNCB's). */
   lang?: string;
@@ -759,6 +770,10 @@ export interface SkeletonPatternDef {
   condense?: boolean;
   /** The least a passenger rides it, minutes (a sleeper's). */
   minRide?: number;
+  /** Where it runs on beyond its corridor: from `from`, a station both serve, onto `corridor` (its main path), and so
+   *  on; its calls' station indexes are then into the stations joined (the first corridor's up to each junction, the
+   *  next one's beyond it). A through train over lines mapped apart (src/sim/skeleton.ts, foldPattern). */
+  then?: { corridor: string; from: string }[];
   note?: string;
 }
 
