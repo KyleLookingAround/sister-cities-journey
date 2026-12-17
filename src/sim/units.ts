@@ -59,6 +59,9 @@ export interface UnitSpec {
   /** A model built in Blender for this unit (tools/models/<model>.py, public/models/<model>.glb), drawn in place of
    *  the procedural body when the page asks for it (src/render/traffic/unit-model.ts). */
   model?: string;
+  /** A sleeper's rooms off a side corridor (the Mark 5's): each room's length along the car, from a row's place on its
+   *  lower berth, and the corridor wall across the car, m. The train draws the rooms and a berth at each place. */
+  rooms?: { length: number; corridor: number };
 }
 
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
@@ -368,6 +371,7 @@ export function unitFor(service: ServiceIn, deck: 'upper' | 'lower' = 'upper', l
 function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (rule.shape === 'double-deck' || rule.shape === 'duplex' || rule.shape === 'kiss') return null;
   const cls = rule.country === 'gb' ? Number((/class (\d{3})/i.exec(service.unit ?? '') ?? [])[1] ?? 0) : 0, cars = Math.max(1, service.cars || 0);
+  if (/mark 5 sleeper/i.test(service.unit ?? '')) return mk5Sleeper(cars);
   if (cls === 390 && rule.kind === 'intercity')
     return enlarge(ends('390', 'Class 390', cars || 9, 23.9, 1.36, 1.26, [-1.0, -0.54, 0.54, 1.0], 'pointed', AVANTI, (a, b) => evenWindows(a, b, 1.62, 0.95), 'A stand-in for an Alstom Class 390 Pendolino: 2+2, plug doors at the car ends, its small windows, from memory.'));
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
@@ -377,6 +381,21 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (cls === 323 && rule.kind === 'stopping')
     return { ...enlarge(thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate')), model: 'class-323' };
   return null;
+}
+
+/** A Caledonian Sleeper's Mark 5 sleeping car (CAF, from memory, not drawings): a corridor down one side and ten rooms
+ *  off it, each with its window; the passenger sits on the lower berth, which runs along the room under the window, and
+ *  rides facing forwards. Loco-hauled, so no cab. A stand-in body until the berth's model (tools/models/mark-5-sleeper.py,
+ *  shown with ?model=1): the procedural train draws the rooms and a berth at each (src/render/traffic/train.ts). */
+const MK5 = { car: 22.2, rooms: 10, room: 1.9, corridor: -0.5, berth: 0.85 };
+function mk5Sleeper(cars: number): UnitSpec {
+  const s = ends('mk5s', 'Mark 5 sleeper', cars || 8, MK5.car, 1.38, 1.3, [MK5.berth], 'round', DB, () => [],
+    'A stand-in for a CAF Mark 5 sleeping car: a side corridor and ten rooms, the passenger on the lower berth along the glass, from memory.');
+  const u0 = -MK5.rooms * MK5.room / 2;
+  s.rows = Array.from({ length: MK5.rooms }, (_, i): Row => ({ u: u0 + MK5.room * (i + 0.5) - 0.45, facing: 1, table: false }));
+  s.windows = Array.from({ length: MK5.rooms }, (_, i) => ({ c: u0 + MK5.room * (i + 0.5), w: 0.95 }));
+  s.aisleV = MK5.corridor; s.cab = 0; s.rooms = { length: MK5.room, corridor: MK5.corridor };
+  return { ...enlarge(s), model: 'mark-5-sleeper' };
 }
 
 /** The generic body for a rule's shape (each a stand-in from memory of such trains, no one model). */

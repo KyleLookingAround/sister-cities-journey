@@ -36,8 +36,8 @@ function elements(): object[] {
   return els;
 }
 
-function build(country: 'GB' | 'DE', reverse = false) {
-  const O = core.indexOsm(elements(), origin, toXZ);
+function build(country: 'GB' | 'DE', reverse = false, els: object[] = elements()) {
+  const O = core.indexOsm(els, origin, toXZ);
   const specs = [{ id: 'ayton', name: 'Ayton' }, { id: 'beeford', name: 'Beeford' }, { id: 'ceely', name: 'Ceely' }];
   const st = core.stationsOf(O, specs);
   const ctx = { O, Track, toXZ, toLatLon, spec: {}, country: core.COUNTRIES[country], countryCode: country, region: 'test', existing: {}, src: 'test', otherTracks: new Set(), nameOf: (i: string) => specs.find(s => s.id === i)!.name };
@@ -60,6 +60,22 @@ test('builder: the train keeps to the country\'s side, and stops at the platform
   assert.ok(Math.abs(ats[1] - ats[0] - 1100) < 30, 'a kilometre and a bit between the first two');
   // carried on beyond each end
   assert.ok(ats[0] >= 400 && gb.L - ats[2] >= 340, 'the approach and the line ahead');
+});
+
+test('builder: an unnumbered platform takes the number of the stop position beside it (Woodsmoor\'s way 136086103)', () => {
+  // as at Woodsmoor: OSM numbers neither platform, and the stop position for trains to Hazel Grove, on their track by the
+  // platform's edge, says 1 (node 2782935427); the rest are numbered in order across the line, whichever way it's built
+  const els = elements() as { type: string; id: number; lat?: number; lon?: number; tags?: Record<string, string> }[];
+  const beeford = els.filter(e => e.type === 'way' && e.tags?.railway === 'platform').slice(2, 4);
+  for (const w of beeford) delete w.tags!.ref;
+  els.push({ type: 'node', id: 99999, ...at(1600, 2), tags: { railway: 'stop', public_transport: 'stop_position', ref: '1', train: 'yes' } });
+  for (const reverse of [false, true]) {
+    const pl = build('GB', reverse, els).files.beeford.platforms as { id: string; osm: string; note: string }[];
+    const south = pl.find(p => p.osm === `way/${beeford[1]!.id}`)!, north = pl.find(p => p.osm === `way/${beeford[0]!.id}`)!;
+    assert.equal(south.id, '1', 'the south platform, by its stop position');
+    assert.match(south.note, /stop position/);
+    assert.equal(north.id, '2', 'the other, by rule after it');
+  }
 });
 
 test('builder: the trains come from the route relation, run times grow, operators are as they are now', () => {

@@ -34,12 +34,13 @@
    "preston-crewe"
   ],
   "operators": [
+   "Caledonian Sleeper",
    "Avanti West Coast",
    "London Northwestern Railway",
-   "Caledonian Sleeper",
    "Northern"
   ],
   "units": [
+   "Mark 5 sleeper coaches (Class 92)",
    "Class 390 Pendolino",
    "Class 350 Desiro",
    "Class 323"
@@ -586,7 +587,7 @@
   "crewe-preston": [
    [
     0,
-    82450.57758075239
+    83079.95895953875
    ]
   ],
   "preston-crewe": [

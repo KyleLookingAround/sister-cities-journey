@@ -19,6 +19,7 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n);
 /** The services whose units are built in Blender, as src/sim/units.ts unitFor takes them. */
 const UNITS = {
   'class-323': { operator: 'Northern', unit: 'Class 323', cars: 3, kind: 'stopping' },
+  'mark-5-sleeper': { operator: 'Caledonian Sleeper', unit: 'Mark 5 sleeper coaches (Class 92)', cars: 3, kind: 'intercity' },
 };
 const unit = args.find(a => !a.startsWith('--') && UNITS[a]);
 if (!unit) { console.error(`usage: node tools/models/build.mjs <unit> [--python <path>]; units: ${Object.keys(UNITS).join(', ')}`); process.exit(1); }

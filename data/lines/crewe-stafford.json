@@ -23,13 +23,13 @@
   ],
   "operators": [
    "Avanti West Coast",
-   "West Midlands Railway",
-   "CrossCountry"
+   "CrossCountry",
+   "London Northwestern Railway"
   ],
   "units": [
    "Class 390 Pendolino",
-   "Class 323",
-   "Class 220 Voyager"
+   "Class 220 Voyager",
+   "Class 350 Desiro"
   ]
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/crewe-stafford",
@@ -188,12 +188,31 @@
    ]
   },
   {
+   "id": 6409013,
+   "kind": "regional",
+   "operator": "London Northwestern Railway",
+   "name": "LNWR: London Euston → Crewe",
+   "from": "London Euston",
+   "to": "Crewe",
+   "stops": [
+    [
+     52.803887,
+     -2.122852,
+     "Stafford"
+    ],
+    [
+     53.088757,
+     -2.432267,
+     "Crewe"
+    ]
+   ]
+  },
+  {
    "id": 13311798,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
-   "ref": "XC",
-   "from": "Bournemouth",
+   "name": "CrossCountry: Birmingham New Street → Manchester Piccadilly (via Crewe)",
+   "from": "Birmingham New Street",
    "to": "Manchester Piccadilly",
    "stops": [
     [
@@ -212,8 +231,7 @@
    "id": 13311799,
    "kind": "long",
    "operator": "CrossCountry",
-   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
-   "ref": "XC",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe)",
    "from": "Manchester Piccadilly",
    "to": "Bournemouth",
    "stops": [
@@ -232,7 +250,7 @@
   {
    "id": 20686441,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
    "from": "Liverpool Lime Street",
    "to": "Birmingham New Street",
@@ -252,7 +270,7 @@
   {
    "id": 20686442,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
    "from": "Birmingham New Street",
    "to": "Liverpool Lime Street",
@@ -272,7 +290,7 @@
   {
    "id": 20686443,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Liverpool Lime Street → Birmingham New Street (fast)",
    "from": "Liverpool Lime Street",
    "to": "Birmingham New Street",
@@ -292,7 +310,7 @@
   {
    "id": 20686444,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Crewe → Stafford",
    "from": "Crewe",
    "to": "Stafford",
@@ -312,7 +330,7 @@
   {
    "id": 20686450,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Stafford → Crewe",
    "from": "Stafford",
    "to": "Crewe",
@@ -332,7 +350,7 @@
   {
    "id": 20686451,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Birmingham New Street → Liverpool Lime Street (fast)",
    "from": "Birmingham New Street",
    "to": "Liverpool Lime Street",
@@ -352,7 +370,7 @@
   {
    "id": 20686452,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Crewe → London Euston",
    "from": "Crewe",
    "to": "London Euston",
@@ -390,5 +408,19 @@
     ]
    ]
   }
- ]
+ ],
+ "kept": {
+  "crewe-stafford": [
+   [
+    0,
+    39612.069647116405
+   ]
+  ],
+  "stafford-crewe": [
+   [
+    0,
+    39461.88026721151
+   ]
+  ]
+ }
 }
