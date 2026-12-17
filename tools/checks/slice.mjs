@@ -97,19 +97,29 @@ export default async function ({ open, ok, side, url }) {
     } finally { await ctx.close(); }
   },
   // at every call, both ways, the train stands beside a drawn platform (tools/line/stopping.mjs puts calling trains on the
-  // platform roads; every leg's stations are kept, src/main.ts oneSetOfStations)
+  // platform roads; every leg's stations are kept, src/main.ts oneSetOfStations): on the first train on the board, whatever
+  // it is (an express to Euston calls nowhere between, so its two ends are its calls), and on the train that calls most
   async () => {
-    for (const [from, to] of [['stockport', 'piccadilly'], ['piccadilly', 'stockport']]) {
+    for (const [from, to] of [['stockport', 'piccadilly'], ['piccadilly', 'stockport']]) for (const ride of ['first', 'most']) {
       const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, date: '2026-07-15' });
       try {
         await ctx.addInitScript(a => { window.__from = a[0]; window.__to = a[1]; }, [from, to]);
         await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 60000 });
         await page.evaluate(() => window.__view?.ready).catch(() => {});
-        const r = await page.evaluate(async () => {
-          const j = window.__journey, wait = ms => new Promise(res => setTimeout(res, ms)); j.begin(false); j.pause(true);
-          const out = {};
-          for (const st of j.stops().slice(1, -1)) {
-            j.jumpToEvent('call:' + st.id, 6); let d = Infinity;
+        const r = await page.evaluate(async ride => {
+          const j = window.__journey, wait = ms => new Promise(res => setTimeout(res, ms));
+          let run = j.runs().find(x => !x.cancelled)?.id ?? null;
+          if (ride === 'most') {
+            let best = null, most = 0;
+            for (const run of j.runs()) { if (run.cancelled) continue; j.choose(run.id); if (j.stops().length > most) { most = j.stops().length; best = run.id; } }
+            if (best) { j.choose(best); run = best; }
+          }
+          j.begin(false); j.pause(true);
+          const stops = j.stops(), out = {};
+          // seated at the first platform, at each call, and standing at the last
+          const at = [['board', 1, stops[0]], ...stops.slice(1, -1).map(st => ['call:' + st.id, 6, st]), ['end', 6, stops[stops.length - 1]]];
+          for (const [key, off, st] of at) {
+            j.jumpToEvent(key, off); let d = Infinity;
             for (let k = 0; k < 20 && d > 12; k++) {
               await wait(500); const c = window.__view.camera();
               // (the least distance in plan to any of the platforms' triangles)
@@ -128,10 +138,11 @@ export default async function ({ open, ok, side, url }) {
             }
             out[st.name] = Math.round(d);
           }
-          return out;
-        });
-        ok(`slice: ${from} to ${to} stands beside a drawn platform at every call`, Object.keys(r).length >= 2 && Object.values(r).every(d => d <= 12), JSON.stringify(r));
-        ok(`slice: ${from} to ${to} platforms, no errors`, !errs.length, errs.slice(0, 2).join(' | '));
+          return { run, calls: stops.length - 2, out };
+        }, ride);
+        const all = Object.values(r.out).every(d => d <= 12), tag = ride === 'first' ? 'the first train' : 'the train that calls most';
+        ok(`slice: ${from} to ${to} on ${tag} stands beside a drawn platform at each end and every call`, Object.keys(r.out).length >= 2 && all && (ride === 'first' || r.calls >= 1), `${r.run}: ${JSON.stringify(r.out)}`);
+        ok(`slice: ${from} to ${to} on ${tag}, platforms, no errors`, !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     }
   },

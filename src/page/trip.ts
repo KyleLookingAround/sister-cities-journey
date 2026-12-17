@@ -12,6 +12,8 @@ import { toLatLon } from '../sim/geo.ts';
 import { PACKS } from '../app/packs.ts';
 import { wantsShadows } from '../app/prefs.ts';
 import { TrainView } from '../render/traffic/train.ts';
+import { afterFrames } from './startup.ts';
+import { useModel, wantsModel } from '../render/traffic/unit-model.ts';
 import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
 import type { Page } from './page.ts';
@@ -47,6 +49,7 @@ export function tripOf(pg: Page, d: TripDeps): {
   onRail(): boolean; lastStep(): boolean; stepSkip(t: number): { t: number; name: string } | null; replan(keepRun?: boolean): void;
 } {
   let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null, people: CrowdView | null = null;
+  let shown = false; addEventListener('window-seat-started', () => { shown = true; }, { once: true });
   let trip!: Trip, stepI = 0, trains: TrafficTrain[] = [];
   let day = planDay(pg.route, pg.seed, d.dayOpts());
   let sayDay = dayAnnouncements(pg.route, day.day);
@@ -56,6 +59,17 @@ export function tripOf(pg: Page, d: TripDeps): {
     train?.dispose(); train = new TrainView(j.unit, d.env(), wantsShadows(pg.prefs)); pg.scene.add(train.group);
     pg.weatherView.hookTrain(train.glass, train.paint);
     d.placePapers();
+    // the unit built in Blender, on trial behind ?model=1 (src/render/traffic/unit-model.ts)
+    if (wantsModel(j.unit)) void useModel(train);
+    // the far seats once the journey's first frame is up and the start screen gone (or a moment after, for a later
+    // train), a few seats at a time
+    const t = train, step = (): void => {
+      // about 4 ms at a time: in the browser's idle moments where it has them, else at the start of a frame
+      const ric = (globalThis as { requestIdleCallback?: (f: (d: { timeRemaining(): number; didTimeout: boolean }) => void, o?: { timeout: number }) => void }).requestIdleCallback;
+      if (ric) ric(d => { if (t.farSeats(performance.now() + (d.didTimeout ? 4 : Math.min(4, Math.max(1, d.timeRemaining()))))) step(); }, { timeout: 250 });
+      else requestAnimationFrame(() => { if (t.farSeats(performance.now() + 4)) step(); });
+    }, far = () => afterFrames(step, 1);
+    if (shown) far(); else addEventListener('window-seat-started', far, { once: true });
   }
   /** Take a train: by its id, else by its service pattern's (the first of it: a time of day moves the ids). */
   function choose(id: string | undefined, pattern?: string | null): void {

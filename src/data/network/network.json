@@ -190,7 +190,7 @@
   "scotland": {
    "name": "Central Scotland",
    "origin": {
-    "lat": 55.9519,
+    "lat": 55.951902,
     "lon": -3.19042
    },
    "tiles": "edinburgh-glasgow",
@@ -237,8 +237,8 @@
   "south-west": {
    "name": "Devon and Cornwall",
    "origin": {
-    "lat": 50.72922,
-    "lon": -3.54357
+    "lat": 50.729226,
+    "lon": -3.543277
    },
    "tiles": "exeter-plymouth",
    "date": "2026-11-28",
@@ -567,8 +567,8 @@
   },
   "dewsbury": {
    "name": "Dewsbury",
-   "lat": 53.69163,
-   "lon": -1.632913,
+   "lat": 53.692016,
+   "lon": -1.633274,
    "lang": "en-GB",
    "region": "manchester",
    "kind": "station"
@@ -5900,15 +5900,11 @@
    ],
    "through": [
     [
-     "piccadilly-leeds",
-     "leeds-york"
-    ],
-    [
      "york-leeds",
      "leeds-piccadilly"
     ]
    ],
-   "note": "Leeds: these corridors' trains call here, so a passenger changes between them on foot, and trains run on from one to the next."
+   "note": "Leeds: these corridors' trains call here, so a passenger changes between them on foot, and a train runs on from one to the next."
   },
   {
    "id": "penkridge",
@@ -7804,13 +7800,7 @@
     "glasgow-queen-street-fort-william",
     "fort-william-glasgow-queen-street"
    ],
-   "through": [
-    [
-     "fort-william-glasgow-queen-street",
-     "glasgow-queen-street-edinburgh-waverley"
-    ]
-   ],
-   "note": "Glasgow Queen Street: these corridors' trains call here, so a passenger changes between them on foot, and a train runs on from one to the next."
+   "note": "Glasgow Queen Street: these corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "charles-de-gaulle-etoile",
@@ -9216,6 +9206,12 @@
    "lang": "fr-FR",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 5926451."
+  },
+  "Elizabeth line": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "note": "From OpenStreetMap's route relation 7022860."
   }
  },
  "units": {
@@ -9321,6 +9317,18 @@
   },
   "Class 350 Desiro": {
    "cars": 4,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Class 345 Aventra": {
+   "cars": 9,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Mark 5 sleeper coaches (Class 73/9)": {
+   "cars": 6,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Mark 5 sleeper coaches (Class 92)": {
+   "cars": 8,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
@@ -10339,7 +10347,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86966 à destination de Avignon-Centre. Il desservira Vias et Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Vias et Agde."
     },
     {
      "when": {
@@ -10398,7 +10406,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86966 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10451,7 +10459,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876206 à destination de Nîmes. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Nîmes. Il desservira Agde."
     },
     {
      "when": {
@@ -10504,7 +10512,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 6202 à destination de Paris-Gare de Lyon. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Paris-Gare de Lyon. Il desservira Agde."
     },
     {
      "when": {
@@ -10557,7 +10565,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 9862 à destination de Bruxelles-Midi. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Bruxelles-Midi. Il desservira Agde."
     },
     {
      "when": {
@@ -10610,7 +10618,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876432 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10663,7 +10671,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876422 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10716,7 +10724,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876414 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10769,7 +10777,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86998 à destination de Nîmes. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Nîmes. Il desservira Agde."
     },
     {
      "when": {
@@ -10822,7 +10830,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86996 à destination de Nîmes. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Nîmes. Il desservira Agde."
     },
     {
      "when": {
@@ -10881,7 +10889,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86994 à destination de Avignon-Centre. Il desservira Vias et Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Vias et Agde."
     },
     {
      "when": {
@@ -10946,7 +10954,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86992 à destination de Avignon-Centre. Il desservira Vias et Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Vias et Agde."
     },
     {
      "when": {
@@ -11058,7 +11066,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86985 à destination de Portbou. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Portbou. Il desservira Béziers."
     },
     {
      "when": {
@@ -11111,7 +11119,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 9836 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11164,7 +11172,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 6221 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11217,7 +11225,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86967 à destination de Portbou. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Portbou. Il desservira Béziers."
     },
     {
      "when": {
@@ -11270,7 +11278,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876433 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11323,7 +11331,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876431 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11376,7 +11384,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876429 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11435,7 +11443,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876313 à destination de Narbonne. Il desservira Vias et Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Vias et Béziers."
     },
     {
      "when": {
@@ -11494,7 +11502,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876427 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11547,7 +11555,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876427 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11600,7 +11608,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876425 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11653,7 +11661,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876423 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11706,7 +11714,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86989 à destination de Portbou. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Portbou. Il desservira Béziers."
     },
     {
      "when": {
@@ -12036,7 +12044,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to London Euston. This train will call at Birmingham International, Coventry and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Birmingham International, Coventry and London Euston."
     },
     {
      "when": {
@@ -12140,7 +12148,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to London Euston. This train will call at Birmingham International, Coventry, Rugby, Milton Keynes Central, Watford Junction and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Birmingham International, Coventry, Rugby, Milton Keynes Central, Watford Junction and London Euston."
     },
     {
      "when": {
@@ -12253,7 +12261,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this BMH–MAN service to Manchester Piccadilly. This train will call at Birmingham International, Birmingham New Street, Wolverhampton and Stafford."
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Birmingham International, Birmingham New Street, Wolverhampton and Stafford."
     },
     {
      "when": {
@@ -12417,7 +12425,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Birmingham International and Coventry."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Birmingham International and Coventry."
     },
     {
      "when": {
@@ -14018,7 +14026,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this BRI–MAN service to Manchester Piccadilly. This train will call at Macclesfield."
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Macclesfield."
     },
     {
      "when": {
@@ -14343,7 +14351,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to Edinburgh Waverley. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
+     "text": "Welcome aboard this Avanti West Coast service to Edinburgh Waverley. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
     },
     {
      "when": {
@@ -14422,7 +14430,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to Glasgow Central. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
+     "text": "Welcome aboard this Avanti West Coast service to Glasgow Central. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
     },
     {
      "when": {
@@ -14535,8 +14543,8 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "London Euston",
-    "unit": "Class 323",
-    "cars": 3,
+    "unit": "Mark 5 sleeper coaches (Class 92)",
+    "cars": 8,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
@@ -14567,7 +14575,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe."
+     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Crewe."
     },
     {
      "when": {
@@ -14632,7 +14640,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Wigan North Western, Warrington Bank Quay and Crewe."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Wigan North Western, Warrington Bank Quay and Crewe."
     },
     {
      "when": {
@@ -15068,7 +15076,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT C service to London Euston. This train will call at Stafford and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stafford and London Euston."
     },
     {
      "when": {
@@ -15126,7 +15134,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Stafford."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stafford."
     },
     {
      "when": {
@@ -15139,7 +15147,86 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "scotrail-semi-fast-edinburgh-waverley-glasgow-queen-street",
+   "id": "lumo-long-edinburgh-waverley-glasgow-queen-street",
+   "corridor": "edinburgh-waverley-glasgow-queen-street",
+   "path": "main",
+   "relation": 20149511,
+   "service": {
+    "operator": "Lumo",
+    "headsign": "Glasgow Queen Street",
+    "unit": "Class 803",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "London King's Cross",
+    "note": "From OpenStreetMap's route relation 20149511 (Lumo: London King's Cross => Glasgow Queen Street, operator Lumo): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "edinburgh-waverley",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "haymarket",
+     "platform": "2",
+     "arr": 3,
+     "dep": 4
+    },
+    {
+     "place": "falkirk-high",
+     "platform": "2",
+     "arr": 20,
+     "dep": 20
+    },
+    {
+     "place": "glasgow-queen-street",
+     "platform": "5",
+     "arr": 35
+    }
+   ],
+   "minutes": [
+    52
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Lumo service to Glasgow Queen Street. This train will call at Haymarket, Falkirk High and Glasgow Queen Street."
+    },
+    {
+     "when": {
+      "approach": "haymarket"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Haymarket. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "falkirk-high"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Falkirk High. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "glasgow-queen-street"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Glasgow Queen Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with Lumo."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "scotrail-semi-fast-edinburgh-waverley-glasgow-queen-street-2",
    "corridor": "edinburgh-waverley-glasgow-queen-street",
    "path": "main",
    "relation": 6418437,
@@ -15191,12 +15278,12 @@
     },
     {
      "place": "glasgow-queen-street",
-     "platform": "7",
+     "platform": "5",
      "arr": 40
     }
    ],
    "minutes": [
-    45
+    38
    ],
    "hours": [
     6,
@@ -15255,85 +15342,6 @@
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "lumo-long-edinburgh-waverley-glasgow-queen-street-2",
-   "corridor": "edinburgh-waverley-glasgow-queen-street",
-   "path": "main",
-   "relation": 20149511,
-   "service": {
-    "operator": "Lumo",
-    "headsign": "Glasgow Queen Street",
-    "unit": "Class 803",
-    "cars": 5,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "London King's Cross",
-    "note": "From OpenStreetMap's route relation 20149511 (Lumo: London King's Cross => Glasgow Queen Street, operator Lumo): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "edinburgh-waverley",
-     "platform": "15",
-     "dep": 0
-    },
-    {
-     "place": "haymarket",
-     "platform": "2",
-     "arr": 3,
-     "dep": 4
-    },
-    {
-     "place": "falkirk-high",
-     "platform": "2",
-     "arr": 20,
-     "dep": 20
-    },
-    {
-     "place": "glasgow-queen-street",
-     "platform": "7",
-     "arr": 35
-    }
-   ],
-   "minutes": [
-    43
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Lumo service to Glasgow Queen Street. This train will call at Haymarket, Falkirk High and Glasgow Queen Street."
-    },
-    {
-     "when": {
-      "approach": "haymarket"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Haymarket. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "falkirk-high"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Falkirk High. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "glasgow-queen-street"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Glasgow Queen Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with Lumo."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "scotrail-long-edinburgh-waverley-haymarket-3",
@@ -15514,7 +15522,7 @@
     },
     {
      "place": "glasgow-queen-street",
-     "platform": "7",
+     "platform": "5",
      "arr": 33
     }
    ],
@@ -15593,7 +15601,7 @@
     },
     {
      "place": "glasgow-queen-street",
-     "platform": "7",
+     "platform": "5",
      "arr": 33
     }
    ],
@@ -15967,7 +15975,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "3",
+     "platform": "4",
      "dep": 0
     },
     {
@@ -16085,7 +16093,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "3",
+     "platform": "4",
      "dep": 0
     },
     {
@@ -16164,7 +16172,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "3",
+     "platform": "4",
      "dep": 0
     },
     {
@@ -16242,7 +16250,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "3",
+     "platform": "4",
      "dep": 0
     },
     {
@@ -16321,7 +16329,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "3",
+     "platform": "4",
      "dep": 0
     },
     {
@@ -16383,19 +16391,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "great-western-railway-long-exeter-st-davids-plymouth",
+   "id": "great-western-railway-semi-fast-exeter-st-davids-plymouth",
    "corridor": "exeter-st-davids-plymouth",
    "path": "main",
    "relation": 125414,
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Penzance",
-    "unit": "Class 802 IET",
-    "cars": 5,
-    "kind": "intercity",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 125414 (GWR: London Paddington → Penzance, ref PAD–PNZ, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 125414 (GWR: London Paddington → Penzance, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -16406,27 +16414,27 @@
     {
      "place": "newton-abbot",
      "platform": "1",
-     "arr": 18,
-     "dep": 19
+     "arr": 19,
+     "dep": 20
     },
     {
      "place": "totnes",
      "platform": "1",
-     "arr": 29,
-     "dep": 29
+     "arr": 30,
+     "dep": 30
     },
     {
      "place": "plymouth",
      "platform": "5",
-     "arr": 50
+     "arr": 52
     }
    ],
    "minutes": [
-    1
+    44
    ],
    "hours": [
-    7,
-    21
+    6,
+    23
    ],
    "announcements": [
     {
@@ -16434,7 +16442,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this PAD–PNZ service to Penzance. This train will call at Newton Abbot, Totnes and Plymouth."
+     "text": "Welcome aboard this Great Western Railway service to Penzance. This train will call at Newton Abbot, Totnes and Plymouth."
     },
     {
      "when": {
@@ -16459,7 +16467,7 @@
     }
    ],
    "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "crosscountry-long-exeter-st-davids-plymouth-2",
@@ -16473,8 +16481,8 @@
     "cars": 4,
     "kind": "intercity",
     "lang": "en-GB",
-    "origin": "Edinburgh Waverley",
-    "note": "From OpenStreetMap's route relation 6396488 (CrossCountry: Edinburgh → Plymouth, ref EDB–PLY, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Edinburgh",
+    "note": "From OpenStreetMap's route relation 6396488 (CrossCountry: Edinburgh → Plymouth, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -16513,7 +16521,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this EDB–PLY service to Plymouth. This train will call at Newton Abbot, Totnes and Plymouth."
+     "text": "Welcome aboard this CrossCountry service to Plymouth. This train will call at Newton Abbot, Totnes and Plymouth."
     },
     {
      "when": {
@@ -16736,31 +16744,31 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "great-western-railway-long-plymouth-exeter-st-davids",
+   "id": "great-western-railway-semi-fast-plymouth-exeter-st-davids",
    "corridor": "plymouth-exeter-st-davids",
    "path": "main",
    "relation": 9774000,
    "service": {
     "operator": "Great Western Railway",
     "headsign": "London Paddington",
-    "unit": "Class 802 IET",
-    "cars": 5,
-    "kind": "intercity",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "Penzance",
-    "note": "From OpenStreetMap's route relation 9774000 (GWR: Penzance → London Paddington, ref PNZ–PAD, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9774000 (GWR: Penzance → London Paddington, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
      "place": "plymouth",
-     "platform": "7",
+     "platform": "6",
      "dep": 0
     },
     {
      "place": "totnes",
      "platform": "2",
-     "arr": 21,
-     "dep": 21
+     "arr": 22,
+     "dep": 22
     },
     {
      "place": "newton-abbot",
@@ -16771,15 +16779,15 @@
     {
      "place": "exeter-st-davids",
      "platform": "6",
-     "arr": 50
+     "arr": 51
     }
    ],
    "minutes": [
-    51
+    22
    ],
    "hours": [
-    7,
-    21
+    6,
+    23
    ],
    "announcements": [
     {
@@ -16787,7 +16795,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this PNZ–PAD service to London Paddington. This train will call at Totnes, Newton Abbot and Exeter St Davids."
+     "text": "Welcome aboard this Great Western Railway service to London Paddington. This train will call at Totnes, Newton Abbot and Exeter St Davids."
     },
     {
      "when": {
@@ -16812,7 +16820,7 @@
     }
    ],
    "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "crosscountry-long-plymouth-exeter-st-davids-2",
@@ -16821,18 +16829,18 @@
    "relation": 6396489,
    "service": {
     "operator": "CrossCountry",
-    "headsign": "Edinburgh Waverley",
+    "headsign": "Edinburgh",
     "unit": "Class 220 Voyager",
     "cars": 4,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Plymouth",
-    "note": "From OpenStreetMap's route relation 6396489 (CrossCountry: Plymouth → Edinburgh, ref PLY–EDB, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 6396489 (CrossCountry: Plymouth → Edinburgh, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
      "place": "plymouth",
-     "platform": "7",
+     "platform": "6",
      "dep": 0
     },
     {
@@ -16866,7 +16874,86 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this PLY–EDB service to Edinburgh Waverley. This train will call at Totnes, Newton Abbot and Exeter St Davids."
+     "text": "Welcome aboard this CrossCountry service to Edinburgh. This train will call at Totnes, Newton Abbot and Exeter St Davids."
+    },
+    {
+     "when": {
+      "approach": "totnes"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Totnes. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "newton-abbot"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Newton Abbot. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "exeter-st-davids"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Exeter St Davids. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "crosscountry-long-plymouth-exeter-st-davids-3",
+   "corridor": "plymouth-exeter-st-davids",
+   "path": "main",
+   "relation": 21116357,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Glasgow Central",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Plymouth",
+    "note": "From OpenStreetMap's route relation 21116357 (CrossCountry: Plymouth → Glasgow Central, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "plymouth",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "totnes",
+     "platform": "2",
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "newton-abbot",
+     "platform": "3",
+     "arr": 32,
+     "dep": 33
+    },
+    {
+     "place": "exeter-st-davids",
+     "platform": "6",
+     "arr": 50
+    }
+   ],
+   "minutes": [
+    23
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CrossCountry service to Glasgow Central. This train will call at Totnes, Newton Abbot and Exeter St Davids."
     },
     {
      "when": {
@@ -16911,7 +16998,7 @@
    "calls": [
     {
      "place": "fort-william",
-     "platform": "2",
+     "platform": "1",
      "dep": 0
     },
     {
@@ -17067,7 +17154,7 @@
    "calls": [
     {
      "place": "fort-william",
-     "platform": "2",
+     "platform": "1",
      "dep": 0
     },
     {
@@ -17186,7 +17273,7 @@
     },
     {
      "place": "fort-william",
-     "platform": "2",
+     "platform": "1",
      "arr": 74
     }
    ],
@@ -17266,7 +17353,7 @@
       "approach": "fort-william"
      },
      "lang": "en-GB",
-     "text": "The next station is Fort William. Doors will open on the right side."
+     "text": "The next station is Fort William. Doors will open on the left side."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a branch line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
@@ -17294,7 +17381,7 @@
     },
     {
      "place": "fort-william",
-     "platform": "2",
+     "platform": "1",
      "arr": 59
     }
    ],
@@ -18396,17 +18483,17 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "Fort William",
-    "unit": "Class 195",
-    "cars": 2,
+    "unit": "Mark 5 sleeper coaches (Class 73/9)",
+    "cars": 6,
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
    },
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "9",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -18424,73 +18511,73 @@
     {
      "place": "helensburgh-upper",
      "platform": "1",
-     "arr": 34,
-     "dep": 34
+     "arr": 35,
+     "dep": 35
     },
     {
      "place": "garelochhead",
      "platform": "1",
-     "arr": 44,
-     "dep": 44
+     "arr": 46,
+     "dep": 46
     },
     {
      "place": "arrochar-and-tarbet",
      "platform": "2",
-     "arr": 61,
-     "dep": 61
+     "arr": 63,
+     "dep": 63
     },
     {
      "place": "ardlui",
      "platform": "2",
-     "arr": 73,
-     "dep": 73
+     "arr": 75,
+     "dep": 75
     },
     {
      "place": "crianlarich",
      "platform": "2",
-     "arr": 87,
-     "dep": 87
+     "arr": 90,
+     "dep": 90
     },
     {
      "place": "upper-tyndrum",
      "platform": "1",
-     "arr": 96,
-     "dep": 96
+     "arr": 99,
+     "dep": 99
     },
     {
      "place": "bridge-of-orchy",
      "platform": "1",
-     "arr": 107,
-     "dep": 107
+     "arr": 110,
+     "dep": 110
     },
     {
      "place": "corrour",
      "platform": "2",
-     "arr": 132,
-     "dep": 132
+     "arr": 136,
+     "dep": 136
     },
     {
      "place": "tulloch",
      "platform": "2",
-     "arr": 147,
-     "dep": 147
+     "arr": 151,
+     "dep": 151
     },
     {
      "place": "roy-bridge",
      "platform": "1",
-     "arr": 156,
-     "dep": 156
+     "arr": 161,
+     "dep": 161
     },
     {
      "place": "spean-bridge",
      "platform": "2",
-     "arr": 162,
-     "dep": 162
+     "arr": 167,
+     "dep": 167
     },
     {
      "place": "fort-william",
      "platform": "2",
-     "arr": 173
+     "arr": 178
     }
    ],
    "minutes": [
@@ -18506,7 +18593,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to Fort William. This train will call at Dalmuir, Dumbarton Central, Helensburgh Upper, Garelochhead, Arrochar and Tarbet, Ardlui, Crianlarich, Upper Tyndrum, Bridge of Orchy, Corrour, Tulloch, Roy Bridge, Spean Bridge and Fort William."
+     "text": "Welcome aboard this Caledonian Sleeper service to Fort William. This train will call at Dalmuir, Dumbarton Central, Helensburgh Upper, Garelochhead, Arrochar and Tarbet, Ardlui, Crianlarich, Upper Tyndrum, Bridge of Orchy, Corrour, Tulloch, Roy Bridge, Spean Bridge and Fort William."
     },
     {
      "when": {
@@ -18590,7 +18677,7 @@
       "approach": "roy-bridge"
      },
      "lang": "en-GB",
-     "text": "The next station is Roy Bridge. Doors will open on the right side."
+     "text": "The next station is Roy Bridge. Doors will open on the left side."
     },
     {
      "when": {
@@ -18628,7 +18715,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "9",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -18825,7 +18912,7 @@
       "approach": "roy-bridge"
      },
      "lang": "en-GB",
-     "text": "The next station is Roy Bridge. Doors will open on the right side."
+     "text": "The next station is Roy Bridge. Doors will open on the left side."
     },
     {
      "when": {
@@ -18863,7 +18950,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "9",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -18993,7 +19080,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "9",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -19071,7 +19158,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "9",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -19119,7 +19206,7 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "scotrail-semi-fast-glasgow-queen-street-westerton-7",
+   "id": "scotrail-semi-fast-glasgow-queen-street-westerton-6",
    "corridor": "glasgow-queen-street-fort-william",
    "path": "main",
    "relation": 300370,
@@ -19136,7 +19223,7 @@
    "calls": [
     {
      "place": "glasgow-queen-street",
-     "platform": "9",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -19146,7 +19233,7 @@
     }
    ],
    "minutes": [
-    18
+    17
    ],
    "hours": [
     6,
@@ -19169,6 +19256,241 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "caledonian-sleeper-long-fort-william-glasgow-queen-street",
+   "corridor": "fort-william-glasgow-queen-street",
+   "path": "main",
+   "relation": 3224914,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
+    "unit": "Mark 5 sleeper coaches (Class 73/9)",
+    "cars": 6,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
+   },
+   "calls": [
+    {
+     "place": "fort-william",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "spean-bridge",
+     "platform": "2",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "roy-bridge",
+     "platform": "1",
+     "arr": 17,
+     "dep": 17
+    },
+    {
+     "place": "tulloch",
+     "platform": "1",
+     "arr": 27,
+     "dep": 27
+    },
+    {
+     "place": "corrour",
+     "platform": "1",
+     "arr": 42,
+     "dep": 42
+    },
+    {
+     "place": "rannoch",
+     "platform": "1",
+     "arr": 53,
+     "dep": 53
+    },
+    {
+     "place": "bridge-of-orchy",
+     "platform": "2",
+     "arr": 72,
+     "dep": 72
+    },
+    {
+     "place": "upper-tyndrum",
+     "platform": "1",
+     "arr": 83,
+     "dep": 83
+    },
+    {
+     "place": "crianlarich",
+     "platform": "1",
+     "arr": 91,
+     "dep": 91
+    },
+    {
+     "place": "ardlui",
+     "platform": "1",
+     "arr": 106,
+     "dep": 106
+    },
+    {
+     "place": "arrochar-and-tarbet",
+     "platform": "1",
+     "arr": 119,
+     "dep": 119
+    },
+    {
+     "place": "garelochhead",
+     "platform": "2",
+     "arr": 136,
+     "dep": 136
+    },
+    {
+     "place": "helensburgh-upper",
+     "platform": "1",
+     "arr": 146,
+     "dep": 146
+    },
+    {
+     "place": "dumbarton-central",
+     "platform": "1",
+     "arr": 158,
+     "dep": 159
+    },
+    {
+     "place": "dalmuir",
+     "platform": "2",
+     "arr": 167,
+     "dep": 168
+    },
+    {
+     "place": "glasgow-queen-street",
+     "platform": "9",
+     "arr": 181
+    }
+   ],
+   "minutes": [
+    27
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir and Glasgow Queen Street."
+    },
+    {
+     "when": {
+      "approach": "spean-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Spean Bridge. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "roy-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Roy Bridge. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "tulloch"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tulloch. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "corrour"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Corrour. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "rannoch"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Rannoch. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "bridge-of-orchy"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bridge of Orchy. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "upper-tyndrum"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Upper Tyndrum. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "crianlarich"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crianlarich. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "ardlui"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ardlui. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "arrochar-and-tarbet"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Arrochar and Tarbet. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "garelochhead"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Garelochhead. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "helensburgh-upper"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Helensburgh Upper. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "dumbarton-central"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dumbarton Central. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "dalmuir"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dalmuir. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "glasgow-queen-street"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Glasgow Queen Street. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "scotrail-semi-fast-fort-william-glasgow-queen-street-2",
@@ -19308,7 +19630,7 @@
       "approach": "roy-bridge"
      },
      "lang": "en-GB",
-     "text": "The next station is Roy Bridge. Doors will open on the right side."
+     "text": "The next station is Roy Bridge. Doors will open on the left side."
     },
     {
      "when": {
@@ -19404,261 +19726,6 @@
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "caledonian-sleeper-long-fort-william-london-euston",
-   "corridor": "fort-william-glasgow-queen-street",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "glasgow-queen-street-edinburgh-waverley",
-     "path": "main",
-     "from": "glasgow-queen-street",
-     "call": 15,
-     "cross": true
-    }
-   ],
-   "relation": 3224914,
-   "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "London Euston",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from fort-william-glasgow-queen-street to glasgow-queen-street-edinburgh-waverley. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "fort-william",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "spean-bridge",
-     "platform": "2",
-     "arr": 11,
-     "dep": 12
-    },
-    {
-     "place": "roy-bridge",
-     "platform": "1",
-     "arr": 17,
-     "dep": 18
-    },
-    {
-     "place": "tulloch",
-     "platform": "1",
-     "arr": 26,
-     "dep": 27
-    },
-    {
-     "place": "corrour",
-     "platform": "1",
-     "arr": 42,
-     "dep": 43
-    },
-    {
-     "place": "rannoch",
-     "platform": "1",
-     "arr": 52,
-     "dep": 53
-    },
-    {
-     "place": "bridge-of-orchy",
-     "platform": "2",
-     "arr": 71,
-     "dep": 72
-    },
-    {
-     "place": "upper-tyndrum",
-     "platform": "1",
-     "arr": 82,
-     "dep": 83
-    },
-    {
-     "place": "crianlarich",
-     "platform": "1",
-     "arr": 90,
-     "dep": 91
-    },
-    {
-     "place": "ardlui",
-     "platform": "1",
-     "arr": 105,
-     "dep": 106
-    },
-    {
-     "place": "arrochar-and-tarbet",
-     "platform": "1",
-     "arr": 117,
-     "dep": 118
-    },
-    {
-     "place": "garelochhead",
-     "platform": "2",
-     "arr": 134,
-     "dep": 135
-    },
-    {
-     "place": "helensburgh-upper",
-     "platform": "1",
-     "arr": 145,
-     "dep": 146
-    },
-    {
-     "place": "dumbarton-central",
-     "platform": "1",
-     "arr": 157,
-     "dep": 158
-    },
-    {
-     "place": "dalmuir",
-     "platform": "2",
-     "arr": 165,
-     "dep": 166
-    },
-    {
-     "place": "glasgow-queen-street",
-     "platform": "9",
-     "arr": 178,
-     "dep": 178
-    },
-    {
-     "place": "edinburgh-waverley",
-     "platform": "13",
-     "arr": 210
-    }
-   ],
-   "minutes": [
-    40
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir, Glasgow Queen Street and Edinburgh Waverley."
-    },
-    {
-     "when": {
-      "approach": "spean-bridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Spean Bridge."
-    },
-    {
-     "when": {
-      "approach": "roy-bridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Roy Bridge."
-    },
-    {
-     "when": {
-      "approach": "tulloch"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Tulloch."
-    },
-    {
-     "when": {
-      "approach": "corrour"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Corrour."
-    },
-    {
-     "when": {
-      "approach": "rannoch"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Rannoch."
-    },
-    {
-     "when": {
-      "approach": "bridge-of-orchy"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Bridge of Orchy."
-    },
-    {
-     "when": {
-      "approach": "upper-tyndrum"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Upper Tyndrum."
-    },
-    {
-     "when": {
-      "approach": "crianlarich"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crianlarich."
-    },
-    {
-     "when": {
-      "approach": "ardlui"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Ardlui."
-    },
-    {
-     "when": {
-      "approach": "arrochar-and-tarbet"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Arrochar and Tarbet."
-    },
-    {
-     "when": {
-      "approach": "garelochhead"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Garelochhead."
-    },
-    {
-     "when": {
-      "approach": "helensburgh-upper"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Helensburgh Upper."
-    },
-    {
-     "when": {
-      "approach": "dumbarton-central"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Dumbarton Central."
-    },
-    {
-     "when": {
-      "approach": "dalmuir"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Dalmuir."
-    },
-    {
-     "when": {
-      "approach": "glasgow-queen-street"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Glasgow Queen Street."
-    },
-    {
-     "when": {
-      "approach": "edinburgh-waverley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Edinburgh Waverley."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   },
   {
    "id": "northern-stopper-hazel-grove-sheffield",
@@ -19871,7 +19938,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Dore and Totley, Chinley, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Dore and Totley, Chinley, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -20001,7 +20068,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Stockport, Manchester Piccadilly, Manchester Oxford Road, Warrington Central, Widnes, Liverpool South Parkway and Liverpool Lime Street."
+     "text": "Welcome aboard this East Midlands Railway service to Liverpool Lime Street. This train will call at Stockport, Manchester Piccadilly, Manchester Oxford Road, Warrington Central, Widnes, Liverpool South Parkway and Liverpool Lime Street."
     },
     {
      "when": {
@@ -20625,7 +20692,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NR 07 service to Carlisle. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield, Long Preston, Settle, Horton-in-Ribblesdale, Ribblehead, Dent, Garsdale, Kirkby Stephen, Appleby, Langwathby, Lazonby and Kirkoswald, Armathwaite and Carlisle."
+     "text": "Welcome aboard this Northern service to Carlisle. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield, Long Preston, Settle, Horton-in-Ribblesdale, Ribblehead, Dent, Garsdale, Kirkby Stephen, Appleby, Langwathby, Lazonby and Kirkoswald, Armathwaite and Carlisle."
     },
     {
      "when": {
@@ -20827,7 +20894,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NR 07 service to Morecambe. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield and Long Preston."
+     "text": "Welcome aboard this Northern service to Morecambe. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield and Long Preston."
     },
     {
      "when": {
@@ -20913,7 +20980,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this PLY–EDB service to Edinburgh Waverley. This train will call at York."
+     "text": "Welcome aboard this CrossCountry service to Edinburgh Waverley. This train will call at York."
     },
     {
      "when": {
@@ -20994,7 +21061,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NT service to York. This train will call at Cross Gates, Garforth, East Garforth, Micklefield, Church Fenton and York."
+     "text": "Welcome aboard this Northern service to York. This train will call at Cross Gates, Garforth, East Garforth, Micklefield, Church Fenton and York."
     },
     {
      "when": {
@@ -21080,7 +21147,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this EDB–PLY service to Plymouth. This train will call at Leeds."
+     "text": "Welcome aboard this CrossCountry service to Plymouth. This train will call at Leeds."
     },
     {
      "when": {
@@ -21210,7 +21277,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Manchester Piccadilly. This train will call at Leeds and Huddersfield."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Piccadilly. This train will call at Leeds and Huddersfield."
     },
     {
      "when": {
@@ -21610,7 +21677,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Welcome aboard this 261E service to Rang-du-Fliers - Verton - Berck. This train will call at Lille-Europe and Calais - Fréthun."
+     "text": "Welcome aboard this TER service to Rang-du-Fliers - Verton - Berck. This train will call at Lille-Europe and Calais - Fréthun."
     },
     {
      "when": {
@@ -22719,7 +22786,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Scarborough. This train will call at Liverpool South Parkway, Birchwood, Manchester Oxford Road and Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Scarborough. This train will call at Liverpool South Parkway, Birchwood, Manchester Oxford Road and Manchester Piccadilly."
     },
     {
      "when": {
@@ -22848,7 +22915,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Liverpool - Norwich service to Norwich. This train will call at Liverpool South Parkway, Widnes, Warrington Central, Manchester Oxford Road, Manchester Piccadilly, Stockport and Sheffield."
+     "text": "Welcome aboard this East Midlands Railway service to Norwich. This train will call at Liverpool South Parkway, Widnes, Warrington Central, Manchester Oxford Road, Manchester Piccadilly, Stockport and Sheffield."
     },
     {
      "when": {
@@ -22908,7 +22975,7 @@
    "path": "main",
    "relation": 6354618,
    "service": {
-    "operator": "Transpennine Express",
+    "operator": "TransPennine Express",
     "headsign": "Manchester Airport",
     "unit": "Class 323",
     "cars": 3,
@@ -22941,7 +23008,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Manchester Airport. This train will call at Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Manchester Piccadilly."
     },
     {
      "when": {
@@ -23151,7 +23218,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Manchester Airport. This train will call at Bolton and Manchester Oxford Road."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Bolton and Manchester Oxford Road."
     },
     {
      "when": {
@@ -23216,7 +23283,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Bolton and Preston."
+     "text": "Welcome aboard this TransPennine Express service to Edinburgh Waverley. This train will call at Bolton and Preston."
     },
     {
      "when": {
@@ -23281,7 +23348,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Bolton and Preston."
+     "text": "Welcome aboard this TransPennine Express service to Glasgow Central. This train will call at Bolton and Preston."
     },
     {
      "when": {
@@ -23604,7 +23671,126 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-4",
+   "id": "great-western-railway-semi-fast-london-paddington-reading-4",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 125414,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Penzance",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 125414 (GWR: London Paddington → Penzance, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 26
+    }
+   ],
+   "minutes": [
+    51
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Penzance. This train will call at Reading."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-reading-5",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9774001,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Frome",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9774001 (GWR: London Paddington → Frome, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "twyford",
+     "platform": "1",
+     "arr": 23,
+     "dep": 24
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 29
+    }
+   ],
+   "minutes": [
+    52
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Frome. This train will call at Twyford and Reading."
+    },
+    {
+     "when": {
+      "approach": "twyford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Twyford. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-6",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 9775375,
@@ -23637,7 +23823,7 @@
     }
    ],
    "minutes": [
-    32
+    30
    ],
    "hours": [
     6,
@@ -23670,7 +23856,139 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-5",
+   "id": "great-western-railway-semi-fast-london-paddington-reading-7",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9786303,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Hereford",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9786303 (GWR: London Paddington → Hereford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 31
+    }
+   ],
+   "minutes": [
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Hereford. This train will call at Slough and Reading."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-reading-8",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9786305,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Great Malvern",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9786305 (GWR: London Paddington → Great Malvern, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 31
+    }
+   ],
+   "minutes": [
+    3
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Great Malvern. This train will call at Slough and Reading."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-9",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 16657383,
@@ -23745,7 +24063,7 @@
     }
    ],
    "minutes": [
-    31
+    27
    ],
    "hours": [
     6,
@@ -23827,19 +24145,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "thameslink-semi-fast-london-paddington-ealing-broadway-8",
+   "id": "elizabeth-line-semi-fast-london-paddington-ealing-broadway-13",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 7022860,
    "service": {
-    "operator": "Thameslink",
+    "operator": "Elizabeth line",
     "headsign": "Heathrow Terminal 4",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
+    "unit": "Class 345 Aventra",
+    "cars": 9,
     "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 7022860 (Elizabeth line: Paddington → Heathrow Terminal 4, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 7022860 (Elizabeth line: Paddington → Heathrow Terminal 4, ref Elizabeth, operator GTS Rail Operations): who runs it (Elizabeth line now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -23854,7 +24172,7 @@
     }
    ],
    "minutes": [
-    53
+    18
    ],
    "hours": [
     6,
@@ -23866,7 +24184,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Heathrow Terminal 4. This train will call at Ealing Broadway."
+     "text": "Welcome aboard this Elizabeth line service to Heathrow Terminal 4. This train will call at Ealing Broadway."
     },
     {
      "when": {
@@ -23879,19 +24197,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "thameslink-semi-fast-london-paddington-maidenhead-9",
+   "id": "elizabeth-line-semi-fast-london-paddington-maidenhead-14",
    "corridor": "london-paddington-bristol-temple-meads",
    "path": "main",
    "relation": 9845545,
    "service": {
-    "operator": "Thameslink",
+    "operator": "Elizabeth line",
     "headsign": "Maidenhead",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
+    "unit": "Class 345 Aventra",
+    "cars": 9,
     "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9845545 (Elizabeth line: Paddington → Maidenhead, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 9845545 (Elizabeth line: Paddington → Maidenhead, ref Elizabeth, operator GTS Rail Operations): who runs it (Elizabeth line now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -23914,11 +24232,11 @@
     {
      "place": "maidenhead",
      "platform": "1",
-     "arr": 21
+     "arr": 22
     }
    ],
    "minutes": [
-    10
+    9
    ],
    "hours": [
     6,
@@ -23930,7 +24248,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Maidenhead. This train will call at Ealing Broadway, Slough and Maidenhead."
+     "text": "Welcome aboard this Elizabeth line service to Maidenhead. This train will call at Ealing Broadway, Slough and Maidenhead."
     },
     {
      "when": {
@@ -23951,168 +24269,11 @@
       "approach": "maidenhead"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Maidenhead, where this train terminates. Please take all your belongings with you. Thank you for travelling with Thameslink."
+     "text": "We will shortly be arriving at Maidenhead, where this train terminates. Please take all your belongings with you. Thank you for travelling with Elizabeth line."
     }
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "thameslink-semi-fast-london-paddington-reading-10",
-   "corridor": "london-paddington-bristol-temple-meads",
-   "path": "main",
-   "relation": 10969854,
-   "service": {
-    "operator": "Thameslink",
-    "headsign": "Reading",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
-    "kind": "regional",
-    "lang": "en-GB",
-    "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 10969854 (Elizabeth line: Paddington → Reading, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "london-paddington",
-     "platform": "15",
-     "dep": 0
-    },
-    {
-     "place": "ealing-broadway",
-     "platform": "1",
-     "arr": 6,
-     "dep": 7
-    },
-    {
-     "place": "slough",
-     "platform": "2",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "maidenhead",
-     "platform": "1",
-     "arr": 21,
-     "dep": 22
-    },
-    {
-     "place": "twyford",
-     "platform": "1",
-     "arr": 27,
-     "dep": 28
-    },
-    {
-     "place": "reading",
-     "platform": "7",
-     "arr": 32
-    }
-   ],
-   "minutes": [
-    4
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Reading. This train will call at Ealing Broadway, Slough, Maidenhead, Twyford and Reading."
-    },
-    {
-     "when": {
-      "approach": "ealing-broadway"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Ealing Broadway. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "slough"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Slough. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "maidenhead"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Maidenhead. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "twyford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Twyford. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "reading"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Reading, where this train terminates. Please take all your belongings with you. Thank you for travelling with Thameslink."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "thameslink-semi-fast-london-paddington-ealing-broadway-11",
-   "corridor": "london-paddington-bristol-temple-meads",
-   "path": "main",
-   "relation": 12843954,
-   "service": {
-    "operator": "Thameslink",
-    "headsign": "Heathrow Terminal 5",
-    "unit": "Class 700 Desiro City",
-    "cars": 12,
-    "kind": "regional",
-    "lang": "en-GB",
-    "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 12843954 (Elizabeth line: Paddington → Heathrow Terminal 5, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "london-paddington",
-     "platform": "15",
-     "dep": 0
-    },
-    {
-     "place": "ealing-broadway",
-     "platform": "1",
-     "arr": 6
-    }
-   ],
-   "minutes": [
-    5
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Heathrow Terminal 5. This train will call at Ealing Broadway."
-    },
-    {
-     "when": {
-      "approach": "ealing-broadway"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Ealing Broadway. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "great-western-railway-long-bristol-temple-meads-swindon",
@@ -24246,7 +24407,7 @@
     },
     {
      "place": "london-paddington",
-     "platform": "A",
+     "platform": "4",
      "arr": 80
     }
    ],
@@ -25424,7 +25585,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Manchester Airport. This train will call at Manchester Airport."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Manchester Airport."
     },
     {
      "when": {
@@ -26078,7 +26239,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Redcar Central. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+     "text": "Welcome aboard this TransPennine Express service to Redcar Central. This train will call at Manchester Piccadilly and Manchester Oxford Road."
     },
     {
      "when": {
@@ -26345,7 +26506,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Edinburgh Waverley. This train will call at Manchester Piccadilly."
     },
     {
      "when": {
@@ -26396,7 +26557,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Glasgow Central. This train will call at Manchester Piccadilly."
     },
     {
      "when": {
@@ -26409,7 +26570,230 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "northern-semi-fast-manchester-piccadilly-guide-bridge-3",
+   "id": "transpennine-express-long-manchester-piccadilly-leeds",
+   "corridor": "piccadilly-leeds",
+   "path": "main",
+   "relation": 6357828,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Hull",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 6357828 (North Transpennine: Manchester Piccadilly => Hull, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "stalybridge",
+     "platform": "3",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "mossley",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "slaithwaite",
+     "platform": "1",
+     "arr": 25,
+     "dep": 25
+    },
+    {
+     "place": "huddersfield",
+     "platform": "3",
+     "arr": 31,
+     "dep": 32
+    },
+    {
+     "place": "dewsbury",
+     "platform": "1",
+     "arr": 39,
+     "dep": 39
+    },
+    {
+     "place": "batley",
+     "platform": "1",
+     "arr": 41,
+     "dep": 41
+    },
+    {
+     "place": "leeds",
+     "platform": "13",
+     "arr": 49
+    }
+   ],
+   "minutes": [
+    26
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TransPennine Express service to Hull. This train will call at Stalybridge, Mossley, Slaithwaite, Huddersfield, Dewsbury, Batley and Leeds."
+    },
+    {
+     "when": {
+      "approach": "stalybridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stalybridge. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "mossley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Mossley. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "slaithwaite"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slaithwaite. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "huddersfield"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Huddersfield. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "dewsbury"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dewsbury. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "batley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Batley. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "leeds"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leeds. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-piccadilly-leeds-2",
+   "corridor": "piccadilly-leeds",
+   "path": "main",
+   "relation": 2268969,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Scarborough",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "stalybridge",
+     "platform": "3",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "huddersfield",
+     "platform": "3",
+     "arr": 27,
+     "dep": 28
+    },
+    {
+     "place": "dewsbury",
+     "platform": "1",
+     "arr": 36,
+     "dep": 36
+    },
+    {
+     "place": "leeds",
+     "platform": "13",
+     "arr": 44
+    }
+   ],
+   "minutes": [
+    45
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TransPennine Express service to Scarborough. This train will call at Stalybridge, Huddersfield, Dewsbury and Leeds."
+    },
+    {
+     "when": {
+      "approach": "stalybridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stalybridge. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "huddersfield"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Huddersfield. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "dewsbury"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dewsbury. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "leeds"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leeds. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-manchester-piccadilly-guide-bridge-4",
    "corridor": "piccadilly-leeds",
    "path": "main",
    "relation": 3074625,
@@ -26418,6 +26802,7 @@
     "headsign": "Hadfield via Glossop",
     "unit": "Class 195",
     "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
     "note": "From OpenStreetMap's route relation 3074625 (Northern: Manchester-Glossop/Hadfield, ref 79 (NT), operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -26441,7 +26826,7 @@
     }
    ],
    "minutes": [
-    48
+    49
    ],
    "hours": [
     6,
@@ -26453,7 +26838,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this 79 (NT) service to Hadfield via Glossop. This train will call at Ashburys and Guide Bridge."
+     "text": "Welcome aboard this Northern service to Hadfield via Glossop. This train will call at Ashburys and Guide Bridge."
     },
     {
      "when": {
@@ -26473,27 +26858,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "transpennine-express-long-manchester-piccadilly-hull",
+   "id": "northern-semi-fast-manchester-piccadilly-guide-bridge-5",
    "corridor": "piccadilly-leeds",
    "path": "main",
-   "then": [
-    {
-     "corridor": "leeds-york",
-     "path": "main",
-     "from": "leeds",
-     "call": 7,
-     "cross": true
-    }
-   ],
-   "relation": 6357828,
+   "relation": 22096249,
    "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Hull",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
+    "operator": "Northern",
+    "headsign": "Rose Hill Marple",
+    "unit": "Class 195",
+    "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 6357828 (North Transpennine: Manchester Piccadilly => Hull, ref TP N), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-leeds to leeds-york. The unit from memory of what the operator runs."
+    "note": "From OpenStreetMap's route relation 22096249 (Manchester Piccadilly => Rose Hill Marple, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -26502,55 +26879,114 @@
      "dep": 0
     },
     {
-     "place": "stalybridge",
-     "platform": "3",
-     "arr": 11,
-     "dep": 12
+     "place": "ashburys",
+     "platform": "1",
+     "arr": 4,
+     "dep": 4
     },
     {
-     "place": "mossley",
+     "place": "guide-bridge",
      "platform": "2",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "slaithwaite",
-     "platform": "1",
-     "arr": 26,
-     "dep": 27
-    },
-    {
-     "place": "huddersfield",
-     "platform": "1",
-     "arr": 32,
-     "dep": 33
-    },
-    {
-     "place": "dewsbury",
-     "platform": "1",
-     "arr": 40,
-     "dep": 41
-    },
-    {
-     "place": "batley",
-     "platform": "1",
-     "arr": 43,
-     "dep": 44
-    },
-    {
-     "place": "leeds",
-     "platform": "8",
-     "arr": 52,
-     "dep": 52
-    },
-    {
-     "place": "garforth",
-     "platform": "1",
-     "arr": 60
+     "arr": 8
     }
    ],
    "minutes": [
-    32
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Rose Hill Marple. This train will call at Ashburys and Guide Bridge."
+    },
+    {
+     "when": {
+      "approach": "ashburys"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ashburys. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "guide-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Guide Bridge. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-leeds-manchester-piccadilly",
+   "corridor": "leeds-piccadilly",
+   "path": "main",
+   "relation": 8847849,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Hull",
+    "note": "From OpenStreetMap's route relation 8847849 (North Transpennine: Hull => Manchester Piccadilly, operator North TransPennine): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "leeds",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "batley",
+     "platform": "2",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "dewsbury",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "huddersfield",
+     "platform": "2",
+     "arr": 18,
+     "dep": 19
+    },
+    {
+     "place": "slaithwaite",
+     "platform": "2",
+     "arr": 24,
+     "dep": 24
+    },
+    {
+     "place": "mossley",
+     "platform": "1",
+     "arr": 33,
+     "dep": 34
+    },
+    {
+     "place": "stalybridge",
+     "platform": "3",
+     "arr": 37,
+     "dep": 38
+    },
+    {
+     "place": "piccadilly",
+     "platform": "3",
+     "arr": 50
+    }
+   ],
+   "minutes": [
+    30
    ],
    "hours": [
     7,
@@ -26562,66 +26998,126 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Hull. This train will call at Stalybridge, Mossley, Slaithwaite, Huddersfield, Dewsbury, Batley, Leeds and Garforth."
-    },
-    {
-     "when": {
-      "approach": "stalybridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stalybridge."
-    },
-    {
-     "when": {
-      "approach": "mossley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Mossley."
-    },
-    {
-     "when": {
-      "approach": "slaithwaite"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Slaithwaite."
-    },
-    {
-     "when": {
-      "approach": "huddersfield"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Huddersfield."
-    },
-    {
-     "when": {
-      "approach": "dewsbury"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Dewsbury."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Piccadilly. This train will call at Batley, Dewsbury, Huddersfield, Slaithwaite, Mossley, Stalybridge and Manchester Piccadilly."
     },
     {
      "when": {
       "approach": "batley"
      },
      "lang": "en-GB",
-     "text": "The next station is Batley."
+     "text": "The next station is Batley. Doors will open on the left side."
     },
     {
      "when": {
-      "approach": "leeds"
+      "approach": "dewsbury"
      },
      "lang": "en-GB",
-     "text": "The next station is Leeds."
+     "text": "The next station is Dewsbury. Doors will open on the right side."
     },
     {
      "when": {
-      "approach": "garforth"
+      "approach": "huddersfield"
      },
      "lang": "en-GB",
-     "text": "The next station is Garforth."
+     "text": "The next station is Huddersfield. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "slaithwaite"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slaithwaite. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "mossley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Mossley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stalybridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stalybridge. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with TransPennine Express."
     }
    ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-leeds-manchester-piccadilly-2",
+   "corridor": "leeds-piccadilly",
+   "path": "main",
+   "relation": 6363084,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Redcar Central",
+    "note": "From OpenStreetMap's route relation 6363084 (North Transpennine: Redcar Central => Manchester Airport, ref TP N, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "leeds",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "huddersfield",
+     "platform": "2",
+     "arr": 15,
+     "dep": 16
+    },
+    {
+     "place": "piccadilly",
+     "platform": "3",
+     "arr": 43
+    }
+   ],
+   "minutes": [
+    45
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TransPennine Express service to Manchester Piccadilly. This train will call at Huddersfield and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "huddersfield"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Huddersfield. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with TransPennine Express."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "transpennine-express-long-manchester-piccadilly-stockport-2",
@@ -26661,7 +27157,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Cleethorpes. This train will call at Stockport."
+     "text": "Welcome aboard this TransPennine Express service to Cleethorpes. This train will call at Stockport."
     },
     {
      "when": {
@@ -26756,7 +27252,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Wilmslow, Crewe and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stockport, Wilmslow, Crewe and London Euston."
     },
     {
      "when": {
@@ -26877,7 +27373,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Macclesfield, Stoke-on-Trent and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stockport, Macclesfield, Stoke-on-Trent and London Euston."
     },
     {
      "when": {
@@ -26998,7 +27494,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Stoke-on-Trent, Milton Keynes Central and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stockport, Stoke-on-Trent, Milton Keynes Central and London Euston."
     },
     {
      "when": {
@@ -27398,7 +27894,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this MAN–BMH service to Bournemouth. This train will call at Stockport, Macclesfield and Stoke-on-Trent."
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stockport, Macclesfield and Stoke-on-Trent."
     },
     {
      "when": {
@@ -27526,7 +28022,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this XC service to Bournemouth. This train will call at Stockport, Crewe, Stafford, Wolverhampton, Birmingham New Street, Birmingham International and Coventry."
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stockport, Crewe, Stafford, Wolverhampton, Birmingham New Street, Birmingham International and Coventry."
     },
     {
      "when": {
@@ -27638,7 +28134,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this MAN–CDF service to Cardiff Central. This train will call at Stockport, Wilmslow and Crewe."
+     "text": "Welcome aboard this Transport for Wales service to Cardiff Central. This train will call at Stockport, Wilmslow and Crewe."
     },
     {
      "when": {
@@ -28673,7 +29169,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NT service to Hazel Grove. This train will call at Poulton-le-Fylde, Kirkham and Wesham, Preston, Leyland, Buckshaw Parkway, Chorley, Lostock, Bolton, Salford Crescent, Deansgate, Manchester Oxford Road, Manchester Piccadilly, Levenshulme, Heaton Chapel, Stockport, Davenport, Woodsmoor and Hazel Grove."
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Poulton-le-Fylde, Kirkham and Wesham, Preston, Leyland, Buckshaw Parkway, Chorley, Lostock, Bolton, Salford Crescent, Deansgate, Manchester Oxford Road, Manchester Piccadilly, Levenshulme, Heaton Chapel, Stockport, Davenport, Woodsmoor and Hazel Grove."
     },
     {
      "when": {
@@ -29054,7 +29550,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT C service to Holyhead. This train will call at Stafford and Crewe."
+     "text": "Welcome aboard this Avanti West Coast service to Holyhead. This train will call at Stafford and Crewe."
     },
     {
      "when": {
@@ -29095,8 +29591,8 @@
    "service": {
     "operator": "Caledonian Sleeper",
     "headsign": "Fort William",
-    "unit": "Class 323",
-    "cars": 3,
+    "unit": "Mark 5 sleeper coaches (Class 92)",
+    "cars": 8,
     "lang": "en-GB",
     "origin": "London Euston",
     "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from london-euston-rugby to rugby-stafford to stafford-crewe. The unit from memory of what the operator runs."
@@ -29132,7 +29628,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to Fort William. This train will call at Watford Junction and Crewe."
+     "text": "Welcome aboard this Caledonian Sleeper service to Fort William. This train will call at Watford Junction and Crewe."
     },
     {
      "when": {
@@ -29241,7 +29737,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Milton Keynes Central, Stoke-on-Trent, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this Avanti West Coast service to Manchester Piccadilly. This train will call at Milton Keynes Central, Stoke-on-Trent, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -29327,7 +29823,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Crewe."
+     "text": "Welcome aboard this Avanti West Coast service to Manchester Piccadilly. This train will call at Crewe."
     },
     {
      "when": {
@@ -29429,7 +29925,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Stoke-on-Trent, Macclesfield, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this Avanti West Coast service to Manchester Piccadilly. This train will call at Stoke-on-Trent, Macclesfield, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -29540,7 +30036,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to Birmingham New Street. This train will call at Watford Junction, Milton Keynes Central, Rugby, Coventry, Birmingham International and Birmingham New Street."
+     "text": "Welcome aboard this Avanti West Coast service to Birmingham New Street. This train will call at Watford Junction, Milton Keynes Central, Rugby, Coventry, Birmingham International and Birmingham New Street."
     },
     {
      "when": {
@@ -29991,7 +30487,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NR 07 service to Leeds. This train will call at Armathwaite, Lazonby and Kirkoswald, Langwathby, Appleby, Kirkby Stephen, Garsdale, Dent, Ribblehead, Horton-in-Ribblesdale, Settle, Long Preston, Hellifield, Gargrave, Skipton, Keighley, Shipley and Leeds."
+     "text": "Welcome aboard this Northern service to Leeds. This train will call at Armathwaite, Lazonby and Kirkoswald, Langwathby, Appleby, Kirkby Stephen, Garsdale, Dent, Ribblehead, Horton-in-Ribblesdale, Settle, Long Preston, Hellifield, Gargrave, Skipton, Keighley, Shipley and Leeds."
     },
     {
      "when": {
@@ -30167,7 +30663,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Wolverhampton, Sandwell & Dudley and Birmingham New Street."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Wolverhampton, Sandwell & Dudley and Birmingham New Street."
     },
     {
      "when": {
@@ -30240,7 +30736,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this MAN–BMH service to Bournemouth. This train will call at Wolverhampton and Birmingham New Street."
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Wolverhampton and Birmingham New Street."
     },
     {
      "when": {
@@ -30646,7 +31142,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this BRI–MAN service to Manchester Piccadilly. This train will call at Wolverhampton and Stafford."
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Wolverhampton and Stafford."
     },
     {
      "when": {
@@ -30718,7 +31214,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to Edinburgh Waverley. This train will call at Sandwell & Dudley, Wolverhampton and Stafford."
+     "text": "Welcome aboard this Avanti West Coast service to Edinburgh Waverley. This train will call at Sandwell & Dudley, Wolverhampton and Stafford."
     },
     {
      "when": {
@@ -30785,7 +31281,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Birmingham – Shrewsbury service to Shrewsbury. This train will call at Wolverhampton."
+     "text": "Welcome aboard this West Midlands Railway service to Shrewsbury. This train will call at Wolverhampton."
     },
     {
      "when": {
@@ -31104,7 +31600,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CDF–MAN service to Manchester Piccadilly. This train will call at Wilmslow, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this Transport for Wales service to Manchester Piccadilly. This train will call at Wilmslow, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -32257,7 +32753,7 @@
       "board": true
      },
      "lang": "de-CH",
-     "text": "Willkommen im PE nach Zermatt. Nächste Halte: Samedan, Filisur und Tiefencastel."
+     "text": "Willkommen im MGB nach Zermatt. Nächste Halte: Samedan, Filisur und Tiefencastel."
     },
     {
      "when": {
@@ -32725,7 +33221,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN1 service to Brighton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Three Bridges, Haywards Heath, Burgess Hill, Hassocks and Brighton."
+     "text": "Welcome aboard this Southern service to Brighton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Three Bridges, Haywards Heath, Burgess Hill, Hassocks and Brighton."
     },
     {
      "when": {
@@ -32839,7 +33335,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to Brighton. This train will call at Gatwick Airport, Haywards Heath and Brighton."
+     "text": "Welcome aboard this Southern service to Brighton. This train will call at Gatwick Airport, Haywards Heath and Brighton."
     },
     {
      "when": {
@@ -32936,7 +33432,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to Brighton. This train will call at Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks, Preston Park and Brighton."
+     "text": "Welcome aboard this Southern service to Brighton. This train will call at Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks, Preston Park and Brighton."
     },
     {
      "when": {
@@ -33060,7 +33556,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN6.4 service to Littlehampton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks and Preston Park."
+     "text": "Welcome aboard this Southern service to Littlehampton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks and Preston Park."
     },
     {
      "when": {
@@ -33173,7 +33669,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN7.1 service to Eastbourne. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
+     "text": "Welcome aboard this Southern service to Eastbourne. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
     },
     {
      "when": {
@@ -33265,7 +33761,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN7.2 service to Ore. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
+     "text": "Welcome aboard this Southern service to Ore. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
     },
     {
      "when": {
@@ -33381,7 +33877,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN1 service to London Victoria. This train will call at Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport, East Croydon, Clapham Junction and London Victoria."
+     "text": "Welcome aboard this Southern service to London Victoria. This train will call at Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport, East Croydon, Clapham Junction and London Victoria."
     },
     {
      "when": {
@@ -33495,7 +33991,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to London Victoria. This train will call at Haywards Heath, Gatwick Airport and London Victoria."
+     "text": "Welcome aboard this Southern service to London Victoria. This train will call at Haywards Heath, Gatwick Airport and London Victoria."
     },
     {
      "when": {
@@ -33592,7 +34088,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to London Victoria. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Gatwick Airport and London Victoria."
+     "text": "Welcome aboard this Southern service to London Victoria. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Gatwick Airport and London Victoria."
     },
     {
      "when": {
@@ -33716,7 +34212,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TL1 service to Bedford. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
+     "text": "Welcome aboard this Thameslink service to Bedford. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
     },
     {
      "when": {
@@ -33835,7 +34331,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TL6 service to Cambridge. This train will call at Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
+     "text": "Welcome aboard this Thameslink service to Cambridge. This train will call at Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
     },
     {
      "when": {

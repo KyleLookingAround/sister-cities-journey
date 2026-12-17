@@ -24,6 +24,13 @@ export default async function ({ open, ok, side, out }) {
         await page.evaluate(() => document.querySelector('.start .go .primary').click());
         const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
         ok('ride: Start dismisses the start screen and shows the HUD', begun && await page.locator('.hud:not(.gone)').count() === 1);
+        // the cars' plainer seats (for a car seen from another) are built after the first frame, a few seats at a time
+        // (about 4 ms a slice), so no one frame waits for a car's worth: counted in slices and frames, not timed (a software
+        // renderer's frame takes seconds, and the slices come about one a frame there)
+        const f0 = await page.evaluate(() => window.__frames ?? 0);
+        const far = await page.waitForFunction(f0 => { const f = window.__view.farSeats(); return f.length && f.every(n => n > 0) || (window.__frames ?? 0) - f0 > 400 ? f : null; }, f0, { timeout: 900000, polling: 250 }).then(h => h.jsonValue(), () => page.evaluate(() => window.__view.farSeats()));
+        const slices = await page.evaluate(() => window.__view.farSlices());
+        ok('ride: every car\'s far seats are built soon after the start, over many slices', Array.isArray(far) && far.length > 0 && far.every(n => n > 0) && slices > 2 * far.length, `${JSON.stringify(far)}, ${slices} slices`);
         // the clock runs: the journey's time moves on with the page's frame time (not the wall clock, which a loaded machine
         // stretches), and at 4x it moves four times as far for the same frame time
         const sample = () => page.evaluate(() => ({ t: window.__journey.t, f: window.__frameT ?? 0 }));

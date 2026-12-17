@@ -71,11 +71,15 @@ if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node to
 // ---- the skeleton's stations, by name ----
 const skFile = join(root, 'src/data/network/skeleton/index.json');
 const SKELETON = existsSync(skFile) ? withIds(JSON.parse(readFileSync(skFile, 'utf8'))) : null;
-function skeletonByName(name, near) {
+// (the line's own country first, and never a namesake in another country when there's no station before it or it's half
+// a world from that one: the skeleton may hold only the other Tamworth, or Rugby, North Dakota)
+function skeletonByName(name, near, cc) {
   if (!SKELETON) return null;
   const s = slug(name), hits = SKELETON.places.filter(p => slug(p[1]) === s || slug(p[1].replace(/\s*\(.*\)$/, '')) === s || (p[6] ?? []).some(a => slug(a) === s));
   const d = p => near ? Math.hypot(p[2] - near.lat, (p[3] - near.lon) * 0.6) : 0;
-  return hits.sort((a, b) => d(a) - d(b))[0] ?? null;
+  const away = p => cc && SKELETON.regions[p[4]]?.country !== cc ? 1 : 0;
+  const best = hits.sort((a, b) => away(a) - away(b) || d(a) - d(b))[0];
+  return best && !(away(best) && (!near || d(best) > 5)) ? best : null;
 }
 
 // ---- Nominatim, politely, cached ----
@@ -197,7 +201,7 @@ if (rec.relation && !rec.stations) {
     // the skeleton's station of that name (src/data/network/skeleton/index.json: every station of its countries, from
     // OSM), the nearest to the one before (an Adlington in Cheshire, not Lancashire's): its id, so built and skeleton are
     // one station from the start
-    const sk = skeletonByName(name, prev);
+    const sk = skeletonByName(name, prev, rec.country);
     // (the index leaves out an id that is the name's own: src/sim/skeleton.ts, idsOf)
     if (sk) { specs.push({ id: sk[0] || slug(sk[1]), name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
     // a station node first, else a public transport station, else the station's building (OSM sometimes has only that

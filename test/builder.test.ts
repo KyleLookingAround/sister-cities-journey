@@ -74,3 +74,15 @@ test('builder: the trains come from the route relation, run times grow, operator
   const r = core.runTimes([{ at: 0 }, { at: 1000, dwell: 30 }, { at: 3000 }], [[0, 60]], { vmax: 100, accel: 0.8 });
   assert.ok(r[1] > 60 && r[2] - r[1] > r[1], 'longer between further stops');
 });
+
+test('builder: a platform is beside only tracks as deep as it, and the Elizabeth line is its own operator', () => {
+  // two levels or more below ground (OSM's layer, else its level): a deep-level line and its platforms, not a main line
+  // under a station's roof tagged a tunnel (layer -1) nor a platform a floor down
+  assert.equal(core.deep({ tunnel: 'yes', layer: '-2', level: '-2' }), true, "the Elizabeth line's tracks under Paddington");
+  assert.equal(core.deep({ railway: 'platform', level: '-5', tunnel: 'yes' }), true, 'its platforms A and B');
+  assert.equal(core.deep({ tunnel: 'yes', layer: '-1' }), false, "the main line's tracks under the shed");
+  assert.equal(core.deep({ railway: 'platform', level: '-1' }), false, 'a platform a floor down');
+  assert.equal(core.deep({ railway: 'rail' }), false, 'on the ground');
+  assert.equal(core.OPERATOR_NOW['GTS Rail Operations'], 'Elizabeth line');
+  assert.ok(core.OPERATOR_UNITS['Elizabeth line']);
+});

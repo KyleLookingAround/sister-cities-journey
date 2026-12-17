@@ -7,9 +7,10 @@
       "places": [
         "watford-junction",
         "crewe",
-        "preston"
+        "preston",
+        "glasgow-queen-street"
       ],
-      "note": "From memory, not a timetable: the sleeper picks up only at its English calls going north and sets down only at them coming south, so nobody rides it London to Crewe; its calls in Scotland are open (Edinburgh to Fort William is sold). Carstairs on the Lowland is left out, not being sure of it."
+      "note": "From memory, not a timetable: the sleeper picks up only at its English calls going north and sets down only at them coming south, so nobody rides it London to Crewe; its calls in Scotland are open (Edinburgh to Fort William is sold) but Glasgow Queen Street, where the Fort William portion only picks up going north and only sets down coming south (ScotRail's sleeper page and timetable notes, checked 17 December 2026). Carstairs on the Lowland is left out, not being sure of it."
     },
     {
       "operator": "ÖBB Nightjet",
