@@ -122,6 +122,12 @@ export const OPERATOR_UNITS = {
   // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services)
   'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
 };
+/** What a train calls itself on board: its route's ref where that is its name, a word (the Jacobite, North Clyde) or,
+ *  outside Britain, a line's designation (RE 10, S1, IR38); else its brand or operator. A ref is mostly a timetable code
+ *  (VT E, XC, TP NW, BMH–MAN, SN1, a French train's number), and Britain's announcements name the operator. */
+export const isRefName = ref => /^[A-Z][a-z]+( [A-Z][a-z]+)*$/.test(ref ?? '');
+export const isLineRef = ref => /^[A-Z]{1,3} ?\d{1,3}[a-z]?$/.test(ref ?? '');
+export const nameOnBoard = (ref, op, cc, brand) => ref && (isRefName(ref) || cc !== 'GB' && isLineRef(ref)) && !(op ?? '').startsWith(ref) ? ref : (isRefName(brand) ? brand : op);
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || t.highspeed === 'yes' || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator} ${t.network}`) ? 'fast'
   : /long_distance|night|international/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
@@ -1108,7 +1114,7 @@ function servicesOf(c) {
     const offset = hash(id) % every;
     const minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
     const callNames = calls.slice(1).map(i => nameOf(stations[i].id));
-    const lname = t.ref && !/^[A-Z]{1,3}$/.test(t.ref) ? `${t.ref}` : op;
+    const lname = nameOnBoard(t.ref, op, ctx.countryCode, t.brand);
     // in the language of the country it starts in; approaching each call, that country's language first and then the
     // train's own if it's another (a train crossing a border speaks both)
     const lang0 = langAt(calls[0]);

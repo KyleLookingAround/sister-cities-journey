@@ -10347,7 +10347,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86966 à destination de Avignon-Centre. Il desservira Vias et Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Vias et Agde."
     },
     {
      "when": {
@@ -10406,7 +10406,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86966 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10459,7 +10459,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876206 à destination de Nîmes. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Nîmes. Il desservira Agde."
     },
     {
      "when": {
@@ -10512,7 +10512,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 6202 à destination de Paris-Gare de Lyon. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Paris-Gare de Lyon. Il desservira Agde."
     },
     {
      "when": {
@@ -10565,7 +10565,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 9862 à destination de Bruxelles-Midi. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Bruxelles-Midi. Il desservira Agde."
     },
     {
      "when": {
@@ -10618,7 +10618,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876432 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10671,7 +10671,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876422 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10724,7 +10724,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876414 à destination de Avignon-Centre. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Agde."
     },
     {
      "when": {
@@ -10777,7 +10777,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86998 à destination de Nîmes. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Nîmes. Il desservira Agde."
     },
     {
      "when": {
@@ -10830,7 +10830,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86996 à destination de Nîmes. Il desservira Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Nîmes. Il desservira Agde."
     },
     {
      "when": {
@@ -10889,7 +10889,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86994 à destination de Avignon-Centre. Il desservira Vias et Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Vias et Agde."
     },
     {
      "when": {
@@ -10954,7 +10954,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86992 à destination de Avignon-Centre. Il desservira Vias et Agde."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Avignon-Centre. Il desservira Vias et Agde."
     },
     {
      "when": {
@@ -11066,7 +11066,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86985 à destination de Portbou. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Portbou. Il desservira Béziers."
     },
     {
      "when": {
@@ -11119,7 +11119,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 9836 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11172,7 +11172,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 6221 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train SNCF Voyageurs à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11225,7 +11225,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86967 à destination de Portbou. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Portbou. Il desservira Béziers."
     },
     {
      "when": {
@@ -11278,7 +11278,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876433 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11331,7 +11331,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876431 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11384,7 +11384,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876429 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11443,7 +11443,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876313 à destination de Narbonne. Il desservira Vias et Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Vias et Béziers."
     },
     {
      "when": {
@@ -11502,7 +11502,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876427 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11555,7 +11555,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876427 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11608,7 +11608,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876425 à destination de Narbonne. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Narbonne. Il desservira Béziers."
     },
     {
      "when": {
@@ -11661,7 +11661,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 876423 à destination de Perpignan. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Perpignan. Il desservira Béziers."
     },
     {
      "when": {
@@ -11714,7 +11714,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Bienvenue à bord de ce train 86989 à destination de Portbou. Il desservira Béziers."
+     "text": "Bienvenue à bord de ce train TER Occitanie à destination de Portbou. Il desservira Béziers."
     },
     {
      "when": {
@@ -12044,7 +12044,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to London Euston. This train will call at Birmingham International, Coventry and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Birmingham International, Coventry and London Euston."
     },
     {
      "when": {
@@ -12148,7 +12148,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to London Euston. This train will call at Birmingham International, Coventry, Rugby, Milton Keynes Central, Watford Junction and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Birmingham International, Coventry, Rugby, Milton Keynes Central, Watford Junction and London Euston."
     },
     {
      "when": {
@@ -12261,7 +12261,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this BMH–MAN service to Manchester Piccadilly. This train will call at Birmingham International, Birmingham New Street, Wolverhampton and Stafford."
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Birmingham International, Birmingham New Street, Wolverhampton and Stafford."
     },
     {
      "when": {
@@ -12425,7 +12425,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Birmingham International and Coventry."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Birmingham International and Coventry."
     },
     {
      "when": {
@@ -14026,7 +14026,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this BRI–MAN service to Manchester Piccadilly. This train will call at Macclesfield."
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Macclesfield."
     },
     {
      "when": {
@@ -14351,7 +14351,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to Edinburgh Waverley. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
+     "text": "Welcome aboard this Avanti West Coast service to Edinburgh Waverley. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
     },
     {
      "when": {
@@ -14430,7 +14430,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to Glasgow Central. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
+     "text": "Welcome aboard this Avanti West Coast service to Glasgow Central. This train will call at Warrington Bank Quay, Wigan North Western and Preston."
     },
     {
      "when": {
@@ -14575,7 +14575,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe."
+     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Crewe."
     },
     {
      "when": {
@@ -14640,7 +14640,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Wigan North Western, Warrington Bank Quay and Crewe."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Wigan North Western, Warrington Bank Quay and Crewe."
     },
     {
      "when": {
@@ -15076,7 +15076,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT C service to London Euston. This train will call at Stafford and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stafford and London Euston."
     },
     {
      "when": {
@@ -15134,7 +15134,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Stafford."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stafford."
     },
     {
      "when": {
@@ -18488,7 +18488,7 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
    },
    "calls": [
     {
@@ -18593,7 +18593,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to Fort William. This train will call at Dalmuir, Dumbarton Central, Helensburgh Upper, Garelochhead, Arrochar and Tarbet, Ardlui, Crianlarich, Upper Tyndrum, Bridge of Orchy, Corrour, Tulloch, Roy Bridge, Spean Bridge and Fort William."
+     "text": "Welcome aboard this Caledonian Sleeper service to Fort William. This train will call at Dalmuir, Dumbarton Central, Helensburgh Upper, Garelochhead, Arrochar and Tarbet, Ardlui, Crianlarich, Upper Tyndrum, Bridge of Orchy, Corrour, Tulloch, Roy Bridge, Spean Bridge and Fort William."
     },
     {
      "when": {
@@ -19270,7 +19270,7 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
    },
    "calls": [
     {
@@ -19381,7 +19381,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir and Glasgow Queen Street."
+     "text": "Welcome aboard this Caledonian Sleeper service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir and Glasgow Queen Street."
     },
     {
      "when": {
@@ -19938,7 +19938,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Dore and Totley, Chinley, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Dore and Totley, Chinley, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -20068,7 +20068,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Stockport, Manchester Piccadilly, Manchester Oxford Road, Warrington Central, Widnes, Liverpool South Parkway and Liverpool Lime Street."
+     "text": "Welcome aboard this East Midlands Railway service to Liverpool Lime Street. This train will call at Stockport, Manchester Piccadilly, Manchester Oxford Road, Warrington Central, Widnes, Liverpool South Parkway and Liverpool Lime Street."
     },
     {
      "when": {
@@ -20692,7 +20692,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NR 07 service to Carlisle. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield, Long Preston, Settle, Horton-in-Ribblesdale, Ribblehead, Dent, Garsdale, Kirkby Stephen, Appleby, Langwathby, Lazonby and Kirkoswald, Armathwaite and Carlisle."
+     "text": "Welcome aboard this Northern service to Carlisle. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield, Long Preston, Settle, Horton-in-Ribblesdale, Ribblehead, Dent, Garsdale, Kirkby Stephen, Appleby, Langwathby, Lazonby and Kirkoswald, Armathwaite and Carlisle."
     },
     {
      "when": {
@@ -20894,7 +20894,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NR 07 service to Morecambe. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield and Long Preston."
+     "text": "Welcome aboard this Northern service to Morecambe. This train will call at Shipley, Keighley, Skipton, Gargrave, Hellifield and Long Preston."
     },
     {
      "when": {
@@ -20980,7 +20980,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this PLY–EDB service to Edinburgh Waverley. This train will call at York."
+     "text": "Welcome aboard this CrossCountry service to Edinburgh Waverley. This train will call at York."
     },
     {
      "when": {
@@ -21061,7 +21061,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NT service to York. This train will call at Cross Gates, Garforth, East Garforth, Micklefield, Church Fenton and York."
+     "text": "Welcome aboard this Northern service to York. This train will call at Cross Gates, Garforth, East Garforth, Micklefield, Church Fenton and York."
     },
     {
      "when": {
@@ -21147,7 +21147,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this EDB–PLY service to Plymouth. This train will call at Leeds."
+     "text": "Welcome aboard this CrossCountry service to Plymouth. This train will call at Leeds."
     },
     {
      "when": {
@@ -21277,7 +21277,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Manchester Piccadilly. This train will call at Leeds and Huddersfield."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Piccadilly. This train will call at Leeds and Huddersfield."
     },
     {
      "when": {
@@ -21677,7 +21677,7 @@
       "board": true
      },
      "lang": "fr-FR",
-     "text": "Welcome aboard this 261E service to Rang-du-Fliers - Verton - Berck. This train will call at Lille-Europe and Calais - Fréthun."
+     "text": "Welcome aboard this TER service to Rang-du-Fliers - Verton - Berck. This train will call at Lille-Europe and Calais - Fréthun."
     },
     {
      "when": {
@@ -22786,7 +22786,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Scarborough. This train will call at Liverpool South Parkway, Birchwood, Manchester Oxford Road and Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Scarborough. This train will call at Liverpool South Parkway, Birchwood, Manchester Oxford Road and Manchester Piccadilly."
     },
     {
      "when": {
@@ -22915,7 +22915,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Liverpool - Norwich service to Norwich. This train will call at Liverpool South Parkway, Widnes, Warrington Central, Manchester Oxford Road, Manchester Piccadilly, Stockport and Sheffield."
+     "text": "Welcome aboard this East Midlands Railway service to Norwich. This train will call at Liverpool South Parkway, Widnes, Warrington Central, Manchester Oxford Road, Manchester Piccadilly, Stockport and Sheffield."
     },
     {
      "when": {
@@ -22975,7 +22975,7 @@
    "path": "main",
    "relation": 6354618,
    "service": {
-    "operator": "Transpennine Express",
+    "operator": "TransPennine Express",
     "headsign": "Manchester Airport",
     "unit": "Class 323",
     "cars": 3,
@@ -23008,7 +23008,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Manchester Airport. This train will call at Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Manchester Piccadilly."
     },
     {
      "when": {
@@ -23218,7 +23218,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Manchester Airport. This train will call at Bolton and Manchester Oxford Road."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Bolton and Manchester Oxford Road."
     },
     {
      "when": {
@@ -23283,7 +23283,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Bolton and Preston."
+     "text": "Welcome aboard this TransPennine Express service to Edinburgh Waverley. This train will call at Bolton and Preston."
     },
     {
      "when": {
@@ -23348,7 +23348,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Bolton and Preston."
+     "text": "Welcome aboard this TransPennine Express service to Glasgow Central. This train will call at Bolton and Preston."
     },
     {
      "when": {
@@ -24184,7 +24184,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Heathrow Terminal 4. This train will call at Ealing Broadway."
+     "text": "Welcome aboard this Elizabeth line service to Heathrow Terminal 4. This train will call at Ealing Broadway."
     },
     {
      "when": {
@@ -24248,7 +24248,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Elizabeth service to Maidenhead. This train will call at Ealing Broadway, Slough and Maidenhead."
+     "text": "Welcome aboard this Elizabeth line service to Maidenhead. This train will call at Ealing Broadway, Slough and Maidenhead."
     },
     {
      "when": {
@@ -25585,7 +25585,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Manchester Airport. This train will call at Manchester Airport."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Airport. This train will call at Manchester Airport."
     },
     {
      "when": {
@@ -26239,7 +26239,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Redcar Central. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+     "text": "Welcome aboard this TransPennine Express service to Redcar Central. This train will call at Manchester Piccadilly and Manchester Oxford Road."
     },
     {
      "when": {
@@ -26506,7 +26506,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Edinburgh Waverley. This train will call at Manchester Piccadilly."
     },
     {
      "when": {
@@ -26557,7 +26557,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Glasgow Central. This train will call at Manchester Piccadilly."
     },
     {
      "when": {
@@ -26645,7 +26645,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Hull. This train will call at Stalybridge, Mossley, Slaithwaite, Huddersfield, Dewsbury, Batley and Leeds."
+     "text": "Welcome aboard this TransPennine Express service to Hull. This train will call at Stalybridge, Mossley, Slaithwaite, Huddersfield, Dewsbury, Batley and Leeds."
     },
     {
      "when": {
@@ -26758,7 +26758,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Scarborough. This train will call at Stalybridge, Huddersfield, Dewsbury and Leeds."
+     "text": "Welcome aboard this TransPennine Express service to Scarborough. This train will call at Stalybridge, Huddersfield, Dewsbury and Leeds."
     },
     {
      "when": {
@@ -26838,7 +26838,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this 79 (NT) service to Hadfield via Glossop. This train will call at Ashburys and Guide Bridge."
+     "text": "Welcome aboard this Northern service to Hadfield via Glossop. This train will call at Ashburys and Guide Bridge."
     },
     {
      "when": {
@@ -27099,7 +27099,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Manchester Piccadilly. This train will call at Huddersfield and Manchester Piccadilly."
+     "text": "Welcome aboard this TransPennine Express service to Manchester Piccadilly. This train will call at Huddersfield and Manchester Piccadilly."
     },
     {
      "when": {
@@ -27157,7 +27157,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Cleethorpes. This train will call at Stockport."
+     "text": "Welcome aboard this TransPennine Express service to Cleethorpes. This train will call at Stockport."
     },
     {
      "when": {
@@ -27252,7 +27252,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Wilmslow, Crewe and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stockport, Wilmslow, Crewe and London Euston."
     },
     {
      "when": {
@@ -27373,7 +27373,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Macclesfield, Stoke-on-Trent and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stockport, Macclesfield, Stoke-on-Trent and London Euston."
     },
     {
      "when": {
@@ -27494,7 +27494,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Stoke-on-Trent, Milton Keynes Central and London Euston."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Stockport, Stoke-on-Trent, Milton Keynes Central and London Euston."
     },
     {
      "when": {
@@ -27894,7 +27894,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this MAN–BMH service to Bournemouth. This train will call at Stockport, Macclesfield and Stoke-on-Trent."
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stockport, Macclesfield and Stoke-on-Trent."
     },
     {
      "when": {
@@ -28022,7 +28022,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this XC service to Bournemouth. This train will call at Stockport, Crewe, Stafford, Wolverhampton, Birmingham New Street, Birmingham International and Coventry."
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stockport, Crewe, Stafford, Wolverhampton, Birmingham New Street, Birmingham International and Coventry."
     },
     {
      "when": {
@@ -28134,7 +28134,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this MAN–CDF service to Cardiff Central. This train will call at Stockport, Wilmslow and Crewe."
+     "text": "Welcome aboard this Transport for Wales service to Cardiff Central. This train will call at Stockport, Wilmslow and Crewe."
     },
     {
      "when": {
@@ -29169,7 +29169,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NT service to Hazel Grove. This train will call at Poulton-le-Fylde, Kirkham and Wesham, Preston, Leyland, Buckshaw Parkway, Chorley, Lostock, Bolton, Salford Crescent, Deansgate, Manchester Oxford Road, Manchester Piccadilly, Levenshulme, Heaton Chapel, Stockport, Davenport, Woodsmoor and Hazel Grove."
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Poulton-le-Fylde, Kirkham and Wesham, Preston, Leyland, Buckshaw Parkway, Chorley, Lostock, Bolton, Salford Crescent, Deansgate, Manchester Oxford Road, Manchester Piccadilly, Levenshulme, Heaton Chapel, Stockport, Davenport, Woodsmoor and Hazel Grove."
     },
     {
      "when": {
@@ -29550,7 +29550,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT C service to Holyhead. This train will call at Stafford and Crewe."
+     "text": "Welcome aboard this Avanti West Coast service to Holyhead. This train will call at Stafford and Crewe."
     },
     {
      "when": {
@@ -29628,7 +29628,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to Fort William. This train will call at Watford Junction and Crewe."
+     "text": "Welcome aboard this Caledonian Sleeper service to Fort William. This train will call at Watford Junction and Crewe."
     },
     {
      "when": {
@@ -29737,7 +29737,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Milton Keynes Central, Stoke-on-Trent, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this Avanti West Coast service to Manchester Piccadilly. This train will call at Milton Keynes Central, Stoke-on-Trent, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -29823,7 +29823,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Crewe."
+     "text": "Welcome aboard this Avanti West Coast service to Manchester Piccadilly. This train will call at Crewe."
     },
     {
      "when": {
@@ -29925,7 +29925,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Stoke-on-Trent, Macclesfield, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this Avanti West Coast service to Manchester Piccadilly. This train will call at Stoke-on-Trent, Macclesfield, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -30036,7 +30036,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to Birmingham New Street. This train will call at Watford Junction, Milton Keynes Central, Rugby, Coventry, Birmingham International and Birmingham New Street."
+     "text": "Welcome aboard this Avanti West Coast service to Birmingham New Street. This train will call at Watford Junction, Milton Keynes Central, Rugby, Coventry, Birmingham International and Birmingham New Street."
     },
     {
      "when": {
@@ -30487,7 +30487,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this NR 07 service to Leeds. This train will call at Armathwaite, Lazonby and Kirkoswald, Langwathby, Appleby, Kirkby Stephen, Garsdale, Dent, Ribblehead, Horton-in-Ribblesdale, Settle, Long Preston, Hellifield, Gargrave, Skipton, Keighley, Shipley and Leeds."
+     "text": "Welcome aboard this Northern service to Leeds. This train will call at Armathwaite, Lazonby and Kirkoswald, Langwathby, Appleby, Kirkby Stephen, Garsdale, Dent, Ribblehead, Horton-in-Ribblesdale, Settle, Long Preston, Hellifield, Gargrave, Skipton, Keighley, Shipley and Leeds."
     },
     {
      "when": {
@@ -30663,7 +30663,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Wolverhampton, Sandwell & Dudley and Birmingham New Street."
+     "text": "Welcome aboard this Avanti West Coast service to London Euston. This train will call at Wolverhampton, Sandwell & Dudley and Birmingham New Street."
     },
     {
      "when": {
@@ -30736,7 +30736,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this MAN–BMH service to Bournemouth. This train will call at Wolverhampton and Birmingham New Street."
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Wolverhampton and Birmingham New Street."
     },
     {
      "when": {
@@ -31142,7 +31142,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this BRI–MAN service to Manchester Piccadilly. This train will call at Wolverhampton and Stafford."
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. This train will call at Wolverhampton and Stafford."
     },
     {
      "when": {
@@ -31214,7 +31214,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to Edinburgh Waverley. This train will call at Sandwell & Dudley, Wolverhampton and Stafford."
+     "text": "Welcome aboard this Avanti West Coast service to Edinburgh Waverley. This train will call at Sandwell & Dudley, Wolverhampton and Stafford."
     },
     {
      "when": {
@@ -31281,7 +31281,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Birmingham – Shrewsbury service to Shrewsbury. This train will call at Wolverhampton."
+     "text": "Welcome aboard this West Midlands Railway service to Shrewsbury. This train will call at Wolverhampton."
     },
     {
      "when": {
@@ -31600,7 +31600,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CDF–MAN service to Manchester Piccadilly. This train will call at Wilmslow, Stockport and Manchester Piccadilly."
+     "text": "Welcome aboard this Transport for Wales service to Manchester Piccadilly. This train will call at Wilmslow, Stockport and Manchester Piccadilly."
     },
     {
      "when": {
@@ -32753,7 +32753,7 @@
       "board": true
      },
      "lang": "de-CH",
-     "text": "Willkommen im PE nach Zermatt. Nächste Halte: Samedan, Filisur und Tiefencastel."
+     "text": "Willkommen im MGB nach Zermatt. Nächste Halte: Samedan, Filisur und Tiefencastel."
     },
     {
      "when": {
@@ -33221,7 +33221,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN1 service to Brighton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Three Bridges, Haywards Heath, Burgess Hill, Hassocks and Brighton."
+     "text": "Welcome aboard this Southern service to Brighton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Three Bridges, Haywards Heath, Burgess Hill, Hassocks and Brighton."
     },
     {
      "when": {
@@ -33335,7 +33335,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to Brighton. This train will call at Gatwick Airport, Haywards Heath and Brighton."
+     "text": "Welcome aboard this Southern service to Brighton. This train will call at Gatwick Airport, Haywards Heath and Brighton."
     },
     {
      "when": {
@@ -33432,7 +33432,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to Brighton. This train will call at Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks, Preston Park and Brighton."
+     "text": "Welcome aboard this Southern service to Brighton. This train will call at Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks, Preston Park and Brighton."
     },
     {
      "when": {
@@ -33556,7 +33556,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN6.4 service to Littlehampton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks and Preston Park."
+     "text": "Welcome aboard this Southern service to Littlehampton. This train will call at Clapham Junction, East Croydon, Gatwick Airport, Haywards Heath, Burgess Hill, Hassocks and Preston Park."
     },
     {
      "when": {
@@ -33669,7 +33669,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN7.1 service to Eastbourne. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
+     "text": "Welcome aboard this Southern service to Eastbourne. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
     },
     {
      "when": {
@@ -33761,7 +33761,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN7.2 service to Ore. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
+     "text": "Welcome aboard this Southern service to Ore. This train will call at Clapham Junction, East Croydon, Gatwick Airport and Haywards Heath."
     },
     {
      "when": {
@@ -33877,7 +33877,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this SN1 service to London Victoria. This train will call at Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport, East Croydon, Clapham Junction and London Victoria."
+     "text": "Welcome aboard this Southern service to London Victoria. This train will call at Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport, East Croydon, Clapham Junction and London Victoria."
     },
     {
      "when": {
@@ -33991,7 +33991,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to London Victoria. This train will call at Haywards Heath, Gatwick Airport and London Victoria."
+     "text": "Welcome aboard this Southern service to London Victoria. This train will call at Haywards Heath, Gatwick Airport and London Victoria."
     },
     {
      "when": {
@@ -34088,7 +34088,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this GX1 service to London Victoria. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Gatwick Airport and London Victoria."
+     "text": "Welcome aboard this Southern service to London Victoria. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Gatwick Airport and London Victoria."
     },
     {
      "when": {
@@ -34212,7 +34212,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TL1 service to Bedford. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
+     "text": "Welcome aboard this Thameslink service to Bedford. This train will call at Preston Park, Hassocks, Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
     },
     {
      "when": {
@@ -34331,7 +34331,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TL6 service to Cambridge. This train will call at Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
+     "text": "Welcome aboard this Thameslink service to Cambridge. This train will call at Burgess Hill, Haywards Heath, Three Bridges, Gatwick Airport and East Croydon."
     },
     {
      "when": {

@@ -23,6 +23,10 @@ export default async function ({ open, ok, url }) {
     // the Night train (src/page/start-screen.ts): the When row offers it on a journey a sleeper serves, chosen here
     const when = await page.evaluate(() => [...document.querySelectorAll('.sky-sheet .seg[aria-label="When"] button')].map(b => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`));
     ok('night: When offers the Night train, and it\'s the one chosen', when.includes('Night train*') && when.filter(w => w.endsWith('*')).length === 1, when.join(', '));
+    // and the journey's words under From and To are the sleeper's, not the day's quickest way (three changes by day)
+    const words = await page.evaluate(() => { const j = window.__journey, ev = j.events(), dep = ev.find(e => e.kind === 'arrive')?.t ?? 0; return { line: document.querySelector('.trip-line')?.textContent ?? '', mins: Math.round((j.duration - dep) / 60) }; });
+    const m = /^About (\d+) min · direct$/.exec(words.line);
+    ok('night: the words under From and To are the sleeper\'s, direct', !!m && Math.abs(+m[1] - words.mins) < 30, JSON.stringify(words));
     const set = await page.evaluate(() => { const j = window.__journey; j.begin(false); const n = j.night(0); return { stops: j.stops().map(s => s.name), n }; });
     ok('night: the sleeper to Fort William has the night\'s pace', set.stops[0] === 'London Euston' && set.stops.at(-1) === 'Fort William' && !!set.n && set.n.peak >= 20, JSON.stringify({ first: set.stops[0], last: set.stops.at(-1), n: set.n }));
     if (!set.n) return;
