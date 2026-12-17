@@ -953,3 +953,8 @@ The merge brought the sleepers' timing rule for built lines, terminus platforms 
 - **New in the golden tool:** a fixed camera's `poseAt` can name a structure that has only its chainage (a viaduct or tunnel on a built line). It stands at the middle of the structure on the main track.
 - **Heroes still wait:** the bundle moved to dde13daa, but the Nightjet still has no structures after Firenze, and Paris to Venice none after Venezia Porto Marghera.
 - **Station views after the board fix** (10 views): 5 changed, 3 slight. At Piccadilly's shed and on Victoria's far platform, the boards that stood on island platforms with a track just beyond are gone, as 91b16b18's rule intends. Boards against walls stay. rev-picc-platform now stands under the shed beside the arriving train, as its title says. Seven taken; `stk-concourse` is still held for slice-polish.
+
+## Round 45, continued (17 December, 18:00): the lagoon
+
+- **The tier 0 views after world-on-device's lagoon (59af8cfd):** of 9, 1 changed and 2 slight, each only the train at another point in the shot. All 3 taken. tier0-venice-lagoon matches its new reference.
+- **Paris to Venice across the lagoon:** from the seat at 08:21 there's open water now, and Venice ahead in the morning sun. It stays at 4. Field shards, green and ploughed, lie on the water either side of the viaduct: thin green strips from the seat, triangles from above (tier0-venice-lagoon). Found, for world-on-device.
