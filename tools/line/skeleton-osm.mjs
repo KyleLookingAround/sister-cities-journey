@@ -15,6 +15,7 @@
 //                                              cent of it: Austria's 975 MB to 22 MB), dir/rail.pbf; the rest cut from it
 //    prepareCountry(cc, pbf, dir, levels)     cut a country's points, boundaries and routes (once; --fetch again)
 //    preparePlatforms(cc, pbf, dir)            cut a country's platforms, station buildings, roofs and shelters (once)
+//    prepareBridges(cc, pbf, dir) / readBridges(dir)  its named bridge outlines, for the names of the lines' bridges
 //    readPlatforms(dir)                        them, as GeoJSON features
 //    mergeRoutes(dirs, out)                    the countries' routes as one OPL file with positions on the ways
 //    closeBoundaries(cc, dir, store)           the country's own boundaries the extract can't close, fetched whole (once)
@@ -48,10 +49,11 @@ export function optTags(s) {
 const unesc = s => (s.includes('%') ? s.replace(/%([0-9a-f]+)%/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))) : s);
 
 /** What the skeleton reads of a country, in one osmium pass: stations, halts and platforms, the route=train relations, the
- *  boundaries, station buildings, roofs and shelters, the place nodes; with what they reference (a relation's ways and
+ *  boundaries, station buildings, roofs and shelters, the place nodes, and bridges' outlines (`man_made=bridge`, where
+ *  a bridge's own name usually is: Ponte della Libertà, Viadotto sul Paglia); with what they reference (a relation's ways and
  *  nodes). Every later cut (prepareCountry, preparePlatforms, tools/line/regions.mjs) reads it in seconds, and the
  *  extract can go. The filters must cover what those cuts ask for. */
-export const RAIL_FILTERS = ['nwr/railway=station,halt,platform', 'wr/public_transport=platform', 'r/route=train', 'r/boundary=administrative,ceremonial', 'r/admin_level', 'wr/building=train_station,roof', 'nw/amenity=shelter', 'n/place=city,town,suburb,village,hamlet'];
+export const RAIL_FILTERS = ['nwr/railway=station,halt,platform', 'wr/public_transport=platform', 'r/route=train', 'r/boundary=administrative,ceremonial', 'r/admin_level', 'wr/building=train_station,roof', 'nw/amenity=shelter', 'n/place=city,town,suburb,village,hamlet', 'wr/man_made=bridge'];
 export function cutRail(cc, extract, dir, again = false) {
   mkdirSync(dir, { recursive: true });
   const out = join(dir, 'rail.pbf');
@@ -98,6 +100,18 @@ export function preparePlatforms(cc, pbf, dir, again = false) {
   osmium('tags-filter', pbf, 'nwr/railway=platform', 'wr/public_transport=platform', 'wr/building=train_station', 'wr/building=roof', 'nw/amenity=shelter', '-O', '-o', cut);
   osmium('export', cut, '-f', 'geojsonseq', '-a', 'type,id', '-O', '-o', out, '--geometry-types=point,linestring,polygon');
 }
+
+/** Cut a country's named bridge outlines (`man_made=bridge` with a name) into dir/bridges.geojsonseq, unless done since
+ *  the cut changed: a skeleton line's bridge takes the name of the outline it runs over (tools/build-network.mjs). */
+export function prepareBridges(cc, pbf, dir, again = false) {
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, 'bridges.geojsonseq'), cut = join(dir, 'bridges.pbf');
+  if (!again && fresh(out, pbf)) return;
+  console.log(`${cc}: cutting the bridges from ${pbf}`);
+  osmium('tags-filter', pbf, 'wr/man_made=bridge', '-O', '-o', cut);
+  osmium('export', cut, '-f', 'geojsonseq', '-a', 'type,id', '-O', '-o', out, '--geometry-types=polygon');
+}
+export const readBridges = dir => readSeq(join(dir, 'bridges.geojsonseq')).filter(f => f.properties.name || f.properties['name:en']);
 
 /** The countries' routes merged as one OPL file, every way with its nodes' positions (untagged nodes dropped), unless
  *  it's newer than all of them. */
