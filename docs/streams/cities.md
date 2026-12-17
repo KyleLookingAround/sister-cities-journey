@@ -1,5 +1,10 @@
 # Cities: built UK lines
 
+## Now (17 December 2026): the berth (R26 step 1), a first trial
+
+- **A Caledonian Sleeper Mark 5 sleeping car, built in Blender** (tools/models/mark-5-sleeper.py, `node tools/models/build.mjs mark-5-sleeper`): the 323's shell and parts with no cab or pantograph (loco-hauled), a corridor down the left and ten rooms off it, each with its window, partitions, the corridor wall and each room's door, a lowered ceiling and lamp; at each room the passenger's place on the lower berth along the window, the mattress, pillow and throw, the upper berth stowed overhead, and the washbasin cabinet and mirror by the door. 74 KB, the far file 57 KB. Its spec is src/sim/units.ts `mk5Sleeper` (any unit named a Mark 5 sleeper: a room every 1.9 m, one place in each, facing forwards), shown with ?model=1 as the 323 is; without it the train draws its stand-in, a saloon with one seat a room, its note saying so. Colours are tokens (--map-berth-*). All from memory of photographs: the room's size, the berths, the basin and the colours (no drawings found).
+- **Found on the way:** the built lines' sleeper patterns run hourly, 07:15 to 21:15 (Glasgow to Fort William's from its relation, as any route), not once a night: src/sim/sleepers.ts times the skeleton's sleepers and nights.json's, not a built line's. Raised with the coordinator.
+
 ## Now (15 December 2026): the Blender trial, built and waiting on the owner
 
 The owner's trial (docs/ROADMAP.md, R24 step 5): Northern's Class 323 built in Blender as a build tool only, judged against today's procedural train. The renders, the in-game pairs (phone and desktop, at Stockport's platform, beside the train on Stockport Viaduct, the golden view's wide camera, the window seat) and the figures went to the coordinator as a private page; the owner decides whether it wins.
