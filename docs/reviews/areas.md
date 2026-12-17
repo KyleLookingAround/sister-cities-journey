@@ -919,3 +919,11 @@ Same method as round 43: each sleeper opened at its evening departure with the n
 | Paris to Venice by the Simplon | 4 | At Venezia Santa Lucia the passenger steps out onto grass beside a fence: no platform's paving |
 
 None is iconic. The bar needs every check, and none of the three yet has a hero sight named, a ride picture on its page, a ride end to end, or its lights judged past the dark world already known.
+
+## Round 44, continued: heroes and the ride
+
+- **Heroes need a structure the map names, passed in daylight in both May and December** (pictures.mjs finds a hero among the journey's structures or landmarks):
+  - **The Caledonian: Spean Viaduct** (set in iconic.json). It's passed at about 09:03, just after a December sunrise at Fort William and in full daylight in May. Guar (08:02) and Tulloch (08:48) come before December's light. The golden view caledonian-spean-viaduct, alongside on the sleeper's morning, is taken as its reference. It shows the train beside the Spean in morning light, but the viaduct barely reads as a structure, so the picture may be weak.
+  - **The Nightjet:** no hero yet. After Firenze its journey has no structures or passes at all, so nothing south of Firenze can be named. It needs the Firenze–Roma stretch's structures from the skeleton.
+  - **Paris to Venice:** no hero yet. The Ponte della Libertà isn't among its structures (none between Venezia Porto Marghera and Santa Lucia), so the picture tool can't find it.
+- **New in the golden tool:** a view can give `depart`, the start screen's `?at=`, so a sleeper's evening run is among the board's for `run` to pick (tools/golden.mjs, and the note in tools/golden.json).
