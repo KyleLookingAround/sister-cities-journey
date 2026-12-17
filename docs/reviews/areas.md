@@ -958,3 +958,7 @@ The merge brought the sleepers' timing rule for built lines, terminus platforms 
 
 - **The tier 0 views after world-on-device's lagoon (59af8cfd):** of 9, 1 changed and 2 slight, each only the train at another point in the shot. All 3 taken. tier0-venice-lagoon matches its new reference.
 - **Paris to Venice across the lagoon:** from the seat at 08:21 there's open water now, and Venice ahead in the morning sun. It stays at 4. Field shards, green and ploughed, lie on the water either side of the viaduct: thin green strips from the seat, triangles from above (tier0-venice-lagoon). Found, for world-on-device.
+
+## Round 46 (17 December, 18:03): nothing new
+
+The coordinator's branch hasn't moved since the 17:46 merge, and that merge's lagoon and tier 0 views were reviewed then. No region changed, so there's nothing to shoot.
