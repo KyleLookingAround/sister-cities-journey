@@ -165,6 +165,11 @@ export function mergeTerrain(a: TerrainData, b: TerrainData): TerrainData {
 const LOOK = 200;          // ms between looks round the train
 const LOOK_BUDGET = 8;     // ms of ground built a look (src/render/terrain.ts update), at least one piece; the rest next frame
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
+/** m round the camera itself (not the point ahead the streaming centres on) within which a fine tile or square still
+ *  to come holds the world behind (WorldLayer.behind): with
+ *  only the base and the rail's level counted, the night's pace ran on at 20x with the ground round the train empty, 0
+ *  tiles drawn and 30 waiting, the Caledonian Sleeper past 1 am, 17 December. */
+const NEAR_HOLD = 250;
 const START = 400;         // m round the route's start that `ready` waits for (the rest streams in behind the start screen)
 const FETCHES = 3;         // at once
 const EARLY = 6;           // squares still to come asked ahead (askEarly), nearest first
@@ -470,7 +475,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
   const way = new TrackAhead(route);
-  let aheadM = 4000, held = false;
+  let aheadM = 4000, held = false, nearShort = false;
   const streamAhead = () => {
     let ok = !streamed.length || baseNear(cam.x, cam.z, BASE_REACH, BASE_HOLD);
     const n = way.along(cam.x, cam.z, cam.dx, cam.dz, aheadM);
@@ -540,6 +545,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
     waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
     pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting;
+    // (and behind while the ground or a square near the camera is still to come: the pace eases down till they're in)
+    const camNear = (k: string, size: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * size, j * size, size) < NEAR_HOLD; };
+    nearShort = fineWant.some(([k]) => !heights.fine.has(k) && camNear(k, F)) || sqWant.some(([k]) => !buildings.has(k) && !noSquare.has(k) && camNear(k, SQUARE));
     if (more) last = -Infinity;
     buildings.near(cam.x, cam.z, R.near, 2, until);
     if (inFlight === 0) skyNext();
@@ -582,7 +590,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     },
     ready,
     setAhead(m) { aheadM = Math.max(4000, m); },
-    behind: () => held,
+    behind: () => held || nearShort,
     bareAt(x, z) { const b = bare.get(`${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`); return b ? bareIn(b, x, z) : heights.seaAt(x, z); },
     railIn(x0, z0, x1, z1) {
       let all = true;
