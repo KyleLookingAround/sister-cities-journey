@@ -40,6 +40,8 @@ for (const a of asideHere) {
   if (!net.patterns.includes(a)) continue;
   const c = fileOf(a.corridor), P = c.paths?.[a.path ?? c.ref ?? 'main']; if (!P) continue;
   for (const x of a.calls) { const st = P.stations?.find(s => s.place === x.place); if (!st) continue; if (st.platform) x.platform = st.platform; else delete x.platform; }
+  // and its welcome names it as a train names itself now (core.mjs nameOnBoard), not by a code it was set aside with
+  for (const an of a.announcements ?? []) if (an.when?.board) an.text = an.text.replace(/^(Welcome aboard this )(.+?)( service to )/, (_, x, nm, y) => `${x}${nameOnBoard(nm, a.service.operator, 'GB')}${y}`);
 }
 const corridors = Object.entries(net.corridors).filter(([, c]) => c.region === regionId).map(([id, c]) => ({ id, stations: c.paths[fileOf(id).ref].stations }));
 const places = Object.entries(net.places).filter(([, p]) => p.region === regionId && p.kind === 'station');
@@ -243,7 +245,7 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
     const times = runTimes(st, P.speeds, u);
     pts.forEach((x, i) => {
       if (x.n < 0) return;
-      if (i === 0) { platforms[x.n] ??= here[i].platform; return; }
+      if (i === 0) { if (!(x.n in platforms)) platforms[x.n] = here[i].platform; return; }   // (at a join, the platform it came in at, even none: it stands where it arrived)
       platforms[x.n] = here[i].platform;
       // (after the last call timed: a stretch run through a junction can leave a gap)
       const before = mins.slice(0, x.n).reverse().find(Boolean) ?? { dep: 0 };
