@@ -105,7 +105,9 @@ export function sleepersFrom(net: NetworkDef, from: string, to: string, seed: nu
 /** What the planner precomputes once for a network (and again if its patterns change, as when the skeleton is added):
  *  each place's patterns and where in them it's called at, each pattern's longest run, and the built corridors'
  *  stations in order (a skeleton train isn't offered between two places a built corridor serves in that order). */
-interface Index { reach: Map<string, Set<string>>; reachCity: Map<string, Set<string>>; n: number; near?: Map<string, [string, number][]>; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; builtCity: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<string, number[][]> }
+interface Index { reach: Map<string, Set<string>>; reachCity: Map<string, Set<string>>; n: number; near?: Map<string, [string, number][]>; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; builtCity: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<string, number[][]>;
+  /** Each pattern's corridor read once (bit 1 a city line's, bit 2 a skeleton line's), and its pick-up and set-down calls. */
+  flags: Uint8Array; only: (Uint8Array | null)[] }
 const INDEX = new WeakMap<NetworkDef, Index>();
 function indexOf(net: NetworkDef): Index {
   const have = INDEX.get(net); if (have && have.n === net.patterns.length) return have;
@@ -116,7 +118,8 @@ function indexOf(net: NetworkDef): Index {
     const last = p.calls[p.calls.length - 1]; longest = Math.max(longest, (last?.arr ?? 0) * 60);
   });
   for (const c of Object.values(net.corridors)) if (c.tier === undefined) { const m = c.mode ? builtCity : built; for (const P of Object.values(c.paths)) P.stations.forEach((s, i) => { const l = m.get(s) ?? []; l.push({ path: P.stations, i }); m.set(s, l); }); }
-  const ix: Index = { reach: new Map(), reachCity: new Map(), n: net.patterns.length, at, built, builtCity, longest, times: new Map() };
+  const flags = Uint8Array.from(net.patterns, p => { const c = net.corridors[p.corridor]; return (c?.mode ? 1 : 0) | (c?.tier === 0 ? 2 : 0); });
+  const ix: Index = { reach: new Map(), reachCity: new Map(), n: net.patterns.length, at, built, builtCity, longest, times: new Map(), flags, only: net.patterns.map(onlyOf) };
   INDEX.set(net, ix); return ix;
 }
 /** The stations within a walk of a place that no train joins to it (Euston and St Pancras, Gare du Nord and Gare de
@@ -363,7 +366,7 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
   for (const [penalty, best] of PENALTIES) {
     // the third way leans towards the city's trams and metros: a minute on a train costs more than one on a tram
     const city = best === 'by tram';
-    const done = new Map<string, number>(), boarded = new Map<string, number>(), open = new Heap();
+    const done = new Map<string, number>(), boarded = new Map<number, number>(), open = new Heap();
     open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 }); done.set(from, clock);
     let end: Label | null = null;
     while (open.size) {
@@ -380,10 +383,10 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
       const mct = (net.places[L.place]?.mct ?? MCT) * 60, cityIn = !!L.trip && !L.walk && !!net.corridors[L.trip.corridor]?.mode;
       for (const { p, k, i } of ix.at.get(L.place) ?? []) {
         // (nobody boards at a call made only to set down: a sleeper's coming into London)
-        const c = p.calls[i]!, only = onlyOf(p); if (c.dep === undefined || (only && only[i] === 2)) continue;
+        const c = p.calls[i]!, only = ix.only[k]!, fl = ix.flags[k]!; if (c.dep === undefined || (only && only[i] === 2)) continue;
         // a change to or from a tram or metro is a short walk (to the stop in the street, down to the platform), not the
         // station's time to change trains
-        const ready = L.arr + (L.rides ? (cityIn || net.corridors[p.corridor]?.mode ? Math.min(mct, MODE_CHANGE * 60) : mct) : 0);
+        const ready = L.arr + (L.rides ? (cityIn || fl & 1 ? Math.min(mct, MODE_CHANGE * 60) : mct) : 0);
         // the pattern's next train from here: the first leaving its first call at or after ready less its time to here
         // (its times are two days', the same each day: a later day's found in them a whole number of days on)
         const ts = times[k]!, off = c.dep * 60, day = ts.length ? Math.max(0, Math.floor((ready - off - ts[0]!) / DAY)) * DAY : 0; let lo = 0, hi = ts.length;
@@ -391,16 +394,17 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
         const t0 = ts[lo] === undefined ? undefined : ts[lo]! + day; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
         // (from the start, only the train chosen, where one is: the next train out)
         if (opts.first && !L.prev && `${p.run ?? p.id}-${stamp(t0)}` !== opts.first) continue;
-        const key = `${k}@${t0}`, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
+        // (a train by its pattern and its time, as one number)
+        const key = t0 * (ix.n + 1) + k, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
         boarded.set(key, i);
         const night = (L.night ?? 0) + (L.rides ? nightIn(L.arr, t0 + off) : 0);
-        const tier0 = net.corridors[p.corridor]?.tier === 0, cityLine = !!net.corridors[p.corridor]?.mode;
+        const tier0 = (fl & 2) !== 0, cityLine = (fl & 1) !== 0;
         for (let j = i + 1; j < Math.min(p.calls.length, was + 1); j++) {
           // (nor gets off at one made only to pick up: a sleeper's on its way out)
           const q = p.calls[j]!; if ((only && only[j] === 1) || (tier0 && builtServes(net, ix, L.place, q.place, cityLine))) continue;
           // (a sleeper sells no short hops: off no sooner than its least ride)
           if (p.minRide && (q.arr ?? q.dep ?? 0) - c.dep < p.minRide) continue;
-          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (net.corridors[p.corridor]?.mode ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides + night;
+          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (cityLine ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides + night;
           if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr, cost, rides: L.rides + 1, prev: L, trip: p, t0, i, night }); }
         }
       }
