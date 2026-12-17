@@ -1,10 +1,18 @@
 # Cities: built UK lines
 
-## Now (17 December 2026): the built lines' units by rule
+## Now (17 December 2026): Eurostar's e320
+
+The third unit by what players ride (after the 390 and the Capricorn): London to Paris, both ways.
+
+- **Its unit by rule:** Eurostar's operator row is now the Class 374 e320, sixteen cars (`OPERATOR_UNITS`; the e300s and ex-Thalys sets that run some London trains aren't drawn). A fast service on a high-speed line takes its operator's row where that is a high-speed train itself (vmax 140 mph or more), else the generic one, so Avanti on a high-speed line stays generic, never a Pendolino by default. Applied in place: the 2 Eurostar patterns change, nothing else.
+- **Built in Blender** (`tools/models/eurostar-e320.py`, behind `?model=1`): the 390's window, door, partition and nose-building on the Velaro's section (sides almost upright, roof full and round, 3.86 m), a longer, lower nose rising to a wide wrapped windscreen, the dark lower body and its yellow line swept up the nose (the nose's section has its points on the livery's lines, so the edges run smoothly, not in steps), bogies 17.4 m apart, pantographs on the second and seventh car of each half (`pans` [1, 6, 9, 14]). 126 KB near, 86 KB far; the same parts, so the same draw calls; mid-shell 2760 triangles. From memory: the nose's shape, the livery's lines on it, which cars carry pantographs.
+- **Shared with the 390 by copy, not by kit:** the window, door, `across` and nose functions are the 390's with other numbers. When a third long single-deck unit wants them, they move into kit.py.
+
+## Earlier (17 December 2026): the built lines' units by rule
 
 The coordinator's ask, after two iconic journeys boarded a "Class 323" that wasn't theirs: no fallback to a particular class.
 
-- **The rule** (`tools/line/core.mjs` `unitFor`, used by the builder and the through trains): OSM's route tags (`rolling_stock`, `train`), then the line's own data (`units` in data/lines/<line>.json, each with its source), then a high-speed line's generic high-speed train, then the operator's row (`OPERATOR_UNITS`, now with Northern's 331s and 195s, GWR's 387s, East Midlands' 158s, ScotRail's 156s off the wires, the Rhaetian Railway's Capricorn), else a labelled generic stand-in (`GENERIC`). Each service says where its unit came from (`unitFrom`). The through trains take a line as wired by the builder's own 90 per cent rule (`pathWired`), not by any wire at all.
+- **The rule** (`tools/line/core.mjs` `unitFor`, used by the builder and the through trains): OSM's route tags (`rolling_stock`, `train`), then the line's own data (`units` in data/lines/<line>.json, each with its source), then a high-speed line's generic high-speed train (now: unless the operator's row is a high-speed train), then the operator's row (`OPERATOR_UNITS`, now with Northern's 331s and 195s, GWR's 387s, East Midlands' 158s, ScotRail's 156s off the wires, the Rhaetian Railway's Capricorn), else a labelled generic stand-in (`GENERIC`). Each service says where its unit came from (`unitFrom`). The through trains take a line as wired by the builder's own 90 per cent rule (`pathWired`), not by any wire at all.
 - **Applied in place** (`node tools/line/units.mjs --write`; the times kept, the lines not rebuilt, so nothing else about them moves): 109 of the 326 built patterns change unit (network and set aside), listed in the commit. OSM tags none of the 191 relations with `rolling_stock` or `train` in the raw store.
 - **Lines' own units:** Manchester's south lines' Class 323s (Piccadilly to Stockport, Stockport to Crewe and Hazel Grove, the Airport, Oxford Road, Cheadle Hulme to Stoke) and the Settle and Carlisle's 158s (`any`: the Leeds trains are 158s the whole way), from memory, each line's note saying so.
 - **Still wrong, not mine:** the skeleton's patterns take the country's table (`COUNTRIES`, tools/build-network.mjs), so the skeleton's GWR London to Cardiff, which Paddington to Bristol boards, is still a "Class 323" until skeleton-europe takes `unitFor` and rebuilds; raised with the coordinator.

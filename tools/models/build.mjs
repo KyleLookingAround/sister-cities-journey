@@ -20,6 +20,7 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n);
 const UNITS = {
   'class-323': { operator: 'Northern', unit: 'Class 323', cars: 3, kind: 'stopping' },
   'class-390': { operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity' },
+  'eurostar-e320': { operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed' },
   'rhb-capricorn': { operator: 'RhB', unit: 'Stadler Capricorn', cars: 4 },
   'mark-5-sleeper': { operator: 'Caledonian Sleeper', unit: 'Mark 5 sleeper coaches (Class 92)', cars: 3, kind: 'intercity' },
 };
