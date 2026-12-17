@@ -17,6 +17,7 @@ import { glassy, selfLit, soften } from '../materials.ts';
 import type { Track, TrackPoint } from '../../sim/route.ts';
 import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../../sim/units.ts';
 import type { Journey } from '../../sim/journey.ts';
+import { unit } from '../../sim/packs.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
@@ -281,7 +282,8 @@ function addSeats(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, 
   for (const _ of seatsInto(seats, spec, list, lo)) { /* all at once */ }
 }
 /** A sleeper's lower berth at a row's place, the room's length along the glass (tools/models/mark-5-sleeper.py's): its
- *  base, mattress and pillow, the throw over its foot, and the upper berth stowed overhead. */
+ *  base, mattress and pillow, the throw over its foot. The upper berth over it is TrainView's (`uppers`), stowed or
+ *  lowered room by room. */
 function berthInto(g: Geo, spec: UnitSpec, st: { u: number; v: number }, lo: boolean): void {
   const rl = spec.rooms!.length, fl = spec.floor, zw = spec.inW - 0.06, z0 = zw - 0.78, zm = (z0 + zw) / 2, d = zw - z0;
   const x0 = st.u - 0.47, x1 = st.u + rl - 0.53, xm = (x0 + x1) / 2, len = x1 - x0;
@@ -290,7 +292,19 @@ function berthInto(g: Geo, spec: UnitSpec, st: { u: number; v: number }, lo: boo
   g.addGeom(rounded(len - 0.04, 0.14, d - 0.03, 0.04, lo), linen, placed(xm, fl + 0.43, zm));
   g.addGeom(rounded(0.44, 0.1, d - 0.16, 0.04, lo), linen, placed(x0 + 0.28, fl + 0.55, zm));
   g.addGeom(rounded(len * 0.5, 0.03, d + 0.01, 0.01, lo), thrw, placed(x1 - len * 0.25 - 0.02, fl + 0.515, zm));
-  g.addGeom(rounded(len - 0.04, 0.08, d - 0.05, 0.01, lo), veneer, placed(xm, fl + 1.94, zm + 0.02));
+}
+/** Where a room's upper berth goes, from its place on the lower: stowed under the ceiling, or let down for a second
+ *  traveller; and the slab itself, the room's length along the glass. */
+const UPPER = { stowed: 1.94, lowered: 1.45 };
+function upperAt(spec: UnitSpec, st: { u: number }, lowered: boolean, out: THREE.Matrix4): THREE.Matrix4 {
+  const rl = spec.rooms!.length, zw = spec.inW - 0.06;
+  return out.makeTranslation(st.u + rl / 2 - 0.5, spec.floor + (lowered ? UPPER.lowered : UPPER.stowed), zw - 0.37);
+}
+function upperGeometry(spec: UnitSpec): THREE.BufferGeometry {
+  const g = new Geo({ floor: -UPPER.stowed, top: spec.ceiling });
+  g.addGeom(rounded(spec.rooms!.length - 0.1, 0.08, 0.73, 0.01), mapColor('berth-veneer', '#c8ab82'), placed(0, 0, 0));
+  g.addGeom(rounded(spec.rooms!.length - 0.14, 0.05, 0.68, 0.02), mapColor('berth-linen', '#eeeae2'), placed(0, 0.06, 0));
+  return g.build();
 }
 /** The same a seat at a time, pausing after each (for the far seats, built a few at a time between frames). */
 function* seatsInto(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): Generator<void, void> {
@@ -676,6 +690,9 @@ export class TrainView {
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
   private m = new THREE.Matrix4(); 
+  /** A sleeper's upper berths, a car's to an instanced mesh, one a room (UnitSpec.rooms): stowed, or let down. */
+  private uppers: THREE.InstancedMesh[] = [];
+
   /** The windows' glass and the painted body, for the weather and the light (src/render/weather.ts). */
   readonly glass: THREE.MeshStandardMaterial; readonly paint: THREE.MeshStandardMaterial[];
 
@@ -698,6 +715,7 @@ export class TrainView {
     const leaf = leafGeometry(spec);
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
+    let upperGeo: THREE.BufferGeometry | null = null;
     for (let k = 0; k < spec.cars; k++) {
       const cab: -1 | 0 | 1 = spec.id === 'bus' || spec.id === 'ferry' ? 0 : spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
@@ -714,9 +732,27 @@ export class TrainView {
       shell.name = 'shell'; inside.name = 'inside'; seats.name = 'seats'; glass.name = 'glass'; lamps.name = 'head-lamps'; leaves.name = 'doors'; panes.name = 'door-panes';
       group.add(shell, inside, seats, seatsLo, glass, lamps, leaves, panes);
       this.group.add(group);
-      this.cars.push({ group, inside: [inside, seats, panes], seats, seatsLo, leaves, panes, mid: carMiddle(spec, k) });
+      const near: THREE.Object3D[] = [inside, seats, panes];
+      if (spec.rooms) {
+        const list = seatsOf(spec, k);
+        if (!upperGeo) { upperGeo = upperGeometry(spec); this.geos.push(upperGeo); }
+        const up = new THREE.InstancedMesh(upperGeo, insideMat, Math.max(1, list.length)); up.name = 'uppers'; up.count = list.length;
+        list.forEach((st, i) => up.setMatrixAt(i, upperAt(spec, st, false, this.m)));
+        group.add(up); near.push(up); this.uppers.push(up);
+      }
+      this.cars.push({ group, inside: near, seats, seatsLo, leaves, panes, mid: carMiddle(spec, k) });
     }
     this.setDoors(0, null);
+  }
+
+  /** A sleeper's rooms with two aboard: about a third of the other rooms have their upper berth let down, by rule from
+   *  the journey's seed (cosmetic: it changes nothing of the journey); the passenger's own room keeps its stowed. */
+  twoInRooms(seed: number, rideCar: number, own: number): void {
+    const sp = this.spec; if (!sp.rooms) return;
+    for (const [k, up] of this.uppers.entries()) {
+      seatsOf(sp, k).forEach((st, i) => up.setMatrixAt(i, upperAt(sp, st, !(k === rideCar && i === own) && unit(`berth:${seed}:${k}:${i}`) < 1 / 3, this.m)));
+      up.instanceMatrix.needsUpdate = true;
+    }
   }
 
   /** Open the doors on one side (0 shut to 1 open); the other side stays shut. */

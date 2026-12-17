@@ -88,6 +88,8 @@ The backbone from Manchester; the London lines by Stoke and the Trent Valley; th
 
 ## Suggestions
 
+- **Two in a room, for real, when riding with others comes back** (17 December 2026): today a third of a sleeper's rooms have their upper berth let down by rule from the seed (src/render/traffic/train.ts `twoInRooms`, cosmetic; the passenger's own room stays as it is). Once parties ride sleepers, give the sleeper's spec a second place in each room (the upper berth), seat a party's second traveller there (the online stream's seat rule), and let the berth down where that place is taken. Saves a party being split across rooms; costs a seat rule in online's code and a place list that differs by deck.
+
 - The open country between towns is bare in the contact sheets (Dawlish, Settle–Carlisle): few trees, no hedges, for the canopy and junctions streams.
 - A line that reverses at a terminus could run as one train (the builder joining two corridors back to back), so Leeds to Halifax and Glasgow to Mallaig needn't change.
 

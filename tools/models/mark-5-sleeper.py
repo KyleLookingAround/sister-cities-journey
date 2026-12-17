@@ -9,7 +9,7 @@
 # cab or pantograph (loco-hauled: cab-* is the same car as mid-*), and inside a corridor down the left side (the spec's
 # aisleV) and a room off it at each of the spec's rows: partitions, the corridor wall with each room's door, the room's
 # ceiling and lamp. The part placed at each row ('seat') is the room's furniture: the lower berth along the window, the
-# upper stowed above it, the pillow and throw, the washbasin cabinet and its mirror at the room's far end. From memory of
+# pillow and throw (the upper berth is the page's own, stowed or let down), the washbasin cabinet and its mirror at the room's far end. From memory of
 # photographs, not drawings (NOTE), with materials named by the colour tokens as the 323's.
 #
 import argparse, json, math, os, re, sys
@@ -498,9 +498,7 @@ def seat():
     p.box(x0 + 0.06, x0 + 0.5, 0.5, 0.6, bz0 + 0.1, zw - 0.06, 'berth-linen')    # the pillow, behind the passenger
     p.box(x0 + 0.85, x1 - 0.07, 0.5, 0.53, bz0 + 0.0, zw - 0.0, 'berth-throw')   # the throw over the foot
     p.box(x0 + 0.03, x1 - 0.03, 0.0, 0.08, bz0 - 0.02, bz0 + 0.02, 'cabin-trim')  # the plinth's kick strip
-    # the upper berth, stowed up under the ceiling against the window wall; its ladder folded beside the basin
-    p.box(x0 + 0.05, x1 - 0.05, 1.9, 1.98, bz0 + 0.05, zw, 'berth-veneer')
-    p.box(x0 + 0.05, x1 - 0.05, 1.88, 1.9, bz0 + 0.05, bz0 + 0.08, 'cabin-trim')
+    # (the upper berth over it is the page's own, stowed or let down room by room: src/render/traffic/train.ts, uppers)
     # the washbasin cabinet at the far end, by the corridor wall: the cabinet, its top and basin, the mirror over it
     c0, c1 = x1 - 0.42, x1 - 0.04
     p.box(c0, c1, 0, 0.82, zc, zc + 0.62, 'berth-veneer')
