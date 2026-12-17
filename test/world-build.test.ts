@@ -77,11 +77,13 @@ test("the passes over a square's buildings: rows joined, wings split, one standi
   assert.equal(standOn([deck, pav]), 1); assert.equal(pav.lift, 8); assert.equal(pav.on, 6);
 });
 
-test("a square's areas: water over the wetland across it, a tidal flat as water, roads last", async () => {
+test("a square's areas: water over the land covers across it, a tidal flat as water, roads last", async () => {
   const { coverOrder, OSM_AREA, OMT_LANDCOVER } = await import('../src/world/build/rules.ts');
   // the Venetian lagoon: a lake under a wetland of the same size, both clipped to the square
   const list = [{ cls: 'r', a: 10 }, { cls: 'a', a: 1e6 }, { cls: 's', a: 1e6 }, { cls: 'a', a: 300 }, { cls: 'p', a: 2000 }];
-  assert.deepEqual([...list].sort(coverOrder).map(c => `${c.cls}${c.a}`), ['s1000000', 'a1000000', 'p2000', 'a300', 'r10']);
+  // (and a field reaching into it, smaller than the water: under it all the same)
+  list.push({ cls: 'f', a: 90000 });
+  assert.deepEqual([...list].sort(coverOrder).map(c => `${c.cls}${c.a}`), ['s1000000', 'f90000', 'p2000', 'a1000000', 'a300', 'r10']);
   const cls = (t: Record<string, string>) => OSM_AREA.find(([f]) => f(t))?.[1];
   assert.equal(cls({ natural: 'wetland', wetland: 'tidalflat' }), 'a');
   assert.equal(cls({ natural: 'wetland', wetland: 'saltmarsh' }), 's');

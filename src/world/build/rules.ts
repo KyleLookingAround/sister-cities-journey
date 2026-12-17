@@ -40,12 +40,13 @@ export const barrierHeight = (t: Record<string, string | undefined>, kind: strin
 /** Ground cover classes (the --map-cover-* tokens): p park and grass, h pitches, f fields, w woods, s scrub and wetland,
  *  a water, y paved yards, c car parks, b bare ground and quarries, e greenfield, g cemeteries and allotments, n sand and
  *  shingle, rock, and where the map says what a field holds V vineyards, O orchards, M hay meadows, H heath and moor. */
-/** The order a square's areas are painted in: the big first, so a park's pond or a yard's car park draws over it, with
- *  water taken as a quarter of its size, so it draws over the wetland or scrub the map lays across it (the Venetian
- *  lagoon is a lake under a wetland as big as it: drawn the other way round it read as fields), and roads (r) last. */
+/** The order a square's areas are painted in: the big first, so a park's pond or a yard's car park draws over it, then
+ *  the map's water over every land cover (a field, a wood or a wetland whose outline the map runs into a lake or a
+ *  lagoon is clipped by the water: the Venetian lagoon is a lake under a wetland as big as it, with fields reaching into
+ *  it, and drawn the other way round it read as fields), and roads (r) last. */
 export function coverOrder(a: { cls: string; a: number }, b: { cls: string; a: number }): number {
-  const k = (c: { cls: string; a: number }) => c.cls === 'a' ? c.a / 4 : c.a;
-  return (a.cls === 'r' ? 1 : 0) - (b.cls === 'r' ? 1 : 0) || k(b) - k(a);
+  const rank = (c: { cls: string }) => c.cls === 'r' ? 2 : c.cls === 'a' ? 1 : 0;
+  return rank(a) - rank(b) || b.a - a.a;
 }
 /** OpenStreetMap's areas, by their tags, the first that matches winning. */
 export const OSM_AREA: [(t: Record<string, string | undefined>) => boolean, string][] = [

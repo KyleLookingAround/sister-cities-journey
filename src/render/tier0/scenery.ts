@@ -23,6 +23,7 @@ import type { Town } from '../../sim/tier0.ts';
 import type { Bound, Cover, Gate, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
 import type { RealSquare } from './osm.ts';
 import { STOREY, pickWeighted as pick } from '../../world/build/buildings.ts';
+import { coverOrder } from '../../world/build/rules.ts';
 import { clearOfTrack } from '../../world/build/geometry.ts';
 
 const SQ = 1000;
@@ -275,7 +276,10 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
       crossings.push({ x, z, rx: dir[q * 2]!, rz: dir[q * 2 + 1]!, w: c.w });
     }
   }
-  // the big areas first, so a church's yard draws over a field
+  // the big areas first, so a church's yard draws over a field, the map's water over every land cover, the rule's fields
+  // too (one whose middle is on an islet reached out over the Venetian lagoon), and the streets last (coverOrder)
+  const sized = cover.map(c => { let A = 0; if (c.cls !== 'r') for (let k = 0, j = c.pts.length - 2; k < c.pts.length; j = k, k += 2) A += c.pts[j]! * c.pts[k + 1]! - c.pts[k]! * c.pts[j + 1]!; return { c, cls: c.cls, a: Math.abs(A) / 2 }; });
+  sized.sort(coverOrder); cover.splice(0, cover.length, ...sized.map(q => q.c));
   return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}),
     ...(bounds.length ? { bounds } : {}), ...(gates.length ? { gates } : {}) };
 }

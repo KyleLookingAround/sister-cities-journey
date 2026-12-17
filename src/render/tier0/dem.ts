@@ -29,8 +29,9 @@ const WZ = OFM_Z, WATER_NEAR = 1000, WATER_BANK = 120, WATER_SLACK = 400;
 // Water the line's band reaches into, followed out (17 December: the Venetian lagoon drew as fields beyond the band): a
 // sea or lake that covers SPREAD_AREA of a water tile or more and runs out along a quarter or more of its edge
 // (SPREAD_EDGE: a lagoon, a bay, a wide lake; not a pond that brushes it, nor a reservoir down a valley) asks for the
-// tile on that side, up to SPREAD_STEPS tiles out from the band, and a line
-// asks for at most SPREAD_BASE tiles and one more each SPREAD_KM km of it (SPREAD_CAP at most). They're fetched as the
+// tile on that side, up to SPREAD_STEPS tiles out from the band, and a ride
+// asks for at most SPREAD_BASE tiles and one more each SPREAD_KM km of it (SPREAD_CAP at most; its rail legs' length,
+// `ride`, not the corridors' whole tracks the stream is given). They're fetched as the
 // train nears them (SPREAD_GRACE m nearer than a band's tile), never for the start: spreading starts once the start
 // screen is down (window-seat-started).
 const SPREAD_STEPS = 2, SPREAD_EDGE = 0.25, SPREAD_AREA = 0.3, SPREAD_BASE = 12, SPREAD_KM = 8, SPREAD_CAP = 192, SPREAD_GRACE = 2600;
@@ -152,7 +153,7 @@ export class DemStream implements Dem {
       for (const key of this.keys(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push(queued(key)); }
     }
     let m = 0; for (const t of tracks) for (let k = 1; k < t.length; k++) { const [a, b] = t[k - 1]!, [c, e] = t[k]!; m += Math.hypot((c - a) * 111320, (e - b) * 111320 * cosLat(a)); }
-    this.spreadMax = Math.min(SPREAD_CAP, SPREAD_BASE + Math.floor(m / 1000 / SPREAD_KM));
+    this.ride(m);
   }
   /** Tiles still to come within the horizon (those beyond wait till the ride nears them: the settled signal is these). */
   get waiting(): number { let n = this.busy; for (const q of this.queue) if (!this.focus.length || this.away(q) <= this.horizon) n++; return n; }
@@ -180,6 +181,8 @@ export class DemStream implements Dem {
     }
   }
   stop(): void { this.stopped = true; }
+  /** The ride's length, m: the line's cap on the tiles spreading asks for (till it's given, the tracks' own length). */
+  ride(m: number): void { this.spreadMax = Math.min(SPREAD_CAP, SPREAD_BASE + Math.floor(m / 1000 / SPREAD_KM)); }
   /** Spreading on (once the start's wait is over): from every water tile in, and from each as it comes. */
   startSpreading(): void { if (this.spreading) return; this.spreading = true; for (const [k, v] of this.wet) this.spreadFrom(k, v); this.run(); }
   /** The tiles beside a water tile that a sea or lake in it runs into (it touches that edge), asked for. */
@@ -322,8 +325,8 @@ function waterKeysNear(lat: number, lon: number): string[] {
 
 /** Start the heights round the tracks: wait (at most START_WAIT ms) for the tiles within START m of the journey's start
  *  (`from`, lat and lon), then leave the rest coming in the background while the page goes on. */
-export async function loadDem(tracks: [number, number][][], from?: [number, number], onProgress?: (f: number) => void): Promise<DemStream | null> {
-  const d = new DemStream(tracks);
+export async function loadDem(tracks: [number, number][][], from?: [number, number], onProgress?: (f: number) => void, rideM?: number): Promise<DemStream | null> {
+  const d = new DemStream(tracks); if (rideM) d.ride(rideM);
   if (!d.waiting) { loaded = null; return null; }
   loaded = d;
   (globalThis as { __dem0?: DemStream }).__dem0 = d;   // (for the checks: heightsIn)

@@ -40,9 +40,11 @@ addEventListener('error', () => offerOut(true));
 // the region's terrain bases (its own and its other tile sets', src/render/world.ts) are their own chunks, loaded here too
 /** Where the journey starts (lat, lon). */
 const start = (): [number, number] | undefined => { const q = NET.places[choice().from]; return q ? [q.lat, q.lon] : undefined; };
+/** The ride's length along its rail legs, m (the water tier 0 follows out past its band is capped by it, src/render/tier0/dem.ts). */
+const rideM = (): number => routeAt(hours).legs.reduce((m, l) => l.kind !== 'rail' ? m : m + l.track.reduce((s, p, k, t) => k ? s + Math.hypot((p[0] - t[k - 1]![0]) * 111320, (p[1] - t[k - 1]![1]) * 111320 * Math.cos(p[0] * Math.PI / 180)) : s, 0), 0);
 const terrain = async () => {
   // a skeleton line (tier 0): the coarse heights round its start (?dem=0 leaves it flat by rule); the rest stream in
-  if (tier0Wanted() && new URLSearchParams(location.search).get('dem') !== '0' && (window as { __dem?: number }).__dem !== 0) await (await import('./render/tier0/dem.ts')).loadDem(loadedTracks(), start()).catch(() => null);
+  if (tier0Wanted() && new URLSearchParams(location.search).get('dem') !== '0' && (window as { __dem?: number }).__dem !== 0) await (await import('./render/tier0/dem.ts')).loadDem(loadedTracks(), start(), undefined, rideM()).catch(() => null);
   // the tiles, unless the whole journey is drawn by rule (a journey onto skeleton lines keeps them for its built legs)
   if (tier0Forced() || tier0Region()) return;
   // the route's own sets (not every set its region has), and of their bases only the chunks round the start: the rest
