@@ -59,6 +59,9 @@ export interface UnitSpec {
   /** A model built in Blender for this unit (tools/models/<model>.py, public/models/<model>.glb), drawn in place of
    *  the procedural body when the page asks for it (src/render/traffic/unit-model.ts). */
   model?: string;
+  /** A sleeper's rooms off a side corridor (the Mark 5's): each room's length along the car, from a row's place on its
+   *  lower berth, and the corridor wall across the car, m. The train draws the rooms and a berth at each place. */
+  rooms?: { length: number; corridor: number };
 }
 
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
@@ -383,7 +386,7 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
 /** A Caledonian Sleeper's Mark 5 sleeping car (CAF, from memory, not drawings): a corridor down one side and ten rooms
  *  off it, each with its window; the passenger sits on the lower berth, which runs along the room under the window, and
  *  rides facing forwards. Loco-hauled, so no cab. A stand-in body until the berth's model (tools/models/mark-5-sleeper.py,
- *  shown with ?model=1): the procedural train draws a seat on each berth and no rooms. */
+ *  shown with ?model=1): the procedural train draws the rooms and a berth at each (src/render/traffic/train.ts). */
 const MK5 = { car: 22.2, rooms: 10, room: 1.9, corridor: -0.5, berth: 0.85 };
 function mk5Sleeper(cars: number): UnitSpec {
   const s = ends('mk5s', 'Mark 5 sleeper', cars || 8, MK5.car, 1.38, 1.3, [MK5.berth], 'round', DB, () => [],
@@ -391,7 +394,7 @@ function mk5Sleeper(cars: number): UnitSpec {
   const u0 = -MK5.rooms * MK5.room / 2;
   s.rows = Array.from({ length: MK5.rooms }, (_, i): Row => ({ u: u0 + MK5.room * (i + 0.5) - 0.45, facing: 1, table: false }));
   s.windows = Array.from({ length: MK5.rooms }, (_, i) => ({ c: u0 + MK5.room * (i + 0.5), w: 0.95 }));
-  s.aisleV = MK5.corridor; s.cab = 0;
+  s.aisleV = MK5.corridor; s.cab = 0; s.rooms = { length: MK5.room, corridor: MK5.corridor };
   return { ...enlarge(s), model: 'mark-5-sleeper' };
 }
 

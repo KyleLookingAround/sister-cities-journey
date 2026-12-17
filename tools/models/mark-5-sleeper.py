@@ -486,14 +486,14 @@ def seat():
     v = S['seatV'][0]; zw = lin(SILL) - v - 0.02; zc = CW - v + 0.03     # the window wall and the corridor wall, local
     x0, x1 = -0.5, ROOM - 0.5
     bz0 = zw - 0.78                                                       # the berth's inner edge
-    p.box(x0 + 0.03, x1 - 0.45, 0, 0.36, bz0, zw, 'berth-veneer')           # its base
-    p.box(x0 + 0.05, x1 - 0.47, 0.36, 0.5, bz0 + 0.02, zw - 0.01, 'berth-linen')   # the mattress and sheet
+    p.box(x0 + 0.03, x1 - 0.03, 0, 0.36, bz0, zw, 'berth-veneer')           # its base
+    p.box(x0 + 0.05, x1 - 0.05, 0.36, 0.5, bz0 + 0.02, zw - 0.01, 'berth-linen')   # the mattress and sheet
     p.box(x0 + 0.06, x0 + 0.5, 0.5, 0.6, bz0 + 0.1, zw - 0.06, 'berth-linen')    # the pillow, behind the passenger
-    p.box(x0 + 0.85, x1 - 0.49, 0.5, 0.53, bz0 + 0.0, zw - 0.0, 'berth-throw')   # the throw over the foot
-    p.box(x0 + 0.03, x1 - 0.45, 0.0, 0.08, bz0 - 0.02, bz0 + 0.02, 'cabin-trim')  # the plinth's kick strip
+    p.box(x0 + 0.85, x1 - 0.07, 0.5, 0.53, bz0 + 0.0, zw - 0.0, 'berth-throw')   # the throw over the foot
+    p.box(x0 + 0.03, x1 - 0.03, 0.0, 0.08, bz0 - 0.02, bz0 + 0.02, 'cabin-trim')  # the plinth's kick strip
     # the upper berth, stowed up under the ceiling against the window wall; its ladder folded beside the basin
-    p.box(x0 + 0.05, x1 - 0.47, 1.9, 1.98, bz0 + 0.05, zw, 'berth-veneer')
-    p.box(x0 + 0.05, x1 - 0.47, 1.88, 1.9, bz0 + 0.05, bz0 + 0.08, 'cabin-trim')
+    p.box(x0 + 0.05, x1 - 0.05, 1.9, 1.98, bz0 + 0.05, zw, 'berth-veneer')
+    p.box(x0 + 0.05, x1 - 0.05, 1.88, 1.9, bz0 + 0.05, bz0 + 0.08, 'cabin-trim')
     # the washbasin cabinet at the far end, by the corridor wall: the cabinet, its top and basin, the mirror over it
     c0, c1 = x1 - 0.42, x1 - 0.04
     p.box(c0, c1, 0, 0.82, zc, zc + 0.62, 'berth-veneer')

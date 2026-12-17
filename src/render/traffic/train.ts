@@ -280,11 +280,24 @@ function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number) {
 function addSeats(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): void {
   for (const _ of seatsInto(seats, spec, list, lo)) { /* all at once */ }
 }
+/** A sleeper's lower berth at a row's place, the room's length along the glass (tools/models/mark-5-sleeper.py's): its
+ *  base, mattress and pillow, the throw over its foot, and the upper berth stowed overhead. */
+function berthInto(g: Geo, spec: UnitSpec, st: { u: number; v: number }, lo: boolean): void {
+  const rl = spec.rooms!.length, fl = spec.floor, zw = spec.inW - 0.06, z0 = zw - 0.78, zm = (z0 + zw) / 2, d = zw - z0;
+  const x0 = st.u - 0.47, x1 = st.u + rl - 0.53, xm = (x0 + x1) / 2, len = x1 - x0;
+  const veneer = mapColor('berth-veneer', '#c8ab82'), linen = mapColor('berth-linen', '#eeeae2'), thrw = mapColor('berth-throw', '#2f4a5a');
+  g.addGeom(rounded(len, 0.36, d, 0.02, lo), veneer, placed(xm, fl + 0.18, zm));
+  g.addGeom(rounded(len - 0.04, 0.14, d - 0.03, 0.04, lo), linen, placed(xm, fl + 0.43, zm));
+  g.addGeom(rounded(0.44, 0.1, d - 0.16, 0.04, lo), linen, placed(x0 + 0.28, fl + 0.55, zm));
+  g.addGeom(rounded(len * 0.5, 0.03, d + 0.01, 0.01, lo), thrw, placed(x1 - len * 0.25 - 0.02, fl + 0.515, zm));
+  g.addGeom(rounded(len - 0.04, 0.08, d - 0.05, 0.01, lo), veneer, placed(xm, fl + 1.94, zm + 0.02));
+}
 /** The same a seat at a time, pausing after each (for the far seats, built a few at a time between frames). */
 function* seatsInto(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): Generator<void, void> {
   const seatC = mapColor(spec.livery.seat, '#3a3f8f'), head = mapColor(spec.livery.seatHead, '#d8d9de');
   const halfSeat = spec.seatW / 2 - 0.015, fl = spec.floor;
   for (const st of list) {
+    if (spec.rooms) { berthInto(seats, spec, st, lo); yield; continue; }
     const f = st.facing, u = st.u, cy = fl + CUSHION, sw = (st.v + halfSeat) - (st.v - halfSeat), zc = st.v;
     seats.addGeom(rounded(0.48, 0.1, sw, 0.04, lo), seatC, placed(u + f * 0.01, cy - 0.045, zc));
     const bx = u - f * 0.27, tilt = 0.2 * f;
@@ -392,9 +405,22 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     // luggage racks over the windows, on brackets
     // (none on a double-deck unit's decks, too low for them)
     const rkY = Math.max(fl + 1.9, head_ + 0.06), zr = lin(rkY), rk0 = s > 0 ? zr - 0.34 : -zr, rk1 = s > 0 ? zr : -zr + 0.34;
-    if (!dd) inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
-    if (!dd) inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
-    if (!dd) for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
+    if (!dd && !spec.rooms) inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
+    if (!dd && !spec.rooms) inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
+    if (!dd && !spec.rooms) for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
+  }
+  // a sleeper's rooms (UnitSpec.rooms): a partition at each room's start (and the last's end), the corridor wall with
+  // each room's door, shut, and the room's lowered ceiling; tools/models/mark-5-sleeper.py draws the same in Blender
+  if (spec.rooms) {
+    const { length: rl, corridor: cw } = spec.rooms, veneer = col('berth-veneer', '#c8ab82'), zo = lin(sill), top = fl + spec.ceiling - 0.05;
+    const us = [...new Set(seatsDrawn(spec, cab, ia, ib).map(st => st.u))].sort((a, b) => a - b);
+    for (const [k, u] of us.entries()) {
+      const x0 = u - 0.5, x1 = u + rl - 0.5, d0 = x1 - 0.78, d1 = x1 - 0.08;
+      inside.box(x0, d0, fl, top, cw - 0.03, cw + 0.03, veneer); inside.box(d1, x1, fl, top, cw - 0.03, cw + 0.03, veneer);
+      inside.box(d0, d1, fl + 2.0, top, cw - 0.03, cw + 0.03, veneer); inside.box(d0, d1, fl, fl + 2.0, cw - 0.02, cw + 0.02, wall);
+      for (const x of k === us.length - 1 ? [x0, x1] : [x0]) inside.box(x - 0.03, x + 0.03, fl, top, cw, zo, veneer);
+      inside.box(x0, x1, fl + 2.08, fl + 2.11, cw, zo, ceil);
+    }
   }
   // the roof, outside; the ends; the underframe and bogies
   const roofRing = roofProfile(spec, side(cant), cant, ROOF_RISE);
