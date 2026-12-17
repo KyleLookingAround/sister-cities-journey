@@ -281,3 +281,26 @@ test("a skeleton station's platforms are drawn on the side each says, whatever o
 test("tier 0's water marks read back as the terrain reads the sea", () => {
   for (const m of [Uint8Array.from([0, 0, 1, 1, 1, 0]), Uint8Array.from([1, 1, 0, 1]), Uint8Array.from(Array.from({ length: 900 }, (_, k) => (k % 37 < 12 ? 1 : 0)))]) assert.deepEqual([...seaRuns(seaRunsOf(m), m.length)], [...m]);
 });
+
+test("the map's water followed out from the line's band: a lagoon's, not a pond's, within the line's cap", async () => {
+  const { DemStream } = await import('../src/render/tier0/dem.ts');
+  // a line of 1 km (the cap: 12 tiles), not fetching (no queue run)
+  const d = new DemStream([[[45.45, 12.29], [45.459, 12.29]]]) as unknown as { queue: { key: string }[]; spreading: boolean; spreadTiles: number; spreadFrom(k: string, t: unknown): void };
+  d.queue = []; d.spreading = true;
+  const tile = (wet: (i: number, j: number) => boolean, cls: string) => { const mask = new Uint16Array(65536); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) if (wet(i, j)) mask[j * 256 + i] = 1; return { mask, dist: new Float32Array(65536), nid: new Uint16Array(65536), waters: [{ cls, pts: [] }] }; };
+  // a pond in the middle: nothing; a lake over the east half: the tiles it runs into (east, and along the top and the
+  // bottom); a river over all of it: nothing
+  d.spreadFrom('w14/100/100', tile((i, j) => Math.hypot(i - 128, j - 128) < 60, 'lake'));
+  assert.equal(d.queue.length, 0);
+  d.spreadFrom('w14/100/100', tile(i => i > 128, 'lake'));
+  assert.deepEqual(d.queue.map(q => q.key), ['w14/100/99', 'w14/100/101', 'w14/101/100']);
+  d.spreadFrom('w14/200/200', tile(() => true, 'river'));
+  assert.equal(d.queue.length, 3);
+  // the sea over all of a tile: every side, and on from those up to two tiles out, and never past the cap
+  d.spreadFrom('w14/300/300', tile(() => true, 'ocean'));
+  assert.deepEqual(d.queue.slice(3).map(q => q.key), ['w14/300/299', 'w14/300/301', 'w14/299/300', 'w14/301/300']);
+  for (let k = 0; k < 20; k++) d.spreadFrom(`w14/${400 + k * 5}/400`, tile(() => true, 'ocean'));
+  assert.equal(d.spreadTiles, 12);
+  d.spreadFrom('w14/300/299', tile(() => true, 'ocean'));
+  assert.equal(d.spreadTiles, 12);
+});

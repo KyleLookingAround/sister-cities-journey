@@ -40,10 +40,19 @@ export const barrierHeight = (t: Record<string, string | undefined>, kind: strin
 /** Ground cover classes (the --map-cover-* tokens): p park and grass, h pitches, f fields, w woods, s scrub and wetland,
  *  a water, y paved yards, c car parks, b bare ground and quarries, e greenfield, g cemeteries and allotments, n sand and
  *  shingle, rock, and where the map says what a field holds V vineyards, O orchards, M hay meadows, H heath and moor. */
+/** The order a square's areas are painted in: the big first, so a park's pond or a yard's car park draws over it, with
+ *  water taken as a quarter of its size, so it draws over the wetland or scrub the map lays across it (the Venetian
+ *  lagoon is a lake under a wetland as big as it: drawn the other way round it read as fields), and roads (r) last. */
+export function coverOrder(a: { cls: string; a: number }, b: { cls: string; a: number }): number {
+  const k = (c: { cls: string; a: number }) => c.cls === 'a' ? c.a / 4 : c.a;
+  return (a.cls === 'r' ? 1 : 0) - (b.cls === 'r' ? 1 : 0) || k(b) - k(a);
+}
 /** OpenStreetMap's areas, by their tags, the first that matches winning. */
 export const OSM_AREA: [(t: Record<string, string | undefined>) => boolean, string][] = [
   [t => t.amenity === 'parking' || t.parking === 'surface', 'c'],
-  [t => t.natural === 'water' || t.waterway === 'riverbank' || ['reservoir', 'basin'].includes(t.landuse ?? '') || t.leisure === 'swimming_pool', 'a'],
+  // (a tidal flat as water: the tide isn't kept, and from the line a lagoon's or a bay's flats read as the water over
+  // them, the Venetian lagoon's velme as the lagoon; a salt marsh, grown over, stays scrub)
+  [t => t.natural === 'water' || t.waterway === 'riverbank' || ['reservoir', 'basin'].includes(t.landuse ?? '') || t.leisure === 'swimming_pool' || (t.natural === 'wetland' && t.wetland === 'tidalflat'), 'a'],
   [t => ['pitch', 'track', 'sports_centre', 'stadium'].includes(t.leisure ?? ''), 'h'],
   [t => ['brownfield', 'construction', 'landfill', 'quarry'].includes(t.landuse ?? ''), 'b'],
   [t => t.landuse === 'greenfield', 'e'],
@@ -61,7 +70,7 @@ export const OSM_AREA: [(t: Record<string, string | undefined>) => boolean, stri
   [t => ['industrial', 'commercial', 'retail', 'garages', 'farmyard', 'depot'].includes(t.landuse ?? ''), 'y'],
 ];
 /** OpenMapTiles' landcover subclasses and classes (the subclass first, where it says what a field holds). */
-export const OMT_LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'n', beach: 'n', shingle: 'n', rock: 'rock', bare_rock: 'rock', scree: 'rock', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
+export const OMT_LANDCOVER: Record<string, string> = { tidalflat: 'a', wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'n', beach: 'n', shingle: 'n', rock: 'rock', bare_rock: 'rock', scree: 'rock', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
 /** OpenMapTiles' landuse classes (landuse=railway left out: its strip along a line is the lineside's ground). */
 export const OMT_LANDUSE: Record<string, string> = { industrial: 'y', commercial: 'y', retail: 'y', garages: 'y', quarry: 'b', cemetery: 'g', allotments: 'g', pitch: 'h', playground: 'p', stadium: 'h', farmyard: 'y' };
 
