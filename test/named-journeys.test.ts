@@ -56,3 +56,25 @@ test('a Night train where a sleeper serves the journey, none where it only passe
   for (const [from, to] of [['london-euston', 'watford-junction'], ['crewe', 'london-euston'], ['munchen-hauptbahnhof', 'salzburg-hauptbahnhof'], ['stockport', 'piccadilly']] as const)
     assert.deepEqual(sleepersFrom(sk.net, from, to, 1), [], `${from} to ${to}`);
 });
+
+// What each card says of its morning holds all year (round 43: "Rannoch Moor at first light" was false in May): the
+// morning call comes once the train is in the country the card wakes it in, whatever the day's dawn, and the Caledonian
+// is still on its morning when it crosses the moor (Bridge of Orchy to Corrour), not before five or after noon
+test('each named sleeper wakes where its card says, in every season', () => {
+  const at = (j: Journey, name: string) => j.timeAt(j.stops.find(s => s.name === name)!.at);
+  // (where each is woken by: the chainage it must be past)
+  const wakes: Record<string, (j: Journey) => number> = {
+    'london-euston>fort-william': j => j.stops.find(s => s.name === 'Edinburgh Waverley')!.at,
+    'munchen-hauptbahnhof>roma-termini': j => j.leg.borders!.find(b => b.to === 'IT')!.at,
+    'gare-de-lyon>venezia-santa-lucia': j => j.leg.borders!.find(b => b.to === 'IT')!.at,
+  };
+  for (const n of named) {
+    const after = wakes[`${n.from}>${n.to}`]; assert.ok(after, `${n.name}: where it wakes`);
+    const [h = 0, m = 0] = n.at!.split(':').map(Number), clock = h * 3600 + m * 60, ways = plan(sk.net, n.from, n.to, clock, 1);
+    for (const date of ['2026-03-20', '2026-05-15', '2026-06-21', '2026-09-22', '2026-11-28', '2026-12-21']) {
+      const j = new Journey(routeFor(sk.net, partsOf(sk, ways), ways, { from: n.from, to: n.to, clock, date }), 1, {}), morning = j.morningAt()!;
+      assert.ok(morning > j.timeAt(after(j)), `${n.name} on ${date}: the morning before it's there`);
+      if (n.to === 'fort-william') for (const s of ['Bridge of Orchy', 'Corrour']) { const c = (j.start + at(j, s)) % 86400; assert.ok(c >= 5 * 3600 && c < 12 * 3600, `${s} on ${date} at ${c}`); }
+    }
+  }
+});
