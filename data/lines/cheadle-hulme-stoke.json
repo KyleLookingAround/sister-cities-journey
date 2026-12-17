@@ -355,5 +355,12 @@
   "bytes": 6010169,
   "gzip": 2875938
  },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cheadle-hulme-stoke"
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cheadle-hulme-stoke",
+ "units": [
+  {
+   "operator": "Northern",
+   "class": "323",
+   "note": "Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs)."
+  }
+ ]
 }

@@ -279,5 +279,13 @@
     141161.46240264867
    ]
   ]
- }
+ },
+ "units": [
+  {
+   "operator": "Northern",
+   "class": "158",
+   "any": true,
+   "note": "Northern runs the Settle and Carlisle with Class 158s, the whole way from Leeds: from memory of the line in 2026 (Wikipedia, Settle–Carlisle line, rolling stock), not checked train by train."
+  }
+ ]
 }

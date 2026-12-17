@@ -13,7 +13,7 @@ import { rawKeep, rawPull } from '../rawstore.mjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash, operatorNow, nameOnBoard, isSleeper, SLEEPER_RUN } from './core.mjs';
+import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitFor, unitEntry, pathWired, headsignOf, slug, hash, operatorNow, nameOnBoard, isSleeper, SLEEPER_RUN } from './core.mjs';
 import { lineRecords, junctionsOf } from './network.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -21,6 +21,9 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n);
 const regionId = opt('--region', 'manchester');
 const netFile = join(root, 'src/data/network/network.json'), net = JSON.parse(readFileSync(netFile, 'utf8'));
 const recFile = join(root, 'data/lines/_through.json');
+// each line's record by the corridors it owns: a line's own units (its `units`) for the trains that run over it
+const lineOf = new Map();
+for (const rec of lineRecords(root)) for (const c of rec.owns?.corridors ?? []) lineOf.set(c, rec);
 const before = existsSync(recFile) ? JSON.parse(readFileSync(recFile, 'utf8')) : { owns: { patterns: [] } };
 // the patterns made last time go; they're made again from the relations
 // and the patterns they replaced come back (set aside in the record), so each run starts from the lines' own
@@ -221,8 +224,8 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   const op = operatorNow(rel.operator), kind = rel.kind, night = isSleeper({ name: rel.name, service: rel.service }, op);
   const key = `${op}|${kind}|${calls.join(',')}`; if (keys.has(key)) { replaced.add(rel.id); continue; }
   // run times: each corridor's stretch on its own reference path, the train stopping at each call
-  const wired = segs.every(g => (fileOf(g.corridor).paths[fileOf(g.corridor).ref].electrified ?? []).some(([, v]) => v));
-  const u = unitOf(country, op, kind, wired);
+  const wired = segs.every(g => pathWired(fileOf(g.corridor).paths[fileOf(g.corridor).ref]));   // (each corridor wired as the builder takes it)
+  const u = unitFor({ op, kind, wired, relation: rel.id, lines: [...new Set(segs.map(g => lineOf.get(g.corridor)).filter(Boolean))] });
   const mins = [{ dep: 0 }]; let t0 = 0, ok = true;
   const platforms = []; const then = []; let prevTrack = null;
   segs.forEach((g, k) => {
@@ -280,12 +283,13 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
     ...calls.slice(1).map((pl, k) => ({ when: { approach: pl }, lang: country.lang, text: k === calls.length - 2 && endsHere ? AN.last(nameOf(pl), op) : AN.next(nameOf(pl), null) }))];
   made.push({
     id, corridor: segs[0].corridor, path: fileOf(segs[0].corridor).ref, then, relation: rel.id,
-    service: { operator: op, headsign, unit: u.unit, cars: u.cars, lang: country.lang, ...(rel.from ? { origin: rel.from } : {}),
-      note: `From OpenStreetMap's route relation ${rel.id} (${[rel.name, rel.ref && `ref ${rel.ref}`].filter(Boolean).join(', ')}), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from ${segs.map(g => g.corridor).join(' to ')}. The unit from memory of what the operator runs.` },
+    service: { operator: op, headsign, unit: u.unit, cars: u.cars, unitFrom: u.from, lang: country.lang, ...(rel.from ? { origin: rel.from } : {}),
+      note: `From OpenStreetMap's route relation ${rel.id} (${[rel.name, rel.ref && `ref ${rel.ref}`].filter(Boolean).join(', ')}), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from ${segs.map(g => g.corridor).join(' to ')}. ${u.why}` },
     calls: calls.map((pl, n) => ({ place: pl, ...(platforms[n] ? { platform: platforms[n] } : {}), ...mins[n] })),
     minutes: [offset], hours: night ? [SLEEPER_RUN.hour, SLEEPER_RUN.hour] : kind === 'regional' ? [6, 23] : [7, 21], ...(night ? { minRide: SLEEPER_RUN.minRide } : {}), announcements,
     timesNote: 'Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor\'s line speeds and the unit, stopping at each call. Not a published timetable.',
   });
+  net.units[u.unit] ??= unitEntry(u);
   console.log(`${id}: ${calls.map(nameOf).join(', ')} (${segs.map(g => g.corridor).join(' + ')}) to ${headsign}, ${mins[mins.length - 1].arr} min`);
 }
 // the relations' own patterns on each corridor alone give way to the through trains

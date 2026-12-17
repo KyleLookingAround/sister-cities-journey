@@ -1,5 +1,15 @@
 # Cities: built UK lines
 
+## Now (17 December 2026): the built lines' units by rule
+
+The coordinator's ask, after two iconic journeys boarded a "Class 323" that wasn't theirs: no fallback to a particular class.
+
+- **The rule** (`tools/line/core.mjs` `unitFor`, used by the builder and the through trains): OSM's route tags (`rolling_stock`, `train`), then the line's own data (`units` in data/lines/<line>.json, each with its source), then a high-speed line's generic high-speed train, then the operator's row (`OPERATOR_UNITS`, now with Northern's 331s and 195s, GWR's 387s, East Midlands' 158s, ScotRail's 156s off the wires, the Rhaetian Railway's Capricorn), else a labelled generic stand-in (`GENERIC`). Each service says where its unit came from (`unitFrom`). The through trains take a line as wired by the builder's own 90 per cent rule (`pathWired`), not by any wire at all.
+- **Applied in place** (`node tools/line/units.mjs --write`; the times kept, the lines not rebuilt, so nothing else about them moves): 109 of the 326 built patterns change unit (network and set aside), listed in the commit. OSM tags none of the 191 relations with `rolling_stock` or `train` in the raw store.
+- **Lines' own units:** Manchester's south lines' Class 323s (Piccadilly to Stockport, Stockport to Crewe and Hazel Grove, the Airport, Oxford Road, Cheadle Hulme to Stoke) and the Settle and Carlisle's 158s (`any`: the Leeds trains are 158s the whole way), from memory, each line's note saying so.
+- **Still wrong, not mine:** the skeleton's patterns take the country's table (`COUNTRIES`, tools/build-network.mjs), so the skeleton's GWR London to Cardiff, which Paddington to Bristol boards, is still a "Class 323" until skeleton-europe takes `unitFor` and rebuilds; raised with the coordinator.
+- **test/unit-rule.test.ts:** every built train says where its unit comes from, and none names a class nothing gave it.
+
 ## Now (17 December 2026): trains that look like the real ones, the next two units
 
 The owner's ask, "trains that look like the real ones", after the 323: the units players ride most, built in Blender behind ?model=1 like the 323, while the owner decides whether models replace the procedural trains (Q41).
