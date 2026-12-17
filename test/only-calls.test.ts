@@ -11,7 +11,8 @@ import { routeOf, skeletonNet } from './skeleton-net.ts';
 
 const { net } = skeletonNet({ countries: ['GB'] });
 const sleepers = net.patterns.filter(p => p.service.operator === 'Caledonian Sleeper');
-const english = new Set(['watford-junction', 'crewe', 'preston']);
+// (its English calls, and Glasgow Queen Street on the Fort William portion: src/data/network/calls.json)
+const english = new Set(['watford-junction', 'crewe', 'preston', 'glasgow-queen-street']);
 const north = (p: PatternDef) => p.calls[0]!.place === 'london-euston' || p.service.origin === 'London Euston';
 const south = (p: PatternDef) => p.calls[p.calls.length - 1]!.place === 'london-euston' || p.service.headsign === 'London Euston';
 const runOf = (trip: string) => sleepers.find(p => trip.startsWith(`${p.run ?? p.id}-`) && /^-\d{4}$/.test(trip.slice((p.run ?? p.id).length)));
@@ -78,8 +79,8 @@ test('aboard the sleeper the calls only to pick up are named after the welcome, 
   const sk = skeletonNet({ countries: ['GB'] });
   const north = new Journey(routeOf(sk, 'london-euston', 'fort-william', 13.9), 1, {});
   const said = north.announcements.filter(a => a.where === 'train').map(a => a.text);
-  assert.ok(said.includes('Please note: this train calls at Watford Junction, Crewe and Preston to pick up passengers only.'), said.slice(0, 4).join(' | '));
-  assert.equal(said.filter(t => t === 'This train calls here to pick up passengers only. Please stay on board.').length, 3);
+  assert.ok(said.includes('Please note: this train calls at Watford Junction, Crewe, Preston and Glasgow Queen Street to pick up passengers only.'), said.slice(0, 4).join(' | '));
+  assert.equal(said.filter(t => t === 'This train calls here to pick up passengers only. Please stay on board.').length, 4);
   const south = new Journey(routeOf(sk, 'fort-william', 'london-euston', 13), 1, {});
   const back = south.announcements.filter(a => a.where === 'train').map(a => a.text);
   assert.ok(back.some(t => /^Please note: this train calls at .*Preston.* to set down passengers only\.$/.test(t)), back.slice(0, 4).join(' | '));

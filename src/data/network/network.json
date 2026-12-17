@@ -18488,7 +18488,7 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
    },
    "calls": [
     {
@@ -19270,7 +19270,7 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
    },
    "calls": [
     {
