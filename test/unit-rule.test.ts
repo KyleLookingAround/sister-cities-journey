@@ -13,7 +13,7 @@ type LineUnit = { operator?: string; class?: string; unit?: string; note: string
 const net = JSON.parse(readFileSync(new URL('../src/data/network/network.json', import.meta.url), 'utf8')) as NetworkDef;
 const linesDir = new URL('../data/lines/', import.meta.url);
 const lines = readdirSync(linesDir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, linesDir), 'utf8')) as { id: string; owns?: { corridors?: string[] }; units?: LineUnit[] });
-const CLASSES = core.CLASSES as Record<string, Unit>, ROWS = core.OPERATOR_UNITS as Record<string, Unit>, GENERIC = core.GENERIC as Record<string, Unit>;
+const CLASSES = core.CLASSES as Record<string, Unit>, GENERIC = core.GENERIC as Record<string, Unit>;
 // the patterns the route builder and the through trains made (the hand-written ones give their own sources)
 const BUILT = /where it goes and which stations it stops at|laid over the network by tools\/line\/through\.mjs|No route relation over this line/;
 const built = net.patterns.filter(p => BUILT.test(p.service.note ?? ''));
@@ -30,7 +30,7 @@ test('no built train falls through to a class nothing gave it', () => {
     const sv = p.service as { unit: string; operator: string; unitFrom?: string }, cs = [p.corridor, ...(p.then ?? []).map(t => t.corridor)];
     if (sv.unitFrom === 'generic') { assert.ok(generic.has(sv.unit), `${p.id}: ${sv.unit} is a generic stand-in`); continue; }
     if (sv.unitFrom === 'operator') {
-      const row = ROWS[sv.operator]; assert.ok(row, `${p.id}: ${sv.operator} has a row`);
+      const row = (core.rowOf as (op: string) => Unit | undefined)(sv.operator); assert.ok(row, `${p.id}: ${sv.operator} has a row`);
       assert.ok([row, row.regional, row.regionalDiesel, row.diesel].some(u => u?.unit === sv.unit), `${p.id}: ${sv.unit} is in ${sv.operator}'s row`);
       continue;
     }
