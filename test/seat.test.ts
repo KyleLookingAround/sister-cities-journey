@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plan, routeFor, sleepersFrom } from '../src/sim/network.ts';
 import { platformRef, shapeOf } from '../src/sim/seat.ts';
+import { platformFit, platformNamed } from '../src/sim/platform.ts';
+import { dressStations } from '../src/sim/tier0.ts';
 import { EDGE } from '../src/sim/units.ts';
 import { Track } from '../src/sim/route.ts';
 import { toLatLon } from '../src/sim/geo.ts';
@@ -57,4 +59,20 @@ test('Paris to Venezia: one number at Gare de Lyon, the train beside its platfor
     assert.ok(b.platform && !b.platform.includes(';'), `${place}: ${b.platform}`);
     assert.ok(b.within && Math.abs(b.gap - EDGE) < 2, `${place}: ${JSON.stringify(b)}`);
   }
+});
+
+test('a call\'s number finds its platform whole or as one of an island\'s, the nearest of two that share it', () => {
+  const pfs = [{ id: '18;19', d: 5 }, { id: 'A;C', d: 9 }, { id: 'C;D', d: 2 }, { id: '4', d: 0 }];
+  assert.equal(platformNamed(pfs, '18')?.id, '18;19');
+  assert.equal(platformNamed(pfs, '4')?.id, '4');
+  assert.equal(platformNamed(pfs, 'C', p => p.d)?.id, 'C;D');
+  assert.equal(platformNamed(pfs, '7'), undefined);
+});
+
+test('at Venezia Santa Lucia the platform the train stops at is drawn beside it, its line-mapped edge running on past the track\'s end', () => {
+  const sk = skeletonNet({ countries: ['FR', 'IT'] }), t = sleepersFrom(sk.net, 'gare-de-lyon', 'venezia-santa-lucia', 1)[0]!, ways = plan(sk.net, 'gare-de-lyon', 'venezia-santa-lucia', t, 1);
+  const r = dressStations(routeFor(sk.net, partsOf(sk, ways), ways, { from: 'gare-de-lyon', to: 'venezia-santa-lucia', clock: t, frames: true }));
+  const leg = r.legs.find(l => l.kind === 'rail')!, c = leg.calls.at(-1)!, fit = platformFit(r, c.place, c.platform, new Track(leg.track, r.origin), c.at);
+  assert.ok(fit.measured, `${c.platform}: beside the train, not guessed`);
+  assert.ok(Math.abs(fit.depth - 3.6) < 0.5, `as deep as it's made (${fit.depth})`);
 });
