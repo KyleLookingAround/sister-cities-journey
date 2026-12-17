@@ -113,5 +113,10 @@
  "timesEstimated": "La durée est estimée d'après les vitesses de la ligne : l'horaire du jeu raccourcit les longues sections.",
  "built": "construit en {year}",
  "high": "{m} de haut",
- "long": "{m} de long"
+ "long": "{m} de long",
+ "night": "C'est un train de nuit : il part de {from} à {leaves}, on se réveille vers {wake}, et il arrive à {arrives} le lendemain matin.",
+ "nightNoWake": "C'est un train de nuit : il part de {from} à {leaves} et arrive à {arrives} le lendemain matin.",
+ "borders": "Pays traversés pendant la nuit : {from}, puis {list}.",
+ "sunMorning": "Un matin d'été, le soleil est {am} à 8 h.",
+ "nightWakeIn": "C'est un train de nuit : il part de {from} à {leaves}, on se réveille à l'approche de {to}, et il arrive à {arrives} le lendemain matin."
 }

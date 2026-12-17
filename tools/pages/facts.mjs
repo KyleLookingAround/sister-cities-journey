@@ -26,7 +26,7 @@ export async function loadNetwork({ ride = true } = {}) {
   const places = {};
   for (const [id, p] of Object.entries(net.places)) { const f = `src/data/network/places/${id}.json`, file = existsSync(join(root, f)) ? read(f) : null; places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(file?.secrets ? { secrets: file.secrets } : {}) }; }
   const wd = join(root, 'src/data/wikidata.json'), wikidata = existsSync(wd) ? JSON.parse(readFileSync(wd, 'utf8')).items : {};
-  return { net, bodies, places, wikidata, cache: {}, rails: railIndex(), ride: ride ? await rideIndex(net, bodies) : null };
+  return { net, bodies, places, extra: {}, wikidata, cache: {}, rails: railIndex(), ride: ride ? await rideIndex(net, bodies) : null };
 }
 
 /** What judges a ride (tools/pages/ride.json): the corridors with a call off its platforms, the open findings with the
@@ -105,8 +105,10 @@ export function journeyFacts(N, from, to, base = null) {
   const route = planned(N, from, to);
   return route ? factsOfRoute(N, route, from, to) : null;
 }
-function factsOfRoute(N, route, from, to) {
-  const sum = summarise(route, N.places, leg => profileOf(N, leg));
+function factsOfRoute(N, route, from, to, bodies = N.bodies) {
+  // (a skeleton place, which the built network's places don't have, as the route carries it)
+  const places = { ...Object.fromEntries(Object.entries(route.places ?? {}).map(([id, p]) => [id, { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang }])), ...N.places };
+  const sum = summarise(route, places, leg => profileOf(N, leg));
   if (!sum || sum.from !== from || sum.to !== to) return null;
   // Wikidata's facts on the landmarks (src/data/wikidata.json, CC0): the year, height and length where the map has none,
   // and their names in the pages' languages
@@ -116,9 +118,40 @@ function factsOfRoute(N, route, from, to) {
     if (w.names) x.names = w.names;
   }
   // (a through train's leg runs on joined lines, 'a+b': the first names the journey's line, and each counts as ridden)
-  const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor?.split('+')[0] ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
+  const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor?.split('+')[0] ?? null, body = corridor ? bodies[corridor] : null; if (!body) return null;
   const corridors = [...new Set(route.legs.filter(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))).flatMap(l => l.corridor?.split('+') ?? []))];
   return { ...sum, corridor, corridors, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };
+}
+
+/** An iconic journey's facts (src/data/iconic.json), built or skeleton, planned as its card plans it: from its own clock
+ *  (`at`: a sleeper's evening departure) where it has one, else the morning's first train, with the skeleton's lines of
+ *  the countries between its ends folded in as the page folds them (test/skeleton-net.ts, the one loader). Null where
+ *  it doesn't plan. */
+export async function iconicFacts(N, j) {
+  const { skeletonNet, partsOf } = await import('../../test/skeleton-net.ts');
+  const { countriesBetween } = await import('../../src/sim/skeleton.ts');
+  try {
+    const brief = skeletonNet({ countries: [] }), where = id => countryOf(brief.net.places[id]);
+    const sk = skeletonNet({ countries: countriesBetween(brief.idx, where(j.from), where(j.to)) });
+    const [h = 0, m = 0] = (j.at ?? '').split(':').map(Number), clock = j.at ? h * 3600 + m * 60 : morning(sk.net, j.from, 0);
+    const ways = plan(sk.net, j.from, j.to, clock, 1); if (!ways.length) return null;
+    const parts = partsOf(sk, ways), route = routeFor(sk.net, parts, ways, { from: j.from, to: j.to, clock });
+    // (the skeleton's lines and places it rides kept with the network's, for its stations' and line's pages)
+    for (const [c, b] of Object.entries(parts.corridors)) if (b && !N.bodies[c]) N.bodies[c] = { ...b, tier: 0 };
+    for (const [id, p] of Object.entries(route.places ?? {})) if (!N.net.places[id]) N.extra[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang ?? sk.net.places[id]?.lang };
+    const f = factsOfRoute(N, route, j.from, j.to);
+    return f && { ...f, at: j.at ?? null, ...(route.legs.some(l => l.sleeper) ? { night: await nightOf(route, f) } : {}) };
+  } catch (e) { console.log(`pages: ${j.from} to ${j.to} doesn't plan (${e.message})`); return null; }
+}
+
+/** A sleeper's night as the game plays it (src/sim/journey.ts): when it leaves and arrives on the clock, the stop it
+ *  calls at first after the morning call (where you wake), and the countries it runs through, in order. */
+async function nightOf(route, f) {
+  const { Journey } = await import('../../src/sim/journey.ts');
+  const jn = new Journey(route, 1, { alter: false }), hm = t => { const c = Math.round(((jn.start + t) % 86400 + 86400) % 86400 / 60); return `${String(Math.floor(c / 60) % 24).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`; };
+  const first = jn.stops[0], last = jn.stops.at(-1), morning = jn.morningAt(), wake = morning === null ? null : jn.stops.find(st => st !== first && st.arr >= morning) ?? null;
+  const countries = []; for (const st of f.stops) { const cc = countryOf(route.places[st.id]); if (countries.at(-1) !== cc) countries.push(cc); }
+  return { leaves: hm(first.dep), arrives: hm(last.arr), wake: wake && wake !== last ? wake.name : null, wakeIn: wake === last, countries };
 }
 
 /** The route the game plans for a journey (the morning's first train), or null. */
