@@ -796,5 +796,8 @@ export interface SkeletonCorridorDef {
   features?: [FeatureKind, string, number, number][];
   /** A tram's street-running, where OSM tags its ways embedded ([chainage m, in the street]). */
   street?: [number, boolean][];
+  /** Where it crosses from one country to another, by their boundaries ([chainage m, the country left, the country
+   *  entered], ISO 3166 alpha-2): the leg's borders, over the rule's (src/sim/borders.ts). */
+  borders?: [number, string, string][];
   note?: string;
 }

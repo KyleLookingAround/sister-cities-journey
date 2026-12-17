@@ -46,7 +46,8 @@ test('a Night train where a sleeper serves the journey, none where it only passe
   const hm = (t: number) => `${String(Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
   for (const [from, to] of [['london-euston', 'fort-william'], ['london-euston', 'inverness'], ['munchen-hauptbahnhof', 'roma-termini'], ['salzburg-hauptbahnhof', 'firenze-santa-maria-novella']] as const) {
     const t = sleepersFrom(sk.net, from, to, 1)[0];
-    assert.ok(t !== undefined && t >= 20 * 3600, `${from} to ${to}: an evening sleeper (${t === undefined ? 'none' : hm(t)})`);
+    // (in the night: Salzburg's call on the Nightjet out of München is after midnight)
+    assert.ok(t !== undefined && (t >= 20 * 3600 || t < 2 * 3600), `${from} to ${to}: a sleeper at night (${t === undefined ? 'none' : hm(t)})`);
     const w = plan(sk.net, from, to, t, 1)[0]!;
     assert.equal(w.rides.length, 1, `${from} to ${to} from ${hm(t)}: ${w.rides.map(r => r.trip).join(', ')}`);
     assert.equal(w.dep, t, `${from} to ${to}: it leaves at ${hm(t)}`);

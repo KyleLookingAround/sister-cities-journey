@@ -16,7 +16,8 @@ test('the night train to Roma crosses into Austria and into Italy, each between 
   const j = roma(), b = j.leg.borders ?? [], at = (name: string) => j.stops.find(s => s.name === name)!.at;
   assert.equal(j.stops.at(-1)!.name, 'Roma Termini');
   assert.deepEqual(b.map(x => x.to), ['AT', 'IT']);
-  assert.ok(b.every(x => x.estimated));
+  // (from the map's boundaries, the skeleton's body: not estimated)
+  assert.ok(b.every(x => !x.estimated));
   assert.ok(b[0]!.at > at('Rosenheim') && b[0]!.at < at('Salzburg Hauptbahnhof'), `${b[0]!.at}`);
   assert.ok(b[1]!.at > at('Villach Hauptbahnhof') && b[1]!.at < at('Tarvisio Boscoverde'), `${b[1]!.at}`);
 });
@@ -81,7 +82,8 @@ test('it runs as ÖBB\'s Nightjet, picking up only in Germany and Austria and se
   const j = roma();
   assert.equal(j.leg.service.operator, 'ÖBB Nightjet');
   assert.ok(j.announcements.some(a => a.text.startsWith('Willkommen im ÖBB Nightjet nach Roma Termini.')));
-  const p = sk.net.patterns.filter(x => x.service.operator === 'ÖBB Nightjet');
+  const ends = new Set(['munchen-hauptbahnhof', 'roma-termini']);
+  const p = sk.net.patterns.filter(x => x.service.operator === 'ÖBB Nightjet' && ends.has(x.calls[0]!.place) && ends.has(x.calls[x.calls.length - 1]!.place));
   assert.ok(p.length >= 2, `${p.length} Nightjets`);
   for (const x of p) {
     const south = x.calls[0]!.place === 'munchen-hauptbahnhof';

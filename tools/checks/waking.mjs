@@ -3,7 +3,7 @@
 // borders (Austria, Italy) and the sleeper its morning; over the border the pace runs at real time, and the welcome,
 // out of the tunnel it crosses in, is said at real time in Italian, then the train's German; at the morning call the pace runs at real time and it's said in German, then
 // in Italian; and no errors. Then the grand sleeper from Paris to Venezia by the Simplon, made by rule, loaded and set. Frames counted, not seconds, so a slow machine still gets there.
-// Covers: src/data/iconic.json src/data/network/nights.json src/sim/nights.ts src/sim/sleepers.ts src/sim/borders.ts src/sim/brands.ts src/sim/calls.ts src/sim/dawn.ts src/sim/journey.ts src/sim/pace.ts src/data/countries/announce.json src/data/countries/borders.json src/data/network/brands.json src/data/network/calls.json src/page/hooks.ts src/page/loop.ts
+// Covers: src/data/iconic.json src/data/network/nights.json src/sim/nights.ts src/sim/sleepers.ts src/sim/borders.ts src/sim/calls.ts src/sim/dawn.ts src/sim/journey.ts src/sim/pace.ts src/data/countries/announce.json src/data/countries/borders.json src/data/network/calls.json src/page/hooks.ts src/page/loop.ts
 import { readFileSync } from 'node:fs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** The named journey's clock, as its card in the iconic list loads it (src/data/iconic.json, `at`). */

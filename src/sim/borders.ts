@@ -28,8 +28,8 @@ export function borderWords(code: string, trainLang: string): { lang: string; te
   return langs.map(l => ({ lang: l, text: p.welcome[l.split('-')[0]!] ?? '' })).filter(w => w.text);
 }
 
-/** A line's borders by rule, where its data names none (a skeleton line's: only the built lines carry the map's
- *  crossings): between two places along it in a row (its calls and the stations it passes) in different countries (by
+/** A line's borders by rule, where its data names none (built lines and skeleton bodies carry the map's crossings;
+ *  a line into a country not built has none): between two places along it in a row (its calls and the stations it passes) in different countries (by
  *  their language tags), a border halfway between them. Estimated: with every station passed counted, it's within half
  *  the gap between two stations of the real one. */
 export function bordersByRule(calls: { place: string; at: number }[], passes: { place: string; at: number }[], places: Record<string, { lang?: string } | undefined>): BorderDef[] {
