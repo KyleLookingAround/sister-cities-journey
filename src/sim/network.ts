@@ -10,7 +10,7 @@
 //                         walk at each change, the rail replacement and the parked ways
 import { Track } from './route.ts';
 import type {
-  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, FrameDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
+  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, FrameDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, PlatformDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
   TransitMode,
 } from './types.ts';
@@ -18,6 +18,7 @@ import { clipSkeleton, reframe } from './skeleton.ts';
 import { bordersByRule, countryOfLang } from './borders.ts';
 import { clockKey, shiftTo } from './zones.ts';
 import { boardsAt, onlyOf } from './calls.ts';
+import { platformRef, seatOnPlatforms, shapeOf } from './seat.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -579,15 +580,18 @@ function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): v
     const dLat = 600 / (R * rad), dLon = 600 / (k || 1);
     const near = track.filter(q => Math.abs(q[0] - pl.lat) < dLat && Math.abs(q[1] - pl.lon) < dLon).map(xy).filter(([x, y]) => Math.hypot(x, y) < 500);
     if (near.length < 2) return null;
-    let best: string | null = null, bd = 6;
+    let best: PlatformDef | null = null, bd = 6, bx0 = 0, by0 = 0;
     for (const p of pl.platforms) for (const q of p.outline ?? p.edge ?? []) {
       const [x, y] = xy(q);
       for (let i = 1; i < near.length; i++) {
         const [ax, ay] = near[i - 1]!, [bx, by] = near[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
-        const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p.id; }
+        const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p; bx0 = ax + dx * t; by0 = ay + dy * t; }
       }
     }
-    return best;
+    if (!best) return null;
+    // (an island mapped with two numbers, "A;C": the one on the track's side: src/sim/seat.ts)
+    const sh = shapeOf(best, xy);
+    return sh ? platformRef(best, Math.sign((bx0 - sh.cx) * sh.vx + (by0 - sh.cy) * sh.vy) || 1, pl.platforms, xy) : best.id;
   };
   fill(leg.calls, leg.track);
   for (const sv of leg.services ?? []) fill(sv.calls, (sv.track ?? leg.track) as [number, number][]);
@@ -756,8 +760,10 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const c = c0.tier === 0 && !c0.reframed ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
-    if (leg) { fillPlatforms(leg, parts.places); coverStations(leg, parts.places); }
-    if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
+    // (a skeleton line, or skeleton lines joined: Paris to Venezia over four)
+    const skel = c.tier === 0 || corridorsOf(corridor).every(id => net.corridors[id]?.tier === 0);
+    if (leg) { fillPlatforms(leg, parts.places); if (skel) seatOnPlatforms(leg, parts.places, region.origin); coverStations(leg, parts.places); }
+    if (leg) { if (skel) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
   const wayDefs: WayDef[] = [];

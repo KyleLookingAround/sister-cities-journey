@@ -48,10 +48,11 @@ test('a through train over four skeleton lines plans as one ride, and its route 
   assert.ok(w.rides[0]!.corridor.includes(JOIN));
   const route = routeFor(net, partsOf(sk, [w]), [w], { from: 'gare-de-lyon', to: 'venezia-santa-lucia', clock: 8 * 3600 }), j = new Journey(route, 1, {});
   assert.deepEqual(j.stops.map(s => s.name), CALLS.map(c => net.places[c]!.name));
-  // along the line in order, the junctions included, and the last where the track ends (each line measured in the frame
-  // before it's joined: a skeleton line's chainage is along the ground)
+  // along the line in order, the junctions included, and the last by the track's end (each line measured in the frame
+  // before it's joined: a skeleton line's chainage is along the ground, which put Venezia 5.8 km past it; now its
+  // platform's middle, src/sim/seat.ts)
   for (let k = 1; k < j.stops.length; k++) assert.ok(j.stops[k]!.at > j.stops[k - 1]!.at, `${j.stops[k]!.name} after ${j.stops[k - 1]!.name}`);
-  assert.ok(Math.abs(j.stops.at(-1)!.at - j.track.length) < 50, `Venezia at ${Math.round(j.stops.at(-1)!.at)}, the track ${Math.round(j.track.length)} m`);
+  assert.ok(j.stops.at(-1)!.at <= j.track.length && j.track.length - j.stops.at(-1)!.at < 300, `Venezia at ${Math.round(j.stops.at(-1)!.at)}, the track ${Math.round(j.track.length)} m`);
   assert.deepEqual((j.leg.borders ?? []).map(b => b.to), ['CH', 'IT']);
   assert.ok(j.leg.borders![1]!.at > j.stops[2]!.at && j.leg.borders![1]!.at < j.stops[3]!.at, 'into Italy between Brig and Domodossola');
 });
