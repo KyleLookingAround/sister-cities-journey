@@ -823,20 +823,20 @@
       "round": 44,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known)",
+        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; its lights judged only in the dark already known)",
         "fixed since round 43: the start screen reads About 604 min · direct; Glasgow Queen Street said as pick-up only (right, as cities checked); the card says waking in Scotland, true all year",
         "sound: English throughout, every pick-up-only call said, the morning called at dawn (05:00 in May)",
         "ends: boarding at Euston platform 9 and arrival at Fort William platform 2 with people, both fine",
         "platforms: every stop has one",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: at 16× with the night's pace on, the phone profile, 6 h 52 min of 10 h 8 min (Euston to about 05:52) before the run's time limit; the page holds the clock at 1× from dawn, so Rannoch Moor to Fort William is still unridden. No errors; at most 4 tiles waiting; blank twice for a moment in the night (about 01:03 and 01:24)"
+        "ridden: end to end in two halves on the phone profile at 16×: the night with its pace on, Euston to about 05:52 (no errors, at most 4 tiles waiting; blank twice for a moment at about 01:03 and 01:24, with world-on-device), then the morning with the pace off, 05:30 to Fort William (no errors, at most 1 waiting, no blank tiles)"
       ],
       "lines": [],
       "checks": {
         "why": true,
         "hero": false,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": false,
         "sound": true,
         "page": false
@@ -848,19 +848,19 @@
       "round": 44,
       "date": "2026-12-17",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; not ridden end to end; its lights judged only in the dark already known)",
+        "worst remaining: nothing wrong seen on the ride; what keeps it from iconic is the checks (for iconic still: no hero sight named and no ride picture on its page; its lights judged only in the dark already known)",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
         "ends: boarding under München's roof, arrival at Roma Termini under the canopy with people",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: at 16× with the night's pace on, the phone profile, 8 h 43 min of 10 h 3 min (München to about 06:43) before the run's time limit; the last stretch into Roma still unridden. No errors, no blank tiles, at most 2 waiting"
+        "ridden: end to end in two halves on the phone profile at 16×: the night with its pace on, München to about 06:43, then the morning with the pace off, 05:30 to Roma Termini; no errors, no blank tiles past the jump, at most 2 waiting"
       ],
       "lines": [],
       "checks": {
         "why": true,
         "hero": false,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": false,
         "sound": true,
         "page": false

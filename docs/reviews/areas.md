@@ -933,3 +933,7 @@ None is iconic. The bar needs every check, and none of the three yet has a hero 
   - **The Caledonian:** 6 h 52 min of 10 h 8 min, Euston to about 05:52. From dawn the page holds the clock at 1×, so Rannoch Moor, the Spean Viaduct and Fort William weren't reached. No page errors. At most 4 tiles waiting, never for more than 6 samples in a row. The world was blank twice for a moment in the night, at about 01:03 and 01:24 (0 tiles, 26–33 pending).
   - **The Nightjet:** 8 h 43 min of 10 h 3 min, München to about 06:43. No page errors, no blank tiles, at most 2 waiting.
   - Neither is end to end, so `ridden` stays unmet for both. The ends were seen by jumping to them in round 44.
+- **The mornings, at 16× with the night's pace off** (the coordinator's way to finish: the two halves count as ridden if the morning is clean). Each jumped to 05:30 and rode to arrival:
+  - **The Caledonian:** 05:39 to Fort William platform. No errors, at most 1 tile waiting, blank only at the jump. In December the sun isn't up until near the Spean, so Rannoch Moor passes in the half-light.
+  - **The Nightjet:** 05:47 to Roma Termini. No errors, at most 2 waiting, blank only at the jump. The Direttissima south of Firenze is mostly cutting and tunnel at the window.
+  - `ridden` is now met for both. The Caledonian's two blank moments in the night (about 01:03 and 01:24) went to world-on-device through the coordinator, and don't hold `ridden`.
