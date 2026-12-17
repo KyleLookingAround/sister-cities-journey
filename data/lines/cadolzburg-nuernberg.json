@@ -54,7 +54,8 @@
    "DB Regio Mittelfranken"
   ],
   "units": [
-   "Alstom Coradia LINT"
+   "Alstom Coradia LINT",
+   "Diesel unit"
   ]
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cadolzburg-nuernberg",
