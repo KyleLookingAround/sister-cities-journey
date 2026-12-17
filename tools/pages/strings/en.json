@@ -111,5 +111,10 @@
  "timesEstimated": "The time is estimated from the line speeds: the game's own timetable plays the long stretches shorter.",
  "built": "built {year}",
  "high": "{m} high",
- "long": "{m} long"
+ "long": "{m} long",
+ "night": "It's a night train: it leaves {from} at {leaves}, you wake around {wake}, and it arrives at {arrives} the next morning.",
+ "nightNoWake": "It's a night train: it leaves {from} at {leaves} and arrives at {arrives} the next morning.",
+ "borders": "Overnight it runs from {from} into {list}.",
+ "sunMorning": "On a summer's morning the sun is {am} at 8.",
+ "nightWakeIn": "It's a night train: it leaves {from} at {leaves}, and you wake on the way into {to}, arriving at {arrives} the next morning."
 }
