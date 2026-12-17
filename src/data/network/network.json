@@ -14566,7 +14566,7 @@
     6
    ],
    "hours": [
-    7,
+    21,
     21
    ],
    "announcements": [
@@ -14586,7 +14586,8 @@
     }
    ],
    "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable.",
+   "minRide": 120
   },
   {
    "id": "avanti-west-coast-fast-preston-crewe-2",
@@ -18488,7 +18489,7 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
+    "note": "From OpenStreetMap's route relation 3224913 (Highland Sleeper: London Euston => Fort William, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -18584,9 +18585,10 @@
     15
    ],
    "hours": [
-    7,
+    21,
     21
    ],
+   "minRide": 120,
    "announcements": [
     {
      "when": {
@@ -19270,7 +19272,7 @@
     "kind": "intercity",
     "lang": "en-GB",
     "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. Routed as OpenStreetMap's relation has it, by Bathgate, Airdrie and Glasgow Queen Street Low Level; on weekdays the real train coming south runs from Dalmuir by Westerton and Cowlairs to Edinburgh without calling at Queen Street, and some Sundays by Bathgate with the call (railforums, December 2026, not a timetable)."
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -19372,9 +19374,10 @@
     27
    ],
    "hours": [
-    7,
+    21,
     21
    ],
+   "minRide": 120,
    "announcements": [
     {
      "when": {
@@ -29619,7 +29622,7 @@
     57
    ],
    "hours": [
-    7,
+    21,
     21
    ],
    "announcements": [
@@ -29645,7 +29648,8 @@
      "text": "The next station is Crewe."
     }
    ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable.",
+   "minRide": 120
   },
   {
    "id": "avanti-west-coast-fast-london-euston-manchester-piccadilly",

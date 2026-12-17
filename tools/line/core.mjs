@@ -118,10 +118,17 @@ export const OPERATOR_UNITS = {
   'Lumo': { unit: 'Class 803', cars: 5, vmax: 125, accel: 0.55 },
   // (a sleeper: CAF's Mark 5 coaches, hauled by a Class 92 under the wires and a Class 73/9 off them: `diesel` for an
   // unwired line; a stand-in body in the view until the berth's model, from memory)
-  'Caledonian Sleeper': { unit: 'Mark 5 sleeper coaches (Class 92)', cars: 8, vmax: 100, accel: 0.3, diesel: { unit: 'Mark 5 sleeper coaches (Class 73/9)', cars: 6, vmax: 80, accel: 0.3 } },
+  'Caledonian Sleeper': { sleeper: true, unit: 'Mark 5 sleeper coaches (Class 92)', cars: 8, vmax: 100, accel: 0.3, diesel: { unit: 'Mark 5 sleeper coaches (Class 73/9)', cars: 6, vmax: 80, accel: 0.3 } },
   // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services)
   'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
 };
+/** Whether a route is a sleeper: its operator's row says so (OPERATOR_UNITS `sleeper`), or OSM's tags (service=night,
+ *  or a name or brand that says sleeper or night train). It runs once a night each way and sells no short ride
+ *  (`minRide`), and src/sim/sleepers.ts times it: never a relation's hourly default. */
+export const isSleeper = (t, op) => !!OPERATOR_UNITS[op]?.sleeper || /night/.test(t?.service ?? '') || /sleeper|night ?train|nightjet|train de nuit|treno notte|nachtzug/i.test(`${t?.name ?? ''} ${t?.brand ?? ''}`);
+/** A sleeper's one run a night (src/sim/sleepers.ts moves it to its real evening time): the hour, and the least a
+ *  passenger rides it, minutes (the skeleton's). */
+export const SLEEPER_RUN = { hour: 21, minRide: 120 };
 /** What a train calls itself on board: its route's ref where that is its name, a word (the Jacobite, North Clyde) or,
  *  outside Britain, a line's designation (RE 10, S1, IR38); else its brand or operator. A ref is mostly a timetable code
  *  (VT E, XC, TP NW, BMH–MAN, SN1, a French train's number), and Britain's announcements name the operator. */
@@ -132,7 +139,7 @@ export const nameOnBoard = (ref, op, cc, brand) => ref && (isRefName(ref) || cc 
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || t.highspeed === 'yes' || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator} ${t.network}`) ? 'fast'
   : /long_distance|night|international/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
 /** The unit a train is: its operator's, else by its kind and whether the line is wired. */
-export const unitOf = (country, op, kind, wired) => (OPERATOR_UNITS[op] && (kind === 'regional' && OPERATOR_UNITS[op].regional || !wired && OPERATOR_UNITS[op].diesel || (({ regional: _, diesel: __, ...u }) => u)(OPERATOR_UNITS[op]))) ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
+export const unitOf = (country, op, kind, wired) => (OPERATOR_UNITS[op] && (kind === 'regional' && OPERATOR_UNITS[op].regional || !wired && OPERATOR_UNITS[op].diesel || (({ regional: _, diesel: __, sleeper: ___, ...u }) => u)(OPERATOR_UNITS[op]))) ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
 /** A station's name as a train's front says it: without "railway station" and the like round it. */
 export const headsignOf = n => (n ?? '').replace(/\s*\((platform|bay|stand)[^)]*\)$/i, '').replace(/\s+(railway\s+|train\s+)?station$/i, '').replace(/^(gare de |gare d'|bahnhof )/i, '').trim();
 /** Operators OSM still names by an old franchise, as they are now (from memory). */
@@ -1112,7 +1119,8 @@ function servicesOf(c) {
     const id = slug(`${op}-${kind === 'regional' && calls.length === stations.length ? 'stopper' : kind === 'regional' ? 'semi-fast' : kind}-${nameOf(firstSt.id)}-${nameOf(last.id)}`) + (idx ? `-${idx + 1}` : '');
     const sbahn = kind === 'regional' && (/^S\d/.test(t.ref ?? '') || /S-?Bahn/i.test(`${t.name ?? ''} ${t.network ?? ''}`)), every = sbahn ? 20 : kind === 'regional' ? (wired && lineType === 'main' && regionals < 2 ? 30 : 60) : 60;   // an S-Bahn every 20 minutes (a German city's usual), by rule
     const offset = hash(id) % every;
-    const minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
+    const night = !!x && isSleeper(t, op);
+    const minutes = []; for (let m = offset; m < 60; m += night ? 60 : every) minutes.push(m);
     const callNames = calls.slice(1).map(i => nameOf(stations[i].id));
     const lname = nameOnBoard(t.ref, op, ctx.countryCode, t.brand);
     // in the language of the country it starts in; approaching each call, that country's language first and then the
@@ -1127,7 +1135,7 @@ function servicesOf(c) {
     const svcKind = gauge < 1435 ? 'metre' : kind === 'fast' ? (HIGH_SPEED ? 'high-speed' : 'intercity') : kind === 'long' ? 'intercity' : calls.length === stations.length ? 'stopping' : 'regional';
     const service = { operator: op, headsign, unit: u.unit, cars: u.cars, kind: svcKind, lang: lang0, ...(t.from ? { origin: t.from } : {}),
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${UNITS_NOTE}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${UNITS_NOTE}` };
-    patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements, ...(condense ? { condense: true } : {}),
+    patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: night ? [SLEEPER_RUN.hour, SLEEPER_RUN.hour] : kind === 'regional' ? [6, 23] : [7, 21], ...(night ? { minRide: SLEEPER_RUN.minRide } : {}), announcements, ...(condense ? { condense: true } : {}),
       timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${sbahn ? 'an S-Bahn, every 20 minutes by rule' : kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others${condense ? '; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
     operators[op] ??= { country: ctx.countryCode, lang: lang0, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : op === country.operator ? 'The country\'s usual operator for such a line, by rule.' : 'Who runs most of the relations over the line, by rule.' };
     units[u.unit] ??= { cars: u.cars, ...(u.decks === 2 ? { decks: 2 } : {}), note: u === HST ? 'The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line where no particular model is drawn yet.' : UNITS_NOTE + (u.decks === 2 ? ' A double-deck unit.' : '') };
