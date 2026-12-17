@@ -35,7 +35,6 @@
    "northern-through-leeds-carlisle",
    "northern-through-leeds-morecambe",
    "crosscountry-long-birmingham-new-street-manchester-piccadilly",
-   "crosscountry-long-manchester-piccadilly-bournemouth-13311799",
    "northern-through-manchester-airport-blackpool-north",
    "transport-for-wales-through-birmingham-international-holyhead",
    "transport-for-wales-through-crewe-manchester-piccadilly",
@@ -745,6 +744,241 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
+   "id": "northern-stopper-stockport-hazel-grove",
+   "corridor": "stockport-hazel-grove",
+   "path": "main",
+   "relation": 9530104,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Buxton",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "dep": 0
+    },
+    {
+     "place": "davenport",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "1",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "hazel-grove",
+     "platform": "1",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    36
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Buxton. This train will call at Davenport, Woodsmoor and Hazel Grove."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "hazel-grove"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Hazel Grove. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-stockport-hazel-grove-2",
+   "corridor": "stockport-hazel-grove",
+   "path": "main",
+   "relation": 6383954,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "dep": 0
+    },
+    {
+     "place": "davenport",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "1",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "hazel-grove",
+     "platform": "1",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    11
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Davenport, Woodsmoor and Hazel Grove."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "hazel-grove"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Hazel Grove, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-hazel-grove-stockport",
+   "corridor": "hazel-grove-stockport",
+   "path": "main",
+   "relation": 9530105,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Buxton",
+    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "hazel-grove",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "2",
+     "arr": 2,
+     "dep": 2
+    },
+    {
+     "place": "davenport",
+     "platform": "2",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    26,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport and Stockport."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
    "id": "east-midlands-railway-semi-fast-stockport-manchester-oxford-road",
    "corridor": "stockport-oxford-road",
    "path": "main",
@@ -1003,59 +1237,6 @@
      },
      "lang": "en-GB",
      "text": "The next station is Crewe. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "crosscountry-long-crewe-stafford-2",
-   "corridor": "crewe-stafford",
-   "path": "main",
-   "relation": 13311799,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Bournemouth",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "stafford",
-     "platform": "4",
-     "arr": 13
-    }
-   ],
-   "minutes": [
-    30
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stafford."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford. Doors will open on the left side."
     }
    ],
    "condense": true,
@@ -3298,59 +3479,6 @@
      },
      "lang": "en-GB",
      "text": "The next station is Wilmslow. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe. Doors will open on the right side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "crosscountry-long-stockport-crewe-2",
-   "corridor": "stockport-crewe",
-   "path": "main",
-   "relation": 13311799,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Bournemouth",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "kind": "intercity",
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "dep": 0
-    },
-    {
-     "place": "crewe",
-     "platform": "3",
-     "arr": 17
-    }
-   ],
-   "minutes": [
-    10
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Crewe."
     },
     {
      "when": {
@@ -6582,162 +6710,6 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "northern-stopper-stockport-hazel-grove",
-   "corridor": "stockport-hazel-grove",
-   "path": "main",
-   "relation": 9530104,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Buxton",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "dep": 0
-    },
-    {
-     "place": "davenport",
-     "platform": "1",
-     "arr": 3,
-     "dep": 3
-    },
-    {
-     "place": "woodsmoor",
-     "platform": "1",
-     "arr": 5,
-     "dep": 5
-    },
-    {
-     "place": "hazel-grove",
-     "platform": "1",
-     "arr": 7
-    }
-   ],
-   "minutes": [
-    6,
-    36
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Buxton. This train will call at Davenport, Woodsmoor and Hazel Grove."
-    },
-    {
-     "when": {
-      "approach": "davenport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Davenport. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "woodsmoor"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Woodsmoor. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "hazel-grove"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Hazel Grove. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "northern-stopper-hazel-grove-stockport",
-   "corridor": "hazel-grove-stockport",
-   "path": "main",
-   "relation": 9530105,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Buxton",
-    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "hazel-grove",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "woodsmoor",
-     "platform": "2",
-     "arr": 2,
-     "dep": 2
-    },
-    {
-     "place": "davenport",
-     "platform": "2",
-     "arr": 3,
-     "dep": 3
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 7
-    }
-   ],
-   "minutes": [
-    26,
-    56
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport and Stockport."
-    },
-    {
-     "when": {
-      "approach": "woodsmoor"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Woodsmoor. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "davenport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Davenport. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
   }
  ]
 }

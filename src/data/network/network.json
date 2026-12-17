@@ -5715,10 +5715,6 @@
     ],
     [
      "crewe-stafford",
-     "stafford-birmingham-new-street"
-    ],
-    [
-     "crewe-stafford",
      "stafford-rugby"
     ],
     [
@@ -14327,6 +14323,59 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
+   "id": "crosscountry-long-crewe-stafford-2",
+   "corridor": "crewe-stafford",
+   "path": "main",
+   "relation": 13311799,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Bournemouth",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "stafford",
+     "platform": "4",
+     "arr": 13
+    }
+   ],
+   "minutes": [
+    30
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stafford."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
    "id": "lumo-long-edinburgh-waverley-glasgow-queen-street",
    "corridor": "edinburgh-waverley-glasgow-queen-street",
    "path": "main",
@@ -20736,98 +20785,6 @@
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "east-midlands-railway-semi-fast-liverpool-lime-street-manchester-oxford-road-3",
-   "corridor": "liverpool-lime-street-oxford-road",
-   "path": "main",
-   "relation": 9499296,
-   "service": {
-    "operator": "East Midlands Railway",
-    "headsign": "Norwich",
-    "unit": "Class 158",
-    "cars": 2,
-    "kind": "regional",
-    "lang": "en-GB",
-    "origin": "Liverpool Lime Street",
-    "note": "From OpenStreetMap's route relation 9499296 (East Midlands: Liverpool => Norwich, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "liverpool-lime-street",
-     "platform": "8",
-     "dep": 0
-    },
-    {
-     "place": "liverpool-south-parkway",
-     "platform": "1",
-     "arr": 9,
-     "dep": 10
-    },
-    {
-     "place": "widnes",
-     "platform": "2",
-     "arr": 16,
-     "dep": 16
-    },
-    {
-     "place": "warrington-central",
-     "platform": "1",
-     "arr": 22,
-     "dep": 22
-    },
-    {
-     "place": "oxford-road",
-     "platform": "5",
-     "arr": 38
-    }
-   ],
-   "minutes": [
-    45
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this East Midlands Railway service to Norwich. This train will call at Liverpool South Parkway, Widnes, Warrington Central and Manchester Oxford Road."
-    },
-    {
-     "when": {
-      "approach": "liverpool-south-parkway"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Liverpool South Parkway. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "widnes"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Widnes. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "warrington-central"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Warrington Central. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "oxford-road"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
    "id": "transport-for-wales-semi-fast-liverpool-lime-street-liverpool-south-parkway-4",
    "corridor": "liverpool-lime-street-oxford-road",
    "path": "main",
@@ -21111,6 +21068,98 @@
      },
      "lang": "en-GB",
      "text": "The next station is Deansgate. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-semi-fast-liverpool-lime-street-manchester-oxford-road-3",
+   "corridor": "liverpool-lime-street-oxford-road",
+   "path": "main",
+   "relation": 9499296,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Norwich",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 9499296 (East Midlands: Liverpool => Norwich, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "liverpool-lime-street",
+     "platform": "8",
+     "dep": 0
+    },
+    {
+     "place": "liverpool-south-parkway",
+     "platform": "1",
+     "arr": 9,
+     "dep": 10
+    },
+    {
+     "place": "widnes",
+     "platform": "2",
+     "arr": 16,
+     "dep": 16
+    },
+    {
+     "place": "warrington-central",
+     "platform": "1",
+     "arr": 22,
+     "dep": 22
+    },
+    {
+     "place": "oxford-road",
+     "platform": "5",
+     "arr": 38
+    }
+   ],
+   "minutes": [
+    45
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this East Midlands Railway service to Norwich. This train will call at Liverpool South Parkway, Widnes, Warrington Central and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "liverpool-south-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Liverpool South Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "widnes"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Widnes. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "warrington-central"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Warrington Central. Doors will open on the left side."
     },
     {
      "when": {
@@ -26325,6 +26374,59 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "crosscountry-long-stockport-crewe-2",
+   "corridor": "stockport-crewe",
+   "path": "main",
+   "relation": 13311799,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Bournemouth",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe), operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "dep": 0
+    },
+    {
+     "place": "crewe",
+     "platform": "3",
+     "arr": 17
+    }
+   ],
+   "minutes": [
+    10
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Crewe."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "east-midlands-railway-semi-fast-manchester-oxford-road-stockport",
@@ -32868,7 +32970,7 @@
     }
    ],
    "minutes": [
-    5
+    55
    ],
    "hours": [
     7,
@@ -33790,161 +33892,6 @@
    "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   },
   {
-   "id": "crosscountry-long-manchester-piccadilly-bournemouth-13311799",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-crewe",
-     "path": "main",
-     "from": "stockport",
-     "call": 1
-    },
-    {
-     "corridor": "crewe-stafford",
-     "path": "main",
-     "from": "crewe",
-     "call": 2,
-     "cross": true
-    },
-    {
-     "corridor": "stafford-birmingham-new-street",
-     "path": "main",
-     "from": "stafford",
-     "call": 3
-    },
-    {
-     "corridor": "birmingham-new-street-rugby",
-     "path": "main",
-     "from": "birmingham-new-street",
-     "call": 5,
-     "cross": true
-    }
-   ],
-   "relation": 13311799,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Bournemouth",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 13311799 (CrossCountry: Manchester Piccadilly → Bournemouth (via Crewe)), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe to crewe-stafford to stafford-birmingham-new-street to birmingham-new-street-rugby. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 8,
-     "dep": 8
-    },
-    {
-     "place": "crewe",
-     "platform": "3",
-     "arr": 26,
-     "dep": 26
-    },
-    {
-     "place": "stafford",
-     "platform": "4",
-     "arr": 42,
-     "dep": 42
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "4",
-     "arr": 53,
-     "dep": 54
-    },
-    {
-     "place": "birmingham-new-street",
-     "arr": 68,
-     "dep": 68
-    },
-    {
-     "place": "birmingham-international",
-     "platform": "4",
-     "arr": 75,
-     "dep": 76
-    },
-    {
-     "place": "coventry",
-     "platform": "4",
-     "arr": 83
-    }
-   ],
-   "minutes": [
-    3
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CrossCountry service to Bournemouth. This train will call at Stockport, Crewe, Stafford, Wolverhampton, Birmingham New Street, Birmingham International and Coventry."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton."
-    },
-    {
-     "when": {
-      "approach": "birmingham-new-street"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Birmingham New Street."
-    },
-    {
-     "when": {
-      "approach": "birmingham-international"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Birmingham International."
-    },
-    {
-     "when": {
-      "approach": "coventry"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Coventry."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
    "id": "northern-through-manchester-airport-blackpool-north",
    "corridor": "manchester-airport-piccadilly",
    "path": "main",
@@ -34429,7 +34376,7 @@
     }
    ],
    "minutes": [
-    30
+    58
    ],
    "hours": [
     6,

@@ -416,7 +416,12 @@ export function buildDirection(ctx, stations, dir) {
     // (a train that starts or ends there: its first or last stop and platform; one running through, as the Elizabeth
     // line's from Abbey Wood through Paddington's deep platforms to Reading, stands elsewhere and isn't the line's end)
     const endsOf = r => { const st_ = r.members.filter(m => /stop|platform/.test(m.role ?? '')), first = st_.slice(0, 2), last = st_.slice(-2); return { members: [...first, ...last] }; };
-    for (const r of routes) { const here = at(endsOf(r), st); if (here.size && stations.some(o => o !== st && at(r, o).size)) for (const id of here) used.add(id); }
+    // and one running the line's way: from the first station on to another of the line's, or to the last from another
+    // (a train from Stockport to Oxford Road is no guide to where one from Stockport to Hazel Grove stands)
+    const calls = r => r.members.filter(m => /stop|platform/.test(m.role ?? ''));
+    const idx = (r, s) => calls(r).findIndex(m => at({ members: [m] }, s).size);
+    const onward = (r, o) => { const i = idx(r, st), j = idx(r, o); return i >= 0 && j >= 0 && (st === stations[0] ? j > i : j < i); };
+    for (const r of routes) { const here = at(endsOf(r), st); if (process.env.LINE_DEBUG && here.size) console.log(`debug: ends ${st.id} ${r.id} ${r.tags.name} [${[...here]}] onward ${stations.some(o => o !== st && onward(r, o))} any ${stations.some(o => o !== st && at(r, o).size)}`); if (here.size && stations.some(o => o !== st && onward(r, o))) for (const id of here) used.add(id); }
     usedMemo.set(st.id, used); return used;
   };
   const ends = new Set([stations[0], stations[stations.length - 1]]);
@@ -581,7 +586,18 @@ export function buildDirection(ctx, stations, dir) {
     // numbered the same whichever way the line is built (the other direction counts from the other side), so a station's one
     // file serves both directions' corridors
     const across = plats.map(w => ({ w, off: offOf(centroid(outlineOf(w))) })).sort((a, b) => (stations[0].id > stations[stations.length - 1].id ? -1 : 1) * (a.off - b.off));
-    const used = new Set();
+    // a stop position with a number (OSM's railway=stop or public_transport=stop_position, ref or local_ref) on a
+    // platform's own track beside its edge numbers a platform OSM leaves unnumbered (Woodsmoor's for Hazel Grove, 1)
+    const stops = [...O.nodes.values()].filter(n => n.tags && (n.tags.railway === 'stop' || n.tags.public_transport === 'stop_position') && /^\d{1,2}[A-Za-z]?$/.test(n.tags.ref ?? n.tags.local_ref ?? '') && P(n.id) && dist(P(n.id), st.p ?? centroid(plats.flatMap(outlineOf))) < 600);
+    const stopRef = (edge, own) => {
+      if (!edge || !own) return undefined;
+      const onTrack = q => nearestRail(q, x => x === own.w)?.d < 2.5;
+      const byEdge = q => { let bd = Infinity; for (let i = 1; i < edge.length; i++) bd = Math.min(bd, dist(q, toSeg(q, edge[i - 1], edge[i]))); return bd; };
+      const refs = new Set(stops.filter(n => { const q = P(n.id); return onTrack(q) && byEdge(q) < 3.5; }).map(n => n.tags.ref ?? n.tags.local_ref));
+      return refs.size === 1 ? [...refs][0] : undefined;
+    };
+    // the numbers claimed first (OSM's, its track's, a stop position's), then the rest numbered in order across the line
+    const pending = [];
     for (const { w } of across) {
       const t = w.tags, pts = outlineOf(w), closed = w.nodes[0] === w.nodes[w.nodes.length - 1] && pts.length > 3;
       // the platform's long axis, sampled every 10 m, and the running tracks either side of it within 9 m
@@ -593,7 +609,10 @@ export function buildDirection(ctx, stations, dir) {
       const nearWays = []; for (const x of rail) { const q = nearestRail(c0, y => y === x); if (q && q.d < 9) nearWays.push(q); }
       const tracksBy = sg => nearWays.filter(q => sideOf(q.q) === sg).sort((a, b) => a.d - b.d)[0] ?? null;
       const L = tracksBy(1), R = tracksBy(-1);
-      const offAt = (p, tr) => { const q = nearestRail(p, x => x === tr.w).q, d = dist(p, q) || 1; return { q, nx: (p.x - q.x) / d, nz: (p.z - q.z) / d, d }; };
+      // across from the platform's own track, and the ways it runs on into at either end (Woodsmoor's two Buxton Line
+      // ways meet at its stop position, and measured to one way's end the edge went along the line, not across it)
+      const sameTrack = tr => { const ends = new Set([tr.w.nodes[0], tr.w.nodes[tr.w.nodes.length - 1]]); return new Set(rail.filter(x => x === tr.w || (!x.tags.service && (ends.has(x.nodes[0]) || ends.has(x.nodes[x.nodes.length - 1])))) ); };
+      const offAt = (p, tr) => { const own = tr.same ?? (tr.same = sameTrack(tr)), q = nearestRail(p, x => own.has(x)).q, d = dist(p, q) || 1; return { q, nx: (p.x - q.x) / d, nz: (p.z - q.z) / d, d }; };
       const refs = (t.ref ?? t.local_ref ?? '').split(';').map(x => x.trim()).filter(Boolean);
       const island = L && R && (refs.length === 2 || (!closed && !refs.length && L.d < 5.5 && R.d < 5.5));
       const pieces = [];
@@ -615,10 +634,8 @@ export function buildDirection(ctx, stations, dir) {
         const ring = pc.ring, own = pc.own ?? nearestRail(centroid(ring));
         // a track's railway:track_ref only where it reads as a platform's number (a track called "Up Slow" isn't one)
         const tref = own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined;
-        let id = pc.ref ?? t['railway:platform:ref'] ?? (/^\d{1,2}[A-Za-z]?$/.test(tref ?? '') ? tref : undefined), byRule = false;
-        if (!id || used.has(id)) { let k = 1; while (used.has(String(k))) k++; id = String(k); byRule = true; }
-        used.add(id);
-        const pd = { id, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };
+        const given = pc.ref ?? t['railway:platform:ref'] ?? (/^\d{1,2}[A-Za-z]?$/.test(tref ?? '') ? tref : undefined);
+        const pd = { id: given, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };
         if (t['abandoned:railway'] || t.disused === 'yes') pd.abandoned = true;
         for (const k of ['shelter', 'bench', 'lit', 'covered']) if (t[k] === 'yes') pd[k] = true;
         if (t.tactile_paving === 'yes') pd.tactile = true;
@@ -636,9 +653,20 @@ export function buildDirection(ctx, stations, dir) {
           pd.side = (tp.dx * (c.z - rq.z) - tp.dz * (c.x - rq.x)) > 0 ? 'right' : 'left';
           if (own.w.tags['railway:track_ref']) pd.track = own.w.tags['railway:track_ref'];
         }
-        pd.note = `${src}: way ${w.id}${island ? ' (an island: a face beside each track, split down the middle, by rule)' : closed ? '' : ' (a line in OSM: its edge put 1.68 m from its track\'s centre and 4.8 m deep)'}${byRule ? '; OSM gives it no number, so it is numbered in order across the line, by rule' : ''}${pd.edge ? `; its edge beside its own track (way ${own.w.id}), the side worked out from the track` : ''}.`;
-        def.platforms.push(pd);
+        const fromStop = given ? undefined : stopRef(edge, own);
+        pending.push({ pd, w, island, closed, own, fromStop });
       }
+    }
+    const used = new Set();
+    for (const x of pending) { const id = x.pd.id ?? x.fromStop; if (id && !used.has(id)) { x.pd.id = id; used.add(id); x.byStop = !!x.fromStop && id === x.fromStop; } else { x.pd.id = undefined; x.byStop = false; } }
+    for (const x of pending) if (!x.pd.id) { let k = 1; while (used.has(String(k))) k++; x.pd.id = String(k); used.add(x.pd.id); x.byRule = true; }
+    // listed in number order (1, 2, 2a, 10), as a station's platforms are read in order (tier 0 sides them so)
+    pending.sort((a, b) => a.pd.id.localeCompare(b.pd.id, 'en', { numeric: true }));
+    for (const { pd, w, island, closed, own, byRule, byStop } of pending) {
+      const { outline, osm, ...rest } = pd, id = pd.id;
+      const out = { id, outline, osm, ...rest };
+      out.note = `${src}: way ${w.id}${island ? ' (an island: a face beside each track, split down the middle, by rule)' : closed ? '' : ' (a line in OSM: its edge put 1.68 m from its track\'s centre and 4.8 m deep)'}${byRule ? '; OSM gives it no number, so it is numbered in order across the line, by rule' : ''}${byStop ? `; OSM gives it no number, so it takes the ref of the stop position on its track beside its edge` : ''}${pd.edge ? `; its edge beside its own track (way ${own.w.id}), the side worked out from the track` : ''}.`;
+      def.platforms.push(out);
     }
     // a train shed is a roof over the tracks themselves (tools/line/sheds.mjs, the one rule with the skeleton's stations):
     // at least 60 m of running track more than 3 m inside a station building's or roof's outline
