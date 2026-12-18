@@ -993,3 +993,9 @@ Artwork has given every iconic journey a page (647c32ce), so the three sleepers 
 - **The sight's name:** "linea ponte vecchio" is OSM's name for the railway, not for the bridge. On a page, "Linea ponte vecchio" reads as a mistake (and Florence's Ponte Vecchio comes to mind). Better: a display name for the hero in iconic.json, such as "the lagoon viaduct", for artwork to show.
 - **Still noindex after the ratings:** the gate also wants content of 12 (each sleeper has 6) and a passing ride score (a skeleton line scores −5 or −6). So rating the lines alone can't lift it. For artwork and the coordinator.
 - **None reaches iconic:** the Caledonian and the Nightjet lack a hero, a published page and lights. The Simplon lacks an end-to-end ride and lights, and its lines are under 4.
+
+## Round 48 (18 December, 00:03): the merge, the goldens
+
+The merge brought water painted over every land cover (the lagoon's field shards), gorges carved under skeleton viaducts whatever the region, the world built a little each frame, Great Western's Class 150, artwork's night pages with hero display names ("the lagoon viaduct into Venezia"), and architecture's record of where each golden shot is taken from.
+
+- **Golden views, all 77:** 30 changed, 15 slight, 32 the same, no page errors. Most references were taken before shots kept their place, so the tool couldn't say which moved. By eye, nearly all moved: the seat at another point along the window (a window pillar now in rev-viaduct-seat, rev-levenshulme, rev-viaduct-dusk, channel-kent-rain and channel-portal-seat, and gone from west-highland-rannoch), or trains and cars elsewhere. Paddington's shed view looks down from another place. The rest are the deeper gorges at the Landwasser and the Spean, and the lagoon's water. 44 taken, now with their places kept. `stk-concourse` is still held: it now looks at grass beside a building, not the concourse (slice-polish).
