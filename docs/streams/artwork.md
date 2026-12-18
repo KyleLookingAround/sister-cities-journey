@@ -3,6 +3,7 @@
 ## Status
 
 18 December 2026:
+- A tunnel hero's picture is framed by its kind, as golden view nightjet-la-fornace frames Galleria La Fornace: alongside at 45 m, 2 s after the front reaches the mouth, a sleeper's on 20 May. Pictures now open the ride with no walk in and wait for the view to be ready before jumping (a skeleton line's stretches round the sight weren't being made). Box Tunnel's and Totley Tunnel's mouths are in deep cuttings, where the outside camera climbs and looks down: Totley's still reads (the mouth and the train from above), Box's doesn't (the train hidden in its cutting); a camera by the line at the mouth needs a view hook (Found).
 - A skeleton line's ride is judged, not penalised flat: its calls measured against their mapped platforms (outline or edge, 4 m) on the leg the game plays (`callsOnLeg`), the flat penalty kept only for a leg with no platforms to measure. Where a skeleton leg runs on a built line it takes that line's landmarks (`landmarksAlong`); the skeleton has no heights, so no profile. Ride (content) before and after: the Caledonian −5 (10) to +1 (16), the Nightjet −6 (12) to 0 (12), the Simplon −5 (12) to −5 (12), now for Venezia Mestre at 4.3 m. All three wait on area-review's ratings.
 
 17 December 2026:
@@ -63,6 +64,8 @@ Then "Start near me" (with skeleton-europe and slice-polish) and the supporter l
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
 
 ## Found
+
+- 18 December: the Outside view's alongside camera climbs out of a deep cutting and looks down, so a tunnel mouth in one (Box Tunnel, Totley Tunnel) is pictured from above; reading a fixed camera's points off `strip.pose` and `camera()` gave a camera inside the hill (the rail level 43 m apart within 70 m at Box). A hook that holds the camera by a chainage on the line, looking at another (as `poseAt` does by latitude and longitude), would let the pictures stand by the mouth.
 
 - **Changed in your decals by architecture, 17 December (area review round 45, the coordinator asked)**: `hoardings()` in `src/render/art/decals.ts` now leaves a platform's back without a board when a track runs within about 11 m beyond it. At Paddington the far platforms' outlines stop 5 to 9 m short of their tracks, so those edges read as backs and their boards turned their dark backs to the train (the black panel in `gwml-paddington-platform`). A real back wall with no track beyond keeps its boards.
 - **Changed in your start screen and picker by architecture, 16 December (R26 step 6, the coordinator asked while you weren't running)**: an iconic journey can carry a clock of its own (`at` in `src/data/iconic.json`, a sleeper's evening), which its card and the Daily pass to the page's `?at=` (`src/ui/picker.ts`, `goTo` in `src/page/start-screen.ts`). The When row now offers **Night train** wherever a sleeper takes a passenger the whole way (`sleepersFrom` in `src/sim/network.ts`, `nightTrain` in `src/app/network.ts`); it reloads the journey at the sleeper's departure, and another When takes the clock away again. The sky words say "Night train" while it's chosen. The night group checks the row.
