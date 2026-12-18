@@ -1012,3 +1012,16 @@ The merge brought water painted over every land cover (the lagoon's field shards
 - **The sleepers' pages, live (18 December, 03:00):** with the ratings landed (a9f5b1f3 on main), the Caledonian's and the Nightjet's pages are published without noindex. The Simplon's stays noindex, held back only by its Mestre call standing 4.3 m off the platform. `page` stays unmet for both live pages:
   - **The Nightjet's page has no picture yet:** no `picture` in its facts.json, and view.jpg is a 404. Artwork's reframing (8761d130) awaits the next publish's render.
   - **The Caledonian's picture shows trees screening the train** at the Spean. It waits on skeleton-europe's chainage fix (d9626e29), then a retake.
+
+## Round 49 (18 December, 06:03): Piccadilly level, the goldens
+
+The merge brought cities' grade cap (46077c0: each line's rail at what it can climb, a terminus deck at the line's level) and the concourse fix with its check (3014ad8), data bundle 1fda20aadc98, hedges kept out of open water, artwork's tunnel pictures from alongside, and architecture's cameras held at the rail's own level.
+
+- **Golden views, all 77:** 30 changed and 15 slight, none with errors. The tool now says which moved. Dawlish, Liguria, Aveiro, Devon, Larisa and the Spean were another moment, train or camera place (the lagoon too: the Simplon's run is now 23:12). Changed in look:
+  - **Piccadilly, as cities said:** the grass between the platforms is gone (rev-picc-platform, stk-picc-shed). The deck is one level, and the night view now has the platform at level (stk-picc-night). The approach shows its wires and gantries (stk-approach).
+  - **The concourse is back on paving** (stk-concourse, retaken). It now stands about 8 m higher, at the line's level. A sixth of the way in, the board is just out of view; halfway, both departure boards are over the barriers.
+  - The rest are small: Brighton's town round the pier, the Landwasser's gorge, Paddington's and Victoria's platforms. Nothing wrong seen.
+  - 45 taken.
+- **Parson's Tunnel at Dawlish** (the map's unnamed tunnel at 21.8 km, now 7.5 m up on the sea wall): from alongside, the train runs along the wall into the red headland. It reads. A fixed camera there stood inside the cliff, so no view is kept.
+- **The Channel Tunnel's Folkestone portal** (channel-portal, -seat, -dusk): only slight changes, nothing wrong seen.
+- **Still waiting:** the live page's paving and board until main publishes 46077c0; the Spean until skeleton-europe's chainage fix (d9626e29) lands.
