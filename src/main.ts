@@ -321,7 +321,9 @@ const { start, refreshStart: refreshStartScreen, tripData } = startScreen(page, 
 function refreshStart(): void { refreshStartScreen(); }
 const connBoard = connectionBoard();
 const hud = buildHud({
-  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; if (r === 1 && clock.pace) { nightOff = true; clock.dropPace(); } tick(); },
+  // (a rate picked while the night's pace governs ends the pace, eased off, and the rate picked is the one that runs: the
+  // player's 1× as before, and now 4× or 16× too; the pace never overrules a choice made during it)
+  rate: r => { if (together && !together.canSpeed()) return; const was = clock.rate; clock.rate = r; if (clock.pace && (r === 1 || (r !== was && clock.pacing(T)))) { nightOff = true; clock.dropPace(); } tick(); },
   night: () => { nightOff = true; clock.dropPace(); tick(); },
   skip: () => skip(),
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
