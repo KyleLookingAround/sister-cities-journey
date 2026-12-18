@@ -148,10 +148,21 @@ export async function iconicFacts(N, j) {
  *  calls at first after the morning call (where you wake), and the countries it runs through, in order. */
 async function nightOf(route, f) {
   const { Journey } = await import('../../src/sim/journey.ts');
+  const { dawnOf } = await import('../../src/sim/dawn.ts');
   const jn = new Journey(route, 1, { alter: false }), hm = t => { const c = Math.round(((jn.start + t) % 86400 + 86400) % 86400 / 60); return `${String(Math.floor(c / 60) % 24).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`; };
   const first = jn.stops[0], last = jn.stops.at(-1), morning = jn.morningAt(), wake = morning === null ? null : jn.stops.find(st => st !== first && st.arr >= morning) ?? null;
   const countries = []; for (const st of f.stops) { const cc = countryOf(route.places[st.id]); if (countries.at(-1) !== cc) countries.push(cc); }
-  return { leaves: hm(first.dep), arrives: hm(last.arr), wake: wake && wake !== last ? wake.name : null, wakeIn: wake === last, countries };
+  // the night in order, as the game plays it: each call by the clock, the borders crossed, first light at the train (the
+  // sun past civil twilight, src/sim/dawn.ts) and the morning call
+  const steps = [{ t: first.dep, what: 'leave', name: first.name }];
+  for (const st of jn.stops.slice(1, -1)) steps.push({ t: st.arr, what: 'call', name: st.name });
+  for (const b of jn.leg.borders ?? []) steps.push({ t: jn.timeAt(b.at), what: 'border', country: b.to });
+  const dawn = dawnOf(jn); if (dawn !== null) steps.push({ t: dawn, what: 'dawn' });
+  if (morning !== null) steps.push({ t: morning, what: 'morning' });
+  steps.push({ t: last.arr, what: 'arrive', name: last.name });
+  const order = { leave: 0, call: 1, border: 2, dawn: 3, morning: 4, arrive: 5 };
+  const timeline = steps.filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t || order[a.what] - order[b.what]).map(({ t, ...x }) => ({ clock: hm(t), ...x }));
+  return { leaves: hm(first.dep), arrives: hm(last.arr), wake: wake && wake !== last ? wake.name : null, wakeIn: wake === last, countries, ...(dawn !== null ? { dawn: hm(dawn) } : {}), timeline };
 }
 
 /** The route the game plans for a journey (the morning's first train), or null. */
@@ -190,7 +201,9 @@ function profileOf(N, leg) {
 
 /** A page's score: how much real content it carries (the gate: docs/DESIGN.md, Journey and station pages). */
 export function journeyScore(f) {
-  return Math.min(6, f.sights.filter(s => s.kind === 'landmark').length) + Math.min(2, f.sights.filter(s => s.kind === 'river').length) * 0.5
+  // (a sleeper's night: its timeline by the clock, where you wake, first light, each border it crosses: up to 6)
+  const n = f.night, night = n ? 2 + (n.wake || n.wakeIn ? 1 : 0) + (n.dawn ? 1 : 0) + Math.min(2, n.countries.length - 1) : 0;
+  return night + Math.min(6, f.sights.filter(s => s.kind === 'landmark').length) + Math.min(2, f.sights.filter(s => s.kind === 'river').length) * 0.5
     + Math.min(3, f.structures.length) + (f.profile ? 2 : 0) + (f.stops.length >= 3 ? 1 : 0) + (f.distanceKm >= 3 ? 1 : 0) + 1;
 }
 export const JOURNEY_BAR = 12;

@@ -54,6 +54,11 @@ for (const j of ICONIC) {
   const f = await iconicFacts(N, j); if (f) journeys.set(slug, { ...f, slug, iconic: j.name });
 }
 const placeOf = id => net.places[id] ?? N.extra[id];
+// an iconic journey's hero by its display name where its entry gives one (heroName: the map's name stays the sight's)
+for (const j of ICONIC) {
+  const f = journeys.get(slugOf(j.from, j.to)), h = j.hero?.toLowerCase(); if (!f || !h || !j.heroName) continue;
+  for (const x of [...f.structures, ...f.sights]) if (x.name.toLowerCase() === h || x.name.toLowerCase().includes(h)) x.label = j.heroName;
+}
 // the gate: enough real content, and a ride good enough to send a searcher to (tools/pages/ride.json)
 for (const f of journeys.values()) {
   f.score = journeyScore(f); f.ride = rideScore(N, f);
@@ -195,7 +200,7 @@ for (const c of LANGS) if (c !== 'en') console.log(`pages: ${c}: ${missing(c).le
 function factsJson(f) {
   return { shape: 'window-seat/journey@1', id: f.slug, from: { id: f.from, name: f.fromName }, to: { id: f.to, name: f.toName }, line: { id: f.corridor, name: f.line }, country: f.country,
     ...(f.iconic ? { iconic: f.iconic } : {}), ...(f.night ? { night: f.night } : {}), distanceKm: f.distanceKm, minutes: f.minutes, minutesNote: f.minutesEstimated ? 'estimated from the line speeds (the game\'s timetable plays long stretches shorter)' : 'the usual pattern, made by rule, not a live timetable', operator: f.operator, train: f.unit,
-    summary: journeySentences(f), summaries: Object.fromEntries((f.langs ?? ['en']).map(c => [c, journeySentences(f, kitFor(c, [f.from, f.to]))])), stops: f.stops, sights: f.sights.map(s => ({ name: s.name, kind: s.kind, side: s.side, km: s.km, minute: s.minute, ...(s.detail ? { detail: s.detail } : {}), ...(s.note ? { note: s.note } : {}) })),
+    summary: journeySentences(f), summaries: Object.fromEntries((f.langs ?? ['en']).map(c => [c, journeySentences(f, kitFor(c, [f.from, f.to]))])), stops: f.stops, sights: f.sights.map(s => ({ name: s.name, ...(s.label ? { label: s.label } : {}), kind: s.kind, side: s.side, km: s.km, minute: s.minute, ...(s.detail ? { detail: s.detail } : {}), ...(s.note ? { note: s.note } : {}) })),
     structures: f.structures, highest: f.highest && { km: f.highest[0], metres: f.highest[1] }, lowest: f.lowest && { km: f.lowest[0], metres: f.lowest[1] },
     profile: f.profile && { kmAndMetres: f.profile.points, source: f.profile.source }, sunnySide: f.sun, ride: `../../?from=${f.from}&to=${f.to}${f.at ? `&at=${f.at}` : ''}`, score: f.score, rideScore: f.ride.score, listed: f.indexed, notListedBecause: f.why, sources: SOURCES };
 }

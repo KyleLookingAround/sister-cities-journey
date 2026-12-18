@@ -118,5 +118,12 @@
  "nightNoWake": "C'est un train de nuit : il part de {from} à {leaves} et arrive à {arrives} le lendemain matin.",
  "borders": "Pays traversés pendant la nuit : {from}, puis {list}.",
  "sunMorning": "Un matin d'été, le soleil est {am} à 8 h.",
- "nightWakeIn": "C'est un train de nuit : il part de {from} à {leaves}, on se réveille à l'approche de {to}, et il arrive à {arrives} le lendemain matin."
+ "nightWakeIn": "C'est un train de nuit : il part de {from} à {leaves}, on se réveille à l'approche de {to}, et il arrive à {arrives} le lendemain matin.",
+ "hNight": "La nuit",
+ "tlLeave": "Départ de",
+ "tlArrive": "Arrivée à",
+ "tlBorder": "Frontière : {country}",
+ "tlDawn": "Premières lueurs au train",
+ "tlMorning": "Le réveil",
+ "nightNote": "L'horaire habituel, à l'heure du lieu où se trouve le train : les premières lueurs, c'est quand le soleil au train passe à six degrés sous l'horizon, à la date où le jeu le fait rouler."
 }
