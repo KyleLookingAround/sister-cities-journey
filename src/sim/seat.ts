@@ -54,6 +54,16 @@ function gapAtMiddle(ring: [number, number][], pts: [number, number][], s: Shape
   }
   return g;
 }
+/** How far across a platform's shape the track (points `pts`) runs where it passes the platform's middle (m, + on its
+ *  v side). */
+function acrossAtMiddle(pts: [number, number][], s: Shape): number {
+  let v = 0, md = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((s.cx - ax) * dx + (s.cy - ay) * dy) / L2));
+    const x = ax + dx * t, y = ay + dy * t, d = Math.hypot(x - s.cx, y - s.cy); if (d < md) { md = d; v = (x - s.cx) * s.vx + (y - s.cy) * s.vy; }
+  }
+  return v;
+}
 /** Where a point is across a platform: + on its v side, − on the other. */
 const across = (s: Shape, x: number, y: number): number => (x - s.cx) * s.vx + (y - s.cy) * s.vy;
 
@@ -109,7 +119,11 @@ export function seatOnPlatforms(leg: RailLegDef, places: Record<string, PlaceFil
     // (the gap where the train stands: from the track at the platform's middle to its outline or its mapped edge, not its
     // nearest point, which at a long platform's end can be beside a track that runs off it along its length: Venezia
     // Mestre's 5.5 m off its line-mapped island in the middle, 2 m at one end)
-    const s = n.s, want = n.side * (s.half + EDGE), gap = gapAtMiddle((n.p.outline ?? n.p.edge!).map(xy), pts, s, !!n.p.outline);
+    // (and the line it's eased onto: EDGE from the outline's own edge where it stands, across the platform's middle, not
+    // half its shape's width from its middle: an outline mapped as one irregular area round two platforms, Zug's "5;6",
+    // is 90 m across, and its track was taken 46 m out)
+    const s = n.s, gap = gapAtMiddle((n.p.outline ?? n.p.edge!).map(xy), pts, s, !!n.p.outline);
+    const vMid = Math.abs(acrossAtMiddle(pts, s)), want = n.side * (n.p.outline ? Math.max(EDGE, vMid - gap + EDGE) : s.half + EDGE);
     const off = n.p.outline ? gap > SEAT.beside : Math.abs(gap - EDGE) > 1;
     if (off) for (const i of idx) {
       const [x, y] = xy(leg.track[i]!), u = (x - s.cx) * s.ux + (y - s.cy) * s.uy, v = across(s, x, y);
