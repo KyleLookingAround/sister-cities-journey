@@ -30,7 +30,9 @@ import { hostedText } from './world/hosted.ts';
 export interface World {
   group: THREE.Group;                       // add to the scene
   heightAt(x: number, z: number): number;   // ground height, m above datum (best data loaded so far)
-  railLevel(x: number, z: number): number;  // the rail top level near the line at this point, m above datum
+  /** The rail top level near the line at this point, m above datum: the nearest rail in so far, however far; with
+   *  `reach`, NaN where none in yet is within that many metres (RailLine.level). */
+  railLevel(x: number, z: number, reach?: number): number;
   update(camX: number, camZ: number, dirX: number, dirZ: number): void;  // call each frame (cheap)
   ready: Promise<void>;                     // resolves when the tiles round the route's start are in
   /** How far ahead along the line to stream, m: the page sets it from the speed and the rate (docs/DESIGN.md, Loading). */
@@ -622,7 +624,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   return {
     group,
     heightAt: (x, z) => heights.heightAt(x, z),
-    railLevel: (x, z) => heights.rail.level(x, z),
+    railLevel: (x, z, reach) => heights.rail.level(x, z, reach),
     update(camX, camZ, dirX, dirZ) {
       if (dead) return;
       cam.x = camX; cam.z = camZ;

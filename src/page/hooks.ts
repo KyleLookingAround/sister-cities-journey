@@ -18,8 +18,14 @@ import type { Page } from './page.ts';
 
 const DEG = Math.PI / 180;
 
+/** m from a rail in so far within which its level counts as the rail's here: further, the stretch isn't streamed in
+ *  yet and the nearest rail in is somewhere else (RailLine.level). */
+const RAIL_NEAR = 30;
+
 /** window.__journey and window.__view, reading the page's live parts. */
 export function installHooks(pg: Page): void {
+  /** The rail's level by (x, z) from its profile, or null with none in within RAIL_NEAR. */
+  const railNear = (x: number, z: number): number | null => { const y = pg.world?.railLevel(x, z, RAIL_NEAR) ?? NaN; return Number.isFinite(y) ? y : null; };
   window.__journey = {
     get started() { return pg.started; },
     get t() { return pg.T; }, get phase() { return pg.snap.phase; }, get seed() { return pg.seed; }, get run() { return pg.plan.state.id; }, get rate() { return pg.clock.rate; },
@@ -141,7 +147,7 @@ export function installHooks(pg: Page): void {
     trains: () => pg.trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - pg.j.start, t1: t.t1 - pg.j.start })),
     heard: () => ({ ...pg.sound.heard }),
     /** The ground and the rail level under the camera (m above the datum), for the checks. */
-    ground: () => { const c = pg.camera.position; return { x: c.x, y: c.y, z: c.z, ground: pg.world?.heightAt(c.x, c.z) ?? null, rail: pg.world?.railLevel(c.x, c.z) ?? null }; },
+    ground: () => { const c = pg.camera.position; return { x: c.x, y: c.y, z: c.z, ground: pg.world?.heightAt(c.x, c.z) ?? null, rail: railNear(c.x, c.z) }; },
     /** The trains on the board the passenger didn't choose, and when each is in sight at the platform (journey t, from seen to taken away). */
     others: () => { const stand = planStand(pg.plans); return pg.plans.filter(p => p !== pg.plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - pg.j.start, to: p.journey!.start + p.journey!.tArrived + stand(p) - pg.j.start })); },
     crowd: () => ({ visible: pg.j.passengers.at(pg.T).length, aboard: pg.j.passengers.aboardAt(pg.T), drawn: pg.people?.drawn ?? 0 }),
@@ -165,6 +171,20 @@ export function installHooks(pg: Page): void {
       // (aimed at the rail's level under the camera, not the far point's: at tier 0 that can be a stand-in level)
       const y = pg.ground.railLevel(a.x, a.z); pg.pose = [a.x, y + up, a.z, b.x, y, b.z];
     },
+    /** Hold the camera by chainage on the journey's line: at chainage `s`, `across` m to the right of the way of travel
+     *  (negative, the left) and `up` m over the rail there, looking at chainage `look`, `lookAcross` m across and
+     *  `lookUp` m over the rail there; each height from the rail's own profile at its chainage (the world's rail level
+     *  within RAIL_NEAR of the track), never the ground's, so a camera by a tunnel mouth in a deep cutting stands in the
+     *  cutting, not on the hill. False, and the camera left as it was, while either profile isn't in yet: wait for the
+     *  world round the place and ask again. */
+    poseOn: (s: number, across: number, up: number, look: number, lookAcross = 0, lookUp = 0) => {
+      const L = pg.j.track.length, a = pg.j.track.at(Math.max(0, Math.min(L, s))), b = pg.j.track.at(Math.max(0, Math.min(L, look)));
+      const ya = railNear(a.x, a.z), yb = railNear(b.x, b.z); if (ya === null || yb === null) return false;
+      pg.pose = [a.x - a.dz * across, ya + up, a.z + a.dx * across, b.x - b.dz * lookAcross, yb + lookUp, b.z + b.dx * lookAcross];
+      return true;
+    },
+    /** The rail's level at chainage `s` on the journey's line, from its profile; null while that stretch isn't in. */
+    railAt: (s: number) => { const p = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, s))); return railNear(p.x, p.z); },
     poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {
       // (NaN for lat: where the train is now)
       const q = Number.isFinite(lat) ? toXZ(lat, lon, pg.route.origin) : { x: pg.trainAt.x, z: pg.trainAt.z }, s = pg.j.track.nearest(q.x, q.z).s, p = pg.j.track.at(s);
