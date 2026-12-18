@@ -14,6 +14,8 @@
 //                                                                      manifest's worldDir); with --upload put in Supabase
 //                                                                      Storage under <line>/world-coast/ and the  
 //                                                                      manifest pointed there (the folder before left)
+//    ... --local                                                        the squares a rebuild wrote to data/tiles/<line>/world/,
+//                                                                      in place there (nothing hosted read or uploaded)
 //    node tools/line/junctions.mjs --all [--upload]                     every line in data/lines/, and the bundled sets
 //    node tools/line/junctions.mjs --bundled                            the bundled sets (src/data/world, src/data/regions/*/world)
 //    node tools/line/junctions.mjs --crossings [--region <id> ...]      only the corridors' level crossings (every region, or those)
@@ -31,7 +33,7 @@ import { chains, chainsNear, clipRing, coastKind, coastQuery, inSea, maskRuns, p
 import { decodeGrid, encodeGrid } from './grid.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const args = process.argv.slice(2), opts = n => args.flatMap((a, i) => a === n ? [args[i + 1]] : []);
+const args = process.argv.slice(2), opts = n => args.flatMap((a, i) => a === n ? [args[i + 1]] : []), LOCAL = args.includes('--local');
 const SQ = 1000, BLOCK = 4, POOL = 4, DIR = 'world-coast';
 const OVERPASS = process.env.OVERPASS_URL ?? 'https://maps.mail.ru/osm/tools/overpass/api/interpreter';
 const UA = 'window-seat world builder (a passenger journey simulator; polite, cached)';
@@ -385,8 +387,16 @@ async function crossings(region) {
 async function runLine(line, upload) {
   const rec = JSON.parse(readFileSync(join(root, 'data/lines', line + '.json'), 'utf8')), manFile = join(root, 'src/data/regions', line, 'tiles.json');
   if (!existsSync(manFile)) { console.log(`${line}: no hosted tiles`); return; }
-  const man = JSON.parse(readFileSync(manFile, 'utf8')), dir = join(root, 'data/tiles', line, DIR);
+  const man = JSON.parse(readFileSync(manFile, 'utf8'));
   if (!man.world?.length) { console.log(`${line}: no world squares`); return; }
+  // --local: the squares a rebuild has written to data/tiles/<line>/world/ (tools/osm-to-world.mjs --rebuild), made
+  // whole in place there; nothing hosted is read or uploaded
+  if (LOCAL) {
+    const ld = join(root, 'data/tiles', line, 'world'), keys = man.world.filter(k => existsSync(join(ld, `${k}.txt`)));
+    await runSet(line, rec.region, keys, async k => readFileSync(join(ld, `${k}.txt`), 'utf8'), (k, t) => writeFileSync(join(ld, `${k}.txt`), t));
+    console.log(`${line}: ${keys.length} squares in data/tiles/${line}/world/ made whole`); return;
+  }
+  const dir = join(root, 'data/tiles', line, DIR);
   mkdirSync(dir, { recursive: true });
   const after = new Map(), from = man.worldDir ?? 'world';
   const read = async key => {
