@@ -16,6 +16,7 @@ const built = [
   { operator: 'Southern', unit: 'Class 377 Electrostar', cars: 8, kind: 'stopping', model: 'class-377' },
   { operator: 'ScotRail', unit: 'Class 156 Super Sprinter', cars: 2, kind: 'regional', model: 'class-156' },
   { operator: 'Northern', unit: 'Class 195', cars: 2, kind: 'regional', model: 'class-195' },
+  { operator: 'Transport for Wales', unit: 'Class 197', cars: 2, kind: 'regional', model: 'class-195' },
   { operator: 'Northern', unit: 'Class 331', cars: 3, kind: 'regional', model: 'class-331' },
   { operator: 'Northern', unit: 'Class 331', cars: 4, kind: 'regional', model: 'class-331' },
   { operator: 'Great Western Railway', unit: 'Class 802 IET', cars: 5, kind: 'intercity', model: 'class-802' },
