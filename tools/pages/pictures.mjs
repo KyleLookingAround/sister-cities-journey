@@ -1,7 +1,7 @@
 // A picture from the ride for each listed journey page, and its Open Graph preview (docs/DESIGN.md, Journey and
 // station pages): the Outside view from above the train as it passes the journey's best sight (the landmark with
 // most to say about it, else the longest viaduct, else halfway), rendered by the built game, seed 1, Low quality, no
-// HUD. Run after the build (the deploy runs it; pipeline's workflow caches --cache):
+// HUD. A tunnel's mouth in a deep cutting is pictured from the cutting, by chainage at the rail's own level (CUT). Run after the build (the deploy runs it; pipeline's workflow caches --cache):
 //
 //    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m] [--shard i/n]
 //
@@ -21,6 +21,10 @@ import { heroTarget, target } from './names.mjs';
 const VIEW = { preset: process.env.PICTURE_PRESET ?? 'alongside', dist: +(process.env.PICTURE_DIST ?? 70) };
 // (keep `const VERSION = <number>` as it is: the pictures and publish workflows read it for their cache key; raising it
 // starts the pictures afresh)
+/** A tunnel's mouth counts as in a cutting when the ground `side` m either side of the line, `out` m short of the mouth,
+ *  stands `deep` m or more over the rail; the camera then stands `back` m short of it, `across` m to the left, `up` m
+ *  over the rail, looking at the mouth `lookUp` m up. */
+const CUT = { out: 60, side: 25, deep: 6, back: 110, across: 4.5, up: 3.5, lookUp: 5 };
 const VERSION = 4, LONG_DAY = '2027-05-20', W = 1200, H = 630, TIMEOUT = 100000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
@@ -42,7 +46,7 @@ for (const slug of existsSync(join(dist, 'journeys')) ? readdirSync(join(dist, '
   // (a tunnel's mouth on a night train's run, its time of day fixed by its `at`, is taken on a long day's date, as its
   // golden view is: in December the morning at the Apennines is still dim)
   const date = t.mouth && /[?&]at=/.test(j.ride ?? '') ? LONG_DAY : null;
-  const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:${t.mouth ? `mouth ${t.dt} ${JSON.stringify(t.view)}:${date ?? ''}:` : ''}`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
+  const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:${t.mouth ? `mouth ${t.dt} ${JSON.stringify(t.view)} ${JSON.stringify(CUT)}:${date ?? ''}:` : ''}`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
   jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: { ...t, date } });
 }
 // --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
@@ -82,7 +86,7 @@ if (todo.length) {
       const stage = { at: 'opening the page' }, t1 = Date.now();
       // (a journey with a clock of its own, a sleeper, opened at it, as its page's ride link opens it)
       await Promise.race([render(ctx, x.j.night || /&at=/.test(x.j.ride ?? '') ? `${url}?at=${encodeURIComponent((x.j.ride.match(/&at=([^&]+)/) ?? [])[1] ?? '')}` : url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
-      made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s${stage.how ? `, ${stage.how}` : ''}`);
+      made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s${stage.how ? `, ${stage.how}` : ''}${stage.where ? `, ${stage.where}` : stage.cut != null ? `, the mouth's cutting ${stage.cut.toFixed(1)} m deep: alongside` : ''}`);
     } catch (e) { failed++; if (/opening the page|waiting for the journey to be ready/.test(e.message) && !/ready after/.test(e.message)) inRow++; else inRow = 0; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]}${/screenshot/.test(e.message) ? ', a frame of the view took too long to draw' : ''})`); }
     finally { await ctx.close().catch(() => {}); }
     if ((made + failed) % 20 === 0) console.log(`  ${made + failed}/${todo.length}`);
@@ -108,13 +112,15 @@ async function render(ctx, url, x, stage) {
   // are never made, the train left standing on the bare ground)
   await page.evaluate(() => window.__view?.ready);
   Object.defineProperty(stage, 'at', { value: 'jumping to the sight', writable: true, configurable: true });
-  await page.evaluate(({ km, sight, mouth, dt, view }) => {
+  const mouthAt = await page.evaluate(({ km, sight, mouth, dt, view }) => {
     const j = window.__journey, s = window.__view.strip; j.begin(false); j.pause(true);
     // (a tunnel hero: the moment the train's front reaches its mouth, as the ride's own events have it; else by its km)
     const name = (sight ?? '').toLowerCase(), e = mouth ? j.events().find(e => e.kind === 'feature' && (e.name ?? '').toLowerCase() === name) : null;
     j.jumpTo(e ? e.t + dt : s.timeAt(s.range()[0] + km * 1000));
     // the Outside view (alongside, 70 m), clear of cuttings and platform fences; a tunnel's nearer (names.mjs)
     j.outside(true, view.preset, view.dist);
+    // (the mouth the train goes in by: the tunnel's start in the line's chainage)
+    return e ? s.marks().find(m => m.kind === 'tunnel' && (m.name ?? '').toLowerCase() === name)?.from ?? null : null;
   }, { ...x.target, view: x.target.view ?? VIEW });
   const ready = Date.now() - t0;
   stage.at = `waiting for the world round the camera (ready after ${Math.round(ready / 1000)} s)`;
@@ -124,6 +130,19 @@ async function render(ctx, url, x, stage) {
   // the picture is taken)
   const look = () => Promise.race([page.evaluate(() => { const w = window.__view?.stats()?.world; return w ? (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) ? -1 : w.tiles : 0; }), new Promise(ok => setTimeout(() => ok(-1), 3000))]);
   for (let last = -2, steady = 0, until = Date.now() + 30000; steady < 4 && Date.now() < until;) { await page.waitForTimeout(400); const n = await look(); steady = n === last && n >= 0 ? steady + 1 : 0; last = n; }
+  // a tunnel's mouth in a deep cutting (the ground on both sides CUT.deep m over the rail, CUT.out m short of the mouth):
+  // the alongside camera climbs out of it and looks down on the hill, so the camera stands in the cutting instead, by
+  // chainage at the rail's own level (window.__view.poseOn), behind the train as it goes in (Box Tunnel, 18 December)
+  if (mouthAt !== null) {
+    const cut = await page.evaluate(([s, c]) => { const l = window.__view.groundAt(s - c.out, -c.side), r = window.__view.groundAt(s - c.out, c.side); return l.rail === null || l.ground === null || r.ground === null ? null : Math.min(l.ground, r.ground) - l.rail; }, [mouthAt, CUT]);
+    stage.cut = cut;
+    if (cut !== null && cut >= CUT.deep) {
+      stage.at = `holding the camera in the cutting (${cut.toFixed(1)} m deep)`;
+      let held = false;
+      for (let k = 0; k < 10 && !held; k++) { held = await page.evaluate(([s, c]) => window.__view.poseOn(s - c.back, -c.across, c.up, s, 0, c.lookUp), [mouthAt, CUT]); if (!held) await page.waitForTimeout(500); }
+      stage.where = held ? `in the cutting, ${cut.toFixed(1)} m deep` : `the cutting's rail never came in, ${cut.toFixed(1)} m deep`;
+    }
+  }
   await page.waitForTimeout(600);
   stage.at = `taking the picture (ready after ${Math.round(ready / 1000)} s)`;
   // the canvas copied straight after the page draws a frame (as the game's own camera grabs it, src/ui/camera.ts), not

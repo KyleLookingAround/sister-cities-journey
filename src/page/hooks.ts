@@ -198,6 +198,13 @@ export function installHooks(pg: Page): void {
       setPose([a.x - a.dz * across, ya + up, a.z + a.dx * across, b.x - b.dz * lookAcross, yb + lookUp, b.z + b.dx * lookAcross]);
       return true;
     },
+    /** The ground's height `across` m to the right of chainage `s` (negative, the left) and the rail's level there, or
+     *  null for either not in yet: how deep a cutting is (tools/pages/pictures.mjs, a tunnel's mouth). */
+    groundAt: (s: number, across: number) => {
+      const p = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, s))), x = p.x - p.dz * across, z = p.z + p.dx * across;
+      const g = pg.world?.heightAt(x, z) ?? NaN;
+      return { ground: Number.isFinite(g) ? g : null, rail: railNear(p.x, p.z) };
+    },
     /** The rail's level at chainage `s` on the journey's line, from its profile; null while that stretch isn't in. */
     railAt: (s: number) => { const p = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, s))); return railNear(p.x, p.z); },
     poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {
