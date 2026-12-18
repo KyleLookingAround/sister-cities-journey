@@ -58,12 +58,13 @@ async function openRide(w, h) {
   await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
   return { ctx, page };
 }
-/** Wait for the world round the camera: the world's tile count steady over a few looks (at most `max` ms). */
+/** Wait for the world round the camera: the world's tile count steady over a few looks, and a fixed camera's heights
+ *  from the rail's own profile, not the stand-in of rail elsewhere (window.__view.poseKnown), at most `max` ms. */
 async function settle(page, max = 4000) {
   const t0 = Date.now(); let last = -1, steady = 0;
   while (Date.now() - t0 < max) {
-    const n = await page.evaluate(() => window.__view?.stats()?.world?.tiles ?? 0).catch(() => 0);
-    steady = n === last ? steady + 1 : 0; last = n; if (steady >= 2) break;
+    const n = await page.evaluate(() => (window.__view?.poseKnown?.() === false ? -1 : window.__view?.stats()?.world?.tiles ?? 0)).catch(() => 0);
+    steady = n === last && n >= 0 ? steady + 1 : 0; last = n; if (steady >= 2) break;
     await page.waitForTimeout(250);
   }
 }
