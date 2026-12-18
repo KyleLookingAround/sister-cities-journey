@@ -21,6 +21,9 @@
 //    level there, eased in over 50 m, then is kept to its cap again: the same railway read twice, once wrongly
 //    (Piccadilly's Stockport line read the street under the deck the Airport line reads right).
 //
+//  - A station's platforms at one level (`decks`): where the legs beside one station's platforms read more than 1.5 m
+//    apart, each takes the highest (the deck over arches or a street), eased in over 100 m.
+//
 //    node tools/line/grade.mjs [--write] [--list] [--set <id>]   re-applies the rule to every set's terrain base
 //                                                                (src/data/regions/<set>/terrain/base.json `rail`)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
@@ -125,6 +128,37 @@ export function reconcile(legs) {
   }
   return took;
 }
+/** A station's platforms at one level (`decks`): where the legs running beside one station's platforms (within
+ *  BESIDE m of an outline) read levels more than DECK m apart there, every one takes the highest, the deck (a station
+ *  over arches or a street read at the ground under it: Leeds over the Dark Arches, Piccadilly over its tram stop),
+ *  eased in over 100 m and kept to its cap again. `stations`: each { id, polys: [[x, z][]] } in the region's frame.
+ *  Returns the stations levelled. */
+export function decks(legs, stations) {
+  const BESIDE = 4, DECK = 1.5, out = [];
+  const inPoly = (x, z, P) => { let c = false; for (let i = 0, k = P.length - 1; i < P.length; k = i++) { const a = P[i], b = P[k]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const segD = (x, z, a, b) => { const ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(a[0] + ex * t - x, a[1] + ez * t - z); };
+  const near = (x, z, P) => { if (inPoly(x, z, P)) return true; for (let i = 0; i < P.length; i++) if (segD(x, z, P[i], P[(i + 1) % P.length]) < BESIDE) return true; return false; };
+  for (const st of stations) {
+    const box = st.polys.flat(), x0 = Math.min(...box.map(p => p[0])) - 10, x1 = Math.max(...box.map(p => p[0])) + 10, z0 = Math.min(...box.map(p => p[1])) - 10, z1 = Math.max(...box.map(p => p[1])) + 10;
+    const by = [];
+    for (const l of legs) {
+      // (a railway's legs only, and never inside a tunnel: a tram stop under a station's deck, or a line in tunnel under its
+      // platforms, as the Elizabeth line's under Paddington's, stands at its own level)
+      if (l.cap === null || l.mode) continue;
+      const ks = []; for (let k = 0; k < l.pts.length; k++) { const [x, z] = l.pts[k]; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && !l.inTunnel(k * l.step) && st.polys.some(P => near(x, z, P))) ks.push(k); }
+      if (ks.length >= 3) { const v = ks.map(k => l.ys[k]).sort((a, b) => a - b); by.push({ l, k0: ks[0], k1: ks.at(-1), y: v[v.length >> 1] }); }
+    }
+    if (by.length < 2) continue;
+    const hi = Math.max(...by.map(b => b.y)), lo = Math.min(...by.map(b => b.y)); if (hi - lo <= DECK) continue;
+    for (const b of by) {
+      const l = b.l, E = Math.round(100 / l.step), ys = Float64Array.from(l.ys);
+      for (let k = Math.max(0, b.k0 - E); k <= Math.min(ys.length - 1, b.k1 + E); k++) { const d = k < b.k0 ? b.k0 - k : k > b.k1 ? k - b.k1 : 0, t = d / E; ys[k] = hi * (1 - t) + l.ys[k] * t; }
+      l.ys = capGrade(ys, l.step, l.cap);
+    }
+    out.push({ id: st.id, from: lo, to: hi, legs: by.map(b => `${b.l.id} ${b.y.toFixed(1)}`) });
+  }
+  return out;
+}
 function* chunk(a) { if (a) for (let i = 0; i < a.length; i += 2) yield [a[i], a[i + 1]]; }
 
 // ---- applied again to the levels already built ----
@@ -136,7 +170,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const regionOf = new Map(); for (const f of readdirSync(join(root, 'data/lines')).filter(f => f.endsWith('.json'))) { const r = JSON.parse(readFileSync(join(root, 'data/lines', f), 'utf8')); for (const [reg, set] of Object.entries(r.owns?.tileSets ?? {})) regionOf.set(set, reg); }
   const sets = readdirSync(join(root, 'src/data/regions')).filter(s => existsSync(join(root, 'src/data/regions', s, 'terrain/base.json')) && (!only || s === only));
   const byRegion = new Map(); for (const s of sets) { const r = regionOf.get(s) ?? s; if (!byRegion.has(r)) byRegion.set(r, []); byRegion.get(r).push(s); }
-  let legsN = 0, spread = 0, tookN = 0; const moved = [];
+  let legsN = 0, spread = 0, tookN = 0; const moved = [], decked = [];
+  const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
   for (const [region, ss] of byRegion) {
     // (a set from a surface model alone, Copernicus, keeps its rail to a railway's gradients its own way: tools/line/terrain.mjs)
     const bases = ss.map(s => ({ s, f: join(root, 'src/data/regions', s, 'terrain/base.json') })).map(b => ({ ...b, j: JSON.parse(readFileSync(b.f, 'utf8')) })).filter(b => !/^From Copernicus/.test(b.j.note ?? ''));
@@ -145,9 +180,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const n = r.xyz.length / 3, pts = [], raw = new Float64Array(n); for (let k = 0; k < n; k++) { pts.push([r.xyz[k * 3] / 10, r.xyz[k * 3 + 1] / 10]); raw[k] = r.xyz[k * 3 + 2] / 100; }
       const step = r.step ?? 10, cap = capOf(corridor(r.leg), raw, step);
       const dir = k => { const a = pts[Math.max(0, k - 1)], c = pts[Math.min(n - 1, k + 1)], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[0] - a[0]) / L, (c[1] - a[1]) / L]; };
-      legs.push({ id: r.leg, set: b.s, r, step, pts, raw, cap, dir, ys: cap === null ? Float64Array.from(raw) : capGrade(raw, step, cap) });
+      const cor = corridor(r.leg), tun = (cor?.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= 80);
+      legs.push({ id: r.leg, set: b.s, r, step, pts, raw, cap, dir, mode: cor?.mode ?? null, inTunnel: s => tun.some(f => s >= f.from && s <= f.to), ys: cap === null ? Float64Array.from(raw) : capGrade(raw, step, cap) });
     }
     tookN += reconcile(legs);
+    // (the region's stations with mapped platforms, in its frame)
+    const origin = net.regions[region]?.origin;
+    if (origin) {
+      const M = 111320, kx = M * Math.cos(origin.lat * Math.PI / 180), xy = ([la, lo]) => [(lo - origin.lon) * kx, (origin.lat - la) * M];   // (src/sim/geo.ts toXZ)
+      let X0 = Infinity, X1 = -Infinity, Z0 = Infinity, Z1 = -Infinity; for (const l of legs) for (const [x, z] of l.pts) { if (x < X0) X0 = x; if (x > X1) X1 = x; if (z < Z0) Z0 = z; if (z > Z1) Z1 = z; }
+      const sts = Object.entries(net.places).filter(([, p]) => p.lat !== undefined && (([x, z]) => x >= X0 && x <= X1 && z >= Z0 && z <= Z1)(xy([p.lat, p.lon]))).map(([id]) => { const f = join(root, 'src/data/network/places', id + '.json'); if (!existsSync(f)) return null; const pl = JSON.parse(readFileSync(f, 'utf8')); const polys = (pl.platforms ?? []).filter(q => (q.outline?.length ?? 0) > 2).map(q => q.outline.map(xy)); return polys.length ? { id, polys } : null; }).filter(Boolean);
+      for (const d of decks(legs, sts)) decked.push(`${d.id} ${d.from.toFixed(1)} to ${d.to.toFixed(1)} m (${d.legs.join(', ')})`);
+    }
     for (const l of legs) {
       legsN++; let worst = 0, at = 0, ch = 0; for (let k = 0; k < l.ys.length; k++) { const d = l.ys[k] - l.raw[k]; if (Math.abs(d) > 0.05) ch++; if (Math.abs(d) > Math.abs(worst)) { worst = d; at = k; } }
       if (ch) { spread++; moved.push({ set: l.set, leg: l.id, worst, at: at * l.step, m: ch * l.step, cap: l.cap }); }
@@ -156,6 +200,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (args.includes('--write')) for (const b of bases) writeFileSync(b.f, JSON.stringify(b.j) + '\n');
   }
   moved.sort((a, b) => Math.abs(b.worst) - Math.abs(a.worst));
+  console.log(`${decked.length} stations levelled at one deck${decked.length ? `: ${decked.join('; ')}` : ''}`);
   console.log(`${legsN} legs; ${spread} with their level changed by the gradient rule (${tookN} samples took another leg's level)`);
   for (const m of args.includes('--list') ? moved : moved.slice(0, 12)) console.log(`  ${m.set} ${m.leg}: ${m.m} m changed, most ${m.worst > 0 ? '+' : ''}${m.worst.toFixed(2)} m at ${m.at} m (cap ${m.cap === null ? 'none' : (m.cap * 100).toFixed(1) + '%'})`);
 }

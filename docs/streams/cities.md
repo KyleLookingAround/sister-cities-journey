@@ -1,5 +1,11 @@
 # Cities: built UK lines
 
+## Now (18 December 2026): a station's platforms at one level
+
+- **Leeds** (the 2.2 m left after the gradient rule): its lines read 28.6 to 33.4 m beside its platforms, the York line 34.2 m on the approach; a station over the Dark Arches read at the ground under it, sloping in at about 2%, too gently for the gradient cap to see.
+- **The rule** (`decks`, tools/line/grade.mjs): where a railway's legs beside one station's platforms (within 4 m, never in a tunnel, no tram or metro: Metrolink's stop under Piccadilly and the Elizabeth line under Paddington keep their own levels) read more than 1.5 m apart, each takes the highest, eased in over 100 m and capped again. 4 stations levelled: Piccadilly 45.8 to 48.7 m (to its deck, all eight legs), Leeds 28.6 to 33.4 m, London Paddington 17.9 to 23.0 m (the two directions of one line 5 m apart), Reading 41.3 to 43.4 m. A second run levels none (test/grade.test.ts).
+- **Checked:** concourse, walk-in, slice and ride-lines pass; Paddington's and Piccadilly's golden views rendered with and without the rule show the train and platforms at one level, nothing broken (the references are area-review's).
+
 ## Now (18 December 2026): Stone at its platform, and no call off its platform anywhere
 
 - **Why Stone stood 7.7 m off:** OSM splits the Colwich line from the Stafford line north of Stone's platforms, both of which are on the Stafford (Norton Bridge) tracks, so the corridor's main path to Rugeley passes the platforms' ends and never runs beside them. The one pattern calling there is LNWR's Crewe to Stafford train (relation 20686444), whose stretch of Stoke to Rugeley ends at Stone and whose real route goes on beside platform 2 towards Stafford, joined up in OSM the right way. tools/line/stopping.mjs found no stopping path because it always looked for one to the line's far end, and past platform 2 the tracks lead only to Stafford.

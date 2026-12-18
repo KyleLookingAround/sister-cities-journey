@@ -47,4 +47,5 @@ test('the cap is the line\'s own: a tram and a mountain line climb harder, a rac
 test('the built lines\' rail levels are as the rule leaves them: a second run changes nothing', () => {
   const out = execFileSync('node', [new URL('../tools/line/grade.mjs', import.meta.url).pathname], { encoding: 'utf8' });
   assert.match(out, / 0 with their level changed/, out.split('\n').slice(0, 4).join('\n'));
+  assert.match(out, /^0 stations levelled/m, out.split('\n')[0]);
 });
