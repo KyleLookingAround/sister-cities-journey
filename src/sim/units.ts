@@ -388,6 +388,12 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   }
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
     return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
+  if (cls >= 800 && cls <= 803 && (rule.kind === 'intercity' || rule.kind === 'regional' || rule.kind === 'stopping')) {
+    // Hitachi's IET family (the 800s and 802s bi-mode, the 801s and 803s electric): one body, each operator's colours; the
+    // pantograph on each driving car, behind its cab; the generic intercity train's traction, so the run is as before
+    const n = cars || 5;
+    return withPower({ ...enlarge(ends(String(cls), service.unit ?? `Class ${cls}`, n, 26.0, 1.35, 1.27, [-1.0, -0.54, 0.54, 1.0], 'pointed', HST, (a, b) => evenWindows(a, b, 1.95, 1.4), 'A stand-in for a Hitachi Class 800, 801, 802 or 803 (the IET and its kin): 2+2 in airline rows, a plug door at each end of the car, from memory.')), model: 'class-802' }, 14);
+  }
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     // three cars or four, the pantograph on the second either way
     return { ...enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')), model: 'class-331', pans: [1] };
