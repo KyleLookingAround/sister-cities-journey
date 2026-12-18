@@ -1,5 +1,11 @@
 # Cities: built UK lines
 
+## Now (18 December 2026): Piccadilly's concourse floor under the ground
+
+- **The fault** (live, found by area-review; bisected to the line rebuilds of 17 December): walking in from Piccadilly to Stockport, the concourse floor stood at 49.0 m while the walk was at 41.6 m, so the walk crossed grass beside the glass front and the departure board was out of sight. The floor took the rail level nearest the building's middle (`ground.railLevel` at its centre), and once the rebuilt network drew Piccadilly to Leeds' tiles round the walk, that was Leeds' leg, 36 m away at 48.06 m, against the Stockport line's 40.78 m 41 m away.
+- **The rule** (`stationLevel`, src/render/line/concourse.ts): the floor stands on the level of the platforms the journey's own train uses, platform height over the rail where its leg calls at the station, as the walk in does (src/page/walk-in.ts); the building's middle only where no leg calls there. tools/checks/concourse.mjs (area-review's) fails on the old rule, floor (73, 86, 49), and passes on the new.
+- **The count:** Piccadilly is the only station with a concourse, so no other concourse moved. The same fault can move anything placed by the nearest rail: at 3 of the 270 built stations with platforms, two lines' rail levels within 15 m of one platform differ by over 2 m. Piccadilly 7.0 m (platform 9: the Stockport line 41.7, the Airport line 47.6; the station deck is over the tram stop, 40.5, so the Stockport line's is likely the ground under the deck), Deansgate 5.6 m (Oxford Road to Liverpool 30.4, to Preston 36.0; it's on a viaduct) and Leeds 2.2 m. Those are rail-level measurements to put right (lidar-to-terrain under a deck or viaduct), each line's region's.
+
 ## Now (17 December 2026): the Class 158, the fifth unit by the count
 
 - **The count:** the 158 and Southern's 377 tie (one iconic journey each, nine built trains each); the 158 wins as it also runs through Stockport, the first slice (East Midlands' Liverpool to Norwich), as well as Northern's Settle to Carlisle.
