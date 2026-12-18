@@ -19,7 +19,8 @@
           "name": { "type": "string", "minLength": 1 },
           "why": { "type": "string", "minLength": 1 },
           "country": { "$ref": "defs#/definitions/country" },
-          "hero": { "type": "string" },
+          "hero": { "type": "string", "description": "The sight its page's picture shows, by the map's own name for it: how the sight is found on the route." },
+          "heroName": { "type": "string", "minLength": 1, "description": "The hero as the English page and the picture's caption call it, where the map's name would read as a mistake (OSM's name for a railway, not the sight): a noun phrase, article and all. The map's name stays in hero." },
           "tags": { "$ref": "defs#/definitions/strings" },
           "at": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "description": "Its departure clock (HH:MM) where it's ridden at a time of its own, a sleeper's evening: the page loads it at that clock (?at=)." },
           "note": { "type": "string" }

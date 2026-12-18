@@ -97,3 +97,22 @@ test('the built trains\' units and times are the rule\'s: tools/line/units.mjs f
   assert.match(out, /^0 patterns change unit/m, out);
   assert.match(out, /^0 retimed from their units/m, out);
 });
+
+// intercity or regional by the service: a regional train between places far apart is an intercity (routeKind), and on
+// board one only where that gives it its operator's intercity unit (intercityOnBoard)
+const svc = (rel: number, op: RegExp) => built.filter(p => p.relation === rel && op.test(p.service.operator ?? ''));
+test('GWR\'s London Paddington to Penzance is an intercity: its 802s, not the 150s of its locals', () => {
+  const far = core.farApartWith((n: string) => ({ 'London Paddington': [51.517, -0.177], Penzance: [50.12, -5.53], 'Exeter St Davids': [50.729, -3.544], Paignton: [50.435, -3.565] } as Record<string, number[]>)[n] ?? null);
+  assert.equal(core.routeKind({ name: 'GWR: London Paddington → Penzance', from: 'London Paddington', to: 'Penzance' }, far), 'long');
+  assert.equal(core.routeKind({ name: 'GWR: Exeter St Davids → Paignton', from: 'Exeter St Davids', to: 'Paignton' }, far), 'regional');
+  assert.equal(core.routeKind({ name: 'TER: Paris → Lyon', network: 'TER Bourgogne-Franche-Comté', from: 'London Paddington', to: 'Penzance' }, far), 'regional');
+  const ps = [...svc(125414, /Great Western/), ...svc(9774000, /Great Western/)];
+  assert.ok(ps.length >= 2, `${ps.length} Penzance trains`);
+  for (const p of ps) { assert.equal(p.service.unit, 'Class 802 IET', p.id); assert.equal(p.service.kind, 'intercity', p.id); }
+});
+
+test('East Midlands\' Liverpool to Norwich runs as far, and keeps its 158s as a regional train', () => {
+  const ps = [...svc(9499296, /East Midlands/), ...svc(9498839, /East Midlands/)];
+  assert.ok(ps.length >= 2, `${ps.length} Norwich trains`);
+  for (const p of ps) { assert.equal(p.service.unit, 'Class 158', p.id); assert.notEqual(p.service.kind, 'intercity', p.id); }
+});

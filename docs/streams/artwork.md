@@ -2,6 +2,14 @@
 
 ## Status
 
+18 December 2026:
+- A skeleton line's ride is judged, not penalised flat: its calls measured against their mapped platforms (outline or edge, 4 m) on the leg the game plays (`callsOnLeg`), the flat penalty kept only for a leg with no platforms to measure. Where a skeleton leg runs on a built line it takes that line's landmarks (`landmarksAlong`); the skeleton has no heights, so no profile. Ride (content) before and after: the Caledonian −5 (10) to +1 (16), the Nightjet −6 (12) to 0 (12), the Simplon −5 (12) to −5 (12), now for Venezia Mestre at 4.3 m. All three wait on area-review's ratings.
+
+17 December 2026:
+- Every iconic journey has a page, on a skeleton line too, planned as its card plans it (a sleeper from its `at`): the Caledonian Sleeper, the Nightjet to Roma and Paris to Venice by the Simplon among them, with their stops' stations, their line and countries (Austria's page is new). A sleeper's page says its night: when it leaves and arrives, where you wake after the morning call, the countries it runs through, and its morning's sunny side only. Its ride link and its picture open at its clock. They stay noindex until area-review rates their lines.
+- Decals are chosen by place: once the atlas is sealed (a section built after it, or a full atlas), a decal not painted takes a painted one of its kind from the nearest places, not from whichever section was built first (`DecalAtlas.rectOr`).
+- The ride pictures' AVIF and WebP are kept in the cache, so a publish places every cached picture in time.
+
 6 December 2026, stage 3:
 - The buildings by the line carry paint again on lines with many stations. The line's own decals had filled the atlas before the buildings' paint was painted ahead, so every building slot was dropped (Levenshulme: 0 quads, now about 160). The buildings' share is now painted first, and the line falls back to painted decals once the atlas is full.
 - A building's face is likelier to carry paint the nearer the line it stands (`nearBoost`).

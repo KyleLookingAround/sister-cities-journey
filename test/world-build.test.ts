@@ -77,13 +77,35 @@ test("the passes over a square's buildings: rows joined, wings split, one standi
   assert.equal(standOn([deck, pav]), 1); assert.equal(pav.lift, 8); assert.equal(pav.on, 6);
 });
 
-test("a square's areas: water over the wetland across it, a tidal flat as water, roads last", async () => {
+test("a square's areas: water over the land covers across it, a tidal flat as water, roads last", async () => {
   const { coverOrder, OSM_AREA, OMT_LANDCOVER } = await import('../src/world/build/rules.ts');
   // the Venetian lagoon: a lake under a wetland of the same size, both clipped to the square
   const list = [{ cls: 'r', a: 10 }, { cls: 'a', a: 1e6 }, { cls: 's', a: 1e6 }, { cls: 'a', a: 300 }, { cls: 'p', a: 2000 }];
-  assert.deepEqual([...list].sort(coverOrder).map(c => `${c.cls}${c.a}`), ['s1000000', 'a1000000', 'p2000', 'a300', 'r10']);
+  // (and a field reaching into it, smaller than the water: under it all the same)
+  list.push({ cls: 'f', a: 90000 });
+  assert.deepEqual([...list].sort(coverOrder).map(c => `${c.cls}${c.a}`), ['s1000000', 'f90000', 'p2000', 'a1000000', 'a300', 'r10']);
   const cls = (t: Record<string, string>) => OSM_AREA.find(([f]) => f(t))?.[1];
   assert.equal(cls({ natural: 'wetland', wetland: 'tidalflat' }), 'a');
   assert.equal(cls({ natural: 'wetland', wetland: 'saltmarsh' }), 's');
   assert.equal(OMT_LANDCOVER.tidalflat, 'a');
+});
+
+test('a building described: by its tags, by the survey over it, newer than the survey, or by rule', async () => {
+  const { describeBuilding, NO_SURVEY } = await import('../src/world/build/describe.ts');
+  const box = (w: number, d: number): [number, number][] => [[0, 0], [w, 0], [w, d], [0, d]];
+  const b = (tags: Record<string, string>, w = 20, d = 12) => ({ id: 7, ring: box(w, d), nodes: [], tags });
+  // tagged: its height less its roof's rise
+  const tagged = describeBuilding(b({ building: 'apartments', height: '20', 'roof:shape': 'flat' }), {});
+  assert.equal(tagged.h, 20); assert.equal(tagged.roof, 'f'); assert.equal(tagged.flags & 4, 0);
+  // the survey's heights over it, 12 m up: its walls under that, less a pitched roof's rise
+  const survey = { standing: () => Array.from({ length: 40 }, () => 12), covered: true };
+  const surveyed = describeBuilding(b({ building: 'yes' }), {}, survey);
+  assert.equal(surveyed.flags & 2, 2); assert.ok(surveyed.h > 8 && surveyed.h <= 12, String(surveyed.h));
+  // the survey shows only ground where the map has a station: newer, three storeys by what it is
+  const newer = describeBuilding(b({ building: 'train_station' }), {}, { standing: () => Array.from({ length: 40 }, () => 0.1), covered: true });
+  assert.equal(newer.flags & 3, 3); assert.equal(newer.h, 9);
+  // no survey: storeys by rule; a roof on posts is a slab
+  assert.equal(describeBuilding(b({ building: 'house' }, 9, 7), {}, NO_SURVEY).flags & 1, 1);
+  const shelter = describeBuilding(b({ building: 'roof', height: '5' }), {});
+  assert.equal(shelter.kind, 'v'); assert.equal(shelter.lift, 4.5);
 });

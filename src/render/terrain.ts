@@ -269,12 +269,15 @@ export class Formation {
     this.pending = keep;
   }
   /** A bridge's height over what it crosses: OSM's where the data gives it, else a viaduct's by the shared rule
-   *  (viaductDrop, src/world/build/rules.ts: on a coarse model only, over water or named). */
-  private heightOf(f: FeatureDef, leg: RailLegDef): number {
+   *  (viaductDrop, src/world/build/rules.ts: on a coarse model only, over water or named). A leg drawn by rule (a
+   *  skeleton line's, ruleLegs in src/render/world.ts) is on the coarse model whatever the region's first base: its
+   *  ground is made from the device's heights (17 December: the Caledonian's skeleton leg in Manchester's frame, a
+   *  built base, had no gorge, and the formation filled the ground up to the bed under the Spean Viaduct). */
+  private heightOf(f: FeatureDef, leg: RailLegDef, coarse: boolean): number {
     if (typeof f.detail?.height === 'number') return f.detail.height;
     if (f.kind !== 'viaduct') return NaN;
     const river = leg.features.some(w => w.kind === 'river' && w.from >= f.from - 10 && w.from <= f.to + 10);
-    return viaductDrop(f.to - f.from, { coarse: this.coarse, mode: leg.mode, river, crosses: f.detail?.crosses, name: f.name });
+    return viaductDrop(f.to - f.from, { coarse, mode: leg.mode, river, crosses: f.detail?.crosses, name: f.name });
   }
   constructor(route: RouteDef, private rail: RailLine, private coarse = false) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
@@ -314,49 +317,53 @@ export class Formation {
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
       this.addLine = addLine;
-      // the valleys under the high bridges whose height the data gives: the terrain models fill a narrow gorge (a 30 m
-      // model can't see one), so the ground under the span is carved down to the valley floor that height below
-      for (const f of leg.features) {
-        const hgt = this.heightOf(f, leg);
-        if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
-        const tr = new Track(leg.track, o), pts: number[] = [];
-        for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
-        const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
-        this.gorges.push({ pts, half, h: hgt, wide });
-        for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
-          const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
-        }
-        for (let k = 0; k < pts.length; k += 2) this.mark(pts[k]! - wide, pts[k + 1]! - wide, pts[k]! + wide, pts[k + 1]! + wide, CROSS_MARK);
-      }
-      // the rivers under them: a steep-walled channel along the water's own course, so the gorge opens up and down the
-      // river from the bridge, not just under its span (the terrain models fill a narrow one with the hillsides)
-      for (const f of leg.features) {
-        const hgt = this.heightOf(f, leg);
-        if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
-        const reach = Math.min(CHANNEL_MAX, Math.max(CHANNEL_MIN, (f.to - f.from) * CHANNEL_ALONG)), tr = new Track(leg.track, o), mid = tr.at((f.from + f.to) / 2);
-        for (const w of leg.features) {
-          if (w.kind !== 'river' || !w.path || w.path.length < 2 || w.from < f.from - 10 || w.from > f.to + 10) continue;
-          const pts: number[] = [], along: number[] = [];
-          let run = 0, prev: { x: number; z: number } | null = null;
-          for (let k = 0; k < w.path.length; k++) {
-            const q = xz(w.path[k]!);
-            if (prev) { const L = Math.hypot(q.x - prev.x, q.z - prev.z), m = Math.max(1, Math.ceil(L / GORGE_STEP)); for (let j = 1; j <= m; j++) { pts.push(prev.x + (q.x - prev.x) * j / m, prev.z + (q.z - prev.z) * j / m); along.push(run + L * j / m); } run += L; }
-            else { pts.push(q.x, q.z); along.push(0); }
-            prev = q;
+      const coarse = this.coarse || route.tier === 0 || !!route.bare || leg.tier === 0;
+      // each run's own track and features (a sleeper's path differs from the leg's default: its viaducts measured along it)
+      for (const L of [...new Map(runIds(leg).map(id => { const r = runOf(leg, id); return [r.track, r] as const; })).values()]) {
+        // the valleys under the high bridges whose height the data gives: the terrain models fill a narrow gorge (a 30 m
+        // model can't see one), so the ground under the span is carved down to the valley floor that height below
+        for (const f of L.features) {
+          const hgt = this.heightOf(f, L, coarse);
+          if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
+          const tr = new Track(L.track, o), pts: number[] = [];
+          for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
+          const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
+          this.gorges.push({ pts, half, h: hgt, wide });
+          for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
+            const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
           }
-          // measured from where the river passes nearest the bridge's middle
-          let best = Infinity, a0 = 0; for (let k = 0; k < pts.length; k += 2) { const d = (pts[k]! - mid.x) ** 2 + (pts[k + 1]! - mid.z) ** 2; if (d < best) { best = d; a0 = along[k / 2]!; } }
-          if (Math.sqrt(best) > (f.to - f.from)) continue;
-          const keepPts: number[] = [], keepAlong: number[] = [];
-          for (let k = 0; k < along.length; k++) { const a = along[k]! - a0; if (Math.abs(a) <= reach) { keepPts.push(pts[k * 2]!, pts[k * 2 + 1]!); keepAlong.push(a); } }
-          if (keepAlong.length < 2) continue;
-          const id = this.channels.length; this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach });
-          const R = CHANNEL_OUT;
-          for (let k = 0; k < keepPts.length; k += 2) {
-            for (let i = Math.floor((keepPts[k]! - R) / FCELL); i <= Math.floor((keepPts[k]! + R) / FCELL); i++) for (let j = Math.floor((keepPts[k + 1]! - R) / FCELL); j <= Math.floor((keepPts[k + 1]! + R) / FCELL); j++) {
-              const key = (i + 50000) * 100000 + (j + 50000); let l = this.ccells.get(key); if (!l) { l = []; this.ccells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+          for (let k = 0; k < pts.length; k += 2) this.mark(pts[k]! - wide, pts[k + 1]! - wide, pts[k]! + wide, pts[k + 1]! + wide, CROSS_MARK);
+        }
+        // the rivers under them: a steep-walled channel along the water's own course, so the gorge opens up and down the
+        // river from the bridge, not just under its span (the terrain models fill a narrow one with the hillsides)
+        for (const f of L.features) {
+          const hgt = this.heightOf(f, L, coarse);
+          if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
+          const reach = Math.min(CHANNEL_MAX, Math.max(CHANNEL_MIN, (f.to - f.from) * CHANNEL_ALONG)), tr = new Track(L.track, o), mid = tr.at((f.from + f.to) / 2);
+          for (const w of L.features) {
+            if (w.kind !== 'river' || !w.path || w.path.length < 2 || w.from < f.from - 10 || w.from > f.to + 10) continue;
+            const pts: number[] = [], along: number[] = [];
+            let run = 0, prev: { x: number; z: number } | null = null;
+            for (let k = 0; k < w.path.length; k++) {
+              const q = xz(w.path[k]!);
+              if (prev) { const L = Math.hypot(q.x - prev.x, q.z - prev.z), m = Math.max(1, Math.ceil(L / GORGE_STEP)); for (let j = 1; j <= m; j++) { pts.push(prev.x + (q.x - prev.x) * j / m, prev.z + (q.z - prev.z) * j / m); along.push(run + L * j / m); } run += L; }
+              else { pts.push(q.x, q.z); along.push(0); }
+              prev = q;
             }
-            this.mark(keepPts[k]! - R, keepPts[k + 1]! - R, keepPts[k]! + R, keepPts[k + 1]! + R, CROSS_MARK);
+            // measured from where the river passes nearest the bridge's middle
+            let best = Infinity, a0 = 0; for (let k = 0; k < pts.length; k += 2) { const d = (pts[k]! - mid.x) ** 2 + (pts[k + 1]! - mid.z) ** 2; if (d < best) { best = d; a0 = along[k / 2]!; } }
+            if (Math.sqrt(best) > (f.to - f.from)) continue;
+            const keepPts: number[] = [], keepAlong: number[] = [];
+            for (let k = 0; k < along.length; k++) { const a = along[k]! - a0; if (Math.abs(a) <= reach) { keepPts.push(pts[k * 2]!, pts[k * 2 + 1]!); keepAlong.push(a); } }
+            if (keepAlong.length < 2) continue;
+            const id = this.channels.length; this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach });
+            const R = CHANNEL_OUT;
+            for (let k = 0; k < keepPts.length; k += 2) {
+              for (let i = Math.floor((keepPts[k]! - R) / FCELL); i <= Math.floor((keepPts[k]! + R) / FCELL); i++) for (let j = Math.floor((keepPts[k + 1]! - R) / FCELL); j <= Math.floor((keepPts[k + 1]! + R) / FCELL); j++) {
+                const key = (i + 50000) * 100000 + (j + 50000); let l = this.ccells.get(key); if (!l) { l = []; this.ccells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+              }
+              this.mark(keepPts[k]! - R, keepPts[k + 1]! - R, keepPts[k]! + R, keepPts[k + 1]! + R, CROSS_MARK);
+            }
           }
         }
       }
@@ -887,10 +894,13 @@ export class TerrainLayer {
   /** Build the ground round a point and drop what's far off (a long line's base has thousands of blocks and far tiles):
    *  the blocks within BLOCK_SHOW, the far tiles within FAR_SHOW (the camera sees 9 km), each far tile with holes where
    *  its blocks are drawn. Cheap when nothing changes. */
-  update(x: number, z: number, until = Infinity): boolean {
+  /** How many blocks' groups and far tiles the last update built. */
+  built = 0;
+  update(x: number, z: number, until = Infinity, force = true): boolean {
     // (nearest first, and only while there's time this frame, `until` by performance.now(): after a jump the ground round
-    // the new place is many groups and far tiles, built across frames instead of in one long one; the first is always
-    // built, so it moves on however slow the device; false while some are left for the next frame)
+    // the new place is many groups and far tiles, built across frames instead of in one long one; the first is built
+    // whatever the time when `force` (the ground has waited long enough, src/render/world.ts FORCED), so it moves on however slow the device;
+    // false while some are left for the next frame)
     const h = this.h, G = h.nearSize * BLOCKS_MERGED, todo: [number, () => void][] = [];
     for (const [gk, keys] of this.groupKeys) {
       const [gi, gj] = gk.split(',').map(Number) as [number, number], d = Math.hypot(Math.max(gi * G - x, 0, x - (gi + 1) * G), Math.max(gj * G - z, 0, z - (gj + 1) * G));
@@ -898,8 +908,8 @@ export class TerrainLayer {
       else if (d > BLOCK_SHOW + 800 && this.groupMeshes.has(gk)) this.dropGroup(gk, keys);
     }
     todo.sort((a, b) => a[0] - b[0]);
-    let built = 0, done = true;
-    for (const [, build] of todo) { if (built > 0 && performance.now() > until) { done = false; break; } build(); built++; }
+    let built = 0, done = true; this.built = 0;
+    for (const [, build] of todo) { if ((built > 0 || !force) && performance.now() > until) { done = false; break; } build(); built++; }
     // (the far tiles after the blocks, whose holes they're cut with, gathered once the blocks are in: a block group built
     // marks the far tiles under it; one left dirty stays dirty for the next frame)
     const F = h.farSize, far: [number, string, Grid][] = [];
@@ -910,8 +920,9 @@ export class TerrainLayer {
     }
     far.sort((a, b) => a[0] - b[0]);
     const left = new Set<string>();
-    for (const [, key, g] of far) { if (!done || (built > 0 && performance.now() > until)) { done = false; if (this.farDirty.has(key)) left.add(key); continue; } this.buildFar(key, g); built++; }
+    for (const [, key, g] of far) { if (!done || ((built > 0 || !force) && performance.now() > until)) { done = false; if (this.farDirty.has(key)) left.add(key); continue; } this.buildFar(key, g); built++; }
     this.farDirty = left;
+    this.built = built;
     return done;
   }
   /** The far tiles a block group overlaps, to draw again with their holes. */

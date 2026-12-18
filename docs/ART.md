@@ -104,7 +104,7 @@ out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a 
 a mirror: the reflection is capped at 60% even at a glance (waves tilt it towards the higher, bluer sky), and never
 brighter than the sky it shows (the exposure taken back out of it).
 Water sits at its own level (the junctions stream's tier-0 levelling); never pale or tiled.
-The map's water paints over the wetland or scrub it lies under (the Venetian lagoon is a lake under a wetland as big as it), and a tidal flat is water: the tide isn't kept, and from the line a lagoon's or a bay's flats read as the water over them (`coverOrder`, `src/world/build/rules.ts`).
+The map's water paints over every land cover its outline runs into, a field, a wood or a wetland (the Venetian lagoon is a lake under a wetland as big as it, with fields reaching into it), and a tidal flat is water: the tide isn't kept, and from the line a lagoon's or a bay's flats read as the water over them (`coverOrder`, `src/world/build/rules.ts`).
 
 ## Buildings close up
 

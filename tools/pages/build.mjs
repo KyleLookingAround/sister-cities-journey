@@ -8,11 +8,11 @@
 // stop, each planned as the game plans it and summed up by src/sim/facts.ts (the loading screen's module too). A page is listed in the sitemap only when its content scores above
 // the bar (tools/pages/facts.mjs journeyScore); the rest carry noindex. Addresses never change once published: an id
 // that's renamed gets a redirect page (REDIRECTS below).
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { loadNetwork, loadRatings, ratingsPass, rideScore, journeyScore, JOURNEY_BAR, countryOf, countryWords, root } from './facts.mjs';
+import { loadNetwork, iconicFacts, loadRatings, ratingsPass, rideScore, journeyScore, JOURNEY_BAR, countryOf, countryWords, root } from './facts.mjs';
 import { journeyPage, stationPage, hubPage, site, journeySentences, kit, LANGS, missing, statusOf, setAvailability, lineName } from './html.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
@@ -46,6 +46,19 @@ jobs.forEach((j, i) => shares[i % nWork].push(j));
 const done = await Promise.all(shares.map(js => new Promise((ok, fail) => { const w = new Worker(new URL('./journeys-worker.mjs', import.meta.url), { workerData: { jobs: js } }); w.once('message', ok); w.once('error', fail); })));
 const journeys = new Map();
 for (const f of done.flat().sort((a, b) => a.slug.localeCompare(b.slug))) journeys.set(f.slug, f);
+// the iconic journeys (src/data/iconic.json) each have a page, built line or skeleton, planned as its card plans it (a
+// sleeper from its evening clock); a skeleton one stays noindex until its lines are rated, by the gate below
+const ICONIC = JSON.parse(readFileSync(join(root, 'src/data/iconic.json'), 'utf8')).journeys;
+for (const j of ICONIC) {
+  const slug = slugOf(j.from, j.to); if (journeys.has(slug) && !j.at) continue;
+  const f = await iconicFacts(N, j); if (f) journeys.set(slug, { ...f, slug, iconic: j.name });
+}
+const placeOf = id => net.places[id] ?? N.extra[id];
+// an iconic journey's hero by its display name where its entry gives one (heroName: the map's name stays the sight's)
+for (const j of ICONIC) {
+  const f = journeys.get(slugOf(j.from, j.to)), h = j.hero?.toLowerCase(); if (!f || !h || !j.heroName) continue;
+  for (const x of [...f.structures, ...f.sights]) if (x.name.toLowerCase() === h || x.name.toLowerCase().includes(h)) x.label = j.heroName;
+}
 // the gate: enough real content, and a ride good enough to send a searcher to (tools/pages/ride.json)
 for (const f of journeys.values()) {
   f.score = journeyScore(f); f.ride = rideScore(N, f);
@@ -58,12 +71,13 @@ for (const f of journeys.values()) {
 // the stations: every place a journey starts or ends at, with its lines and journeys
 const stations = new Map();
 const station = id => {
-  if (!stations.has(id)) { const p = net.places[id]; stations.set(id, { id, name: p?.name ?? id, lat: p?.lat ?? 0, lon: p?.lon ?? 0, country: countryOf(p), lines: new Map(), journeys: [], arrivals: [], ride: true }); }
+  if (!stations.has(id)) { const p = placeOf(id); stations.set(id, { id, name: p?.name ?? id, lat: p?.lat ?? 0, lon: p?.lon ?? 0, country: countryOf(p), lines: new Map(), journeys: [], arrivals: [], ride: true }); }
   return stations.get(id);
 };
 for (const f of journeys.values()) {
   const s = station(f.from), t = station(f.to);
-  for (const x of [s, t]) x.lines.set(f.corridor, { id: f.corridor, name: f.line });
+  // (an iconic journey's every stop too: a skeleton line's stations have no other journey's page to come from)
+  for (const x of [s, t, ...(f.iconic ? f.stops.map(st => station(st.id)) : [])]) x.lines.set(f.corridor, { id: f.corridor, name: f.line });
   if (f.indexed) { s.journeys.push({ slug: f.slug, toName: f.toName, km: f.distanceKm, minutes: f.minutes }); t.arrivals.push({ slug: f.slug, fromName: f.fromName }); }
 }
 for (const s of stations.values()) {
@@ -78,8 +92,8 @@ for (const d of ['journeys', 'stations', 'lines', 'countries', 'explore', ...LAN
 // the languages: English for every page, and each place's own (its language tag), where there's a complete strings file
 // (tools/pages/strings/); a journey across a border in both. A language's version is listed only where the English one is
 const ready = LANGS.filter(c => c === 'en' || missing(c).length === 0);
-const langOf = id => (net.places[id]?.lang ?? 'en-GB').split('-')[0];
-const tagOf = id => net.places[id]?.lang ?? 'en-GB';
+const langOf = id => (placeOf(id)?.lang ?? 'en-GB').split('-')[0];
+const tagOf = id => placeOf(id)?.lang ?? 'en-GB';
 const langsFor = ids => ['en', ...[...new Set(ids.map(langOf))].filter(c => c !== 'en' && ready.includes(c)).sort()];
 const kitFor = (code, ids) => kit(code, code === 'en' ? 'en-GB' : ids.map(tagOf).find(t => t.startsWith(code + '-')) ?? code);
 const listed = [], perLang = {};
@@ -124,7 +138,7 @@ for (const [cid, fs] of byCorridor) {
   const body = N.bodies[cid], cc = fs[0].country, order = (body.paths.main.stations ?? []).map(s => s.place), on = fs.filter(f => f.indexed);
   if (!countries.has(cc)) countries.set(cc, { lines: [], stations: new Set() });
   const c = countries.get(cc); c.lines.push({ id: cid, name: body.name, n: on.length });
-  for (const id of order) if (stations.has(id)) c.stations.add(id);
+  for (const id of order) if (stations.get(id)?.country === cc) c.stations.add(id);
   const langs = langsFor(order), path = `lines/${cid}/`;
   for (const code of langs) {
     const L = kitFor(code, order);
@@ -136,6 +150,8 @@ for (const [cid, fs] of byCorridor) {
     list(code, path, on.length > 0 && (!RATINGS || ratingsPass(N, RATINGS, [cid]).pass));
   }
 }
+// (every station's own country has its page, a line's from over the border included: Salzburg on München's line to Roma)
+for (const s of stations.values()) { if (!countries.has(s.country)) countries.set(s.country, { lines: [], stations: new Set() }); countries.get(s.country).stations.add(s.id); }
 for (const [cc, c] of countries) {
   const ids = [...c.stations], langs = langsFor(ids), path = `countries/${cc.toLowerCase()}/`;
   c.langs = langs;
@@ -183,8 +199,8 @@ for (const c of LANGS) if (c !== 'en') console.log(`pages: ${c}: ${missing(c).le
 /** A journey's facts as JSON beside its page (shape window-seat/journey@1, docs/DESIGN.md). */
 function factsJson(f) {
   return { shape: 'window-seat/journey@1', id: f.slug, from: { id: f.from, name: f.fromName }, to: { id: f.to, name: f.toName }, line: { id: f.corridor, name: f.line }, country: f.country,
-    distanceKm: f.distanceKm, minutes: f.minutes, minutesNote: f.minutesEstimated ? 'estimated from the line speeds (the game\'s timetable plays long stretches shorter)' : 'the usual pattern, made by rule, not a live timetable', operator: f.operator, train: f.unit,
-    summary: journeySentences(f), summaries: Object.fromEntries((f.langs ?? ['en']).map(c => [c, journeySentences(f, kitFor(c, [f.from, f.to]))])), stops: f.stops, sights: f.sights.map(s => ({ name: s.name, kind: s.kind, side: s.side, km: s.km, minute: s.minute, ...(s.detail ? { detail: s.detail } : {}), ...(s.note ? { note: s.note } : {}) })),
+    ...(f.iconic ? { iconic: f.iconic } : {}), ...(f.night ? { night: f.night } : {}), distanceKm: f.distanceKm, minutes: f.minutes, minutesNote: f.minutesEstimated ? 'estimated from the line speeds (the game\'s timetable plays long stretches shorter)' : 'the usual pattern, made by rule, not a live timetable', operator: f.operator, train: f.unit,
+    summary: journeySentences(f), summaries: Object.fromEntries((f.langs ?? ['en']).map(c => [c, journeySentences(f, kitFor(c, [f.from, f.to]))])), stops: f.stops, sights: f.sights.map(s => ({ name: s.name, ...(s.label ? { label: s.label } : {}), kind: s.kind, side: s.side, km: s.km, minute: s.minute, ...(s.detail ? { detail: s.detail } : {}), ...(s.note ? { note: s.note } : {}) })),
     structures: f.structures, highest: f.highest && { km: f.highest[0], metres: f.highest[1] }, lowest: f.lowest && { km: f.lowest[0], metres: f.lowest[1] },
-    profile: f.profile && { kmAndMetres: f.profile.points, source: f.profile.source }, sunnySide: f.sun, ride: `../../?from=${f.from}&to=${f.to}`, score: f.score, rideScore: f.ride.score, listed: f.indexed, notListedBecause: f.why, sources: SOURCES };
+    profile: f.profile && { kmAndMetres: f.profile.points, source: f.profile.source }, sunnySide: f.sun, ride: `../../?from=${f.from}&to=${f.to}${f.at ? `&at=${f.at}` : ''}`, score: f.score, rideScore: f.ride.score, listed: f.indexed, notListedBecause: f.why, sources: SOURCES };
 }
