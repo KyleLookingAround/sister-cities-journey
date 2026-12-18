@@ -94,6 +94,12 @@ beyond the approved list (ajv, madge).
     traffic (from `src/render/`, 15 December).
   - `src/render/art/` (artwork): the culture packs' decals join the painted art they place (`decals.ts`, from
     `src/render/`, 15 December).
+  - `src/render/world/` (junctions; `bounds.ts` canopy's): the world's squares' parts. The ground's cover is its own
+    system there (`cover.ts`, `GroundCover`, from `BuildingsLayer` in `src/render/buildings.ts`, 18 December): the
+    texture layers the terrain mixes in, which square holds which, and their painting on the page or in a worker; it
+    reads the squares through a `CoverSource` (in or not, the land, the heights, the style, footprints and hedges), and
+    `BuildingsLayer` keeps only `cover.paint` as a square comes in, `cover.near` as the train moves, and `dispose`. The
+    buildings, the trees and the boundaries are next, each its own module beside it.
   - Each system's shape and budget: `src/render/system.ts` (architecture). `RenderSystem` (start, update, tidy up) for a
     system to take as it's next worked on; `SYSTEMS` names them and the scene's top-level groups each draws; the loop
     times each one's part of the frame (`SystemClock`, begin and end where it already calls it) and
