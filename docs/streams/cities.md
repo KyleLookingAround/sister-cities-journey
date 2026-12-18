@@ -1,5 +1,27 @@
 # Cities: built UK lines
 
+## Now (18 December 2026): the models are what every player sees
+
+The owner on Q41 (via the coordinator): "Yes, switch on and build more" (docs/decisions/ADR-2026-12-18-modelled-trains.md).
+
+- **Default:** `DEFAULT_MODELS` in src/render/traffic/unit-model.ts (the 323, 390, Capricorn, e320, 150 and 158, then the 377). The procedural train stands in for any unit with none and while a model loads, nothing waiting for the files: the model is swapped in where it can't be seen (`swapModel`, src/page/trip.ts: behind the loading screen, else once no car is in view within 350 m). A first version held the start up to 4 s for the model; the coordinator asked that a phone not wait for a train it can't see yet. On a phone (CPU 4x slower, Fast 3G) the start screen comes as soon as with `?model=0` (Stockport to Piccadilly 47.0 s against 44.1, London to Paris 41.2 against 43.0, the runs' noise), the model in 1.0 and 4.6 s after. Then, as the fetch group's tier 0 settle went over its 94 s in CI with the models fetched during it, the files are fetched only once the world has had nothing pending for 2 s (`loadWhenCalm`): fetch 18/18 again, Dawlish's tier 0 settling in 27.8 s here; on the throttled phone the start screen 45.2 s against 46.6 with `?model=0`, the 323 in about 20 s after. `?model=0` forces the procedural train, `?model=1` also draws one on trial (the Mark 5 sleeper's berth).
+- **The 158's stepped yellow front:** the yellow is now decided by the ring alone (from the ring where the face is WRAP of the body's width), one straight edge down the corner.
+- **Checked with the models on:** perf 23/23, sections 45/45, aboard 8/8, night-ride 3/3, slice; the files 112 to 128 KB near and 79 to 89 KB far each.
+- **Southern's Class 377** (`tools/models/class-377.py`, default from the start): the 158's raked front with its wrapped screens and gangway door on the 150's car (doors a third of the way along, the cab inside the car), an Electrostar's air-conditioning pods, no pantograph but the third rail's shoe beams. Its spec in src/sim/units.ts modelOf (20.2 m cars, 2+2; the generic suburban unit's were 23.4 m and 2+3). 115 KB near, 81 KB far. Perf 23/23, sections 45/45, aboard 8/8, night-ride 3/3, slice and ride-lines with it on; seen at Victoria's platform.
+- **Golden views the models change** (rendered before and after, with area-review to retake): rev-stockport-night, rev-levenshulme, rev-viaduct-dusk, rev-viaduct-seat, stk-approach, channel-kent-rain, channel-portal-seat, rev-picc-platform, stk-picc-shed, stk-chapel-cutting-ahead, stk-picc-night, victoria-platform, gwml-paddington-platform, stk-longsight-ahead, fuerth-hbf, hope-valley-seat, albula-landwasser-rain, stk-rain, stk-picc-throat, albula-landwasser-seat, albula-winter-seat, stk-concourse, stk-heaton-chapel, stk-viaduct-seat, albula-landwasser-night, channel-paris-night, hope-valley-moor, albula-landwasser-dusk, gwml-paddington-shed, stk-levenshulme (Piccadilly's and Paddington's also with the decks).
+
+## Now (18 December 2026): a station's platforms at one level
+
+- **Leeds** (the 2.2 m left after the gradient rule): its lines read 28.6 to 33.4 m beside its platforms, the York line 34.2 m on the approach; a station over the Dark Arches read at the ground under it, sloping in at about 2%, too gently for the gradient cap to see.
+- **The rule** (`decks`, tools/line/grade.mjs): where a railway's legs beside one station's platforms (within 4 m, never in a tunnel, no tram or metro: Metrolink's stop under Piccadilly and the Elizabeth line under Paddington keep their own levels) read more than 1.5 m apart, each takes the highest, eased in over 100 m and capped again. 4 stations levelled: Piccadilly 45.8 to 48.7 m (to its deck, all eight legs), Leeds 28.6 to 33.4 m, London Paddington 17.9 to 23.0 m (the two directions of one line 5 m apart), Reading 41.3 to 43.4 m. A second run levels none (test/grade.test.ts).
+- **Checked:** concourse, walk-in, slice and ride-lines pass; Paddington's and Piccadilly's golden views rendered with and without the rule show the train and platforms at one level, nothing broken (the references are area-review's).
+
+## Now (18 December 2026): Stone at its platform, and no call off its platform anywhere
+
+- **Why Stone stood 7.7 m off:** OSM splits the Colwich line from the Stafford line north of Stone's platforms, both of which are on the Stafford (Norton Bridge) tracks, so the corridor's main path to Rugeley passes the platforms' ends and never runs beside them. The one pattern calling there is LNWR's Crewe to Stafford train (relation 20686444), whose stretch of Stoke to Rugeley ends at Stone and whose real route goes on beside platform 2 towards Stafford, joined up in OSM the right way. tools/line/stopping.mjs found no stopping path because it always looked for one to the line's far end, and past platform 2 the tracks lead only to Stafford.
+- **The rule** (stopping.mjs, `cut`): where no way runs on past a calling platform to the line's far end and every train calling there on the path ends its run on the line there, the stopping path ends at that platform (on through the edges beside it); where every one starts there, it starts at it. The stopping path at Stone runs 123 m past the stop, so the train stands at platform 2.
+- **The count:** 0 of the network's 526 calls stand more than 4 m from a mapped platform, for the first time; test/calls.test.ts's KNOWN is empty. The rule moves no other line (Stone was the only call left).
+
 ## Now (18 December 2026): the rail's gradient kept to what the line can climb
 
 The coordinator's ask, after Box Tunnel (whose own profile was right: about 75.7 m at the east mouth falling 1 in 100 to 45.5 m at the west, in both directions; artwork's 32.26 was the view's nearest loaded rail, kilometres off, passed to architecture): cap each line's gradient by rule in the terrain build, from the line, smoothed not clipped, rack sections exempt, and fold in the stations where two lines' levels disagree.
@@ -120,7 +142,6 @@ The owner's trial (docs/ROADMAP.md, R24 step 5): Northern's Class 323 built in B
 
 1. Temple Meads' curved shed (above); rebuild Paddington to Bristol's world squares with the EA's surface model once it answers.
 2. Import tools/line/sheds.mjs into core.mjs when it lands; rebuild the London to Paris tiles once junctions skips the shed outlines.
-3. Stone (Stoke to Rugeley), the one corridor on KNOWN: an OSM layout question, not a rule.
 5. Score the next batch by the hosted-build rule below and send it to the coordinator before it spends storage.
 
 ## Which lines get a hosted build, once the world is drawn on the device (7 December 2026)

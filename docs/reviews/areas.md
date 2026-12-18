@@ -1025,3 +1025,12 @@ The merge brought cities' grade cap (46077c0: each line's rail at what it can cl
 - **Parson's Tunnel at Dawlish** (the map's unnamed tunnel at 21.8 km, now 7.5 m up on the sea wall): from alongside, the train runs along the wall into the red headland. It reads. A fixed camera there stood inside the cliff, so no view is kept.
 - **The Channel Tunnel's Folkestone portal** (channel-portal, -seat, -dusk): only slight changes, nothing wrong seen.
 - **Still waiting:** the live page's paving and board until main publishes 46077c0; the Spean until skeleton-europe's chainage fix (d9626e29) lands.
+
+## Round 50 (18 December, 12:03): the chainage fix, the sleepers' heroes
+
+The merge brought skeleton-europe's chainage fix (stations and structures measured along the simplified line), data bundle dffccaf225cc, sleepers and ballast laid by one lattice along the line, tunnel pictures from the cutting, and the night's pace giving the chosen rate back after dawn.
+
+- **Golden views, all 79:** 15 changed and 14 slight, none with errors. The moved ones are flagged (Albula's river, Aveiro, Liguria, the Spean, La Fornace). The rest are the new track lattice and small station changes (Paddington, Victoria, Zirndorf, Fürth, the concourse, Longsight), with nothing wrong seen. 28 taken. **nightjet-la-fornace held.**
+- **The Caledonian's hero works now:** with the Spean Viaduct over the River Spean, the page picture (rendered locally) shows its brick arches over the river with the train on top. `hero` is met. `page` waits until the fixed picture is published (the live one, from before, shows trees). Smaller: the water beside the viaduct climbs the slope in steps.
+- **The Nightjet's La Fornace has come apart:** in the golden view and the page picture, the headwall's wing walls float beside the mouth as dark slabs. It came with the chainage fix, presumably the mouth moving along the line while its cut stayed. Found, for world-on-device. `hero` stays met (it read before); `page` waits.
+- **Live:** the Caledonian's and the Nightjet's pages are published, with pictures from before the fixes.
