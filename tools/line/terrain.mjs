@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readTiff } from '../de-bw.mjs';
+import { capGrade, capOf } from './grade.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
@@ -80,7 +81,7 @@ const LOW_FLOOR = 0.6, HIGH = JSON.parse(readFileSync(join(root, 'src/data/count
 const lowFloor = new Set(corridors.filter(c => c.mode === 'tram' && !net.patterns.some(p => p.corridor === c.id && HIGH.some(rx => rx.test(p.service?.operator ?? '')))).map(c => c.id));
 const SUSPENDED_RISE = 9, hung = new Set(corridors.filter(c => c.mode === 'suspended').map(c => c.id));
 if (lowFloor.size) console.log(`low-floor tram corridors (rail level ${LOW_FLOOR} m under the street): ${[...lowFloor].join(' ')}`);
-const legs = corridors.map(c => ({ id: c.id, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from), kept: rec.kept?.[c.id] ?? null }));
+const legs = corridors.map(c => ({ id: c.id, corridor: c, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from), kept: rec.kept?.[c.id] ?? null }));
 // the area: each corridor's track where a train is seen on it (the line's record: what condensing leaves out needs no
 // ground, src/sim/condense.ts), carried on EXTEND beyond its ends
 const areaLines = legs.flatMap(({ line, kept }) => {
@@ -321,7 +322,7 @@ const levelled = (x, z, from = 0) => {
 const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
 // a surface model (Copernicus) is coarse: the formation is cut into it by rule (formed, below)
 const coarseModel = source === 'copernicus' || source === 'mixed';
-const rail = legs.map(({ id, line, structures, kept }) => {
+const rail = legs.map(({ id, corridor, line, structures, kept }) => {
   // per sample: under, the ground; fine, 1 where a ground model covers it (the LIDAR, the DGM1), else a surface model's
   const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n), ea = new Uint8Array(n);
   // only where a train is seen (and a kilometre beyond): the rest is never ridden
@@ -400,6 +401,9 @@ const rail = legs.map(({ id, line, structures, kept }) => {
     if (dn <= 10) { const t = dn / 10; r[k] = yn * (1 - t) + own[k] * t; }
   }
   if (took) console.log(`${id}: ${took * RAIL_STEP} m on track another corridor levelled, at its level`);
+  // kept to what the line can climb (tools/line/grade.mjs; a surface model's lower envelope already is, by its own rule);
+  // the region's lines reconciled after, by node tools/line/grade.mjs --write
+  if (source !== 'copernicus') r = capGrade(r, RAIL_STEP, capOf(corridor, r, RAIL_STEP));
   console.log(`${id}: rail level every km: ` + Array.from({ length: Math.ceil(line.length / 1000) + 1 }, (_, i) => r[Math.min(n - 1, i * 1000 / RAIL_STEP)].toFixed(1)).join(' '));
   const xyz = [], every = RAIL_OUT / RAIL_STEP;
   for (let k = 0; k < n; k += every) { if (!wanted(k * RAIL_STEP) && k + every < n) continue; const [x, z] = line.at(k * RAIL_STEP); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[k] * 100)); }

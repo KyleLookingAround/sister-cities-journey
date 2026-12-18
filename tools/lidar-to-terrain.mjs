@@ -27,6 +27,7 @@ import { rawGet } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { capGrade, capOf } from './line/grade.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
@@ -250,6 +251,8 @@ const rail = legs.map(({ id, line, structures }) => {
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m, ${ya.toFixed(1)} to ${yb.toFixed(1)} m`);
   }
   r = filter(r, 10, w => w.reduce((s, q) => s + q, 0) / w.length);
+  // kept to what the line can climb (tools/line/grade.mjs)
+  r = capGrade(r, RAIL_STEP, capOf(null, r, RAIL_STEP));
   console.log(`${id}: rail level (m above OD) every km: ` + Array.from({ length: Math.ceil(line.length / 1000) + 1 }, (_, i) => r[Math.min(n - 1, i * 1000 / RAIL_STEP)].toFixed(1)).join(' '));
   const xyz = [], every = RAIL_OUT / RAIL_STEP;
   for (let k = 0; k < n; k += every) { const [x, z] = line.at(k * RAIL_STEP); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[k] * 100)); }
