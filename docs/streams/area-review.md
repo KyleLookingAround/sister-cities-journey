@@ -32,7 +32,8 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (17 December) The Caledonian's Spean Viaduct barely reads as a structure (golden caledonian-spean-viaduct, not retaken). The Caledonian runs to Fort William on a skeleton leg, not cities' built line. Its Spean Viaduct feature sits about 165 m past the real bridge (chainage drift along long skeleton legs, world-on-device found it), so the arches are drawn over land and the river runs under plain track. For skeleton-europe, through the coordinator; retake once fixed.
+- (18 December) The Nightjet's Galleria La Fornace: since the chainage fix (d9626e29), the headwall's wing walls float beside the mouth as dark slabs, in the golden view nightjet-la-fornace (held) and the page picture. Presumably the mouth moved along the line and its cut didn't. For world-on-device.
+
 
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
 

@@ -922,10 +922,11 @@
     "london-euston>fort-william": {
       "score": 4.5,
       "iconic": false,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 50,
+      "date": "2026-12-18",
       "why": [
-        "worst remaining: the hero, the Spean Viaduct, fails: the skeleton draws it about 165 m past the real bridge, so its picture shows the train over land beside a carved gap (with skeleton-europe); for iconic still: hero, page (its page isn't published yet, and its picture fails with the hero), lights",
+        "worst remaining: its page picture, rendered locally, now shows the hero, but the live one predates the fix (trees screening the train); the water beside the viaduct climbs the slope in steps; for iconic still: page (once the fixed picture is published), lights",
+        "hero: the Spean Viaduct, now drawn over the River Spean (skeleton-europe's chainage fix d9626e29): in the page picture, brick arches over the river with the train on top, passed at about 09:03",
         "fixed since round 43: the start screen reads About 604 min · direct; Glasgow Queen Street said as pick-up only (right, as cities checked); the card says waking in Scotland, true all year",
         "sound: English throughout, every pick-up-only call said, the morning called at dawn (05:00 in May)",
         "ends: boarding at Euston platform 9 and arrival at Fort William platform 2 with people, both fine",
@@ -938,7 +939,7 @@
       ],
       "checks": {
         "why": true,
-        "hero": false,
+        "hero": true,
         "ends": true,
         "ridden": true,
         "lights": false,
@@ -949,10 +950,10 @@
     "munchen-hauptbahnhof>roma-termini": {
       "score": 4.5,
       "iconic": false,
-      "round": 48,
+      "round": 50,
       "date": "2026-12-18",
       "why": [
-        "worst remaining: its page picture misses its hero: framed from above the train in the cutting with La Fornace's mouth off to the right, in the dim light before sunrise (the picture's framing, for artwork); for iconic still: page, lights",
+        "worst remaining: Galleria La Fornace's headwall has come apart since the chainage fix: its wing walls float beside the mouth as dark slabs, in the golden view and the page picture (for world-on-device); for iconic still: page, lights",
         "hero: Galleria La Fornace, its mouth now a masonry headwall with the hill above (world-on-device's 591c86a7), passed at about 07:18: in daylight on the game's May date, in twilight in deep winter; golden nightjet-la-fornace, alongside as it goes in",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
