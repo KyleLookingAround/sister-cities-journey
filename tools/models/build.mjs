@@ -23,6 +23,7 @@ const UNITS = {
   'class-195': { operator: 'Northern', unit: 'Class 195', cars: 2, kind: 'regional' },
   'class-331': { operator: 'Northern', unit: 'Class 331', cars: 3, kind: 'regional' },
   'class-802': { operator: 'Great Western Railway', unit: 'Class 802 IET', cars: 5, kind: 'intercity' },
+  'class-385': { operator: 'ScotRail', unit: 'Class 385', cars: 3, kind: 'regional' },
   'class-156': { operator: 'ScotRail', unit: 'Class 156 Super Sprinter', cars: 2, kind: 'regional' },
   'class-158': { operator: 'Northern', unit: 'Class 158', cars: 2 },
   'class-377': { operator: 'Southern', unit: 'Class 377 Electrostar', cars: 4, kind: 'stopping' },
