@@ -6,7 +6,7 @@
 // choice a hash of where it is, so a square looks the same every journey. Plain data: nothing here draws
 // (src/render/buildings.ts does, one merged mesh a chunk).
 import type { Bound, Hedge, Piece, WorldSquare } from './tiles.ts';
-import { lineInRing } from '../canopy-rule.ts';
+import { inside as pointIn, lineInRing } from '../canopy-rule.ts';
 
 /** A boundary's kind (the B lines' letters, tools/line/bounds.mjs, and the packs'): h a hedge, e a hedge on a bank
  *  (bocage), d a dry-stone wall, s a mortared stone wall, b a brick wall, n a rendered wall, r a retaining wall, w a wall
@@ -102,6 +102,10 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
   const out: Bound[] = [], sheds: Piece[] = [], trees: number[] = [], vines: number[] = [];
   // what's there already: hedges, mapped barriers, streets
   const have = new SegGrid(20), streets = new SegGrid(25);
+  // the map's water (its lakes and the sea): no field edge, fence or hedgerow tree stands in it (a field reaching into a
+  // lagoon or a loch is painted under the water, coverOrder; its edges stood in it as lines)
+  const wet = sq.cover.filter(c => c.cls === 'a' || c.cls === 'u').map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { r: c.pts, x0, x1, z0, z1 }; });
+  const dry = (x: number, z: number): number => wet.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointIn(w.r, x, z)) ? 0 : ctx.rail(x, z);
   const addLine = (g: SegGrid, pts: Float32Array, w = 0) => { for (let k = 2; k < pts.length; k += 2) g.add(pts[k - 2]!, pts[k - 1]!, pts[k]!, pts[k + 1]!, w); };
   for (const h of sq.hedges as Hedge[]) addLine(have, h.pts);
   for (const b of sq.bounds ?? []) addLine(have, b.pts);
@@ -157,13 +161,13 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
         const every = st.treeEvery ?? 50;
         for (let q = every * (0.3 + hash(Math.round(ax), Math.round(az), 9) * 0.6); q < L; q += every * (0.7 + hash(Math.round(q), Math.round(ax + az), 10) * 0.6)) {
           const x = ax + (bx - ax) * q / L, z = az + (bz - az) * q / L, u = hash(Math.round(x * 3), Math.round(z * 3), 11);
-          if (ctx.rail(x, z) < RAIL_EDGE) continue;
+          if (dry(x, z) < RAIL_EDGE) continue;
           trees.push(x, z, 9 + u * 7, 3 + hash(Math.round(z * 3), Math.round(x * 3), 12) * 2);
         }
       }
     }
   }
-  for (const e of clearOfTrack(edges, ctx.rail, RAIL_EDGE)) out.push(e);
+  for (const e of clearOfTrack(edges, dry, RAIL_EDGE)) out.push(e);
   // ---- gardens ----
   const pieceCells = new Map<string, number[]>(), PC = 25;
   sq.pieces.forEach((p, i) => {

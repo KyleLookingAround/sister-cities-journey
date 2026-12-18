@@ -203,7 +203,8 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   };
   const clip = (ring: number[]): number[] => {
     let pts = ring;
-    for (const [axis, val, keep] of [[0, X0, 1], [0, X0 + SQ, -1], [1, Z0, 1], [1, Z0 + SQ, -1]] as const) {
+    // (20 m past the square's edge, as the map's areas: a field cut at the edge was painted with its edge there)
+    for (const [axis, val, keep] of [[0, X0 - 20, 1], [0, X0 + SQ + 20, -1], [1, Z0 - 20, 1], [1, Z0 + SQ + 20, -1]] as const) {
       const out: number[] = [];
       for (let k = 0; k < pts.length; k += 2) {
         const a = [pts[k]!, pts[k + 1]!], b = [pts[(k + 2) % pts.length]!, pts[(k + 3) % pts.length]!], ina = (a[axis]! - val) * keep >= 0, inb = (b[axis]! - val) * keep >= 0;
@@ -217,6 +218,10 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // the rule's areas: the map's, and the lattice's fields whole (not clipped to the square: the rule clips, so the
   // square's own edge is never hedged as if it were a field's)
   const areas: Cover[] = real ? [...real.cover] : [];
+  // nothing grows in the map's water, and no hedge by rule stands in it (a field by rule reaching into a lagoon or a
+  // loch is painted under the water, coverOrder below; its hedges stood in it as lines)
+  const wet = cover.filter(c => c.cls === 'a').map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { r: c.pts, x0, x1, z0, z1 }; });
+  const inWater = (x: number, z: number) => wet.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && inside(w.r, x, z));
   const rural = (x: number, z: number) => urbanAt(towns, x, z) < URBAN && !real?.mapped(x, z);
   for (let a = -N; a < N; a++) for (let b = -N; b < N; b++) {
     const c00 = node(a, b), c10 = node(a + 1, b), c11 = node(a + 1, b + 1), c01 = node(a, b + 1);
@@ -236,9 +241,6 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
       for (let k = 0; k < 5; k++) tree(mx + (hf(13 + k) - 0.5) * 50, mz + (hf(20 + k) - 0.5) * 50, 9 + hf(27 + k) * 8, 3 + hf(34 + k) * 2.5);
     }
   }
-  // nothing grows in the map's water (a rule-made field whose middle is ashore can reach out over the sea)
-  const wet = cover.filter(c => c.cls === 'a').map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { r: c.pts, x0, x1, z0, z1 }; });
-  const inWater = (x: number, z: number) => wet.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && inside(w.r, x, z));
   // the trees and hedges of the map's areas and the rule-made fields, by the one rule (src/render/canopy-rule.ts): woods,
   // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
   const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real ? pieces : [], clear: (x, z) => (inWater(x, z) ? 0 : ctx.track(x, z)), style: F,
@@ -248,7 +250,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   const bounds = surveyed ? clearOfTrack(surveyed.bounds, ctx.track, CLEAR_BOUND) : [], gates = surveyed ? surveyed.gates.filter(g => ctx.track(g.x, g.z) > CLEAR_BOUND) : [];
   if (surveyed) { for (let k = 0; k < surveyed.trees.length; k++) trees.push(surveyed.trees[k]!); for (const h of clearOfTrack(surveyed.hedges, ctx.track, CLEAR_BOUND)) hedges.push(h); }
   for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
-  for (const h of canopy.hedges) hedges.push(h);
+  for (const h of clearOfTrack(canopy.hedges, (x, z) => (inWater(x, z) ? 0 : Infinity), 1)) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
   if (!surveyed?.band) for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
