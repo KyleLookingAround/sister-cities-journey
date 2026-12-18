@@ -12,9 +12,10 @@ import { LIMIT, callsByPath, checkPath } from '../tools/line/stopping.mjs';
 
 const R = join(fileURLToPath(new URL('.', import.meta.url)), '../src/data/network');
 const net = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8'));
-/** Corridors with calls off their platforms, still to be put right (6 December 2026, measured in the region's frame:
- *  the route builder's line at Stone, where OSM draws the Colwich tracks with no platform beside them). */
-const KNOWN = new Set(['stoke-on-trent-rugeley-trent-valley']);
+/** Corridors with calls off their platforms, still to be put right. None (18 December 2026): the last, Stone on Stoke to
+ *  Rugeley (OSM's Colwich tracks leave before its platforms), has a stopping path ending at its platform, its trains'
+ *  run on the line ending there (tools/line/stopping.mjs, cut). */
+const KNOWN = new Set<string>();
 
 const far: string[] = [], fixed: string[] = [];
 const offBy = new Map<string, boolean>();

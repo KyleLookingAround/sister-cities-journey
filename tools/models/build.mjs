@@ -21,6 +21,7 @@ const UNITS = {
   'class-323': { operator: 'Northern', unit: 'Class 323', cars: 3, kind: 'stopping' },
   'class-150': { operator: 'Great Western Railway', unit: 'Class 150 Sprinter', cars: 2, kind: 'regional' },
   'class-158': { operator: 'Northern', unit: 'Class 158', cars: 2 },
+  'class-377': { operator: 'Southern', unit: 'Class 377 Electrostar', cars: 4, kind: 'stopping' },
   'class-390': { operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity' },
   'eurostar-e320': { operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed' },
   'rhb-capricorn': { operator: 'RhB', unit: 'Stadler Capricorn', cars: 4 },

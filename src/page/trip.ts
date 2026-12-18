@@ -13,10 +13,15 @@ import { PACKS } from '../app/packs.ts';
 import { wantsShadows } from '../app/prefs.ts';
 import { TrainView } from '../render/traffic/train.ts';
 import { afterFrames } from './startup.ts';
-import { useModel, wantsModel } from '../render/traffic/unit-model.ts';
+import { applyModel, loadModel, wantsModel, type ModelParts } from '../render/traffic/unit-model.ts';
 import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
 import type { Page } from './page.ts';
+
+/** m beyond which a car of the passenger's train is too far off for its swap to the model to be seen. */
+const SWAP_FAR = 350;
+/** ms the world must have had nothing pending before the passenger's train's model is fetched. */
+const CALM = 2000;
 
 type DayOpts = Parameters<typeof planDay>[2];
 type Day = ReturnType<typeof planDay>;
@@ -51,6 +56,36 @@ export function tripOf(pg: Page, d: TripDeps): {
   let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null, people: CrowdView | null = null;
   let shown = false; addEventListener('window-seat-started', () => { shown = true; }, { once: true });
   let trip!: Trip, stepI = 0, trains: TrafficTrain[] = [];
+  let swap: { t: TrainView; parts: ModelParts } | null = null;
+  const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), at = new THREE.Vector3(), sphere = new THREE.Sphere();
+  /** Whether a car of the train is in the camera's view and near enough to be told apart (within SWAP_FAR m). */
+  function inView(t: TrainView): boolean {
+    const cam = pg.camera; cam.updateMatrixWorld(); viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(viewProj);
+    const r = t.spec.car / 2 + 3;
+    for (const car of t.cars) { car.group.getWorldPosition(at); if (at.distanceTo(cam.position) > SWAP_FAR) continue; sphere.set(at, r); if (frustum.intersectsSphere(sphere)) return true; }
+    return false;
+  }
+  /** The loaded model into the passenger's train where the swap can't be seen: before the start (the loading screen over
+   *  everything), else the first frame no car of it is in view or near. */
+  /** The train whose model is still to be fetched, and since when the world has had nothing pending (ms, -1 not yet). */
+  let toLoad: TrainView | null = null, calmSince = -1, calmAsked = 0;
+  /** The model's files fetched once the world has had nothing to fetch or build for CALM ms (checked every half second):
+   *  a phone's start and the world's settling never wait on them. */
+  function loadWhenCalm(): void {
+    const now = performance.now(); if (now - calmAsked < 500) return; calmAsked = now;
+    const busy = (pg.world?.stats().pending ?? 0) > 0;
+    if (busy) { calmSince = -1; return; }
+    if (calmSince < 0) { calmSince = now; return; }
+    if (now - calmSince < CALM) return;
+    const t = toLoad!; toLoad = null;
+    void loadModel(t.spec).then(parts => { if (parts && train === t) { swap = { t, parts }; swapModel(); } });
+  }
+  function swapModel(): void {
+    if (!swap) return;
+    if (swap.t !== train) { swap = null; return; }
+    if (shown && inView(swap.t)) return;
+    applyModel(swap.t, swap.parts); swap = null;
+  }
   let day = planDay(pg.route, pg.seed, d.dayOpts());
   let sayDay = dayAnnouncements(pg.route, day.day);
 
@@ -61,8 +96,11 @@ export function tripOf(pg: Page, d: TripDeps): {
     // a sleeper's rooms with two aboard, by rule from the seed (src/render/traffic/train.ts)
     train.twoInRooms(pg.seed, j.car, j.seat);
     d.placePapers();
-    // the unit built in Blender, on trial behind ?model=1 (src/render/traffic/unit-model.ts)
-    if (wantsModel(j.unit)) void useModel(train);
+    // the unit built in Blender (src/render/traffic/unit-model.ts): the procedural train stands in till its files are
+    // loaded, nothing waiting for them; then it's swapped in where the swap can't be seen (swapModel): behind the loading
+    // screen, else once no car of it is in view or the nearest is far off
+    // (fetched and parsed only once the world round the train has settled, never on its settle's path: loadWhenCalm)
+    swap = null; toLoad = wantsModel(j.unit) ? train : null; calmSince = -1;
     // the far seats once the journey's first frame is up and the start screen gone (or a moment after, for a later
     // train), a few seats at a time
     const t = train, step = (): void => {
@@ -106,6 +144,8 @@ export function tripOf(pg: Page, d: TripDeps): {
   }
   /** Move the trip's clock to t in the current step, going on through the steps it passes; held a while at the end. */
   function advance(t: number): number {
+    if (toLoad) loadWhenCalm();
+    if (swap) swapModel();
     let st = trip.steps[stepI]!;
     while (t >= st.end && stepI < trip.steps.length - 1) { const over = t - st.end; enterStep(stepI + 1); t = over; st = trip.steps[stepI]!; }
     // a transfer coach: past its first half minute the clock moves on to it coming in (the legs view fades across)

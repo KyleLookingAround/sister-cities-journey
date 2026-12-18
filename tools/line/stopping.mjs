@@ -104,8 +104,18 @@ if (process.argv[1]?.endsWith('stopping.mjs')) {
     }
     if (!bad.length || !write) continue;
     const sid = pid === (c.ref || 'main') ? 'stopping' : `${pid}-stopping`;
-    const made1 = await stoppingPath(c, pid, sid, res);
+    let made1 = await stoppingPath(c, pid, sid, res), cut = null;
+    // (no way on past the platform to the line's far end: where every train calling there on this path ends its run on
+    // the line there, the stopping path ends at its platform; where every one starts there, it starts at it)
+    if (!made1) {
+      const places = new Set(bad.map(r => r.place)), segs = net.patterns.flatMap(pat => [{ corridor: pat.corridor, path: pat.path, calls: pat.calls }]).filter(x => x.corridor === cid && [pid, want0].includes(x.path ?? c.ref ?? 'main') && x.calls.some(k => places.has(k.place)));   // (on this path, or its twin a rebuild lost)
+      const ends = segs.every(x => places.has(x.calls.at(-1).place) && [...places].every(p => !x.calls.slice(0, -1).some(k => k.place === p)));
+      const starts = segs.every(x => places.has(x.calls[0].place) && [...places].every(p => !x.calls.slice(1).some(k => k.place === p)));
+      cut = segs.length && places.size === 1 ? (ends ? 'end' : starts ? 'start' : null) : null;
+      if (cut) made1 = await stoppingPath(c, pid, sid, res, cut);
+    }
     if (!made1) { console.log(`  ${cid} [${pid}]: no way beside every calling platform in OSM's running lines; left as it is`); continue; }
+    if (cut) console.log(`  ${cid} [${sid}]: ${cut === 'end' ? 'ends' : 'starts'} at ${bad[0].place}'s platform, its trains' run on the line ${cut === 'end' ? 'ending' : 'starting'} there`);
     // the patterns that call at one of the stations it now stands at move onto it
     const fixed = new Set(bad.map(r => r.place));
     for (const pat of net.patterns) {
@@ -121,14 +131,14 @@ if (process.argv[1]?.endsWith('stopping.mjs')) {
 }
 
 /** The path's stopping twin: OSM's running lines from its start to its end, beside each calling platform in turn. */
-async function stoppingPath(c, pid, sid, res) {
+async function stoppingPath(c, pid, sid, res, cut = null) {
   const P = c.paths[pid], lat0 = latOf(c, P.track[0][0]), { xy, ll } = frame(lat0);
   const old = P.track.map(([la, lo]) => xy(la, lo)), oldRun = runOf(old), oldL = oldRun[oldRun.length - 1];
   const running = c.drive === 'right' ? 'right' : 'left';
   let pts, mapS;
   if (oldL <= LONG) {
     // the whole path at once, from its start to its end
-    pts = await routeBeside(P.track, res, 60, oldL - 60, xy, running, lat0); if (!pts) return false;
+    pts = await routeBeside(P.track, res, 60, oldL - 60, xy, running, lat0, cut); if (!pts) return false;
     const scale = runOf(pts).at(-1) / oldL; mapS = s => s * scale;
   } else {
     // a long line: only a stretch round each call off its platform is found again, the old path kept between (the whole
@@ -160,7 +170,8 @@ async function stoppingPath(c, pid, sid, res) {
   }
   const run = runOf(pts);
   const carry = list => list?.map(([s, v]) => [Math.round(mapS(s)), v]);
-  const stations = P.stations.map(st => {
+  const ends = cut ? [...res].filter(r => r.d > LIMIT).map(r => r.at) : [], first = Math.min(...ends), last = Math.max(...ends);
+  const stations = P.stations.filter(st => cut !== 'end' || st.at <= last).filter(st => cut !== 'start' || st.at >= first).map(st => {
     const at = Math.round(chainOf(pts, run, pointAt(old, oldRun, st.at))), r = res.find(x => x.place === st.place);
     const fixed = r && r.d > LIMIT ? { platform: String(r.platforms.reduce((b, q) => { const d = polyD(pointAt(pts, run, at), q.outline.map(([la, lo]) => xy(la, lo))); return d < b.d ? { d, id: q.id } : b; }, { d: Infinity, id: r.nearest }).id) } : {};
     return { ...st, at, ...fixed };
@@ -177,7 +188,7 @@ async function stoppingPath(c, pid, sid, res) {
  *  calling platform in `res` whose chainage is between lo and hi (a station at the stretch's own end is where it starts
  *  or ends: no way past it to look for), on the country's side, keeping to the old track's ways elsewhere; its points
  *  in the frame, or null where there's none. */
-async function routeBeside(track, res, lo, hi, xy, running, lat0) {
+async function routeBeside(track, res, lo, hi, xy, running, lat0, cut = null) {
   // (a few boxes at a time: a long line has thousands, and all at once they time out)
   const boxes = boxesAlong(track, 360, 260), got = [];
   for (let i = 0; i < boxes.length; i += FETCH_AT_ONCE) got.push(...await Promise.all(boxes.slice(i, i + FETCH_AT_ONCE).map(b => fetchBox(b, 'osm-route'))));
@@ -206,6 +217,20 @@ async function routeBeside(track, res, lo, hi, xy, running, lat0) {
     if (!set.size) { if (process.env.DEBUG) console.log('  nothing beside', r.place, q.id); return null; }
     vias.push(set);
   }
-  const way = shortest(O, graph, start, goalM, running, members, 0.5, vias); if (!way) { if (process.env.DEBUG) console.log('  no way', vias.map(v => v.size)); return null; }
+  // (cut: the path ends at the last calling platform, or starts at the first, for trains whose run on the line ends or
+  // starts there: no way on beside it to the line's far end)
+  const edgeNodes = (set, i) => new Map([...set].map(k => [Number(k.split('>')[i]), 0]));
+  const s0 = cut === 'start' ? edgeNodes(vias.shift(), 0) : start, g0 = cut === 'end' ? { edges: vias.pop() } : goalM;
+  const way = shortest(O, graph, s0, g0, running, members, 0.5, vias); if (!way) { if (process.env.DEBUG) console.log('  no way', vias.map(v => v.size)); return null; }
+  // (along the rest of the platform: on through the edges beside it, the way it runs)
+  const along = (nodes, set, back) => {
+    const seen = new Set(nodes);
+    for (;;) {
+      const at = back ? nodes[0] : nodes.at(-1), next = (graph.adj.get(at) ?? []).find(e => !seen.has(e.to) && (back ? set.has(`${e.to}>${at}`) : set.has(`${at}>${e.to}`)));
+      if (!next) return nodes; seen.add(next.to); back ? nodes.unshift(next.to) : nodes.push(next.to);
+    }
+  };
+  if (cut === 'end') along(way.nodes, g0.edges, false);
+  if (cut === 'start') { const set = new Set([...s0.keys()].flatMap(a => (graph.adj.get(a) ?? []).map(e => `${e.to}>${a}`))); along(way.nodes, set, true); }
   return way.nodes.map(O.P);
 }
