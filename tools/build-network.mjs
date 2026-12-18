@@ -42,7 +42,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync,
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
-import { OPERATOR_NOW, runTimes, slug as coreSlug, hash, unitFor, rowOf } from './line/core.mjs';
+import { OPERATOR_NOW, runTimes, slug as coreSlug, hash, unitFor, rowOf, FAR_APART, intercityOnBoard } from './line/core.mjs';
 import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
 
 import { prepareCountry, preparePlatforms, prepareBridges, readBridges, closeBoundaries, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
@@ -561,7 +561,7 @@ const intervalOf = t => { const v = t.interval; if (!v) return null; const m = S
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
-const unitsFrom = {};
+const unitsFrom = {}, farIntercity = {};
 let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
@@ -692,7 +692,14 @@ for (const rel of rels2) {
   // its unit by the one rule for every country (tools/line/core.mjs unitFor): OSM's route tags, its operator's row,
   // else the labelled generic stand-in of its kind; never a particular class nothing gave it. A sleeper runs as its
   // operator's sleeper where the row has one (the Caledonian's Mark 5s), else in the generic sleeper coaches
-  const u0 = unitFor({ op, kind, wired: isWired, gauge, tags: t, relation: rel.id, highSpeed: fastLen > 0.25 * total });
+  // (a regional train between places far apart, as the crow flies, an intercity where that gives its operator's own
+  // intercity unit, as the built lines' rule has it, tools/line/core.mjs routeKind and intercityOnBoard: Great Western's
+  // Paddington to Hereford its IETs; a TER, or one tagged regional, stays regional, as does one whose row has no fast unit)
+  const last = stops[stops.length - 1], far = kind === 'regional' && kind0 !== 'regional!' && dist([stops[0].lat, stops[0].lon], [last.lat, last.lon]) > FAR_APART * 1000;
+  const uFar = far ? unitFor({ op, kind: 'long', wired: isWired, gauge, tags: t, relation: rel.id, highSpeed: fastLen > 0.25 * total }) : null;
+  const byDistance = !!uFar && intercityOnBoard(op, uFar), kindNow = byDistance ? 'long' : kind;
+  if (byDistance) farIntercity[cc] = (farIntercity[cc] ?? 0) + 1;
+  const u0 = byDistance ? uFar : unitFor({ op, kind, wired: isWired, gauge, tags: t, relation: rel.id, highSpeed: fastLen > 0.25 * total });
   const u = night === 'sleeper' && !rowOf(op)?.sleeper ? { ...u0, ...SLEEPER_UNIT, from: 'generic', why: 'The generic sleeper coaches, a stand-in until a particular one is drawn.' } : u0;
   unitsFrom[cc] ??= {}; unitsFrom[cc][u.from] = (unitsFrom[cc][u.from] ?? 0) + 1;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));
@@ -715,12 +722,13 @@ for (const rel of rels2) {
   if (night === 'sleeper') padSleeper(calls, pid);
   const when = timesFor(night, every, pid, calls[calls.length - 1][1], kind);
   const head = stops[stops.length - 1].name, lang = regionLang.get(stops[0].region) ?? country.lang;
-  patterns.push({ key: `${key}|${op}`, line, u, every, night, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
+  patterns.push({ key: `${key}|${op}`, line, u, every, night, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kindNow === 'regional' ? 'regional' : 'intercity', calls,
     ...when, ...(night === 'sleeper' ? { minRide: SLEEPER_MIN_RIDE } : {}), ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. ${night === 'sleeper' ? ' A sleeper: once a night, timed to arrive in the morning, by rule; its coaches generic.' : `The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.`}` });
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: u.from === 'generic' ? 'A labelled stand-in of its kind, no particular class (tools/line/core.mjs, unitFor).' : u.why };
   }
 }
+console.log(`regional trains between places far apart run as their operator's intercity: ${Object.entries(farIntercity).sort().map(([cc, n]) => `${cc} ${n}`).join(', ') || 'none'}`);
 console.log(`units by where they come from: ${Object.entries(unitsFrom).sort().map(([cc, n]) => `${cc} ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('; ')}`);
 console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries`);
 
