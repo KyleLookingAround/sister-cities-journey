@@ -15,6 +15,7 @@ const built = [
   { operator: 'East Midlands Railway', unit: 'Class 158', cars: 2, kind: 'regional', model: 'class-158' },
   { operator: 'Southern', unit: 'Class 377 Electrostar', cars: 8, kind: 'stopping', model: 'class-377' },
   { operator: 'ScotRail', unit: 'Class 156 Super Sprinter', cars: 2, kind: 'regional', model: 'class-156' },
+  { operator: 'Northern', unit: 'Class 195', cars: 2, kind: 'regional', model: 'class-195' },
   { operator: 'RhB', unit: 'Stadler Capricorn', cars: 4, model: 'rhb-capricorn' },
   { operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed', model: 'eurostar-e320' },
   { operator: 'Eurostar', unit: 'Class 374 e320', cars: 8, kind: 'high-speed', model: 'eurostar-e320' },

@@ -20,6 +20,7 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n);
 const UNITS = {
   'class-323': { operator: 'Northern', unit: 'Class 323', cars: 3, kind: 'stopping' },
   'class-150': { operator: 'Great Western Railway', unit: 'Class 150 Sprinter', cars: 2, kind: 'regional' },
+  'class-195': { operator: 'Northern', unit: 'Class 195', cars: 2, kind: 'regional' },
   'class-156': { operator: 'ScotRail', unit: 'Class 156 Super Sprinter', cars: 2, kind: 'regional' },
   'class-158': { operator: 'Northern', unit: 'Class 158', cars: 2 },
   'class-377': { operator: 'Southern', unit: 'Class 377 Electrostar', cars: 4, kind: 'stopping' },
