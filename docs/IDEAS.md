@@ -542,7 +542,7 @@ Also: life between towns (traffic, people, gates and animals; the life stream), 
 - **Head out of the window** on heritage stock, or **stand in the vestibule** by the door window.
 - **The best seat, by rule** (**built** 30 November, offered on the start screen): the seat choice offers the seat people race for: the top deck's front on a double-decker bus or train, the front window of a driverless metro (the DLR, Paris 1 and 14), the back window of a tram, the panoramic car.
 - **The tunnel draught** (new): on a metro platform, a rush of warm air and a rising roar before the train's lights appear, the posters fluttering.
-- **Walk the train**: to the café car, the quiet coach, first class you can't sit in, the cab door's window.
+- **Walk the train** (carded as R27, 18 December): to the café car, the quiet coach, first class you can't sit in, the cab door's window.
 - **Ride in the cab view**: a front seat where the train has one (some Swiss and German units, the DLR), or behind the driver on a tram.
 - **The platform as a place**: pigeons, a vending machine, the yellow line, the wind as an express runs through, a board that clicks over.
 - **Real station clocks**: the platform clock shows the game's time; hang around and watch the minute hand.
@@ -863,7 +863,7 @@ Beyond the roadmap's Places that feel alive (traffic, people, things happening, 
 
 The owner: "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode." Choices are the actions a real passenger has, never menus of plot options. In the simulator they're freedoms: the planner re-plans from where you are, everything seeded as now. In story mode the same actions are how you choose (who you follow, where you sit, when you get off).
 
-- **Walk through the train** to another carriage: the quiet coach, first class, the buffet, the vestibule, the front or the back. Needs: walking inside a moving train (the walk legs and the seat walk exist; the aisle walk between cars doesn't yet), and the cars beyond your own drawn inside.
+- **Walk through the train** (carded as R27, 18 December) to another carriage: the quiet coach, first class, the buffet, the vestibule, the front or the back. Needs: walking inside a moving train (the walk legs and the seat walk exist; the aisle walk between cars doesn't yet), and the cars beyond your own drawn inside.
 - **Change seat or side, or stand at the door**: pick a new seat mid-journey. Exists: the seat choice at the start and the crowd's seat-taking; needs: choosing again while riding, the crowd re-planning round you (it already can for real players).
 - **Get off at any stop** and take a later train, or change there to another line, a tram or a bus. Exists: the planner and its changes; needs: a "get off here" during a dwell and a re-plan from that station (Get off anywhere, above).
 - **Break the journey and walk out of the station**: needs the walkable bubble round stations (Step out of the station, above) and choosing a place to walk to (the walkable data is ready; roadmap, Stations and connections).
