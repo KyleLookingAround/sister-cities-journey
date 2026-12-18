@@ -997,8 +997,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what East Midlands Railway runs on its regional services, not checked for this line.",
-    "unitFrom": "operator"
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-oxford-road.json): East Midlands Railway's Liverpool to Norwich trains are its Class 158s (its regional fleet, two to four cars), not the Meridians of its London trains, though they run 400 km: from memory of the fleet in 2026, as public timetables and photographs show it, not checked train by train. Every line the train runs over takes it (any).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -1772,8 +1772,8 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what East Midlands Railway runs on its regional services off the wires, not checked for this line.",
-    "unitFrom": "operator"
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/oxford-road-liverpool.json): East Midlands Railway's Liverpool to Norwich trains are its Class 158s (its regional fleet, two to four cars), not the Meridians of its London trains, though they run 400 km: from memory of the fleet in 2026, as public timetables and photographs show it, not checked train by train. Every line the train runs over takes it (any).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -5209,8 +5209,8 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit from memory of what East Midlands Railway runs on its regional services, not checked for this line.",
-    "unitFrom": "operator"
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The line's own unit (data/lines/stockport-oxford-road.json): East Midlands Railway's Liverpool to Norwich trains are its Class 158s (its regional fleet, two to four cars), not the Meridians of its London trains, though they run 400 km: from memory of the fleet in 2026, as public timetables and photographs show it, not checked train by train. Every line the train runs over takes it (any).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -5726,12 +5726,12 @@
    "service": {
     "operator": "East Midlands",
     "headsign": "Liverpool Lime Street",
-    "unit": "Diesel unit",
+    "unit": "Class 158",
     "cars": 2,
     "lang": "en-GB",
     "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it, where it goes and which stations it stops at. No unit known for East Midlands here (no OSM tag, line data or operator row): the generic diesel unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it, where it goes and which stations it stops at. The line's own unit (data/lines/oxford-road-liverpool.json): East Midlands Railway's Liverpool to Norwich trains are its Class 158s (its regional fleet, two to four cars), not the Meridians of its London trains, though they run 400 km: from memory of the fleet in 2026, as public timetables and photographs show it, not checked train by train. Every line the train runs over takes it (any).",
+    "unitFrom": "line"
    },
    "calls": [
     {
@@ -5742,25 +5742,25 @@
     {
      "place": "warrington-central",
      "platform": "1",
-     "arr": 16,
-     "dep": 16
+     "arr": 15,
+     "dep": 15
     },
     {
      "place": "widnes",
      "platform": "2",
-     "arr": 23,
-     "dep": 23
+     "arr": 21,
+     "dep": 21
     },
     {
      "place": "liverpool-south-parkway",
      "platform": "2",
-     "arr": 30,
-     "dep": 31
+     "arr": 28,
+     "dep": 29
     },
     {
      "place": "liverpool-lime-street",
      "platform": "14",
-     "arr": 40
+     "arr": 38
     }
    ],
    "minutes": [

@@ -324,7 +324,7 @@
   },
   {
    "id": 20624156,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Airport => Holyhead",
    "from": "Manchester Airport",
@@ -354,7 +354,7 @@
   },
   {
    "id": 20624157,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Holyhead => Manchester Airport",
    "from": "Holyhead",

@@ -343,7 +343,7 @@
   },
   {
    "id": 3224918,
-   "kind": "regional",
+   "kind": "long",
    "operator": "ScotRail",
    "name": "West Highland Line: Glasgow Queen Street => Mallaig",
    "from": "Glasgow Queen Street",
@@ -433,7 +433,7 @@
   },
   {
    "id": 3224919,
-   "kind": "regional",
+   "kind": "long",
    "operator": "ScotRail",
    "name": "West Highland Line: Mallaig => Glasgow Queen Street",
    "from": "Mallaig",
