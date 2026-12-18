@@ -388,10 +388,31 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   }
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
     return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
+  if (cls >= 800 && cls <= 803 && (rule.kind === 'intercity' || rule.kind === 'regional' || rule.kind === 'stopping')) {
+    // Hitachi's IET family (the 800s and 802s bi-mode, the 801s and 803s electric): one body, each operator's colours; the
+    // pantograph on each driving car, behind its cab; the generic intercity train's traction, so the run is as before
+    const n = cars || 5;
+    return withPower({ ...enlarge(ends(String(cls), service.unit ?? `Class ${cls}`, n, 26.0, 1.35, 1.27, [-1.0, -0.54, 0.54, 1.0], 'pointed', HST, (a, b) => evenWindows(a, b, 1.95, 1.4), 'A stand-in for a Hitachi Class 800, 801, 802 or 803 (the IET and its kin): 2+2 in airline rows, a plug door at each end of the car, from memory.')), model: 'class-802' }, 14);
+  }
+  if (cls === 350) {
+    // four cars, often eight: the pantograph on each unit's third car
+    const n = cars || 4;
+    return { ...enlarge(thirds('350', 'Class 350 Desiro', n, 20.3, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a Siemens Class 350 Desiro: 2+2, sliding doors a third of the way along, a gangway door in the cab front, from memory.', 'alternate')), model: 'class-350', pans: n >= 8 ? [2, 6] : n >= 4 ? [2] : [] };
+  }
+  if (cls === 385) {
+    // three cars or four, often a pair (seven, or six or eight): the pantograph on each unit's second car
+    const n = cars || 3;
+    return { ...enlarge(thirds('385', 'Class 385', n, 23.0, [-1.0, -0.55, 0.55, 1.0], 0, 'civity', 'A stand-in for a Hitachi Class 385 (AT200): 2+2, sliding doors a third of the way along, from memory.', 'alternate')), model: 'class-385', pans: n >= 6 ? [1, n === 8 ? 5 : 4] : n >= 3 ? [1] : [] };
+  }
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
-    return enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate'));
+    // three cars or four, the pantograph on the second either way
+    return { ...enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')), model: 'class-331', pans: [1] };
   if (cls === 377 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     return { ...enlarge(thirds('377', 'Class 377', cars || 4, 20.2, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a Bombardier Class 377 Electrostar: 2+2, sliding doors a third of the way along, a gangway door in the cab front, from memory.', 'alternate')), model: 'class-377' };
+  if (cls === 195 && (rule.kind === 'stopping' || rule.kind === 'regional'))
+    return { ...enlarge(thirds('195', 'Class 195', cars || 2, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 195 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')), diesel: true, model: 'class-195' };
+  if (cls === 156 && (rule.kind === 'stopping' || rule.kind === 'regional'))
+    return { ...enlarge(ends('156', 'Class 156', cars || 2, 23.0, 1.36, 1.28, [-1.0, -0.54, 0.54, 1.0], 'round', NORTHERN, (a, b) => evenWindows(a, b, 1.9, 1.3), 'A stand-in for a Metro-Cammell Class 156 Super Sprinter: 2+2, a sliding door near each end of the car, a gangway door in the cab front, from memory.')), diesel: true, model: 'class-156' };
   if (cls === 158 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     return { ...enlarge(ends('158', 'Class 158', cars || 2, 22.6, 1.35, 1.27, [-1.0, -0.54, 0.54, 1.0], 'round', NORTHERN, (a, b) => evenWindows(a, b, 1.9, 1.3), 'A stand-in for a BREL Class 158 Express Sprinter: 2+2, a single plug door at each end of the car, a gangway door in the cab front, from memory.')), diesel: true, model: 'class-158' };
   if (cls === 150 && (rule.kind === 'stopping' || rule.kind === 'regional'))

@@ -1034,3 +1034,12 @@ The merge brought skeleton-europe's chainage fix (stations and structures measur
 - **The Caledonian's hero works now:** with the Spean Viaduct over the River Spean, the page picture (rendered locally) shows its brick arches over the river with the train on top. `hero` is met. `page` waits until the fixed picture is published (the live one, from before, shows trees). Smaller: the water beside the viaduct climbs the slope in steps.
 - **The Nightjet's La Fornace has come apart:** in the golden view and the page picture, the headwall's wing walls float beside the mouth as dark slabs. It came with the chainage fix, presumably the mouth moving along the line while its cut stayed. Found, for world-on-device. `hero` stays met (it read before); `page` waits.
 - **Live:** the Caledonian's and the Nightjet's pages are published, with pictures from before the fixes.
+- **The Simplon ridden end to end** (Mestre's platform fix has landed, and its page is listed now): at 16× in two halves on the phone profile, as with the other sleepers. The night ran with its pace on, Gare de Lyon to about 06:58; the morning with it off, from 05:30 to Santa Lucia's platform. No errors, at most 1 tile waiting, no blank tiles past the jump. The morning crosses a plain Po valley under a light snow, nothing wrong seen. `ridden` is met, and the journey goes to **4.5**. Its Milano–Verona and Verona–Venezia lines go to **4**. Gare de Lyon–Lausanne and Genève–Milano stay at **3.5**: this journey passes them only in the dark, so iconic waits on them (and on the lights).
+
+## Round 51 (18 December, 18:03): the Blender trains by default, La Fornace
+
+The merge brought the Blender train models on for everyone (cities' b8833f5), world-on-device's La Fornace headwall fix (95109ad1), and data bundle 7644578158cf.
+
+- **Golden views, all 79:** 16 changed and 19 slight, none with errors. The moved ones are flagged (La Fornace, Victoria, Rannoch, Arrochar). The rest are the trains: the Pendolino's roof with its grilles under Piccadilly's shed, the units in the seat views, the night views' lit windows. Nothing wrong seen; the night views read as before. 34 taken.
+- **La Fornace is still not right:** the headwall now stands at the mouth, but two dark slabs still float beside it, one above the cutting and one below. nightjet-la-fornace is held (with world-on-device).
+- **Not done this round:** the daytime rides of Gare de Lyon–Lausanne and Genève–Milano (to rate the Simplon's first two lines by day). I stopped them for the rebuild and will run them again on the new build.
