@@ -11,7 +11,7 @@ import { toLatLon } from '../sim/geo.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import type { Rate } from '../app/clock.ts';
 import { PACKS } from '../app/packs.ts';
-import { beat, fps } from '../app/vitals.ts';
+import { beat, frameSpread } from '../app/vitals.ts';
 import { Governor } from '../app/governor.ts';
 import { pixelCap, wantsShadows } from '../app/prefs.ts';
 import { SURFACE } from '../render/scene.ts';
@@ -110,7 +110,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     calmAt = t; return false;
   }
   /** The resolution governor (src/app/governor.ts), asked once a second while the journey runs: fewer pixels on a phone
-   *  that can't keep up. Off for the tools (an automated browser, unless window.__governor is true; or
+   *  that can't keep up, judged by its frame times. Off for the tools (an automated browser, unless window.__governor is true; or
    *  window.__governor = false), and blind while paused, under a sheet, and for a few seconds after the calm frames
    *  (they'd read as slow). */
   let paceFor: Journey | null = null, nightPace: Pace | null = null;
@@ -121,7 +121,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     govAcc += real; if (govAcc < 1) return; govAcc = 0;
     governor ??= new Governor(pixelCap(pg.prefs), window.devicePixelRatio || 1);
     const now = performance.now(), blind = pg.clock.paused || sheetsOpen() || now - calmLast < 4500;
-    const r = governor.update(now, blind ? null : fps());
+    const r = governor.update(now, blind ? null : frameSpread());
     if (r !== null) pg.parts.setQuality({ quality: pg.prefs.quality, shadows: wantsShadows(pg.prefs), pixelCap: r });
   }
   function frame(now: number): void {
