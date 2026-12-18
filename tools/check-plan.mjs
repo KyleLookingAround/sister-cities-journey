@@ -20,14 +20,14 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // one counted light can sink a shard: roads did) until its measured minutes are added.
 // (from the full run of 14 December 2026 on db66944b, run 49351053127, each unit's minutes over the SLOW it ran under:
 // roads, chain, online and camera had grown to about twice what was planned and overran their shards)
-export const MINUTES = { a11y: 3.2, aboard: 2.6, camera: 24.4, chain: 5.5, coverage: 1.1, crossing: 0.9, crowd: 1, europe: 7.9, fetch: 7.9, junctions: 0.7, layout: 9.5, 'layout-chrome': 3.2, 'layout-portrait': 4.5, life: 3.2, loading: 1.9, long: 10.2, menus: 5.3, night: 2.5, online: 10.3, onward: 1.1, pages: 0.7, perf: 13.1, 'perf-desktop': 23.2, picker: 11.7, report: 2.6, ride: 6.1, 'ride-lines': 0.9, roads: 31, rules: 0.1, seams: 10, sections: 1.3, sheds: 4.1, slice: 8.6, sound: 2.2, start: 6.4, stream: 16.6, tier0: 5.4, track: 14.4, transit: 6.3, waking: 2.5, 'walk-in': 1.9, whatsnew: 3.2 };
+export const MINUTES = { a11y: 3.2, aboard: 2.6, camera: 24.4, chain: 5.5, coverage: 1.1, crossing: 0.9, crowd: 1, europe: 7.9, fetch: 7.9, junctions: 0.7, layout: 9.5, 'layout-chrome': 3.2, 'layout-portrait': 4.5, life: 3.2, loading: 1.9, long: 10.2, menus: 5.3, night: 2.5, 'night-ride': 30, online: 10.3, onward: 1.1, pages: 0.7, perf: 13.1, 'perf-desktop': 23.2, picker: 11.7, report: 2.6, ride: 6.1, 'ride-lines': 0.9, roads: 31, rules: 0.1, seams: 10, sections: 1.3, sheds: 4.1, slice: 8.6, sound: 2.2, start: 6.4, stream: 16.6, tier0: 5.4, track: 14.4, transit: 6.3, waking: 2.5, 'walk-in': 1.9, whatsnew: 3.2 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 
 // A heavy group can run as parts on different shards: part k of n runs every nth of its side-by-side pages (the k-th,
 // the k+n-th, ...; tools/check.mjs, side), and only part 1 runs what a group does outside side() (a group listed here
 // keeps its work inside side(), or guards the rest with `first`). A unit is a group, or a part of one: `camera#2`.
-export const PARTS = { 'perf-desktop': 3, perf: 2, camera: 3, stream: 2, roads: 2, europe: 2, picker: 2, transit: 2, slice: 2 };
+export const PARTS = { 'perf-desktop': 3, perf: 2, camera: 3, stream: 2, roads: 2, europe: 2, 'night-ride': 5, picker: 2, transit: 2, slice: 2 };
 // a part's own minutes where its group's pages aren't even (from a run's summary, MINUTES as measured), else its share
 export const PART_MINUTES = { 'camera#1': 14.1, 'camera#2': 7.6, 'camera#3': 2.7, 'europe#1': 3.8, 'europe#2': 4.1, 'perf#1': 7.6, 'perf#2': 5.5, 'perf-desktop#1': 7.5, 'perf-desktop#2': 6.1, 'perf-desktop#3': 9.6, 'picker#1': 9.2, 'picker#2': 2.5, 'roads#1': 18.3, 'roads#2': 12.7, 'slice#1': 4.8, 'slice#2': 3.7, 'stream#1': 9.1, 'stream#2': 7.5, 'transit#1': 1.3, 'transit#2': 5 };
 export const units = list => list.flatMap(g => PARTS[g] ? Array.from({ length: PARTS[g] }, (_, i) => `${g}#${i + 1}`) : [g]);
