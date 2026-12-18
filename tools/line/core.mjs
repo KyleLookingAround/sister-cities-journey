@@ -26,76 +26,55 @@ export const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''
 /** FNV-1a, for picking by rule (minutes past the hour). */
 export const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-/** What differs by country: the side trains run on, the language, the money, and what a line's trains are called when OSM
- *  doesn't say (operators, units, from memory: each says so in its note). The units here are the skeleton's by the line's
- *  type (tools/build-network.mjs); a built line's train takes `unitFor`, below, which never falls back to them. A unit with `decks: 2` is double-deck (a TGV
- *  inOui is a Duplex set on most lines, Switzerland's regional KISS), written so to the network's units registry. */
+/** What differs by country: the side trains run on, the language, the money, and the usual operator and its staff
+ *  when OSM doesn't say (from memory). A train's unit isn't by country: every train, built or skeleton, takes `unitFor`,
+ *  below (OSM's tags, its line's data, its operator's row, else a labelled generic stand-in). */
 export const COUNTRIES = {
   GB: { running: 'left', lang: 'en-GB', currency: '£', fare: { base: 2.4, perKm: 0.31 },
-    operator: 'Northern', staff: 'conductor',
-    units: { electric: { unit: 'Class 323', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Class 195', cars: 2, vmax: 100, accel: 0.75 }, fast: { unit: 'Class 390 Pendolino', cars: 9, vmax: 125, accel: 0.5 } } },
+    operator: 'Northern', staff: 'conductor' },
   FR: { running: 'left', lang: 'fr-FR', currency: '€', fare: { base: 1.6, perKm: 0.11 },
-    operator: 'TER', staff: 'contrôleur',
-    units: { electric: { unit: 'Régiolis', cars: 4, vmax: 100, accel: 0.8 }, diesel: { unit: 'X 73500', cars: 1, vmax: 87, accel: 0.6 }, fast: { unit: 'TGV inOui', cars: 8, vmax: 186, accel: 0.4, decks: 2 } } },
+    operator: 'TER', staff: 'contrôleur' },
   BE: { running: 'left', lang: 'fr-BE', currency: '€', fare: { base: 1.8, perKm: 0.15 },
-    operator: 'SNCB', staff: 'accompagnateur',
-    units: { electric: { unit: 'AM08 Desiro', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'AM08 Desiro', cars: 3, vmax: 100, accel: 0.9 }, fast: { unit: 'High-speed train', cars: 8, vmax: 186, accel: 0.4 } } },
+    operator: 'SNCB', staff: 'accompagnateur' },
   DE: { running: 'right', lang: 'de-DE', currency: '€', fare: { base: 1.9, perKm: 0.23 },
-    operator: 'DB Regio', staff: 'Zugbegleiter',
-    units: { electric: { unit: 'Stadler FLIRT 3', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ICE 4', cars: 12, vmax: 155, accel: 0.4 } } },
+    operator: 'DB Regio', staff: 'Zugbegleiter' },
   // Switzerland runs on the left like France; German announcements by rule (the language of the Albula line's trains;
   // a French or Italian region's line wants its own); a standard-gauge regional is a double-deck KISS, a metre-gauge
   // line's train the Rhaetian Railway's Capricorn (from memory)
   CH: { running: 'left', lang: 'de-CH', currency: 'CHF ', fare: { base: 3.0, perKm: 0.31 },
-    operator: 'SBB', staff: 'Zugbegleiter',
-    units: { electric: { unit: 'Stadler KISS', cars: 4, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'SBB Giruno', cars: 11, vmax: 155, accel: 0.45 },
-      narrow: { unit: 'Stadler Capricorn', cars: 4, vmax: 62, accel: 0.9 } } },
+    operator: 'SBB', staff: 'Zugbegleiter' },
   // the skeleton's countries beyond the built lines' (tools/build-network.mjs): the running side, the language, the
   // money, and the trains by the line's type, from memory of what runs on such lines in 2026 (not checked line by line)
   NL: { running: 'right', lang: 'nl-NL', currency: '€', fare: { base: 1.1, perKm: 0.2 },
-    operator: 'NS', staff: 'conducteur',
-    units: { electric: { unit: 'NS Sprinter Nieuwe Generatie', cars: 4, vmax: 100, accel: 1.0 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'NS ICNG', cars: 8, vmax: 124, accel: 0.6 } } },
+    operator: 'NS', staff: 'conducteur' },
   LU: { running: 'left', lang: 'fr-LU', currency: '€', fare: { base: 0, perKm: 0 },
-    operator: 'CFL', staff: 'accompagnateur',
-    units: { electric: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 }, fast: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 } } },
+    operator: 'CFL', staff: 'accompagnateur' },
   IT: { running: 'left', lang: 'it-IT', currency: '€', fare: { base: 1.5, perKm: 0.08 },
-    operator: 'Trenitalia', staff: 'capotreno',
-    units: { electric: { unit: 'Hitachi Rock', cars: 5, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'Alstom Coradia Minuetto', cars: 3, vmax: 80, accel: 0.7 }, fast: { unit: 'Frecciarossa 1000', cars: 8, vmax: 186, accel: 0.45 }, long: { unit: 'Intercity carriages', cars: 9, vmax: 100, accel: 0.4 } } },
+    operator: 'Trenitalia', staff: 'capotreno' },
   ES: { running: 'left', lang: 'es-ES', currency: '€', fare: { base: 1.5, perKm: 0.09 },
-    operator: 'Renfe', staff: 'interventor',
-    units: { electric: { unit: 'Renfe Civia', cars: 4, vmax: 75, accel: 0.9 }, diesel: { unit: 'Renfe 599', cars: 3, vmax: 100, accel: 0.7 }, fast: { unit: 'Renfe AVE S-112', cars: 12, vmax: 186, accel: 0.45 }, long: { unit: 'Renfe Alvia', cars: 12, vmax: 155, accel: 0.45 } } },
+    operator: 'Renfe', staff: 'interventor' },
   DK: { running: 'left', lang: 'da-DK', currency: 'kr ', fare: { base: 14, perKm: 1.5 },
-    operator: 'DSB', staff: 'togfører',
-    units: { electric: { unit: 'DSB IC3', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'DSB IC3', cars: 3, vmax: 112, accel: 0.7 } } },
+    operator: 'DSB', staff: 'togfører' },
   PT: { running: 'left', lang: 'pt-PT', currency: '€', fare: { base: 1.5, perKm: 0.08 },
-    operator: 'CP', staff: 'revisor',
-    units: { electric: { unit: 'CP 3400 UTE', cars: 3, vmax: 75, accel: 0.9 }, diesel: { unit: 'CP 0450 UDD', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'CP Alfa Pendular', cars: 6, vmax: 137, accel: 0.5 }, long: { unit: 'CP Intercidades', cars: 6, vmax: 100, accel: 0.4 } } },
+    operator: 'CP', staff: 'revisor' },
   CZ: { running: 'right', lang: 'cs-CZ', currency: 'Kč ', fare: { base: 20, perKm: 1.4 },
-    operator: 'České dráhy', staff: 'průvodčí',
-    units: { electric: { unit: 'ČD RegioPanter', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'ČD RegioShark', cars: 1, vmax: 75, accel: 0.7 }, fast: { unit: 'ČD Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'ČD InterJet', cars: 3, vmax: 100, accel: 0.8 } } },
+    operator: 'České dráhy', staff: 'průvodčí' },
   PL: { running: 'right', lang: 'pl-PL', currency: 'zł ', fare: { base: 3, perKm: 0.2 },
-    operator: 'Polregio', staff: 'konduktor',
-    units: { electric: { unit: 'PESA Elf', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'PESA Link', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'PKP Pendolino ED250', cars: 7, vmax: 155, accel: 0.45 }, long: { unit: 'PKP Intercity carriages', cars: 8, vmax: 100, accel: 0.4 } } },
+    operator: 'Polregio', staff: 'konduktor' },
   SE: { running: 'left', lang: 'sv-SE', currency: 'kr ', fare: { base: 30, perKm: 1.2 },
-    operator: 'SJ', staff: 'tågvärd',
-    units: { electric: { unit: 'Alstom Coradia Nordic', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Itino', cars: 2, vmax: 87, accel: 0.7 }, fast: { unit: 'SJ X2000', cars: 6, vmax: 124, accel: 0.4 }, long: { unit: 'SJ Regina', cars: 3, vmax: 112, accel: 0.6 } } },
+    operator: 'SJ', staff: 'tågvärd' },
   NO: { running: 'left', lang: 'nb-NO', currency: 'kr ', fare: { base: 40, perKm: 1.4 },
-    operator: 'Vy', staff: 'konduktør',
-    units: { electric: { unit: 'Stadler FLIRT (Type 75)', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Type 93', cars: 2, vmax: 87, accel: 0.7 }, fast: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 }, long: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 } } },
+    operator: 'Vy', staff: 'konduktør' },
   IE: { running: 'left', lang: 'en-IE', currency: '€', fare: { base: 2.5, perKm: 0.15 },
-    operator: 'Iarnród Éireann', staff: 'conductor',
-    units: { electric: { unit: 'DART 8500 Class', cars: 4, vmax: 62, accel: 0.9 }, diesel: { unit: '22000 Class', cars: 3, vmax: 100, accel: 0.6 }, fast: { unit: '22000 Class', cars: 5, vmax: 100, accel: 0.6 }, long: { unit: '22000 Class', cars: 5, vmax: 100, accel: 0.6 } } },
+    operator: 'Iarnród Éireann', staff: 'conductor' },
   FI: { running: 'left', lang: 'fi-FI', currency: '€', fare: { base: 3, perKm: 0.1 },
-    operator: 'VR', staff: 'konduktööri',
-    units: { electric: { unit: 'Sm5 FLIRT', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Dm12', cars: 1, vmax: 75, accel: 0.6 }, fast: { unit: 'Sm3 Pendolino', cars: 6, vmax: 137, accel: 0.45 }, long: { unit: 'InterCity double-deck carriages', cars: 6, vmax: 124, accel: 0.4, decks: 2 } } },
+    operator: 'VR', staff: 'konduktööri' },
   SK: { running: 'right', lang: 'sk-SK', currency: '€', fare: { base: 1.5, perKm: 0.06 },
-    operator: 'ZSSK', staff: 'sprievodca',
-    units: { electric: { unit: 'Škoda 671', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'ZSSK InterCity carriages', cars: 6, vmax: 100, accel: 0.4 } } },
+    operator: 'ZSSK', staff: 'sprievodca' },
   // Austria: ÖBB's lines are signalled for the left on most double track (from memory; railway:preferred_direction
   // overrides where tagged)
   AT: { running: 'left', lang: 'de-AT', currency: '€', fare: { base: 1.8, perKm: 0.16 },
-    operator: 'ÖBB', staff: 'Zugbegleiter',
-    units: { electric: { unit: 'Siemens Desiro ML Cityjet', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Siemens Desiro Classic', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ÖBB Railjet', cars: 7, vmax: 143, accel: 0.45 } } },
+    operator: 'ÖBB', staff: 'Zugbegleiter' },
 };
 /** The units the builder can name, by class: cars, top speed (mph) and acceleration (m/s²), from memory of each fleet
  *  in 2026 (not drawings or data sheets). OSM's route tags and the lines' own exceptions name a unit by its class here. */
@@ -148,14 +127,34 @@ export const OPERATOR_UNITS = {
   // (a sleeper: CAF's Mark 5 coaches, hauled by a Class 92 under the wires and a Class 73/9 off them: `diesel` for an
   // unwired line; a stand-in body in the view until the berth's model, from memory)
   'Caledonian Sleeper': { sleeper: true, unit: 'Mark 5 sleeper coaches (Class 92)', cars: 8, vmax: 100, accel: 0.3, diesel: { unit: 'Mark 5 sleeper coaches (Class 73/9)', cars: 6, vmax: 80, accel: 0.3 } },
-  // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services)
+  // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services.) Its intercity
+  // trains, London Paddington to Bristol, Cardiff, the Cotswolds and Herefordshire and the West of England to Penzance,
+  // are Hitachi IETs, Class 800s and 802s (802s west of Exeter, bi-mode for the unwired lines), five or nine cars: from
+  // memory of the fleet in 2026, as GWR's and public fleet lists show it, not checked line by line. A train between
+  // places far apart is an intercity by rule (routeKind), so London to Penzance takes this, not the 150s of its locals.
   'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: CLASSES['387'], regionalDiesel: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
   // beyond Britain, where an operator runs one kind of train on its lines: the Rhaetian Railway's Capricorn on the
   // Albula, SNCF's TGV inOui (mostly Duplex sets) and OUIGO's Duplexes
   'RhB': { unit: 'Stadler Capricorn', cars: 4, vmax: 62, accel: 0.9, metre: true },
   'SNCF Voyageurs': { unit: 'TGV inOui', cars: 8, vmax: 186, accel: 0.4, decks: 2 },
   'OUIGO': { unit: 'TGV inOui', cars: 8, vmax: 186, accel: 0.4, decks: 2 },
+  // Europe's big operators as the skeleton names them, from memory of their fleets in 2026 (the commonest unit of each
+  // kind, not checked line by line): the intercity unit, `regional` for stopping trains, `diesel` off the wires. A
+  // key ending * is a prefix (every regional TER).
+  'TGV INOUI': { unit: 'TGV inOui', cars: 8, vmax: 186, accel: 0.4, decks: 2 },
+  'Intercités': { unit: 'Intercités Corail coaches', cars: 7, vmax: 100, accel: 0.4, diesel: { unit: 'Intercités Corail coaches (BB 67400)', cars: 6, vmax: 87, accel: 0.35 } },
+  'TER*': { unit: 'Régiolis (Coradia Polyvalent)', cars: 4, vmax: 100, accel: 0.8, diesel: { unit: 'AGC (X 76500)', cars: 3, vmax: 100, accel: 0.7 } },
+  'Transilien': { unit: 'Francilien (Z 50000)', cars: 8, vmax: 87, accel: 1.0 },
+  'DB Fernverkehr': { unit: 'ICE 4', cars: 12, vmax: 155, accel: 0.45, diesel: { unit: 'Intercity 2 (double-deck)', cars: 5, vmax: 100, accel: 0.45, decks: 2 } },
+  'DB Regio': { unit: 'Bombardier Talent 2', cars: 4, vmax: 100, accel: 0.9, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 } },
+  'Trenitalia': { unit: 'Intercity coaches (Trenitalia)', cars: 8, vmax: 124, accel: 0.4, regional: { unit: 'Hitachi Rock', cars: 5, vmax: 100, accel: 0.8, decks: 2 }, regionalDiesel: { unit: 'Hitachi Blues', cars: 3, vmax: 87, accel: 0.7 } },
+  'SBB': { unit: 'IC2000 double-deck', cars: 10, vmax: 124, accel: 0.4, decks: 2, regional: { unit: 'Stadler FLIRT', cars: 4, vmax: 100, accel: 0.9 } },
+  'ÖBB': { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45, regional: { unit: 'Cityjet (Siemens Desiro ML)', cars: 3, vmax: 100, accel: 0.9 }, regionalDiesel: { unit: 'Siemens Desiro Classic', cars: 2, vmax: 75, accel: 0.7 } },
+  'NS': { unit: 'ICNG (Alstom Coradia Stream)', cars: 8, vmax: 124, accel: 0.6, regional: { unit: 'Sprinter New Generation', cars: 4, vmax: 100, accel: 1.0 } },
+  'Renfe': { unit: 'Alvia (S-130)', cars: 11, vmax: 155, accel: 0.4, regional: { unit: 'CIVIA', cars: 5, vmax: 75, accel: 0.9 }, regionalDiesel: { unit: 'Renfe 599', cars: 3, vmax: 100, accel: 0.7 } },
 };
+/** An operator's row: its own, else a prefix row's (`TER*`). */
+export const rowOf = op => OPERATOR_UNITS[op] ?? (op ? Object.entries(OPERATOR_UNITS).find(([k]) => k.endsWith('*') && op.startsWith(k.slice(0, -1)))?.[1] : undefined);
 /** The labelled stand-ins where nothing names a train's unit (OSM's tags, the line's data or its operator's row): a
  *  generic body of the train's kind, its note saying so; never a particular class it wasn't given. */
 export const GENERIC = {
@@ -187,7 +186,7 @@ export function unitFor({ op, kind, wired, gauge = 1435, tags, relation, lines =
     const u = x.class ? CLASSES[x.class] : { unit: x.unit, cars: x.cars ?? 3, vmax: x.vmax ?? 100, accel: x.accel ?? 0.8 };
     if (u) return { ...u, ...(x.cars ? { cars: x.cars } : {}), from: 'line', why: `The line's own unit (data/lines/${l.id}.json): ${x.note}` };
   }
-  const row = OPERATOR_UNITS[op];
+  const row = rowOf(op);
   // (a fast service on a high-speed line takes its operator's row only where that is a high-speed train itself)
   if (kind === 'fast' && highSpeed && !(row?.vmax >= 140)) return { ...GENERIC.fast, from: 'generic', why: 'The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line whose operator has no high-speed unit of its own here.' };
   if (row) {
@@ -214,6 +213,24 @@ export const nameOnBoard = (ref, op, cc, brand) => ref && (isRefName(ref) || cc 
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || t.highspeed === 'yes' || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator} ${t.network}`) ? 'fast'
   : /long_distance|night|international/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
+/** How far apart, as the crow flies, two places make a train between them an intercity whatever OSM's tags say (km). */
+export const FAR_APART = 150;
+/** Whether two places, each found by name with `at` (its [lat, lon], or null where it isn't known), are FAR_APART. */
+export const farApartWith = at => (a, b) => {
+  const p = a && at(a), q = b && at(b);
+  return !!(p && q) && Math.hypot((p[0] - q[0]) * 111.32, (p[1] - q[1]) * 111.32 * Math.cos(p[0] * Math.PI / 180)) > FAR_APART;
+};
+/** A route relation's kind (kindOfRoute), and a regional train between places far apart (`far`, farApartWith) an
+ *  intercity: Great Western's London Paddington to Penzance, tagged as neither. A TER stays regional however far it runs. */
+export const routeKind = (t, far) => {
+  const k = kindOfRoute(t), ter = /^TER\b/.test(t.network ?? '') || /^TER\b/.test(t.name ?? '');
+  return k === 'regional' && !ter && far?.(t.from, t.to) ? 'long' : k;
+};
+/** Whether a train made an intercity by distance alone (routeKind) is one on board (the sim's train rule draws the
+ *  service's kind): only where its unit is its operator's own intercity row, a 125 mph train (GWR's 802s to Penzance);
+ *  one with a regional unit stays a regional train however far it runs (the 156s to Mallaig, LNWR's 350s, Thameslink's
+ *  700s, East Midlands' 158s to Norwich). */
+export const intercityOnBoard = (op, u) => u.from === 'operator' && u.unit === OPERATOR_UNITS[op]?.unit && OPERATOR_UNITS[op].vmax >= 125;
 /** (the old name: the operator's row else the generic stand-in, as unitFor without the tags or the line's data) */
 export const unitOf = (country, op, kind, wired) => unitFor({ op, kind, wired })
 /** A station's name as a train's front says it: without "railway station" and the like round it. */
@@ -1161,7 +1178,7 @@ function servicesOf(c) {
   // (a train between places more than 150 km apart is a long-distance one whatever OSM calls it: GWR's semi-fast
   // Penzance and London Paddington trains)
   // (a TER is a regional train however far it runs: Avignon to Portbou is 290 km and still TER Occitanie's)
-  const kindOf = t => { const k = kindOfRoute(t), ter = /^TER\b/.test(t.network ?? '') || /^TER\b/.test(t.name ?? ''); return k === 'regional' && !ter && ctx.farApart?.(t.from, t.to) ? 'long' : k; };
+  const kindOf = t => routeKind(t, ctx.farApart);
   // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
   // its TER network's
   const opOf = (t, r) => {
@@ -1249,7 +1266,8 @@ function servicesOf(c) {
       for (const lang of [...new Set([langAt(i), lang0])]) { const W = anOf(lang), sideWord = s.side ? W[s.side] : null; announcements.push({ when: { approach: s.place }, lang, text: end ? W.last(nameOf(s.place), op) : W.next(nameOf(s.place), sideWord) }); }
     });
     // its kind for the train by rule (src/sim/units.ts): metre gauge, high speed, intercity, or a stopping or regional train
-    const svcKind = gauge < 1435 ? 'metre' : kind === 'fast' ? (HIGH_SPEED ? 'high-speed' : 'intercity') : kind === 'long' ? 'intercity' : calls.length === stations.length ? 'stopping' : 'regional';
+    const byDistance = !!x && kind === 'long' && kindOfRoute(t) === 'regional';
+    const svcKind = gauge < 1435 ? 'metre' : kind === 'fast' ? (HIGH_SPEED ? 'high-speed' : 'intercity') : kind === 'long' && !(byDistance && !intercityOnBoard(op, u)) ? 'intercity' : calls.length === stations.length ? 'stopping' : 'regional';
     const service = { operator: op, headsign, unit: u.unit, cars: u.cars, unitFrom: u.from, kind: svcKind, lang: lang0, ...(t.from ? { origin: t.from } : {}),
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${u.why}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${u.why}` };
     patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: night ? [SLEEPER_RUN.hour, SLEEPER_RUN.hour] : kind === 'regional' ? [6, 23] : [7, 21], ...(night ? { minRide: SLEEPER_RUN.minRide } : {}), announcements, ...(condense ? { condense: true } : {}),

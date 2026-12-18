@@ -173,7 +173,7 @@
   },
   {
    "id": 9499296,
-   "kind": "regional",
+   "kind": "long",
    "operator": "East Midlands",
    "name": "East Midlands: Liverpool => Norwich",
    "ref": "Liverpool - Norwich",
@@ -194,7 +194,7 @@
   },
   {
    "id": 20624157,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Holyhead => Manchester Airport",
    "from": "Holyhead",

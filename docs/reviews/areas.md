@@ -972,3 +972,12 @@ The data bundle is now 1c25a8112b0e, with skeleton-europe's bridges and tunnels.
 - **None of the three sleepers has a journey page** (no london-euston-to-fort-william, munchen-hauptbahnhof-to-roma-termini or gare-de-lyon-to-venezia-santa-lucia in dist/journeys), so `page` stays unmet for all three, and no ride picture can be checked.
 - **The Nightjet at the game's May date** (the coordinator's ask): both tunnel mouths are in daylight in May (golden views tried, not kept). Neither reads as a sight. Alongside at Galleria Fasciano: a ploughed slope and the train, no portal. At La Fornace, Tuscan hills and a village; from behind, the portal is a speck at the vanishing point. Tier 0 draws its tunnels' mouths too faintly to make a picture, so the Nightjet stays without a hero for now.
 - **Correction:** the Caledonian's Spean Viaduct is on a skeleton leg, not cities' built line, as world-on-device pointed out. Its feature sits about 165 m past the real bridge, from chainage drift on long skeleton legs, so the arches are over land. The retake waits for that fix.
+
+## Round 47, continued (17 December, 22:40): the sleepers' pages
+
+Artwork has given every iconic journey a page (647c32ce), so the three sleepers now have one. They stay noindex until their lines are rated. I rendered their pictures locally with tools/pages/pictures.mjs; artwork asks that the published ones be judged:
+
+- **Paris to Venice:** the train on the lagoon viaduct with water either side. It reads as its hero.
+- **The Caledonian:** the train over pale ground at the Spean, with a carved gap beside it, not under it. That's the skeleton's viaduct 165 m off the real bridge, as world-on-device found. The picture waits on that fix.
+- **The Nightjet:** no hero, so the rules pick its sight: the train on an open plain under hills. It's plain but not wrong.
+- **The golden views of the sleepers' heroes are pinned to their trains** (`run`), so a timetable change can't move them. Pinning Paris to Venice's view left it the same.

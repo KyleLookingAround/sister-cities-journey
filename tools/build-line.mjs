@@ -29,7 +29,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSy
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
-import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE } from './line/core.mjs';
+import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE, farApartWith } from './line/core.mjs';
 import { writeLine, setsShown } from './line/network.mjs';
 import { buildTransit, modeOf, highwaysOf } from './line/transit.mjs';
 
@@ -461,7 +461,12 @@ const placeName = n => Object.values(net.places).find(p => p.kind === 'station' 
 const ownCorridors = new Set(ownRec?.owns?.corridors ?? []);
 const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !ownCorridors.has(cid) && Object.values(c.paths ?? {}).some(P => { let k = -1; return ids.every(id => (k = (P.stations ?? []).indexOf(id, k + 1)) >= 0); }));
 // whether two places a relation names (its from and to) are more than 150 km apart, by the skeleton's stations
-const farApart = (a, b) => { const p = a && skeletonByName(a), q = b && skeletonByName(b); return !!(p && q) && Math.hypot((p[2] - q[2]) * 111.32, (p[3] - q[3]) * 111.32 * Math.cos(p[2] * Math.PI / 180)) > 150; };
+// (a place by name in the skeleton's stations, else the network's own places: a built terminus such as London
+// Paddington isn't in the skeleton's index)
+const farApart = farApartWith(name => {
+  const p = skeletonByName(name, null, rec.country); if (p) return [p[2], p[3]];
+  const q = Object.values(net.places).find(x => x.name === name && x.lat !== undefined); return q ? [q.lat, q.lon] : null;
+});
 // a French regional train is the TER of the région holding most of its stops (tools/line/regions.mjs, one rule with the
 // skeleton): each route=train relation's stop nodes, wherever they are (two small requests a relation, cached in
 // data/raw/osm-line/), placed in the régions cut from OSM's boundaries (or their small copy in the shared raw store); without either, OSM's network tag stands
