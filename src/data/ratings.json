@@ -373,10 +373,10 @@
     "gare-de-lyon-lausanne": {
       "score": 3.5,
       "pass": true,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 50,
+      "date": "2026-12-18",
       "why": [
-        "the Simplon sleeper's first leg, almost all in the dark: boarding at Gare de Lyon voie C under the night sky; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "the Simplon sleeper's first leg, almost all in the dark: boarding at Gare de Lyon voie C under the night sky; ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting; in the dark all the way, so its daylight is still unjudged",
         "worst: nothing wrong seen, but little seen: its daylight isn't judged",
         "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
       ],
@@ -390,10 +390,10 @@
     "geneve-milano-centrale": {
       "score": 3.5,
       "pass": true,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 50,
+      "date": "2026-12-18",
       "why": [
-        "under the Simplon in the small hours, Switzerland welcomed in three languages; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "under the Simplon in the small hours, Switzerland welcomed in three languages; ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting; in the dark all the way, so its daylight is still unjudged",
         "worst: nothing wrong seen, but little seen: its daylight isn't judged",
         "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
       ],
@@ -405,12 +405,12 @@
       }
     },
     "milano-centrale-verona-porta-nuova": {
-      "score": 3.5,
+      "score": 4,
       "pass": true,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 50,
+      "date": "2026-12-18",
       "why": [
-        "the Simplon sleeper's morning: a lake in the window by Verona at 07:02; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "the Simplon sleeper's morning: a lake in the window by Verona at 07:02; ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting",
         "worst: nothing wrong seen at the moments looked at",
         "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
       ],
@@ -422,12 +422,12 @@
       }
     },
     "verona-porta-nuova-venezia-santa-lucia": {
-      "score": 3.5,
+      "score": 4,
       "pass": true,
-      "round": 48,
+      "round": 50,
       "date": "2026-12-18",
       "why": [
-        "into Venice: open water across the lagoon on its 3.6 km viaduct, Venice ahead in the morning sun, arrival at Santa Lucia onto a paved platform; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
+        "into Venice: open water across the lagoon on its 3.6 km viaduct, Venice ahead in the morning sun, arrival at Santa Lucia onto a paved platform; ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting",
         "worst: faint straight lines cross the lagoon either side of the viaduct, where field edges were (the field shards themselves are gone, 18 December); the viaduct's deck doesn't show from above in the page picture",
         "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
       ],
@@ -975,20 +975,20 @@
       }
     },
     "gare-de-lyon>venezia-santa-lucia": {
-      "score": 4,
+      "score": 4.5,
       "iconic": false,
-      "round": 48,
+      "round": 50,
       "date": "2026-12-18",
       "why": [
-        "worst remaining: little of the Simplon's lines is seen in daylight, and they're judged only at its key moments (rated 3.5); into Venice, faint straight lines cross the lagoon where field edges were",
+        "worst remaining: nothing wrong seen on the ride; its morning across the Po plain is plain, and its first two lines pass in the dark (rated 3.5, unjudged by day); into Venice, faint lines cross the lagoon",
         "fixed since round 44: the lagoon is water now, Venice ahead across it in the morning sun (world-on-device's 59af8cfd); arrival at Venezia Santa Lucia onto a paved platform",
         "hero: the lagoon viaduct into Santa Lucia (OSM's \"linea ponte vecchio\"), crossed at about 08:18, after sunrise in December and May; golden simplon-lagoon-viaduct",
         "page: its published page carries the ride picture at its hero (facts.json picture.sight \"linea ponte vecchio\"), the train crossing the lagoon, checked 17 December; the sight's name is the map's railway name, lower-case, not the bridge's",
         "sound: French throughout, Switzerland welcomed in three languages, Italy in Italian and French, each stop in Italy said in both, Bonjour and Buongiorno before Milano",
         "morning: a lake in the window by Verona at 07:02",
         "known, not marked down: the berth (cities), the dark world (art-direction), the stand-in train",
-        "ridden: key moments jumped to on the phone profile with the night's pace on; the sleepers ridden end to end were the two 4.5s",
-        "for iconic still: not ridden end to end; its lines rate 3.5, under the 4 iconic needs; its lights judged only in the dark already known"
+        "ridden: ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting",
+        "for iconic still: its first two lines rate 3.5, under the 4 iconic needs (they're never seen by day on this journey); its lights judged only in the dark already known"
       ],
       "lines": [
         "gare-de-lyon-lausanne",
@@ -1000,7 +1000,7 @@
         "why": true,
         "hero": true,
         "ends": true,
-        "ridden": false,
+        "ridden": true,
         "lights": false,
         "sound": true,
         "page": true
