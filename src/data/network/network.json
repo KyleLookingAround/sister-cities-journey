@@ -22203,12 +22203,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Frome",
-    "unit": "Class 150 Sprinter",
-    "cars": 2,
-    "kind": "regional",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9774001 (GWR: London Paddington → Frome, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 9774001 (GWR: London Paddington → Frome, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22220,13 +22220,13 @@
     {
      "place": "twyford",
      "platform": "1",
-     "arr": 23,
-     "dep": 24
+     "arr": 16,
+     "dep": 17
     },
     {
      "place": "reading",
      "platform": "7",
-     "arr": 29
+     "arr": 21
     }
    ],
    "minutes": [
@@ -22337,12 +22337,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Hereford",
-    "unit": "Class 150 Sprinter",
-    "cars": 2,
-    "kind": "regional",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9786303 (GWR: London Paddington → Hereford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 9786303 (GWR: London Paddington → Hereford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22354,13 +22354,13 @@
     {
      "place": "slough",
      "platform": "2",
-     "arr": 16,
-     "dep": 17
+     "arr": 12,
+     "dep": 13
     },
     {
      "place": "reading",
      "platform": "7",
-     "arr": 31
+     "arr": 22
     }
    ],
    "minutes": [
@@ -22404,12 +22404,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Great Malvern",
-    "unit": "Class 150 Sprinter",
-    "cars": 2,
-    "kind": "regional",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9786305 (GWR: London Paddington → Great Malvern, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 9786305 (GWR: London Paddington → Great Malvern, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22421,13 +22421,13 @@
     {
      "place": "slough",
      "platform": "2",
-     "arr": 16,
-     "dep": 17
+     "arr": 12,
+     "dep": 13
     },
     {
      "place": "reading",
      "platform": "7",
-     "arr": 31
+     "arr": 22
     }
    ],
    "minutes": [
