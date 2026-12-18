@@ -24,7 +24,13 @@ export function captionName(x) {
   return x.kind === 'tunnel' ? 'a tunnel' : /^(viaduct|bridge)$/.test(w) ? `a ${w}` : x.kind === 'viaduct' ? 'a bridge' : 'a landmark';
 }
 
-/** An iconic journey's hero as the picture's subject: a viaduct at its middle, a tunnel just before its mouth, a
+/** How a tunnel hero is framed, by its kind (as golden view nightjet-la-fornace frames Galleria La Fornace): from
+ *  alongside, a little off the track (`view`), `dt` s after the train reaches the mouth (`mouth`: the ride's feature by
+ *  that name), so the mouth, the hill above it and the train going in are all in view; from above, short of the mouth,
+ *  the train stood in the cutting with the mouth out of the picture. */
+const TUNNEL = { mouth: true, dt: 2, view: { preset: 'alongside', dist: 45 } };
+
+/** An iconic journey's hero as the picture's subject: a viaduct at its middle, a tunnel as the train goes in, a
  *  landmark as it's passed, called by its display name where it has one; null where the route has nothing of that name
  *  (the rule's choice then). */
 export function heroTarget(j, hero, heroName = null) {
@@ -32,7 +38,7 @@ export function heroTarget(j, hero, heroName = null) {
   const call = x => heroName ?? captionName(x);
   const st = (j.structures ?? []).find(named);
   if (st) return st.kind === 'tunnel'
-    ? { km: Math.max(0.2, st.km - 0.05), side: 'left', sight: st.name, alt: `The train at the mouth of ${call(st)}, ${Math.round(st.km)} km from ${j.from.name}` }
+    ? { km: Math.max(0.2, st.km - 0.05), side: 'left', sight: st.name, ...TUNNEL, alt: `The train going into ${call(st)}, ${Math.round(st.km)} km from ${j.from.name}` }
     : { km: st.km + st.length / 2000, side: 'left', sight: st.name, alt: `The train crossing ${call(st)}, ${Math.round(st.km)} km from ${j.from.name}` };
   const m = (j.sights ?? []).find(x => x.kind === 'landmark' && named(x));
   return m ? { km: m.km, side: m.side ?? 'left', sight: m.name, alt: `The view from the train as it passes ${call(m)}, ${m.km} km from ${j.from.name}` } : null;

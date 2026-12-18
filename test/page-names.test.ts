@@ -26,3 +26,13 @@ test('a hero is called by its display name, found by the map\'s', () => {
   assert.equal(shownName({ name: 'linea ponte vecchio', kind: 'viaduct', label: 'the lagoon viaduct into Venezia' }), 'the lagoon viaduct into Venezia');
   assert.equal(shownName({ name: 'linea ponte vecchio', kind: 'viaduct', label: 'the lagoon viaduct into Venezia' }, 'de'), 'Linea ponte vecchio');
 });
+
+test('a tunnel hero is framed by its kind: from alongside, as the train goes in at its mouth', () => {
+  const t = heroTarget(journey([{ name: 'Galleria La Fornace', kind: 'tunnel', km: 923.9, length: 1591 }]), 'Galleria La Fornace');
+  assert.equal(t.mouth, true);
+  assert.equal(t.view.preset, 'alongside');
+  assert.ok(t.view.dist < 70 && t.dt > 0, 'nearer than the usual 70 m, just after the front reaches the mouth');
+  assert.match(t.alt, /^The train going into Galleria La Fornace, 924 km/);
+  // (a viaduct isn't: it keeps the usual view, at its middle)
+  assert.equal(heroTarget(journey([{ name: 'linea ponte vecchio', kind: 'viaduct', km: 1020, length: 3488 }]), 'linea ponte vecchio').mouth, undefined);
+});
