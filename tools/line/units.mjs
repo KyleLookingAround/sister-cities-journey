@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { register } from 'tsx/esm/api';
-import { unitFor, unitEntry, pathWired, runTimes, routeKind, farApartWith, intercityOnBoard } from './core.mjs';
+import { unitFor, unitEntry, pathWired, runTimes, routeKind, skeletonKinds, intercityOnBoard } from './core.mjs';
 register();
 const { Condensed } = await import('../../src/sim/condense.ts');
 const { Track } = await import('../../src/sim/route.ts');
@@ -23,17 +23,12 @@ const netFile = join(root, 'src/data/network/network.json'), thrFile = join(root
 const net = JSON.parse(readFileSync(netFile, 'utf8')), thr = JSON.parse(readFileSync(thrFile, 'utf8'));
 const recs = lineRecords(root).filter(r => r.id !== '_through');
 const lineOf = new Map(); for (const r of recs) for (const c of r.owns?.corridors ?? []) lineOf.set(c, r);
-// each relation's kind by the builder's rule (routeKind), again: a regional train between places far apart is an
-// intercity (only ever up), its places found by name in the network's own places, else the skeleton's stations in its line's country
-const skIdx = JSON.parse(readFileSync(join(root, 'src/data/network/skeleton/index.json'), 'utf8'));
-const placeAt = (name, cc) => {
-  const q = Object.values(net.places).find(x => x.name === name && x.lat !== undefined); if (q) return [q.lat, q.lon];
-  const p = skIdx.stations.find(x => x[1] === name && skIdx.regions[skIdx.regionIds[x[2]]]?.country === cc); return p ? [p[3], p[4]] : null;
-};
+// each relation's kind by the builder's rule (routeKind), again: OSM's tags, then the skeleton's verdict on the same
+// relation (only ever up: a record keeps too few of OSM's tags to judge fast or intercity again)
+const skKinds = skeletonKinds(root);
 const relKind = new Map(), kindsChanged = [];
 for (const r of recs) for (const rel of r.relations ?? []) {
-  // (only ever up to an intercity: the record keeps a few of OSM's tags, so a fast or intercity kind they gave stays)
-  const k = rel.kind === 'regional' ? routeKind(rel, farApartWith(n => placeAt(n, r.country))) === 'long' ? 'long' : rel.kind : rel.kind;
+  const k = rel.kind === 'regional' && routeKind(rel, skKinds.get(rel.id)) === 'long' ? 'long' : rel.kind;
   if (k !== rel.kind) { kindsChanged.push(`${r.id} ${rel.id} ${rel.name ?? ''}: ${rel.kind} → ${k}`); rel.kind = k; r.__dirty = true; }
   relKind.set(rel.id, rel.kind);
 }

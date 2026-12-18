@@ -29,7 +29,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSy
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
-import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE, farApartWith } from './line/core.mjs';
+import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE, skeletonKinds } from './line/core.mjs';
 import { writeLine, setsShown } from './line/network.mjs';
 import { buildTransit, modeOf, highwaysOf } from './line/transit.mjs';
 
@@ -460,13 +460,8 @@ const placeName = n => Object.values(net.places).find(p => p.kind === 'station' 
 // the places a corridor already built (not this line's own) serves in this order, on one of its paths
 const ownCorridors = new Set(ownRec?.owns?.corridors ?? []);
 const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !ownCorridors.has(cid) && Object.values(c.paths ?? {}).some(P => { let k = -1; return ids.every(id => (k = (P.stations ?? []).indexOf(id, k + 1)) >= 0); }));
-// whether two places a relation names (its from and to) are more than 150 km apart, by the skeleton's stations
-// (a place by name in the skeleton's stations, else the network's own places: a built terminus such as London
-// Paddington isn't in the skeleton's index)
-const farApart = farApartWith(name => {
-  const p = skeletonByName(name, null, rec.country); if (p) return [p[2], p[3]];
-  const q = Object.values(net.places).find(x => x.name === name && x.lat !== undefined); return q ? [q.lat, q.lon] : null;
-});
+// (the skeleton's kind for each OSM route relation, which the line's trains take after their own tags: routeKind)
+const SK_KINDS = skeletonKinds(root);
 // a French regional train is the TER of the région holding most of its stops (tools/line/regions.mjs, one rule with the
 // skeleton): each route=train relation's stop nodes, wherever they are (two small requests a relation, cached in
 // data/raw/osm-line/), placed in the régions cut from OSM's boundaries (or their small copy in the shared raw store); without either, OSM's network tag stands
@@ -484,7 +479,7 @@ const terRegion = new Map();
     if (terRegion.size) console.log(`the régions of ${terRegion.size} trains' stops: ${[...new Set(terRegion.values())].join(', ')}`);
   }
 }
-const ctx = { servedTogether, farApart, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, terRegion, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+const ctx = { servedTogether, skeletonKind: id => SK_KINDS.get(id), placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, terRegion, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 // each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the

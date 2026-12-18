@@ -136,7 +136,7 @@
   },
   {
    "id": 454579,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Aberystwyth => Birmingham International",
    "from": "Aberystwyth",
@@ -530,7 +530,7 @@
   },
   {
    "id": 20588742,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Holyhead => Birmingham International",
    "from": "Holyhead",
@@ -555,7 +555,7 @@
   },
   {
    "id": 20588743,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Birmingham International => Holyhead",
    "from": "Birmingham International",
@@ -580,7 +580,7 @@
   },
   {
    "id": 20626997,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Birmingham International => Aberystwyth",
    "from": "Birmingham International",

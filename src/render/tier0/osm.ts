@@ -112,7 +112,9 @@ export class OsmSource {
             if (!c) continue;
             for (const r of f.geom) {
               if (ringArea(r) <= 0) continue;
-              const pts = clip(ring(r), X0, Z0, S); if (pts.length < 6) continue;
+              // (clipped 20 m past the square, as the hosted squares are: an outline cut at the square's own edge was painted
+              // there as a shore or a field's edge, a grid of faint lines over the Venetian lagoon)
+              const pts = clip(ring(r), X0 - EDGE, Z0 - EDGE, S + 2 * EDGE); if (pts.length < 6) continue;
               const a = Math.abs(ringArea(pts)); if (a > 40) cover.push({ cls: c, w: 0, pts: Float32Array.from(pts), a });
             }
           } else if (f.type === 2 && (layer.name === 'transportation' || layer.name === 'waterway')) {
@@ -201,6 +203,8 @@ export function building(pts: number[], h: number, lift: number, style: BuildSty
 }
 
 /** A ring of x, z pairs clipped to a square (Sutherland-Hodgman). */
+/** m past a square's edge its map areas are clipped to (the square's own painting stops at its edge). */
+const EDGE = 20;
 export function clip(pts: number[], X0: number, Z0: number, S: number): number[] {
   for (const [axis, val, keep] of [[0, X0, 1], [0, X0 + S, -1], [1, Z0, 1], [1, Z0 + S, -1]] as const) {
     const out: number[] = [];

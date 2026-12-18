@@ -87,10 +87,15 @@ export function paintCover(g: Ctx, P: CoverPlan): void {
     g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
   }
   // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
-  const waters = list.filter(c => c.cls === '~');
+  // (their banks only where they run on land: a river's line down its mapped riverbank, a canal through the Venetian
+  // lagoon, drew a bank and a shore in open water, as faint lines across it)
+  const waters = list.filter(c => c.cls === '~'), areasOfWater = list.filter(c => c.cls === 'a' || c.cls === 'u');
   for (const [style, extra] of [[P.colours.k!, 3], [P.colours.shore!, 1.2], [P.colours.a!, 0]] as const) {
+    const banks = extra > 0 && areasOfWater.length > 0;
+    if (banks) { g.save(); g.beginPath(); g.rect(X - 50, Z - 50, SQUARE + 100, SQUARE + 100); for (const c of areasOfWater) { const p = c.pts; for (let q = 0; q < p.length; q += 2) { if (q) g.lineTo(p[q]!, p[q + 1]!); else g.moveTo(p[q]!, p[q + 1]!); } g.closePath(); } g.clip('evenodd'); }
     g.strokeStyle = style;
     for (const c of waters) { trace(c.pts); g.lineWidth = Math.max(1.5, c.w) + extra; g.stroke(); }
+    if (banks) g.restore();
   }
   // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
   for (const c of list) {

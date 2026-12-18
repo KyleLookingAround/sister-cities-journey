@@ -82,7 +82,7 @@ if (todo.length) {
       const stage = { at: 'opening the page' }, t1 = Date.now();
       // (a journey with a clock of its own, a sleeper, opened at it, as its page's ride link opens it)
       await Promise.race([render(ctx, x.j.night || /&at=/.test(x.j.ride ?? '') ? `${url}?at=${encodeURIComponent((x.j.ride.match(/&at=([^&]+)/) ?? [])[1] ?? '')}` : url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
-      made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s`);
+      made++; inRow = 0; console.log(`  ${x.slug}: ${stage.at.replace(/^taking the picture \(/, '').replace(/\)$/, '')}, made after ${Math.round((Date.now() - t1) / 1000)} s${stage.how ? `, ${stage.how}` : ''}`);
     } catch (e) { failed++; if (/opening the page|waiting for the journey to be ready/.test(e.message) && !/ready after/.test(e.message)) inRow++; else inRow = 0; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]}${/screenshot/.test(e.message) ? ', a frame of the view took too long to draw' : ''})`); }
     finally { await ctx.close().catch(() => {}); }
     if ((made + failed) % 20 === 0) console.log(`  ${made + failed}/${todo.length}`);
@@ -126,7 +126,16 @@ async function render(ctx, url, x, stage) {
   for (let last = -2, steady = 0, until = Date.now() + 30000; steady < 4 && Date.now() < until;) { await page.waitForTimeout(400); const n = await look(); steady = n === last && n >= 0 ? steady + 1 : 0; last = n; }
   await page.waitForTimeout(600);
   stage.at = `taking the picture (ready after ${Math.round(ready / 1000)} s)`;
-  writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72, timeout: 45000 }));
+  // the canvas copied straight after the page draws a frame (as the game's own camera grabs it, src/ui/camera.ts), not
+  // the browser's screenshot: that waits for the compositor, which in software on the publish's machines took past
+  // 45 s on the heavier lines (the Nightjet and the West Highland's, 18 December); the screenshot only where the copy
+  // fails
+  const grabbed = await page.evaluate(({ w, h }) => new Promise(ok => requestAnimationFrame(() => {
+    try { const c = document.querySelector('canvas'), o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, 0, 0, w, h); ok(o.toDataURL('image/jpeg', 0.72)); } catch { ok(null); }
+  })), { w: W, h: H }).catch(() => null);
+  const jpeg = grabbed?.startsWith('data:image/jpeg;base64,') && grabbed.length > 20000 ? Buffer.from(grabbed.slice(23), 'base64') : await page.screenshot({ type: 'jpeg', quality: 72, timeout: 45000 });
+  stage.how = jpeg === undefined ? '' : grabbed?.startsWith('data:image/jpeg;base64,') && grabbed.length > 20000 ? 'from the canvas' : 'by screenshot';
+  writeFileSync(x.file, jpeg);
 }
 
 // each listed journey's page, in every language written, gets its picture (alt text from the facts) and its preview

@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-18",
+  "id": "2026-12-18-rail-levels",
+  "order": 330,
+  "items": ["Lines no longer dip or jump where the map misread a bridge, a tunnel mouth or a station deck: Manchester Piccadilly's platforms are one level under the shed, and the line by the sea at Dawlish stays down on the sea wall."]
+}
