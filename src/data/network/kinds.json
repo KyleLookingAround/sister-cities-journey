@@ -1,15 +1,60 @@
 {
   "note": "Trains whose kind, intercity or regional, the skeleton's rule gets wrong (tools/build-network.mjs: OSM's service tag, then the train's name or brand, then over 150 km with stops 20 km apart on average), by OSM route relation id: the kind they run as, which then chooses their unit from their operator's row (tools/line/core.mjs unitFor) and is the built lines' verdict too (skeletonKinds). We don't edit OSM: the fix is here, each with its source. A line run the other way by rule takes its relation's.",
   "relations": {
-    "9786303": { "kind": "intercity", "name": "GWR: London Paddington → Hereford", "note": "From memory of GWR running its IETs (Class 800s) to Hereford over the Cotswold line, stopping often beyond Oxford, so the spacing rule calls it regional." },
-    "9786302": { "kind": "intercity", "name": "GWR: Hereford → London Paddington", "note": "From memory, as Paddington to Hereford." },
-    "9786305": { "kind": "intercity", "name": "GWR: London Paddington → Great Malvern", "note": "From memory of GWR running its IETs to Great Malvern over the Cotswold line." },
-    "9786304": { "kind": "intercity", "name": "GWR: Great Malvern → London Paddington", "note": "From memory, as Paddington to Great Malvern." },
-    "9774001": { "kind": "intercity", "name": "GWR: London Paddington → Frome", "note": "From memory of GWR running its IETs to Frome by Westbury." },
-    "9774892": { "kind": "intercity", "name": "GWR: Frome → London Paddington", "note": "From memory, as Paddington to Frome." },
-    "22944855": { "kind": "regional", "name": "GWR: Worcester Shrub Hill → Salisbury (by Bath and Bristol)", "note": "From memory: a regional run, stopping through Bath and Bristol, in GWR's diesel units, not an intercity (cities found it, 18 December 2026)." },
-    "167583": { "kind": "regional", "name": "GWR: Cardiff Central → Portsmouth Harbour", "note": "From memory: GWR's Cardiff to Portsmouth runs its Class 158s and 166s, a regional service." },
-    "21112098": { "kind": "regional", "name": "GWR: Portsmouth Harbour → Cardiff Central", "note": "From memory, as Cardiff to Portsmouth." },
-    "22544759": { "kind": "regional", "name": "GWR: Gloucester → Southampton Central", "note": "From memory: GWR's Gloucester to Southampton runs its regional diesel units, not IETs." }
+    "9786303": {
+      "kind": "intercity",
+      "name": "GWR: London Paddington → Hereford",
+      "note": "From memory of GWR running its IETs (Class 800s) to Hereford over the Cotswold line, stopping often beyond Oxford, so the spacing rule calls it regional."
+    },
+    "9786302": {
+      "kind": "intercity",
+      "name": "GWR: Hereford → London Paddington",
+      "note": "From memory, as Paddington to Hereford."
+    },
+    "9786305": {
+      "kind": "intercity",
+      "name": "GWR: London Paddington → Great Malvern",
+      "note": "From memory of GWR running its IETs to Great Malvern over the Cotswold line."
+    },
+    "9786304": {
+      "kind": "intercity",
+      "name": "GWR: Great Malvern → London Paddington",
+      "note": "From memory, as Paddington to Great Malvern."
+    },
+    "9774001": {
+      "kind": "intercity",
+      "name": "GWR: London Paddington → Frome",
+      "note": "From memory of GWR running its IETs to Frome by Westbury."
+    },
+    "9774892": {
+      "kind": "intercity",
+      "name": "GWR: Frome → London Paddington",
+      "note": "From memory, as Paddington to Frome."
+    },
+    "22944855": {
+      "kind": "regional",
+      "name": "GWR: Worcester Shrub Hill → Salisbury (by Bath and Bristol)",
+      "note": "From memory: a regional run, stopping through Bath and Bristol, in GWR's diesel units, not an intercity (cities found it, 18 December 2026)."
+    },
+    "167583": {
+      "kind": "regional",
+      "name": "GWR: Cardiff Central → Portsmouth Harbour",
+      "note": "From memory: GWR's Cardiff to Portsmouth runs its Class 158s and 166s, a regional service."
+    },
+    "21112098": {
+      "kind": "regional",
+      "name": "GWR: Portsmouth Harbour → Cardiff Central",
+      "note": "From memory, as Cardiff to Portsmouth."
+    },
+    "22544759": {
+      "kind": "regional",
+      "name": "GWR: Gloucester → Southampton Central",
+      "note": "From memory: GWR's Gloucester to Southampton runs its regional diesel units, not IETs."
+    },
+    "20750282": {
+      "kind": "regional",
+      "name": "GWR: Bristol Temple Meads → Oxford",
+      "note": "From memory: GWR's Bristol to Oxford is a regional run in its diesel units, not an intercity (the coordinator, 18 December 2026)."
+    }
   }
 }

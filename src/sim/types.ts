@@ -731,11 +731,19 @@ export interface SkeletonLinesDef {
   /** Service patterns: the corridor's stations it calls at, [station index, arr, dep] (minutes after leaving the
    *  first; -1 for none), and the rest of a PatternDef's fields. */
   patterns: SkeletonPatternDef[];
+  /** The operators its trains run as (carried here, not in the brief: each country's with its lines). */
+  operators?: Record<string, OperatorDef>;
 }
 /** A country's stations for the page (src/data/network/skeleton/stations/<country>.json, tools/line/skeleton-split.mjs):
  *  its own, and those over the border its lines and places name, each at its place in the index's list (`k`), its id
  *  that of the whole index folded (so a station's id never depends on which countries came first). */
-export interface SkeletonStationsDef { country: string; k: number[]; stations: SkeletonStation[] }
+export interface SkeletonStationsDef {
+  country: string; k: number[]; stations: SkeletonStation[];
+  /** Each station's part of the network (SkeletonIndexDef.parts), in k's order, -1 for the main one; and those no train
+   *  calls at (SkeletonIndexDef.passed), by their place in k: carried here, not in the brief, so a journey fetches only
+   *  its countries' before the start screen. */
+  part?: number[]; passed?: number[];
+}
 /** Which country a skeleton station is in, by id, for ids starting with one character (skeleton/where/<c>.json): the
  *  page finds a journey's countries before their stations come. */
 export type SkeletonWhereDef = Record<string, string>;
