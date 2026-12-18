@@ -63,7 +63,7 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
-const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts'), HEDGES = await import('../src/world/build/hedges.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts'), HEDGES = await import('../src/world/build/hedges.ts'), SQUARE = await import('../src/world/build/square.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -685,11 +685,9 @@ for (const key of [...squares].sort()) {
   const style = styleFor(key);
   const described = raw.map(b => { const d = describe(b, style); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
-  const stood = PIECES.standOn(described), green = PIECES.greenRoofs(described, [...allGardens.values()]);
-  const split = described.flatMap(d => d.house && d.fill < 0.8 && area(d.ring) < 320 ? PIECES.splitHouse(d) : [d]);
-  const pieces = PIECES.joinRows(split);
+  // the passes over them in their order, and the square put together, are the builder's (src/world/build/square.ts)
   const cov = cover(key, els);
-  PIECES.rowKinds(pieces, cov.streets, style);
+  const { pieces, stood, green } = SQUARE.buildingPieces(described, [...allGardens.values()], cov.streets, style);
   if (fromCanopy) { const [ci, cj] = key.split('_').map(Number); trees = canopyTrees(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), ci, cj); canopyUsed++; }
   const chimneys = chimneysOf(key, els);
   const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
@@ -720,24 +718,11 @@ for (const key of [...squares].sort()) {
     hedgeList = [...barriers.hedges, ...canopyHedges(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), fields, ci, cj, MARGIN)];
   }
   // and by rule (no LIDAR in Britain), a hedgerow tree every 35 to 70 m along them, 9 to 15 m tall, clear of buildings
-  if (!lidarSq && !fromCanopy && pack === 'GB') {
-    const before = trees.length;
-    for (const d of hedgeList) for (let k = 1; k < d.pts.length; k++) {
-      const [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k], L = Math.hypot(bx - ax, bz - az);
-      for (let q = 10 + hash(Math.round(ax * 5 + az * 3), 21) * 30; q < L; q += 35 + hash(Math.round(ax + q * 7), 22) * 35) {
-        const x = ax + (bx - ax) * q / L, z = az + (bz - az) * q / L, sd = Math.round(x * 3 + z * 5);
-        if (x >= si * SQ && x < (si + 1) * SQ && z >= sj * SQ && z < (sj + 1) * SQ && !trees.some(t => Math.abs(t.x - x) < 6 && Math.abs(t.z - z) < 6)) trees.push({ x, z, h: 9 + hash(sd, 23) * 6, r: 3 + hash(sd, 24) * 1.5 });
-      }
-    }
-    n.hedgeTrees = trees.length - before; n.trees = trees.length;
-  }
+  if (!lidarSq && !fromCanopy && pack === 'GB') { n.hedgeTrees = SQUARE.hedgerowTrees(hedgeList, trees, si, sj, SQ); n.trees = trees.length; }
   const hedgeLines = hedgeList.map(d => FMT.hedgeLine(d, si, sj));
   n.hedges = hedgeLines.length;
-  // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
-  const treeText = FMT.treeLine(trees, si, sj);
-  const chimneyLine = FMT.chimneyLine(chimneys, si, sj);
   const boundLines = barriers.bounds.map(b => FMT.boundLine(b, si, sj)); n.bounds = boundLines.length;
-  const text = JSON.stringify(head) + '\n' + FMT.piecesText(pieces, si, sj) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + [...hedgeLines, ...boundLines].map(l => l + '\n').join('');
+  const text = SQUARE.squareText(head, { pieces, trees, chimneys, cover: coverLines, hedges: hedgeLines, bounds: boundLines }, si, sj);
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
 }
