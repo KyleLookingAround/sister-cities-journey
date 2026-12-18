@@ -181,7 +181,7 @@
   },
   {
    "id": 9499296,
-   "kind": "regional",
+   "kind": "long",
    "operator": "East Midlands",
    "name": "East Midlands: Liverpool => Norwich",
    "ref": "Liverpool - Norwich",
@@ -274,7 +274,7 @@
   },
   {
    "id": 20636914,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Cardiff Central",
    "ref": "MAN–CDF",
@@ -295,7 +295,7 @@
   },
   {
    "id": 20636915,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Cardiff Central",
    "ref": "MAN–CDF",
@@ -316,7 +316,7 @@
   },
   {
    "id": 20655745,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Fishguard Harbour",
    "ref": "MAN–FGH",
@@ -337,7 +337,7 @@
   },
   {
    "id": 20655746,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Milford Haven",
    "ref": "MAN–MFH",
@@ -362,6 +362,18 @@
    "operator": "Northern",
    "class": "323",
    "note": "Northern's Class 323s, from Manchester's Longsight depot, work its electric locals south of Manchester (to Stockport, Crewe via Wilmslow and Alderley Edge, Hazel Grove, Stoke-on-Trent and the Airport): from memory of the fleet in 2026, as the Stockport slice's own stopper (tools/osm-to-route.mjs)."
+  },
+  {
+   "class": "158",
+   "relation": 9499296,
+   "any": true,
+   "note": "East Midlands Railway's Liverpool to Norwich trains are its Class 158s (its regional fleet, two to four cars), not the Meridians of its London trains, though they run 400 km: from memory of the fleet in 2026, as public timetables and photographs show it, not checked train by train. Every line the train runs over takes it (any)."
+  },
+  {
+   "class": "158",
+   "relation": 9498839,
+   "any": true,
+   "note": "East Midlands Railway's Liverpool to Norwich trains are its Class 158s (its regional fleet, two to four cars), not the Meridians of its London trains, though they run 400 km: from memory of the fleet in 2026, as public timetables and photographs show it, not checked train by train. Every line the train runs over takes it (any)."
   }
  ]
 }

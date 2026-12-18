@@ -110,7 +110,7 @@
   },
   {
    "id": 125414,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Penzance",
    "from": "London Paddington",
@@ -200,7 +200,7 @@
   },
   {
    "id": 9774000,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: Penzance → London Paddington",
    "from": "Penzance",

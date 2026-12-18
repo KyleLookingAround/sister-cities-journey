@@ -21,7 +21,7 @@ import { heroTarget, target } from './names.mjs';
 const VIEW = { preset: process.env.PICTURE_PRESET ?? 'alongside', dist: +(process.env.PICTURE_DIST ?? 70) };
 // (keep `const VERSION = <number>` as it is: the pictures and publish workflows read it for their cache key; raising it
 // starts the pictures afresh)
-const VERSION = 4, W = 1200, H = 630, TIMEOUT = 100000, GIVE_UP = 3;
+const VERSION = 4, LONG_DAY = '2027-05-20', W = 1200, H = 630, TIMEOUT = 100000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
 // --budget 12m (or 600s): stop rendering in time to place what's made, well before the step's own limit
@@ -38,8 +38,12 @@ for (const slug of existsSync(join(dist, 'journeys')) ? readdirSync(join(dist, '
   const f = join(dist, 'journeys', slug, 'facts.json'); if (!existsSync(f)) continue;
   const j = JSON.parse(readFileSync(f, 'utf8')), icon = ICONIC.get(slug); if ((!j.listed && !icon) || (only && slug !== only)) continue;
   const body = join(root, 'src/data/network/corridors', `${j.line.id}.json`);
-  const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
-  jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: (icon?.hero && heroTarget(j, icon.hero, icon.heroName ?? null)) || target(j) });
+  const t = (icon?.hero && heroTarget(j, icon.hero, icon.heroName ?? null)) || target(j);
+  // (a tunnel's mouth on a night train's run, its time of day fixed by its `at`, is taken on a long day's date, as its
+  // golden view is: in December the morning at the Apennines is still dim)
+  const date = t.mouth && /[?&]at=/.test(j.ride ?? '') ? LONG_DAY : null;
+  const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:${t.mouth ? `mouth ${t.dt} ${JSON.stringify(t.view)}:${date ?? ''}:` : ''}`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
+  jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: { ...t, date } });
 }
 // --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
 // own and together all; each still skips what's cached)
@@ -89,29 +93,37 @@ if (todo.length) {
 /** One picture: the ride opened, jumped to the target, the window on its side, the world settled, a JPEG. */
 async function render(ctx, url, x, stage) {
   await ctx.addInitScript(a => {
-    window.__seed = 1; window.__from = a.from; window.__to = a.to; if (!/[?&]at=/.test(location.search)) window.__when = 'midday'; window.__weather = 'clear'; window.__sw = 0;
+    // (no walk in: the ride itself from the start, as tools/golden.mjs opens it; a walk to the platform first leaves the
+    // skeleton line's stretches round a sight unmade after the jump to it)
+    window.__seed = 1; window.__walkIn = false; window.__from = a.from; window.__to = a.to; if (!/[?&]at=/.test(location.search)) window.__when = 'midday'; window.__weather = 'clear'; window.__sw = 0; if (a.date) window.__date = a.date;
     try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false })); } catch { /* none */ }
     addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.ui,.sheet,.overheard,.said,.toast,#loading{display:none!important}'; document.head.append(st); });
-  }, { from: x.j.from.id, to: x.j.to.id });
+  }, { from: x.j.from.id, to: x.j.to.id, date: x.target.date ?? null });
   const page = await ctx.newPage(), errs = [], t0 = Date.now();
   page.on('pageerror', e => errs.push(e.message)); page.on('requestfailed', q => errs.push(`failed ${q.url().slice(-60)}`)); page.on('response', q => { if (q.status() >= 400) errs.push(`${q.status()} ${q.url().slice(-60)}`); });
   stage.at = 'opening the page'; await page.goto(url);
   stage.at = 'waiting for the journey to be ready'; Object.defineProperty(stage, 'at', { get: () => `waiting for the journey to be ready${errs.length ? ` (${errs.slice(0, 2).join('; ')})` : ''}`, configurable: true });
   await page.waitForSelector('html[data-sim="ready"]', { timeout: TIMEOUT });
+  // (and the view's world made, as tools/golden.mjs waits: jumped to before, a skeleton line's stretches round the sight
+  // are never made, the train left standing on the bare ground)
+  await page.evaluate(() => window.__view?.ready);
   Object.defineProperty(stage, 'at', { value: 'jumping to the sight', writable: true, configurable: true });
-  await page.evaluate(({ km, side, view }) => {
+  await page.evaluate(({ km, sight, mouth, dt, view }) => {
     const j = window.__journey, s = window.__view.strip; j.begin(false); j.pause(true);
-    const at = s.range()[0] + km * 1000;
-    j.jumpTo(s.timeAt(at));
-    // the Outside view (alongside, 70 m), clear of cuttings and platform fences
+    // (a tunnel hero: the moment the train's front reaches its mouth, as the ride's own events have it; else by its km)
+    const name = (sight ?? '').toLowerCase(), e = mouth ? j.events().find(e => e.kind === 'feature' && (e.name ?? '').toLowerCase() === name) : null;
+    j.jumpTo(e ? e.t + dt : s.timeAt(s.range()[0] + km * 1000));
+    // the Outside view (alongside, 70 m), clear of cuttings and platform fences; a tunnel's nearer (names.mjs)
     j.outside(true, view.preset, view.dist);
-  }, { ...x.target, view: VIEW });
+  }, { ...x.target, view: x.target.view ?? VIEW });
   const ready = Date.now() - t0;
   stage.at = `waiting for the world round the camera (ready after ${Math.round(ready / 1000)} s)`;
-  // the world round the camera: its tile count steady over a few looks, but never past a deadline (a slow machine's
-  // page can be busy for long between frames: each look is given 3 s, and the whole wait 20 s, then the picture is taken)
-  const look = () => Promise.race([page.evaluate(() => window.__view?.stats()?.world?.tiles ?? 0), new Promise(ok => setTimeout(() => ok(-1), 3000))]);
-  for (let last = -2, steady = 0, until = Date.now() + 20000; steady < 4 && Date.now() < until;) { await page.waitForTimeout(400); const n = await look(); steady = n === last && n >= 0 ? steady + 1 : 0; last = n; }
+  // the world round the camera: its tile count steady over a few looks with nothing still coming (a skeleton line's
+  // stretches wait on their heights, and the line on its tracks: as tools/golden.mjs settles), but never past a deadline
+  // (a slow machine's page can be busy for long between frames: each look is given 3 s, and the whole wait 30 s, then
+  // the picture is taken)
+  const look = () => Promise.race([page.evaluate(() => { const w = window.__view?.stats()?.world; return w ? (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) ? -1 : w.tiles : 0; }), new Promise(ok => setTimeout(() => ok(-1), 3000))]);
+  for (let last = -2, steady = 0, until = Date.now() + 30000; steady < 4 && Date.now() < until;) { await page.waitForTimeout(400); const n = await look(); steady = n === last && n >= 0 ? steady + 1 : 0; last = n; }
   await page.waitForTimeout(600);
   stage.at = `taking the picture (ready after ${Math.round(ready / 1000)} s)`;
   writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72, timeout: 45000 }));

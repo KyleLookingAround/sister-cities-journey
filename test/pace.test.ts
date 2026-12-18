@@ -10,7 +10,7 @@ import { routeOf, skeletonNet } from './skeleton-net.ts';
 
 const sk = skeletonNet({ countries: ['GB'] });
 // (the sleeper out of Euston at 23:13: the planner's pick from a little before 23:00)
-const sleeper = routeOf(sk, 'london-euston', 'fort-william', 13.9);
+const sleeper = routeOf(sk, 'london-euston', 'fort-william', 13.6);
 const journey = (seed: number) => new Journey(sleeper, seed, {});
 
 test('the test case is the sleeper through the night', () => {
