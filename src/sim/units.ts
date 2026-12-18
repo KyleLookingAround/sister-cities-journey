@@ -392,6 +392,8 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
     return enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate'));
   if (cls === 377 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     return { ...enlarge(thirds('377', 'Class 377', cars || 4, 20.2, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a Bombardier Class 377 Electrostar: 2+2, sliding doors a third of the way along, a gangway door in the cab front, from memory.', 'alternate')), model: 'class-377' };
+  if (cls === 156 && (rule.kind === 'stopping' || rule.kind === 'regional'))
+    return { ...enlarge(ends('156', 'Class 156', cars || 2, 23.0, 1.36, 1.28, [-1.0, -0.54, 0.54, 1.0], 'round', NORTHERN, (a, b) => evenWindows(a, b, 1.9, 1.3), 'A stand-in for a Metro-Cammell Class 156 Super Sprinter: 2+2, a sliding door near each end of the car, a gangway door in the cab front, from memory.')), diesel: true, model: 'class-156' };
   if (cls === 158 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     return { ...enlarge(ends('158', 'Class 158', cars || 2, 22.6, 1.35, 1.27, [-1.0, -0.54, 0.54, 1.0], 'round', NORTHERN, (a, b) => evenWindows(a, b, 1.9, 1.3), 'A stand-in for a BREL Class 158 Express Sprinter: 2+2, a single plug door at each end of the car, a gangway door in the cab front, from memory.')), diesel: true, model: 'class-158' };
   if (cls === 150 && (rule.kind === 'stopping' || rule.kind === 'regional'))
