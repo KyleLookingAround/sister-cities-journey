@@ -12,6 +12,7 @@
 //    node tools/osm-to-world.mjs --place piccadilly --radius 1500   (every square a place's circle touches)
 //    node tools/osm-to-world.mjs --square 3_-41 [--square ...]
 //    node tools/osm-to-world.mjs --all        (writes again every square already in src/data/world/)
+//    add --rebuild (with --line) to build again exactly the squares the line's set hosts, under today's rules
 //    add --fresh to fetch again what's in data/raw/
 //    add --extract <file.osm.pbf> (once for each, a line across regions) to read OSM from bulk extracts instead of the
 //    API (tools/osm-extract.mjs, osmium-tool): cut a file a square into data/raw/osm-<region>-extract/, so a long line's
@@ -232,7 +233,12 @@ const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Mat
   for (const q of opts('--square')) squares.add(q);
   if (args.includes('--all')) for (const f of readdirSync(outDir)) if (f.endsWith('.txt')) squares.add(f.replace('.txt', ''));
 }
-for (const k of skipSquares) squares.delete(k);
+// --rebuild (with --line): exactly the squares the line's set hosts (its tiles.json's world), under today's rules, none
+// skipped for another set's having them (docs/streams/world-on-device.md, One world builder, step 6)
+if (args.includes('--rebuild') && lineId) {
+  const man = join(root, 'src/data/regions', lineId, 'tiles.json');
+  const only = new Set(opts('--square')); squares.clear(); for (const k of JSON.parse(readFileSync(man, 'utf8')).world ?? []) if (!only.size || only.has(k)) squares.add(k);   // (--square: only those of them)
+} else for (const k of skipSquares) squares.delete(k);
 if (!squares.size && lineId) { console.log('every square is already in the region'); process.exit(0); }
 if (!squares.size) { console.error('usage: node tools/osm-to-world.mjs (--corridor <m> [--route <id>] [--extend <m>] | --place <id> [--radius <m>] | --square <i_j> | --all)... [--fresh]'); process.exit(1); }
 console.log(`squares: ${[...squares].sort().join(' ')}`);
