@@ -63,7 +63,7 @@ test('the next trains out of Crewe offer the sleeper going north, never coming s
 test('on the sleeper nobody in the crowd gets off at a pick-up-only call or on at a set-down-only one', () => {
   const sk = skeletonNet({ countries: ['GB'] });
   let trips = 0, flagged = 0;
-  for (const [from, to, h] of [['london-euston', 'fort-william', 13.9], ['fort-william', 'london-euston', 13], ['crewe', 'fort-william', 14]] as const) {
+  for (const [from, to, h] of [['london-euston', 'fort-william', 13.6], ['fort-william', 'london-euston', 13], ['crewe', 'fort-william', 14]] as const) {
     const r = routeOf(sk, from, to, h);
     for (const seed of [1, 2, 3, 7, 11]) {
       const j = new Journey(r, seed, {}), st = j.stops;
@@ -81,7 +81,7 @@ test('on the sleeper nobody in the crowd gets off at a pick-up-only call or on a
 
 test('aboard the sleeper the calls only to pick up are named after the welcome, and each said again on the way in', () => {
   const sk = skeletonNet({ countries: ['GB'] });
-  const north = new Journey(routeOf(sk, 'london-euston', 'fort-william', 13.9), 1, {});
+  const north = new Journey(routeOf(sk, 'london-euston', 'fort-william', 13.6), 1, {});
   const said = north.announcements.filter(a => a.where === 'train').map(a => a.text);
   assert.ok(said.includes('Please note: this train calls at Watford Junction, Crewe, Preston and Glasgow Queen Street to pick up passengers only.'), said.slice(0, 4).join(' | '));
   assert.equal(said.filter(t => t === 'This train calls here to pick up passengers only. Please stay on board.').length, 4);

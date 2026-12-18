@@ -9336,6 +9336,10 @@
   "Class 374 e320": {
    "cars": 16,
    "note": "A unit named by OSM, a line's data or its operator's row (tools/line/core.mjs unitFor), its cars and speed from memory of the fleet."
+  },
+  "Régiolis (Coradia Polyvalent)": {
+   "cars": 4,
+   "note": "A unit named by OSM, a line's data or its operator's row (tools/line/core.mjs unitFor), its cars and speed from memory of the fleet."
   }
  },
  "patterns": [
@@ -10315,13 +10319,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "stopping",
     "lang": "fr-FR",
     "origin": "Narbonne",
-    "note": "From OpenStreetMap's route relation 4684541 (TER 86966 : Narbonne → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 4684541 (TER 86966 : Narbonne → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10381,13 +10385,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Portbou",
-    "note": "From OpenStreetMap's route relation 4684542 (TER 86966 : Portbou → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 4684542 (TER 86966 : Portbou → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10435,13 +10439,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Nîmes",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Toulouse-Matabiau",
-    "note": "From OpenStreetMap's route relation 4709696 (TER 876206 : Toulouse-Matabiau → Nîmes, ref 876206, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 4709696 (TER 876206 : Toulouse-Matabiau → Nîmes, ref 876206, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10597,13 +10601,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Perpignan",
-    "note": "From OpenStreetMap's route relation 11792149 (TER 876432 : Perpignan → Avignon-Centre, ref 876432, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792149 (TER 876432 : Perpignan → Avignon-Centre, ref 876432, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10651,13 +10655,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Perpignan",
-    "note": "From OpenStreetMap's route relation 11792150 (TER 876422 : Perpignan → Avignon-Centre, ref 876422, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792150 (TER 876422 : Perpignan → Avignon-Centre, ref 876422, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10705,13 +10709,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Perpignan",
-    "note": "From OpenStreetMap's route relation 11792151 (TER 876414 : Perpignan → Avignon-Centre, ref 876414, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792151 (TER 876414 : Perpignan → Avignon-Centre, ref 876414, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10759,13 +10763,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Nîmes",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Portbou",
-    "note": "From OpenStreetMap's route relation 11792152 (TER 86998 : Portbou → Nîmes, ref 86998, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792152 (TER 86998 : Portbou → Nîmes, ref 86998, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10813,13 +10817,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Nîmes",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Portbou",
-    "note": "From OpenStreetMap's route relation 11792153 (TER 86996 : Portbou → Nîmes, ref 86996, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792153 (TER 86996 : Portbou → Nîmes, ref 86996, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10867,13 +10871,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "stopping",
     "lang": "fr-FR",
     "origin": "Narbonne",
-    "note": "From OpenStreetMap's route relation 11792155 (TER 86994 : Narbonne → Avignon-Centre, ref 86994, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792155 (TER 86994 : Narbonne → Avignon-Centre, ref 86994, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10933,13 +10937,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Avignon-Centre",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "stopping",
     "lang": "fr-FR",
     "origin": "Narbonne",
-    "note": "From OpenStreetMap's route relation 11792156 (TER 86992 : Narbonne → Avignon-Centre, ref 86992, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792156 (TER 86992 : Narbonne → Avignon-Centre, ref 86992, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -10999,13 +11003,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Montpellier",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Mende",
-    "note": "From OpenStreetMap's route relation 4720514 (TER 30 : Mende - Montpellier via Béziers, ref TER 30, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 4720514 (TER 30 : Mende - Montpellier via Béziers, ref TER 30, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11053,13 +11057,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Portbou",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 1054346 (TER 86985 : Avignon-Centre → Portbou, ref 86985, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 1054346 (TER 86985 : Avignon-Centre → Portbou, ref 86985, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11215,13 +11219,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Portbou",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Nîmes",
-    "note": "From OpenStreetMap's route relation 11792134 (TER 86967 : Nîmes → Portbou, ref 86967, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792134 (TER 86967 : Nîmes → Portbou, ref 86967, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11269,13 +11273,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Narbonne",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792137 (TER 876433 : Avignon-Centre → Narbonne, ref 876433, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792137 (TER 876433 : Avignon-Centre → Narbonne, ref 876433, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11323,13 +11327,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Perpignan",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792139 (TER 876431 : Avignon-Centre → Perpignan, ref 876431, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792139 (TER 876431 : Avignon-Centre → Perpignan, ref 876431, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11377,13 +11381,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Narbonne",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792140 (TER 876429 : Avignon-Centre → Narbonne, ref 876429, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792140 (TER 876429 : Avignon-Centre → Narbonne, ref 876429, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11431,13 +11435,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Narbonne",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "stopping",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792141 (TER 876313 : Avignon-Centre → Marseillan-Plage → Narbonne, ref 876313, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792141 (TER 876313 : Avignon-Centre → Marseillan-Plage → Narbonne, ref 876313, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11497,13 +11501,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Narbonne",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792142 (TER 876427 : Avignon-Centre → Narbonne, ref 876427, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792142 (TER 876427 : Avignon-Centre → Narbonne, ref 876427, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11551,13 +11555,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Perpignan",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792143 (TER 876427 : Avignon-Centre → Perpignan, ref 876427, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792143 (TER 876427 : Avignon-Centre → Perpignan, ref 876427, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11605,13 +11609,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Narbonne",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792144 (TER 876425 : Avignon-Centre → Narbonne, ref 876425, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792144 (TER 876425 : Avignon-Centre → Narbonne, ref 876425, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11659,13 +11663,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Perpignan",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792145 (TER 876423 : Avignon-Centre → Perpignan, ref 876423, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792145 (TER 876423 : Avignon-Centre → Perpignan, ref 876423, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
@@ -11713,13 +11717,13 @@
    "service": {
     "operator": "TER Occitanie",
     "headsign": "Portbou",
-    "unit": "Electric unit",
+    "unit": "Régiolis (Coradia Polyvalent)",
     "cars": 4,
     "kind": "regional",
     "lang": "fr-FR",
     "origin": "Avignon-Centre",
-    "note": "From OpenStreetMap's route relation 11792146 (TER 86989 : Avignon-Centre → Portbou, ref 86989, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. No unit known for TER Occitanie here (no OSM tag, line data or operator row): the generic electric unit, a stand-in, not a particular class.",
-    "unitFrom": "generic"
+    "note": "From OpenStreetMap's route relation 11792146 (TER 86989 : Avignon-Centre → Portbou, ref 86989, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit from memory of what TER Occitanie runs, not checked for this line.",
+    "unitFrom": "operator"
    },
    "calls": [
     {
