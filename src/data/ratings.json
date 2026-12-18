@@ -949,10 +949,11 @@
     "munchen-hauptbahnhof>roma-termini": {
       "score": 4.5,
       "iconic": false,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 48,
+      "date": "2026-12-18",
       "why": [
-        "worst remaining: no hero: south of Firenze OSM names only tunnels, whose mouths tier 0 draws too faintly to read even in May daylight (world-on-device's portals); its page picture falls back to an unnamed bridge, captioned \"crossing Bridge\" (for artwork); for iconic still: hero, page (not published yet), lights",
+        "worst remaining: its page picture misses its hero: framed from above the train in the cutting with La Fornace's mouth off to the right, in the dim light before sunrise (the picture's framing, for artwork); for iconic still: page, lights",
+        "hero: Galleria La Fornace, its mouth now a masonry headwall with the hill above (world-on-device's 591c86a7), passed at about 07:18: in daylight on the game's May date, in twilight in deep winter; golden nightjet-la-fornace, alongside as it goes in",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
         "ends: boarding under München's roof, arrival at Roma Termini under the canopy with people",
@@ -964,7 +965,7 @@
       ],
       "checks": {
         "why": true,
-        "hero": false,
+        "hero": true,
         "ends": true,
         "ridden": true,
         "lights": false,
