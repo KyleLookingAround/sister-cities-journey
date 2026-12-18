@@ -216,6 +216,8 @@ export function directoryOf(idx: SkeletonIndexDef): { id: string; name: string; 
  *  and their patterns where none of that id. A skeleton corridor all of whose stations a built corridor serves in the
  *  same order is left out: the built one wins. A line already folded from another country's file is left as it is. */
 export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: SkeletonLinesDef): NetworkDef {
+  // (its trains' operators, carried with its lines: shardStations)
+  for (const [id, o] of Object.entries(lines.operators ?? {})) net.operators[id] ??= o;
   // the built corridors' stations in order, for the overlap rule
   // (railways against railways, city lines against city lines)
   const builtOf = (city: boolean) => Object.values(net.corridors).filter(c => c.tier === undefined && !!c.mode === city).flatMap(c => Object.values(c.paths).map(p => p.stations));
@@ -455,12 +457,17 @@ export function shardStations(idx: SkeletonIndexDef, ids: string[], lines: Recor
   for (const [cc, l] of Object.entries(lines)) for (const c of Object.values(l.corridors)) for (const x of c.stations ?? []) if (typeof x === 'number' && all[x]) at(cc).add(x);
   for (const [cc, p] of Object.entries(places)) for (const row of p.places) if (all[row[0]]) at(cc).add(row[0]);
   const stations: Record<string, SkeletonStationsDef> = {};
+  // (each station's part and whether it's only passed go with its country's stations, not in the brief)
+  const partOf = new Map<string, number>(); (idx.parts ?? []).forEach((xs, p) => { for (const x of xs) partOf.set(x, p); });
+  const passed = new Set(idx.passed ?? []);
   for (const [cc, set] of [...sets].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const k = [...set].sort((a, b) => a - b);
-    stations[cc] = { country: cc, k, stations: k.map(i => { const st = all[i]!, own = ids[i]!; return [own === slugId(st[1]) ? '' : own, ...st.slice(1)] as SkeletonStation; }) };
+    const k = [...set].sort((a, b) => a - b), part = k.map(i => partOf.get(ids[i]!) ?? -1), by = k.flatMap((i, n) => (passed.has(ids[i]!) ? [n] : []));
+    stations[cc] = { country: cc, k, stations: k.map(i => { const st = all[i]!, own = ids[i]!; return [own === slugId(st[1]) ? '' : own, ...st.slice(1)] as SkeletonStation; }),
+      ...(part.some(x => x >= 0) ? { part } : {}), ...(by.length ? { passed: by } : {}) };
   }
-  const { stations: _s, ...rest } = idx;
-  return { brief: { ...rest, stationCount: all.length }, stations, where };
+  const { stations: _s, parts: _p, passed: _ps, ...rest } = idx;
+  // (and its operators with each country's lines: tools/line/skeleton-split.mjs)
+  return { brief: { ...rest, operators: {}, stationCount: all.length }, stations, where };
 }
 /** The page's index from its brief: every station a gap till its country comes (fillStations). */
 export const briefIndex = (brief: SkeletonIndexDef): SkeletonIndexDef => ({ ...brief, stations: new Array<SkeletonStation>(brief.stationCount ?? 0) });
@@ -469,10 +476,14 @@ export const briefIndex = (brief: SkeletonIndexDef): SkeletonIndexDef => ({ ...b
 export function fillStations(idx: SkeletonIndexDef, file: SkeletonStationsDef): void {
   const all = idx.stations; if (!all) return;
   const ids = IDS.get(idx), ix = IX.get(idx);
+  const passed = new Set(file.passed ?? []);
   file.k.forEach((k, n) => {
     if (all[k]) return;
     const st = file.stations[n]!; all[k] = st;
     const id = st[0] || slugId(st[1]); if (ids) ids[k] = id; if (ix) ix.set(id, k);
+    // (its part of the network and whether it's only passed, from its country's file: shardStations)
+    const p = file.part?.[n] ?? -1; if (p >= 0) ((idx.parts ??= [])[p] ??= []).push(id);
+    if (passed.has(n)) (idx.passed ??= []).push(id);
   });
 }
 

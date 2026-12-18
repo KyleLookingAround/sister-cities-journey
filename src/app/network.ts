@@ -173,7 +173,8 @@ function foldTransit(keys: string[]): Promise<void> {
 }
 /** Whether the skeleton and every transit run are folded in (the picker's whole list). */
 export const skeletonComplete = (): boolean => skeletonIn && Object.keys(TRANSIT).every(k => transitQueued.has(k)) && (IDX?.stationCount === undefined || allStationCountries().every(c => stationsIn.has(c)));
-const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
+// (and each place's part of the network, which comes with its country's stations)
+const fresh = () => { STATIONS = undefined; STARTS = undefined; PARTS = undefined; DESTS.clear(); };
 /** A place's country: its region's, else its language's (a built place: de-DE). */
 export const countryOf = (id: string): string => { const p = NET.places[id]; return (p && (NET.regions[p.region]?.country ?? p.lang.split('-')[1])) ?? ''; };
 /** The countries whose lines a journey between two places loads (src/sim/skeleton.ts, countriesBetween). */
