@@ -122,5 +122,12 @@
  "nightNoWake": "Es ist ein Nachtzug: Er fährt um {leaves} in {from} ab und kommt am nächsten Morgen um {arrives} an.",
  "borders": "Länder über Nacht: {from}, dann {list}.",
  "sunMorning": "An einem Sommermorgen scheint die Sonne um 8 Uhr {am}.",
- "nightWakeIn": "Es ist ein Nachtzug: Er fährt um {leaves} in {from} ab, man wacht kurz vor {to} auf und kommt am nächsten Morgen um {arrives} an."
+ "nightWakeIn": "Es ist ein Nachtzug: Er fährt um {leaves} in {from} ab, man wacht kurz vor {to} auf und kommt am nächsten Morgen um {arrives} an.",
+ "hNight": "Die Nacht",
+ "tlLeave": "Abfahrt in",
+ "tlArrive": "Ankunft in",
+ "tlBorder": "Grenze: {country}",
+ "tlDawn": "Erstes Licht am Zug",
+ "tlMorning": "Weckruf",
+ "nightNote": "Der übliche Takt, nach der Uhr des Ortes, an dem der Zug gerade ist: Erstes Licht ist, wenn die Sonne am Zug sechs Grad unter dem Horizont steht, am Tag, an dem das Spiel fährt."
 }

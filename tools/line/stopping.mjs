@@ -108,7 +108,7 @@ if (process.argv[1]?.endsWith('stopping.mjs')) {
     // (no way on past the platform to the line's far end: where every train calling there on this path ends its run on
     // the line there, the stopping path ends at its platform; where every one starts there, it starts at it)
     if (!made1) {
-      const places = new Set(bad.map(r => r.place)), segs = net.patterns.flatMap(pat => [{ corridor: pat.corridor, path: pat.path, calls: pat.calls }]).filter(x => x.corridor === cid && (x.path ?? c.ref ?? 'main') === pid && x.calls.some(k => places.has(k.place)));
+      const places = new Set(bad.map(r => r.place)), segs = net.patterns.flatMap(pat => [{ corridor: pat.corridor, path: pat.path, calls: pat.calls }]).filter(x => x.corridor === cid && [pid, want0].includes(x.path ?? c.ref ?? 'main') && x.calls.some(k => places.has(k.place)));   // (on this path, or its twin a rebuild lost)
       const ends = segs.every(x => places.has(x.calls.at(-1).place) && [...places].every(p => !x.calls.slice(0, -1).some(k => k.place === p)));
       const starts = segs.every(x => places.has(x.calls[0].place) && [...places].every(p => !x.calls.slice(1).some(k => k.place === p)));
       cut = segs.length && places.size === 1 ? (ends ? 'end' : starts ? 'start' : null) : null;

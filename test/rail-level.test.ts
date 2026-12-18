@@ -97,3 +97,16 @@ test('RailLine with no rail, and with one point', () => {
   const one: Rail = [{ leg: 'x', step: 10, xyz: [100, 200, 4200] }];
   assert.equal(new RailLine(one).level(0, 0), new Eager(one).level(0, 0));
 });
+
+test('RailLine with a reach answers none where no rail in yet is near, not the nearest rail kilometres off', () => {
+  // two stretches of one line 5 km apart, the second streamed in later; a point by the second asked before it's in
+  const at = (x0: number, y: number): Rail[number] => ({ leg: 'a', step: 10, xyz: Array.from({ length: 11 }, (_, k) => [(x0 + k * 10) * 10, 0, y * 100]).flat() });
+  const r = new RailLine([at(0, 32.26)]);
+  assert.equal(r.level(5050, 5), 32.26, 'without a reach: the nearest rail in, however far (as the world draws it)');
+  assert.ok(Number.isNaN(r.level(5050, 5, 30)), 'with a reach: none, the stretch not in yet');
+  assert.ok(Math.abs(r.level(50, 5, 30) - 32.26) < 1e-9, 'by the rail in: its level');
+  r.add([at(5000, 45.7)]);
+  assert.ok(Math.abs(r.level(5050, 5, 30) - 45.7) < 1e-9, 'once its stretch is in: its own level');
+  assert.ok(Number.isNaN(r.level(2500, 400, 30)), 'between them, far from both: none');
+  assert.ok(Number.isNaN(new RailLine([]).level(0, 0, 30)), 'no rail at all: none');
+});

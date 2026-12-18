@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { darkSpans } from '../../sim/condense.ts';
 import type { FeatureDef, MetroStyle, RailLegDef } from '../../sim/types.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
+import { lineSpeed } from '../../sim/route.ts';
 import { mapColor } from '../palette.ts';
 
 /** Tunnels shorter than this (m) stay open: a covered way or a road over the line, whose ground the elevation models
@@ -19,6 +20,16 @@ export const BORE_MIN = 80;
 /** The bore's half-width beside one track, its wall's height before the roof springs, the crown above the rail, and the
  *  sample step along it, m; the portal's face round the mouth (out from the lining, up over the crown). */
 const HALF = 2.6, SPRING = 3.4, CROWN = 6.0, STEP = 6, FOOT = -0.8, PORTAL = 1.6, PORTAL_TOP = 2.2;
+/** A mouth on a line drawn by rule (a skeleton line's: its ground is the coarse model, so a portal must say where the
+ *  hill is): a headwall WING m wider than the bore each side, up to where the hill over the mouth is (sampled HILL_IN m
+ *  in) but HEAD_MIN over the crown at least and HEAD_MAX at most, with a coping COPING high and deep along its top; in
+ *  concrete where the line runs at MODERN m/s or faster (a high-speed line's tunnels are modern), else in the region's
+ *  bridge masonry (the pack's build.bridges.rail: stone or brick), concrete where it has none. By rule from the map's
+ *  tunnels, not surveyed (17 December: on tier 0 the old face, 1.6 m round the bore in the lining's dark, read as a
+ *  speck or nothing at Galleria Fasciano and La Fornace on the Nightjet to Roma). */
+const WING = 4.5, HILL_IN = 12, HEAD_MIN = 2.8, HEAD_MAX = 16, COPING = 0.45, MODERN = 200 / 3.6;
+/** The headwalls' colours where the tokens aren't read (--map-bridge-*, src/ui/styles/tokens.css). */
+const HEAD_FALLBACK: Record<string, string> = { stone: '#9a9384', brick: '#7e4636', concrete: '#a3a199' };
 /** The bore's cross-section as (across, up) from the track's centre: a horseshoe, wall to wall over the crown, for a
  *  bore spanning offsets lo..hi (left negative). */
 function profile(lo: number, hi: number): [number, number][] {
@@ -70,6 +81,11 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
   if (!bores.length) return g;
   const P = ctx.mainPath, perChunk = new Map<THREE.Group, Builder>(), hallParts = new Map<THREE.Group, HallParts>();
   const builderAt = (x: number, z: number): Builder => { const home = ctx.chunk(x, z); let b = perChunk.get(home); if (!b) { b = new Builder(); perChunk.set(home, b); } return b; };
+  // the headwalls of a line drawn by rule, per chunk and material (HEAD_*)
+  const ruled = ctx.route.tier === 0 || !!ctx.route.bare || ctx.leg.tier === 0;
+  const heads = new Map<string, Builder>(), headAt = (x: number, z: number, mat: string): Builder => { const home = ctx.chunk(x, z); const k = `${home.uuid}|${mat}`; let b = heads.get(k); if (!b) { b = new Builder(); heads.set(k, b); homes.set(k, home); } return b; };
+  const homes = new Map<string, THREE.Group>();
+  let portals = 0;
   const hallAt = (x: number, z: number) => { const home = ctx.chunk(x, z); let h = hallParts.get(home); if (!h) { h = { wall: new Builder(), ceil: new Builder(), light: new Builder(), band: new Builder(), plates: new Map() }; hallParts.set(home, h); } return h; };
   // (each hall's station, for its name plates: the stop the leg calls at within it)
   const nameIn = (h0: number, h1: number): string => { const st = ctx.leg.stations?.find(x => x.at >= h0 - 1 && x.at <= h1 + 1); return (st && ctx.route.places[st.place]?.name) ?? ''; };
@@ -84,6 +100,23 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     }
     if (end - a > 4) pieces.push({ from: a, to: end, mouths: [open0, true] });
   }
+  /** A mouth's headwall (a line drawn by rule): its face round the bore's outline (prof) up to the hill, and a coping. */
+  const headwall = (s: number, out: -1 | 1, lo: number, hi: number, prof: [number, number][]): void => {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), nx = p.dx * out, nz = p.dz * out, m = prof.length;
+    const q = P.at(Math.max(0, Math.min(P.length, s - out * HILL_IN))), hill = ctx.ground.heightAt(q.x, q.z) - ctx.railY(q.x, q.z);
+    const T = Math.max(CROWN + HEAD_MIN, Math.min(HEAD_MAX, Number.isFinite(hill) ? hill + 0.5 : 0)), L = lo - HALF - WING, R = hi + HALF + WING;
+    const style = ctx.styleAt?.(p.x, p.z).bridges?.rail, kind = lineSpeed(ctx.leg, s) >= MODERN || (style !== 'stone' && style !== 'brick') ? 'concrete' : style;
+    const b = headAt(p.x, p.z, kind);
+    const at = (u: number, h: number): number => b.v(p.x + rx * u, y + h, p.z + rz * u, nx, 0, nz, u / 4, h / 4);
+    const outer = [at(L, FOOT), at(L, T), at(R, T), at(R, FOOT)], inner = prof.map(([u, h]) => at(u, h));
+    b.quad(outer[0]!, inner[0]!, inner[1]!, outer[1]!);
+    for (let j = 1; j < m - 2; j++) b.tri(outer[1]!, inner[j]!, inner[j + 1]!);
+    b.tri(outer[1]!, inner[m - 2]!, outer[2]!);
+    b.quad(inner[m - 2]!, inner[m - 1]!, outer[3]!, outer[2]!);
+    // the coping along its top, a little proud of the face (in the wall's own mesh: one draw a chunk)
+    b.box(p.x + rx * (L + R) / 2 + nx * 0.2, y + T + COPING / 2, p.z + rz * (L + R) / 2 + nz * 0.2, rx, rz, R - L + 0.6, COPING, 1.0);
+    portals++;
+  };
   for (const f of pieces) {
     const s0 = f.from, s1 = f.to; if (s1 - s0 < BORE_MIN / 2 && f.mouths[0] && f.mouths[1]) continue;
     const n = Math.max(2, Math.ceil((s1 - s0) / STEP) + 1);
@@ -109,9 +142,10 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
       prev = cur;
     }
     // a portal at each mouth: a flat face round the bore's opening, out to PORTAL beside it and PORTAL_TOP over the crown
-    for (const [s, out] of [[s0, -1], [s1, 1]] as const) {
+    for (const [s, out, open] of [[s0, -1, f.mouths[0]], [s1, 1, f.mouths[1]]] as const) {
       // (where the bore meets a station's hall the same face is its end wall)
       const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), nx = p.dx * out, nz = p.dz * out;
+      if (ruled && open) { headwall(s, out, lo, hi, prof); continue; }
       const L = lo - HALF - PORTAL, R = hi + HALF + PORTAL, T = CROWN + PORTAL_TOP;
       const at = (u: number, h: number): number => b.v(p.x + rx * u, y + h, p.z + rz * u, nx, 0, nz);
       const outer = [at(L, FOOT), at(L, T), at(R, T), at(R, FOOT)];
@@ -125,6 +159,17 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     }
   }
   const mat = matte('tunnel-lining', '#3b3631', undefined, { side: THREE.DoubleSide });
+  const headMats: Record<string, THREE.Material> = {};
+  for (const [k, b] of heads) {
+    const kind = k.split('|')[1]!, m = headMats[kind] ??= matte(`bridge-${kind}`, HEAD_FALLBACK[kind] ?? '#a3a199', undefined, { side: THREE.DoubleSide });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    geo.setIndex(b.idx); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, m); mesh.name = 'tunnel-portal'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    homes.get(k)!.add(mesh);
+  }
   for (const [home, b] of perChunk) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
@@ -142,6 +187,7 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     for (const [b, m, name] of [[h.wall, wallMat, 'station-hall'], [h.ceil, ceilMat, 'station-hall'], [h.light, lightMat, 'station-lights'], [h.band, bandMat, 'station-hall']] as const) { const mesh = b.mesh(m, name); if (mesh) home.add(mesh); }
     for (const [n, b] of h.plates) { const mesh = b.mesh(new THREE.MeshLambertMaterial({ map: plateTex(n, st), emissive: 0xffffff, emissiveMap: plateTex(n, st), emissiveIntensity: 0.25 }), 'station-name-plates'); if (mesh) home.add(mesh); }
   }
+  g.userData.portals = portals;   // (how many headwalls, for the checks)
   return g;
 }
 

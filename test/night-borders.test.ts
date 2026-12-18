@@ -42,7 +42,7 @@ test('the pace holds real time over each border in the night, and from the dawn'
 });
 
 test('a journey within one country has no borders', () => {
-  const gb = skeletonNet({ countries: ['GB'] }), j = new Journey(routeOf(gb, 'london-euston', 'fort-william', 13.9), 1, {});
+  const gb = skeletonNet({ countries: ['GB'] }), j = new Journey(routeOf(gb, 'london-euston', 'fort-william', 13.6), 1, {});
   assert.equal((j.leg.borders ?? []).length, 0);
 });
 
@@ -71,7 +71,7 @@ test('the sleeper calls the morning in German, then in Italian, before Roma; a d
   assert.equal(said[0]![0], 'de-DE'); assert.match(said[0]![1]!, /^Guten Morgen\. Wir erreichen Roma Termini voraussichtlich um \d+ Uhr \d\d\.$/);
   assert.equal(said[1]![0], 'it-IT'); assert.match(said[1]![1]!, /^Buongiorno\. L'arrivo a Roma Termini è previsto alle ore \d+ e \d\d\.$/);
   const gb = skeletonNet({ countries: ['GB'] });
-  const cs = new Journey(routeOf(gb, 'london-euston', 'fort-william', 13.9), 1, {}), cm = cs.events.find(e => e.kind === 'morning')!;
+  const cs = new Journey(routeOf(gb, 'london-euston', 'fort-william', 13.6), 1, {}), cm = cs.events.find(e => e.kind === 'morning')!;
   assert.ok(cm && cs.announcements.some(a => a.t === cm.t && a.text.startsWith('Good morning. We expect to arrive in Fort William at')));
   assert.ok(!cs.announcements.some(a => a.t > cm.t && a.t < cm.t + 30 && a.lang !== 'en-GB'));
   const day = new Journey(routeOf(gb, 'london-euston', 'fort-william', 0), 1, {});

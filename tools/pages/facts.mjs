@@ -8,6 +8,7 @@ import { register } from 'tsx/esm/api';
 
 register();
 const { Track } = await import('../../src/sim/route.ts');
+const { toXZ } = await import('../../src/sim/geo.ts');
 const { countryName } = await import('../../src/sim/zones.ts');
 const { summarise } = await import('../../src/sim/facts.ts');
 const { needs, plan, routeFor, morning } = await import('../../src/sim/network.ts');
@@ -69,7 +70,9 @@ export function rideScore(N, f) {
   const { rules, callsOff, findings, golden } = N.ride, body = N.bodies[f.corridor] ?? {}, ids = new Set(f.stops.map(s => s.id));
   let score = 0; const why = [];
   if (callsOff.has(f.corridor)) { score += rules.callsOffPlatform; why.push('calls off their platforms'); }
-  if (body.tier === 0) { score += rules.skeleton; why.push('a skeleton line'); }
+  // (a skeleton line's calls measured on the leg the game plays, iconicFacts; one with none to measure scores as unjudged)
+  if (body.tier === 0 && f.legCalls?.off.length) { score += rules.callsOffPlatform; why.push(`calls off their platforms (${f.legCalls.off.map(x => `${x.name} ${x.d} m`).join(', ')})`); }
+  else if (body.tier === 0 && !f.legCalls) { score += rules.skeleton; why.push('a skeleton line with no platforms to judge its calls by'); }
   for (const x of findings) if ([...x.places].some(p => ids.has(p))) { score += rules.openFinding; why.push(`open finding: ${x.text}`); }
   if ((body.paths?.main?.stations ?? []).some(s => golden.has(s.place))) score += rules.golden;
   return { score, why, pass: score >= rules.bar };
@@ -139,19 +142,77 @@ export async function iconicFacts(N, j) {
     // (the skeleton's lines and places it rides kept with the network's, for its stations' and line's pages)
     for (const [c, b] of Object.entries(parts.corridors)) if (b && !N.bodies[c]) N.bodies[c] = { ...b, tier: 0 };
     for (const [id, p] of Object.entries(route.places ?? {})) if (!N.net.places[id]) N.extra[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang ?? sk.net.places[id]?.lang };
-    const f = factsOfRoute(N, route, j.from, j.to);
-    return f && { ...f, at: j.at ?? null, ...(route.legs.some(l => l.sleeper) ? { night: await nightOf(route, f) } : {}) };
+    const skeleton = l => l.kind === 'rail' && (l.tier === 0 || (l.corridor ?? '').split('+').every(c => N.bodies[c]?.tier === 0));
+    const played = { ...route, legs: route.legs.map(l => (skeleton(l) ? { ...l, features: [...l.features, ...landmarksAlong(N, l, route.origin)] } : l)) };
+    const f = factsOfRoute(N, played, j.from, j.to);
+    return f && { ...f, at: j.at ?? null, legCalls: callsOnLeg(played, skeleton), ...(route.legs.some(l => l.sleeper) ? { night: await nightOf(route, f) } : {}) };
   } catch (e) { console.log(`pages: ${j.from} to ${j.to} doesn't plan (${e.message})`); return null; }
+}
+
+/** How far each call of a skeleton (tier 0) leg stands from its station's mapped platforms, on the leg the game plays
+ *  (its track in its frame, as src/sim/journey.ts lays it; the platforms the route carries, an outline or a mapped
+ *  edge): the same measure tools/line/stopping.mjs makes of a built line's paths, which reads only built places. Null
+ *  where no call of such a leg has a platform to measure against. */
+function callsOnLeg(route, skeleton) {
+  const ways = route.ways?.length ? route.ways[0].legs : null, out = { of: 0, off: [] }, p = { x: 0, z: 0, dx: 0, dz: 0 };
+  for (const leg of route.legs) {
+    if (!skeleton(leg) || (ways && !ways.includes(leg.id))) continue;
+    const origin = leg.frame?.origin ?? route.origin, track = new Track(leg.track, origin), xz = ([la, lo]) => toXZ(la, lo, origin);
+    for (const c of leg.calls) {
+      const plats = (route.places?.[c.place]?.platforms ?? []).filter(q => q.outline?.length > 2 || q.edge?.length > 1); if (!plats.length) continue;
+      track.at(c.at, p);
+      const d = Math.min(...plats.map(q => (q.outline?.length > 2 ? polyD(p, q.outline.map(xz)) : Math.min(...q.edge.slice(1).map((b, i) => segD(p, xz(q.edge[i]), xz(b)))))));
+      out.of++; if (d > LIMIT) out.off.push({ place: c.place, name: route.places[c.place].name, d: Math.round(d * 10) / 10 });
+    }
+  }
+  return out.of ? out : null;
+}
+const LIMIT = 4;
+const segD = (p, a, b) => { const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)); return Math.hypot(a.x + ex * t - p.x, a.z + ez * t - p.z); };
+const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+const polyD = (p, poly) => { if (inPoly(p, poly)) return 0; let d = Infinity; for (let i = 0; i < poly.length; i++) d = Math.min(d, segD(p, poly[i], poly[(i + 1) % poly.length])); return d; };
+
+/** The landmarks a skeleton (tier 0) leg passes where it runs on a built line (the skeleton itself maps none): each
+ *  built corridor's landmark worth a sight, where that corridor's track, at its nearest to the landmark, lies on the
+ *  leg's within ALONG m, measured to the leg's chainage there. By rule, for every leg; the side comes from where the
+ *  landmark stands, as for a built line's (src/sim/facts.ts). */
+function landmarksAlong(N, leg, routeOrigin) {
+  const ALONG = 25, origin = leg.frame?.origin ?? routeOrigin, track = new Track(leg.track, origin), seen = new Set(), out = [];
+  for (const [id, b] of Object.entries(N.bodies)) {
+    if (b.tier === 0 || b.mode || !N.net.corridors[id]) continue;
+    const marks = (b.features ?? []).filter(f => f.kind === 'landmark' && f.worth && f.at && f.name && !seen.has(f.name)); if (!marks.length) continue;
+    const path = b.paths?.[b.ref ?? 'main'] ?? b.paths?.main; if (!path?.track?.length) continue;
+    const first = toXZ(path.track[0][0], path.track[0][1], origin); if (Math.abs(track.nearest(first.x, first.z).offset) > 50_000) continue;
+    const own = new Track(path.track, origin), q = { x: 0, z: 0, dx: 0, dz: 0 };
+    for (const f of marks) {
+      const m = toXZ(f.at.lat, f.at.lon, origin); own.at(own.nearest(m.x, m.z).s, q);
+      const on = track.nearest(q.x, q.z, ALONG); if (!Number.isFinite(on.s) || Math.abs(on.offset) > ALONG) continue;
+      const half = Math.max(0, (f.to - f.from) / 2); seen.add(f.name);
+      out.push({ ...f, id: `${id}:${f.id}`, from: on.s - half, to: on.s + half });
+    }
+  }
+  return out;
 }
 
 /** A sleeper's night as the game plays it (src/sim/journey.ts): when it leaves and arrives on the clock, the stop it
  *  calls at first after the morning call (where you wake), and the countries it runs through, in order. */
 async function nightOf(route, f) {
   const { Journey } = await import('../../src/sim/journey.ts');
+  const { dawnOf } = await import('../../src/sim/dawn.ts');
   const jn = new Journey(route, 1, { alter: false }), hm = t => { const c = Math.round(((jn.start + t) % 86400 + 86400) % 86400 / 60); return `${String(Math.floor(c / 60) % 24).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`; };
   const first = jn.stops[0], last = jn.stops.at(-1), morning = jn.morningAt(), wake = morning === null ? null : jn.stops.find(st => st !== first && st.arr >= morning) ?? null;
   const countries = []; for (const st of f.stops) { const cc = countryOf(route.places[st.id]); if (countries.at(-1) !== cc) countries.push(cc); }
-  return { leaves: hm(first.dep), arrives: hm(last.arr), wake: wake && wake !== last ? wake.name : null, wakeIn: wake === last, countries };
+  // the night in order, as the game plays it: each call by the clock, the borders crossed, first light at the train (the
+  // sun past civil twilight, src/sim/dawn.ts) and the morning call
+  const steps = [{ t: first.dep, what: 'leave', name: first.name }];
+  for (const st of jn.stops.slice(1, -1)) steps.push({ t: st.arr, what: 'call', name: st.name });
+  for (const b of jn.leg.borders ?? []) steps.push({ t: jn.timeAt(b.at), what: 'border', country: b.to });
+  const dawn = dawnOf(jn); if (dawn !== null) steps.push({ t: dawn, what: 'dawn' });
+  if (morning !== null) steps.push({ t: morning, what: 'morning' });
+  steps.push({ t: last.arr, what: 'arrive', name: last.name });
+  const order = { leave: 0, call: 1, border: 2, dawn: 3, morning: 4, arrive: 5 };
+  const timeline = steps.filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t || order[a.what] - order[b.what]).map(({ t, ...x }) => ({ clock: hm(t), ...x }));
+  return { leaves: hm(first.dep), arrives: hm(last.arr), wake: wake && wake !== last ? wake.name : null, wakeIn: wake === last, countries, ...(dawn !== null ? { dawn: hm(dawn) } : {}), timeline };
 }
 
 /** The route the game plans for a journey (the morning's first train), or null. */
@@ -190,7 +251,9 @@ function profileOf(N, leg) {
 
 /** A page's score: how much real content it carries (the gate: docs/DESIGN.md, Journey and station pages). */
 export function journeyScore(f) {
-  return Math.min(6, f.sights.filter(s => s.kind === 'landmark').length) + Math.min(2, f.sights.filter(s => s.kind === 'river').length) * 0.5
+  // (a sleeper's night: its timeline by the clock, where you wake, first light, each border it crosses: up to 6)
+  const n = f.night, night = n ? 2 + (n.wake || n.wakeIn ? 1 : 0) + (n.dawn ? 1 : 0) + Math.min(2, n.countries.length - 1) : 0;
+  return night + Math.min(6, f.sights.filter(s => s.kind === 'landmark').length) + Math.min(2, f.sights.filter(s => s.kind === 'river').length) * 0.5
     + Math.min(3, f.structures.length) + (f.profile ? 2 : 0) + (f.stops.length >= 3 ? 1 : 0) + (f.distanceKm >= 3 ? 1 : 0) + 1;
 }
 export const JOURNEY_BAR = 12;

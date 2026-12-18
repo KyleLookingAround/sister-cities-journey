@@ -981,3 +981,47 @@ Artwork has given every iconic journey a page (647c32ce), so the three sleepers 
 - **The Caledonian:** the train over pale ground at the Spean, with a carved gap beside it, not under it. That's the skeleton's viaduct 165 m off the real bridge, as world-on-device found. The picture waits on that fix.
 - **The Nightjet:** no hero, so the rules pick its sight: the train on an open plain under hills. It's plain but not wrong.
 - **The golden views of the sleepers' heroes are pinned to their trains** (`run`), so a timetable change can't move them. Pinning Paris to Venice's view left it the same.
+
+## Round 47, continued (17 December, 23:30): the sleepers' lines and pages
+
+- **Phone budget along each sleeper** (16 points each, phone profile, Low, each after the world filled in): the Caledonian at most 185 calls and 0.71M triangles, the Nightjet 194 and 0.62M, the Simplon 163 and 0.77M. All within the phone's budget.
+- **Lines rated** (skeleton legs, rated by hand: `ratings.mjs auto` is for built lines):
+  - london-euston-fort-william, **4**, passes. Ridden end to end. Worst: the Spean Viaduct 165 m off its bridge.
+  - munchen-hauptbahnhof-roma-termini, **4**, passes. Ridden end to end. Worst: faint tunnel mouths.
+  - The Simplon's four legs (gare-de-lyon-lausanne, geneve-milano-centrale, milano-centrale-verona-porta-nuova, verona-porta-nuova-venezia-santa-lucia), **3.5** each, pass. Seen only at its key moments, mostly in the dark. Worst into Venice: the field shards on the lagoon.
+- **Pages:** the Simplon's is published, and its picture is at its hero: the train crossing the lagoon (picture.sight "linea ponte vecchio"). `page` is met. The Caledonian's and the Nightjet's aren't published yet (404). Locally, the Caledonian's picture misses the Spean, and the Nightjet's is captioned "crossing Bridge", an unnamed bridge (for artwork). `page` stays unmet for both.
+- **The sight's name:** "linea ponte vecchio" is OSM's name for the railway, not for the bridge. On a page, "Linea ponte vecchio" reads as a mistake (and Florence's Ponte Vecchio comes to mind). Better: a display name for the hero in iconic.json, such as "the lagoon viaduct", for artwork to show.
+- **Still noindex after the ratings:** the gate also wants content of 12 (each sleeper has 6) and a passing ride score (a skeleton line scores −5 or −6). So rating the lines alone can't lift it. For artwork and the coordinator.
+- **None reaches iconic:** the Caledonian and the Nightjet lack a hero, a published page and lights. The Simplon lacks an end-to-end ride and lights, and its lines are under 4.
+
+## Round 48 (18 December, 00:03): the merge, the goldens
+
+The merge brought water painted over every land cover (the lagoon's field shards), gorges carved under skeleton viaducts whatever the region, the world built a little each frame, Great Western's Class 150, artwork's night pages with hero display names ("the lagoon viaduct into Venezia"), and architecture's record of where each golden shot is taken from.
+
+- **Golden views, all 77:** 30 changed, 15 slight, 32 the same, no page errors. Most references were taken before shots kept their place, so the tool couldn't say which moved. By eye, nearly all moved: the seat at another point along the window (a window pillar now in rev-viaduct-seat, rev-levenshulme, rev-viaduct-dusk, channel-kent-rain and channel-portal-seat, and gone from west-highland-rannoch), or trains and cars elsewhere. Paddington's shed view looks down from another place. The rest are the deeper gorges at the Landwasser and the Spean, and the lagoon's water. 44 taken, now with their places kept. `stk-concourse` is still held: it now looks at grass beside a building, not the concourse (slice-polish).
+- **The lagoon:** the field shards are gone (e2b99611, the map's water over every land cover). Faint straight lines still cross the water where the field edges were. Paris to Venice's worst is updated, and stays at 4.
+
+## Round 48, continued (18 December, 02:00): Piccadilly's concourse
+
+- **A fault players see:** walking in from Piccadilly's entrance (Piccadilly→Stockport), the concourse's floor is grass and you walk beside the curved glass front on turf. Shot as a player on the phone: still so after 30 s with nothing pending. The concourse is built (legs/concourse, 7 meshes, 3,682 triangles), so its floor is under the ground.
+- **Since:** bisected between 87a5e312 (17 December, 12:00, paving) and 9350c42d (16:00, grass) to **3a19d825 "Rebuild five more lines from their own trains' end platforms"** (cities, landed in c86df133). It rebuilt network.json, Piccadilly's corridors among it. It's not one line of shared code, so it goes to cities. The first bisect blamed the wrong commit: the cut-off of 15 was below the 18–20 that moved shots score.
+- **A new check, concourse** (tools/checks/concourse.mjs): a sixth of the way along the walk in, once nothing is pending, the concourse is drawn (from `__view.perf()`) and the floor ahead isn't green (from the shot's colours). It passes on 87a5e312's build (floor 169, 165, 159) and fails on today's (74, 90, 54). Moved to cities' branch on the coordinator's word, to land green with the fix (it was d5182417 here); retake stk-concourse once it lands.
+- **The seat moving along the window:** west-highland-rannoch's shot changed train. On 87a5e312's build, today's golden tool finds caledonian-sleeper-long-…-1315 at that moment; now it's scotrail-semi-fast-…-1335. The seat moved because the timetable gave another train, not because a unit changed.
+- **The Nightjet's hero: Galleria La Fornace** (set in iconic.json), now that tier 0's tunnel mouths have headwalls (591c86a7). Judged on the game's May date, as the coordinator asked. Alongside as the train goes in, the mouth reads as a masonry headwall with the hill above it. Fasciano's reads less well, with a road and a slope in front. It's passed at about 07:18: in daylight in May, in twilight in deep winter. Golden view nightjet-la-fornace, pinned to the Nightjet's run, taken. `hero` is met.
+- **But its page picture misses the mouth:** the picture tool frames a tunnel from above, 50 m before the mouth. Here that's the train in the cutting, with the mouth off the right edge, in dim light. For artwork: frame a tunnel hero from alongside, with the mouth in view.
+- **The sleepers' pages, live (18 December, 03:00):** with the ratings landed (a9f5b1f3 on main), the Caledonian's and the Nightjet's pages are published without noindex. The Simplon's stays noindex, held back only by its Mestre call standing 4.3 m off the platform. `page` stays unmet for both live pages:
+  - **The Nightjet's page has no picture yet:** no `picture` in its facts.json, and view.jpg is a 404. Artwork's reframing (8761d130) awaits the next publish's render.
+  - **The Caledonian's picture shows trees screening the train** at the Spean. It waits on skeleton-europe's chainage fix (d9626e29), then a retake.
+
+## Round 49 (18 December, 06:03): Piccadilly level, the goldens
+
+The merge brought cities' grade cap (46077c0: each line's rail at what it can climb, a terminus deck at the line's level) and the concourse fix with its check (3014ad8), data bundle 1fda20aadc98, hedges kept out of open water, artwork's tunnel pictures from alongside, and architecture's cameras held at the rail's own level.
+
+- **Golden views, all 77:** 30 changed and 15 slight, none with errors. The tool now says which moved. Dawlish, Liguria, Aveiro, Devon, Larisa and the Spean were another moment, train or camera place (the lagoon too: the Simplon's run is now 23:12). Changed in look:
+  - **Piccadilly, as cities said:** the grass between the platforms is gone (rev-picc-platform, stk-picc-shed). The deck is one level, and the night view now has the platform at level (stk-picc-night). The approach shows its wires and gantries (stk-approach).
+  - **The concourse is back on paving** (stk-concourse, retaken). It now stands about 8 m higher, at the line's level. A sixth of the way in, the board is just out of view; halfway, both departure boards are over the barriers.
+  - The rest are small: Brighton's town round the pier, the Landwasser's gorge, Paddington's and Victoria's platforms. Nothing wrong seen.
+  - 45 taken.
+- **Parson's Tunnel at Dawlish** (the map's unnamed tunnel at 21.8 km, now 7.5 m up on the sea wall): from alongside, the train runs along the wall into the red headland. It reads. A fixed camera there stood inside the cliff, so no view is kept.
+- **The Channel Tunnel's Folkestone portal** (channel-portal, -seat, -dusk): only slight changes, nothing wrong seen.
+- **Still waiting:** the live page's paving and board until main publishes 46077c0; the Spean until skeleton-europe's chainage fix (d9626e29) lands.

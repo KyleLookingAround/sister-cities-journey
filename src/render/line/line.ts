@@ -42,6 +42,63 @@ const WIRES_NEAR = 170;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
 const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
+/** A drawn piece of track's place on one lattice along the line, whatever piece it's drawn in: `at(s)`, the chainage of
+ *  the route's rail leg whose track is nearest (counted the way the piece runs), read every ANCHOR m along the piece and
+ *  taken as running evenly between; or, for a piece across every leg (a junction's other line), the distance along its
+ *  own direction in the frame. Its sleepers lie half a gap past each multiple of the gap in it (sleepersOf), and its bed's
+ *  texture runs by it (ribbon), less `base`, a whole number of the texture's lengths, to keep the numbers small. The
+ *  route's legs, not the drawing leg's or its section's own track: laid from each piece's own start, or by the chainage
+ *  of whichever leg or section drew it, the sleepers and the ballast moved with which was built first (onceOnly), and
+ *  two shots of Box Tunnel's west mouth from one build differed by 2% of the picture; and one reading at the piece's
+ *  start left them 4 cm apart on a curve from two starts (18 December). Pieces of one track meeting end to end share
+ *  the lattice: no sleeper twice at the join (a piece lays from 0 up to but not at its length), none missing. Made once
+ *  a piece. */
+type Lattice = { at(s: number): number; base: number; ss: Float64Array; lo: Float64Array; hi: Float64Array };
+const latticeRefs = new WeakMap<object, Track[]>(), lattices = new WeakMap<object, Lattice>();
+const ANCHOR = 25;
+/** m of line a repeat of the shoulders' ballast texture. */
+const SHOULDER_ALONG = 1.2;
+function latticeOf(P: { length: number; at(s: number): { x: number; z: number; dx: number; dz: number } }, route: RouteDef): Lattice {
+  const had = lattices.get(P); if (had) return had;
+  let refs = latticeRefs.get(route.legs);
+  if (!refs) { refs = route.legs.flatMap(l => (l.kind === 'rail' && l.track.length > 1 ? [new Track(l.track, route.origin)] : [])); latticeRefs.set(route.legs, refs); }
+  const L = P.length, n = Math.max(1, Math.ceil(L / ANCHOR)), ss = new Float64Array(n + 1);
+  // the chainage at the piece's s: on the nearest leg's track, signed the way the piece runs (null across every leg)
+  const read = (s: number, t?: Track, sign?: number): { t: Track; sign: number; c: number } | null => {
+    const p = P.at(s);
+    if (t) return { t, sign: sign!, c: sign! * t.nearest(p.x, p.z).s };
+    let best: { t: Track; s: number; d: number } | null = null;
+    for (const r of refs!) { const q = r.nearest(p.x, p.z), d = Math.abs(q.offset); if (!best || d < best.d - 1e-6) best = { t: r, s: q.s, d }; }
+    if (!best) return null;
+    const m = best.t.at(best.s), dot = p.dx * m.dx + p.dz * m.dz;
+    return Math.abs(dot) > 0.7 ? { t: best.t, sign: Math.sign(dot), c: Math.sign(dot) * best.s } : null;
+  };
+  // each stretch between anchors on its own leg's reading at both ends; the next stretch starts from its own reading
+  // (the same point, the same number, but for where the nearest leg changes)
+  const lo = new Float64Array(n), hi = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    const s0 = k * ANCHOR, s1 = Math.min(L, s0 + ANCHOR), a = read(s0), b = a && read(s1, a.t, a.sign);
+    if (a && b && b.c > a.c) { lo[k] = a.c; hi[k] = b.c; }
+    else { const p = P.at(s0); lo[k] = p.x * p.dx + p.z * p.dz; hi[k] = lo[k]! + (s1 - s0); }
+    ss[k] = s0; ss[k + 1] = s1;
+  }
+  const at = (s: number) => {
+    const k = Math.max(0, Math.min(n - 1, Math.floor(s / ANCHOR))), s0 = ss[k]!, s1 = ss[k + 1]!;
+    return lo[k]! + (hi[k]! - lo[k]!) * (s1 > s0 ? (s - s0) / (s1 - s0) : 0);
+  };
+  const out: Lattice = { at, base: Math.floor(lo[0]! / BED_ALONG) * BED_ALONG, ss, lo, hi };
+  lattices.set(P, out); return out;
+}
+/** A piece's sleepers (m along it), half a gap past each multiple of the gap in its lattice (latticeOf). */
+function sleepersOf(P: { length: number; at(s: number): { x: number; z: number; dx: number; dz: number } }, route: RouteDef): number[] {
+  const g = M.sleeperGap, lat = latticeOf(P, route), out: number[] = [];
+  for (let k = 0; k < lat.lo.length; k++) {
+    const s0 = lat.ss[k]!, s1 = lat.ss[k + 1]!, c0 = lat.lo[k]!, c1 = lat.hi[k]!;
+    if (!(c1 > c0)) continue;
+    for (let v = Math.ceil((c0 - g / 2) / g) * g + g / 2; v < c1; v += g) { const s = s0 + (v - c0) / (c1 - c0) * (s1 - s0); if (s >= s0 && s < s1) out.push(s); }
+  }
+  return out;
+}
 const RAIL_BLOCK = 1000;    // m: the rails' heads beyond the sleepers (to M.railLod) of every track in a block of this size are one mesh
 
 /** Each track drawn once, whichever legs map it: a leg's pieces of track (and any stretch of one) within ONCE m of a track
@@ -512,7 +569,7 @@ function buildTracks(ctx: LineCtx): void {
     // would overlap (a turnout, a crossover's ends), the track first in precedence carries long timbers under both
     // and the other lays none, as on the real thing.
     const ti = ctx.tracks.indexOf(t);
-    for (let s = M.sleeperGap / 2; s < P.length; s += M.sleeperGap) {
+    for (const s of sleepersOf(P, ctx.route)) {
       const p = P.at(s), y = ctx.railY(p.x, p.z) - M.railH - M.sleeperH / 2, rx = -p.dz, rz = p.dx;
       // (in the street the rails are set in the paving: no sleepers to see)
       if (ctx.street?.(p.x, p.z)) continue;
@@ -603,10 +660,10 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx, street 
     }
     return;
   }
-  // the bed: across [-half, half] at top
-  const bi: number[] = [];
+  // the bed: across [-half, half] at top, its texture (the sleepers painted on) by the line's lattice, as the sleepers
+  const bi: number[] = [], lat = latticeOf(t.path, ctx.route), shoulderBase = Math.floor(lat.lo[0]! / SHOULDER_ALONG) * SHOULDER_ALONG;
   for (const f of co) {
-    const y = f.y - top, v = f.s / BED_ALONG;
+    const y = f.y - top, v = (lat.at(f.s) - lat.base) / BED_ALONG;
     bi.push(cp.bed.v(f.x - f.rx * half, y, f.z - f.rz * half, 0, 1, 0, 0, v), cp.bed.v(f.x + f.rx * half, y, f.z + f.rz * half, 0, 1, 0, 1, v));
   }
   for (let i = 0; i + 1 < co.length; i++) cp.bed.quad(bi[2 * i]!, bi[2 * i + 1]!, bi[2 * i + 3]!, bi[2 * i + 2]!);
@@ -618,7 +675,8 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx, street 
       // a gentle cess, so between neighbouring tracks the ballast reads as one bed
       const gy = Math.max(f.y - top - 0.6, Math.min(f.y - top - 0.3, ctx.ground.heightAt(ox, oz) - 0.05));
       const nx = f.rx * side * 0.5, nz = f.rz * side * 0.5;
-      si.push(cp.shoulder.v(ex, f.y - top, ez, nx, 0.85, nz, f.s / 1.2, 0), cp.shoulder.v(ox, gy, oz, nx, 0.85, nz, f.s / 1.2, 0.9));
+      const u = (lat.at(f.s) - shoulderBase) / SHOULDER_ALONG;
+      si.push(cp.shoulder.v(ex, f.y - top, ez, nx, 0.85, nz, u, 0), cp.shoulder.v(ox, gy, oz, nx, 0.85, nz, u, 0.9));
     }
     for (let i = 0; i + 1 < co.length; i++) side > 0 ? cp.shoulder.quad(si[2 * i]!, si[2 * i + 1]!, si[2 * i + 3]!, si[2 * i + 2]!) : cp.shoulder.quad(si[2 * i]!, si[2 * i + 2]!, si[2 * i + 3]!, si[2 * i + 1]!);
   }

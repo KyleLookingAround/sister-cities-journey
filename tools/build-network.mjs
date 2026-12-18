@@ -42,7 +42,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync,
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
-import { OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
+import { OPERATOR_NOW, runTimes, slug as coreSlug, hash, unitFor, rowOf } from './line/core.mjs';
 import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
 
 import { prepareCountry, preparePlatforms, prepareBridges, readBridges, closeBoundaries, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
@@ -51,7 +51,7 @@ import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-m
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
-const { encodeLine, translit, ukrainian } = await import('../src/sim/skeleton.ts');
+const { encodeLine, decodeLine, metres, translit, ukrainian } = await import('../src/sim/skeleton.ts');
 /** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
 const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
@@ -329,6 +329,19 @@ function bridgeAt(P, i0, i1) {
   const best = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   return best ? (best.tags.name ?? best.tags['name:en'] ?? '') : '';
 }
+/** A chainage along the fine track (points P, chainage ss) as the same point's along the line kept of it (`keep`, the
+ *  points `kept`), measured as the page measures the line it decodes: between two kept points, in proportion. */
+function chainageOn(P, ss, keep, kept) {
+  const dec = decodeLine(encodeLine(kept)), idx = [], kc = [0];
+  for (let i = 0; i < P.length; i++) if (keep[i]) idx.push(i);
+  for (let k = 1; k < dec.length; k++) kc.push(kc[k - 1] + metres(dec[k - 1], dec[k]));
+  return s => {
+    if (s <= ss[idx[0]]) return 0;
+    let lo = 0, hi = idx.length - 1; if (s >= ss[idx[hi]]) return kc[hi] + (s - ss[idx[hi]]);
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ss[idx[m]] <= s) lo = m; else hi = m; }
+    const a = ss[idx[lo]], b = ss[idx[hi]]; return kc[lo] + (kc[hi] - kc[lo]) * ((s - a) / ((b - a) || 1));
+  };
+}
 /** Where a track (points P, chainage ss) crosses from one country built to another, by their national boundaries:
  *  [chainage, the country left, the country entered], each found to a metre or so between the last point in one and
  *  the first in the next (a stretch outside every country built, the sea or one not built, left to the next it enters),
@@ -548,6 +561,7 @@ const intervalOf = t => { const v = t.interval; if (!v) return null; const m = S
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
+const unitsFrom = {}, kindsNamed = {}, KIND_OF = JSON.parse(readFileSync(join(root, 'src/data/network/kinds.json'), 'utf8')).relations;
 let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
@@ -631,7 +645,9 @@ for (const rel of rels2) {
   // high speed, a long line with its stops far apart (20 km on average) intercity
   const fastLen = spd.reduce((a, v, i) => a + (v && v >= 155 ? ss[i] - ss[i - 1] : 0), 0), kind0 = kindOf(t);
   const night = nightOf(t, total, stops[0].cc);
-  const kind = night === 'sleeper' ? 'long' : kind0 === 'regional!' ? 'regional' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
+  // (a kind the rule gets wrong named in data, by relation, with its source: src/data/network/kinds.json)
+  const kindNamed = KIND_OF[rel.id]?.kind; if (kindNamed) kindsNamed[stops[0].cc] = (kindsNamed[stops[0].cc] ?? 0) + 1;
+  const kind = kindNamed ? (kindNamed === 'regional' ? 'regional' : 'long') : night === 'sleeper' ? 'long' : kind0 === 'regional!' ? 'regional' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
   const isWired = wiredLen > 0.6 * total;
   const dflt = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length / 5) * 5 : (isWired ? 75 : 60);
   if (spd[1] === null) spd[1] = dflt;
@@ -660,6 +676,14 @@ for (const rel of rels2) {
     const keep = simplify(P, 3, all.map(x => ss.indexOf(x.at)).filter(i => i >= 0));
     const kept = P.filter((_, i) => keep[i]), crossings = bordersOf(P, ss);
     if (crossings.length) crossed++;
+    // everything along it measured again along the line it carries (as decoded, the page's own measure), not the finer
+    // track before it was simplified: that one is longer by its corners, about 0.017 per cent, so a structure drifted
+    // ahead of where it is (the Spean Viaduct 156 m past the River Spean, 907 km from Euston)
+    const along = chainageOn(P, ss, keep, kept), at = v => Math.round(along(v));
+    for (const x of all) x.at = along(x.at);
+    for (const r of speeds) r[0] = at(r[0]); for (const r of electrified) r[0] = at(r[0]);
+    for (const f of feats) { f[2] = at(f[2]); f[3] = at(f[3]); }
+    for (const b of crossings) b[0] = at(b[0]);
     line = { key, stations: all, ids: stIds, first: stops[0], last: stops[stops.length - 1], osm: rel.id, km: Math.round(total / 100) / 10,
       body: { line: encodeLine(kept), speeds, ...(electrified.length ? { electrified } : {}), stations: all.map(x => [x.s.id, Math.round(x.at)]), ...(gauge !== 1435 ? { gauge } : {}), ...(feats.length ? { features: feats } : {}), ...(crossings.length ? { borders: crossings } : {}) },
       region: stops[0].region, name: `${stops[0].name} to ${stops[stops.length - 1].name}` };
@@ -667,10 +691,12 @@ for (const rel of rels2) {
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
   const cc = stops[0].cc, country = COUNTRIES[cc], op = terOf(opOf(t, kind, cc, night), stops);
-  // (a country with no fast or long unit of its own runs its intercity's, else its everyday one)
-  const u0 = kind === 'fast' && country.units.fast ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : (kind === 'long' || kind === 'fast') && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
-  // (a sleeper runs as the country's intercity would, in sleeper coaches)
-  const u = night === 'sleeper' ? { ...(country.units.long ?? (isWired ? country.units.electric : country.units.diesel)), ...SLEEPER_UNIT } : u0;
+  // its unit by the one rule for every country (tools/line/core.mjs unitFor): OSM's route tags, its operator's row,
+  // else the labelled generic stand-in of its kind; never a particular class nothing gave it. A sleeper runs as its
+  // operator's sleeper where the row has one (the Caledonian's Mark 5s), else in the generic sleeper coaches
+  const u0 = unitFor({ op, kind, wired: isWired, gauge, tags: t, relation: rel.id, highSpeed: fastLen > 0.25 * total });
+  const u = night === 'sleeper' && !rowOf(op)?.sleeper ? { ...u0, ...SLEEPER_UNIT, from: 'generic', why: 'The generic sleeper coaches, a stand-in until a particular one is drawn.' } : u0;
+  unitsFrom[cc] ??= {}; unitsFrom[cc][u.from] = (unitsFrom[cc][u.from] ?? 0) + 1;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));
   const callStops = callIdx.map((i, k) => ({ at: line.stations[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 }));
   // (a sleeper's times true and its calls longer, set down and picked up)
@@ -694,9 +720,11 @@ for (const rel of rels2) {
   patterns.push({ key: `${key}|${op}`, line, u, every, night, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
     ...when, ...(night === 'sleeper' ? { minRide: SLEEPER_MIN_RIDE } : {}), ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. ${night === 'sleeper' ? ' A sleeper: once a night, timed to arrive in the morning, by rule; its coaches generic.' : `The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.`}` });
-  units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
+  units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: u.from === 'generic' ? 'A labelled stand-in of its kind, no particular class (tools/line/core.mjs, unitFor).' : u.why };
   }
 }
+console.log(`kinds named in src/data/network/kinds.json: ${Object.entries(kindsNamed).sort().map(([cc, n]) => `${cc} ${n}`).join(', ') || 'none'}`);
+console.log(`units by where they come from: ${Object.entries(unitsFrom).sort().map(([cc, n]) => `${cc} ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('; ')}`);
 console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries`);
 
 // a train OSM names no operator for (a line's relation): the commonest operator of the trains calling at its stations
