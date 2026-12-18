@@ -163,7 +163,25 @@ async function renderAll(dir, results) {
           else { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * c.seat[0], c.seat[1]); }
         }, v.camera);
         await page.waitForTimeout(600);
-        const settled = await settle(page);
+        let settled = await settle(page);
+        // by chainage (window.__view.poseOn): the heights from the rail's profile, known once the world round both
+        // chainages is in; a camera never held fails the view rather than shooting from wherever it was
+        if (v.camera.on) {
+          const posed = await page.evaluate(c => {
+            const m = window.__view.strip.marks().find(x => new RegExp(c.feature, 'i').test(x.name));
+            if (!m) return { found: false };
+            const end = c.end === 'from' ? m.from ?? m.s : c.end === 'to' ? m.to ?? m.s : m.s;
+            return { found: true, s: end + (c.along ?? 0), look: end + (c.lookAlong ?? 0) };
+          }, v.camera.on);
+          if (!posed.found) throw new Error(`no feature on the line matches ${v.camera.on.feature}: no shot taken`);
+          let held = false;
+          for (let k = 0; k < 6 && !held; k++) {
+            held = await page.evaluate(([p, c]) => window.__view.poseOn(p.s, c.across ?? 0, c.up ?? 3, p.look, c.lookAcross ?? 0, c.lookUp ?? 3), [posed, v.camera.on]);
+            if (!held) settled = await settle(page) && settled;
+          }
+          if (!held) throw new Error(`the rail's level at chainage ${Math.round(posed.s)} never came in: no shot taken`);
+          settled = await settle(page) && settled;
+        }
         await page.waitForTimeout(1500);
         // hold the clock and step it: the eases end the same way each time
         await page.evaluate(() => new Promise(r => { window.__hold = window.__frameT; requestAnimationFrame(() => r()); }));

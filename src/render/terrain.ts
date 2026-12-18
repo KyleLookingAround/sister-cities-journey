@@ -196,15 +196,19 @@ export class RailLine {
   }
   /** The rail level (m above Ordnance Datum) nearest (x, z): of the nearest segments the first in the line's order. The
    *  cell's segments are looked at nearest its centre first, and no further once one is too far from the centre to be
-   *  nearer than the best (x, z is within the cell's half diagonal of its centre; a centimetre spare). */
-  level(x: number, z: number): number {
-    if (this.xs.length < 2) return this.ys[0] ?? 0;
+   *  nearer than the best (x, z is within the cell's half diagonal of its centre; a centimetre spare). With `reach`, NaN
+   *  where no rail in yet is within that many metres: otherwise a stretch not streamed in yet answers with the level of
+   *  whatever rail is in nearest, kilometres off (Box Tunnel's mouth read 32.26 m, the level by Bath, till its own came
+   *  in at 45.7, 18 December). */
+  level(x: number, z: number, reach = Infinity): number {
+    if (this.xs.length < 2) return reach < Infinity ? NaN : this.ys[0] ?? 0;
     const [l, dc] = this.at(x, z), stop = RailLine.CELL * Math.SQRT1_2 + 0.01;
     let best = Infinity, bk = 0, bt = 0;
     for (let q = 0; q < l.length; q++) {
       if (dc[q]! - stop > Math.sqrt(best)) break;
       const k = l[q]!, d = this.d2(k, x, z); if (d < best || (d === best && k < bk)) { best = d; bk = k; bt = T_OUT; }
     }
+    if (best > reach * reach) return NaN;
     return this.ys[bk]! + (this.ys[bk + 1]! - this.ys[bk]!) * bt;
   }
   /** How far (x, z) is from the line, m. */
