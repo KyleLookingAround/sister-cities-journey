@@ -5,7 +5,8 @@
 //   its tunnels and across its viaducts, smoothed over 300 m; a leg on a track another leg already levelled (within
 //   20 m, the line the other way, or a built line's rail on a journey from tiled lines onto skeleton ones) takes that level. With no heights, the leg's own profile if it has one, else level.
 // - The formation: within 12 m of a track the rail level less 0.6 m, eased back to the ground by 30 m: the cuttings
-//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it, never less than the bore and some cover), only cut on a viaduct or over
+//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it, never less than the bore and some cover, eased
+//   from the cutting over its first MOUTH_BLEND m so its mouth meets it without a step), only cut on a viaduct or over
 //   an underbridge (the road under it keeps its level); under a viaduct, cut to its height over what it crosses (the
 //   map's, else the shared rule's, viaductDrop in src/world/build/rules.ts), so its arches stand clear.
 // - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
@@ -27,6 +28,9 @@ const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
 const FLAT = 40;                           // m above the datum: the rail with no heights and no profile
 const SLOPE = Math.tan(40 * Math.PI / 180);   // the formation's cut and fill faces at most this steep (40 degrees)
 const COVER = 9;                           // m over a tunnel's rail: its bore (6 m high, src/render/tunnels.ts) and some ground
+/** m into a tunnel over which the ground eases from the cutting before its mouth to the hill over its bore (before,
+ *  the two met in a step as high as the cover beside the mouth: La Fornace's dark slabs, 18 December). */
+const MOUTH_BLEND = 24;
 const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
 
 // ---- the tiles' text encoding (decodeGrid in src/render/terrain.ts) ----
@@ -51,7 +55,7 @@ function noise(x: number, z: number): number {
 
 /** One leg's rail, levelled: its points every STEP m, their levels, and what each is in (1 a tunnel, 2 a viaduct); on
  *  a viaduct, how far it stands over what it crosses (`drop`, m; NaN where nothing says: viaductDrop). */
-interface Rail { xs: Float64Array; zs: Float64Array; ys: Float64Array; inside: Uint8Array; drop?: Float32Array }
+interface Rail { xs: Float64Array; zs: Float64Array; ys: Float64Array; inside: Uint8Array; drop?: Float32Array; into?: Float32Array }
 
 /** The rails' nearest point to anywhere, quickly: a 50 m grid of segments within 40 m of each cell. */
 class RailIndex {
@@ -68,13 +72,16 @@ class RailIndex {
     }
   }
   /** The nearest rail point within 40 m: distance, level and what it's in; d Infinity beyond. */
-  near(x: number, z: number, out: { d: number; y: number; inside: number; drop?: number }): typeof out {
-    out.d = Infinity; out.y = 0; out.inside = 0; out.drop = NaN;
+  near(x: number, z: number, out: { d: number; y: number; inside: number; drop?: number; into?: number; od?: number; oy?: number }): typeof out {
+    out.d = Infinity; out.y = 0; out.inside = 0; out.drop = NaN; out.into = Infinity; out.od = Infinity; out.oy = 0;
     const l = this.cells.get((Math.floor(x / 50) + 40000) * 80000 + (Math.floor(z / 50) + 40000)); if (!l) return out;
     for (const id of l) {
       const r = this.rails[Math.floor(id / 1e6)]!, k = id % 1e6, ax = r.xs[k]!, az = r.zs[k]!, ex = r.xs[k + 1]! - ax, ez = r.zs[k + 1]! - az;
       const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9))), d = Math.hypot(ax + ex * t - x, az + ez * t - z);
-      if (d < out.d) { out.d = d; out.y = r.ys[k]! + (r.ys[k + 1]! - r.ys[k]!) * t; out.inside = t < 0.5 ? r.inside[k]! : r.inside[k + 1]!; out.drop = r.drop ? r.drop[t < 0.5 ? k : k + 1]! : NaN; }
+      if (d < out.d) { out.d = d; out.y = r.ys[k]! + (r.ys[k + 1]! - r.ys[k]!) * t; out.inside = t < 0.5 ? r.inside[k]! : r.inside[k + 1]!; out.drop = r.drop ? r.drop[t < 0.5 ? k : k + 1]! : NaN; out.into = r.into ? r.into[k]! + (r.into[k + 1]! - r.into[k]!) * t : Infinity; }
+      // (and the nearest out in the open, a plain railway's: another track's cutting beside a tunnel)
+      // beside it, not beyond the end of its open run (its own mouth: the hill over its own bore stays)
+      if (d < out.od! && r.inside[k] === 0 && r.inside[k + 1] === 0 && (t < 1 || (r.inside[k + 2] ?? 0) === 0) && (t > 0 || (r.inside[k - 1] ?? 0) === 0)) { out.od = d; out.oy = r.ys[k]! + (r.ys[k + 1]! - r.ys[k]!) * t; }
     }
     return out;
   }
@@ -139,7 +146,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       const pr = leg.profile;
       ys = Float64Array.from({ length: n }, (_, k) => { const s = k * STEP; let i = 0; while (i < pr.length - 2 && pr[i + 1]![0] < s) i++; const [s0, y0] = pr[i]!, [s1, y1] = pr[Math.min(pr.length - 1, i + 1)]!; return s1 > s0 ? y0 + (y1 - y0) * Math.max(0, Math.min(1, (s - s0) / (s1 - s0))) : y0; });
     } else ys = new Float64Array(n).fill(FLAT);
-    const inside = new Uint8Array(n), drop = new Float32Array(n).fill(NaN);
+    const inside = new Uint8Array(n), drop = new Float32Array(n).fill(NaN), into = new Float32Array(n).fill(Infinity);
     for (const f of leg.features) {
       if ((f.kind !== 'tunnel' && f.kind !== 'viaduct') || f.to <= f.from) continue;
       const k0 = Math.max(0, Math.floor((f.from - 10) / STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / STEP));
@@ -153,7 +160,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       // ground is always a coarse model, which fills the valley under it; the Spean Viaduct's arches stood buried, 17 December)
       const h = f.kind !== 'viaduct' ? NaN : typeof f.detail?.height === 'number' ? f.detail.height
         : viaductDrop(f.to - f.from, { coarse: true, mode: leg.mode, river: leg.features.some(w => w.kind === 'river' && w.from >= f.from - 10 && w.from <= f.to + 10), crosses: f.detail?.crosses, name: f.name });
-      for (let k = Math.max(0, Math.ceil((f.from + pad) / STEP)); k <= Math.min(n - 1, Math.floor((f.to - pad) / STEP)); k++) { inside[k] = f.kind === 'tunnel' ? 1 : 2; if (h === h) drop[k] = h; }
+      for (let k = Math.max(0, Math.ceil((f.from + pad) / STEP)); k <= Math.min(n - 1, Math.floor((f.to - pad) / STEP)); k++) { inside[k] = f.kind === 'tunnel' ? 1 : 2; if (h === h) drop[k] = h; if (f.kind === 'tunnel') into[k] = Math.max(0, Math.min(k * STEP - f.from - pad, f.to - pad - k * STEP)); }
     }
     // an underbridge (a road, a stream under the line; marked 6): the ground under it only cut, never filled, and cut
     // to UNDER m below the rail, so a road under the deck has the headroom a coarse model's smoothed ground hides, and
@@ -178,7 +185,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // a suspension railway: SUSPENDED_RISE over the ground, which is left as it is under it (4)
     if (leg.mode === 'suspended') for (let k = 0; k < n; k++) { ys[k] = ys[k]! + SUSPENDED_RISE; inside[k] = 4; }
     if (leg.mode === 'ferry') { let lo = Infinity; for (let k = 0; k < n; k++) lo = Math.min(lo, under[k] === under[k] ? under[k]! : Infinity); if (!Number.isFinite(lo)) lo = ys[0]!; for (let k = 0; k < n; k++) { ys[k] = lo; inside[k] = 4; } }
-    rails.push({ xs, zs, ys, inside, drop });
+    rails.push({ xs, zs, ys, inside, drop, into });
   }
   const index = new RailIndex(rails);
   const core = opts.core;
@@ -195,7 +202,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
   const levelFar = (x: number, z: number): number => { let best = Infinity, y = FLAT; for (const [a, b, c] of coarse) { const d = (a - x) ** 2 + (b - z) ** 2; if (d < best) { best = d; y = c; } } return y; };
   const flat = !dem;
   // ---- the ground with the formation ----
-  const near = { d: 0, y: 0, inside: 0, drop: NaN }, wet = { level: NaN, d: 0 };
+  const near = { d: 0, y: 0, inside: 0, drop: NaN, into: Infinity, od: Infinity, oy: 0 }, wet = { level: NaN, d: 0 };
   // (whether the last point groundAt read is inside the map's water with a level of its own, the sea, a lagoon, a lake:
   // the grids mark it, and the ground is drawn the water's colour there)
   let wetAt = false;
@@ -219,15 +226,28 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // over a tunnel the hill stays, and is never lower than its bore and some cover (where the heights are given up,
     // flat by rule, or a coarse model has smoothed a ridge away, the bore stood proud of the ground as a wall), eased out
     // from 16 m off the line to 40 m (wide enough for the 32 m blocks to carry it)
-    if (near.inside === 1 && near.d < 40) { const t = Math.max(0, Math.min(1, (near.d - 16) / 24)); return Math.max(g, near.y + COVER * (1 - t * t * (3 - 2 * t))); }
+    if (near.inside === 1 && near.d < 40) {
+      const t = Math.max(0, Math.min(1, (near.d - 16) / 24)), hill = Math.max(g, near.y + COVER * (1 - t * t * (3 - 2 * t)));
+      // (near its mouth, eased from the cutting before it: MOUTH_BLEND)
+      let y = hill;
+      if (near.into < MOUTH_BLEND) { const u = near.into / MOUTH_BLEND, w = u * u * (3 - 2 * u); y = formed(g, near.y - 0.6, near.d, false) * (1 - w) + hill * w; }
+      // another track out in the open beside it keeps its cutting: the cover over this one's bore never stands in it
+      // (where two tracks part at a mouth, La Fornace's, the hill over one stood as dark slabs beside the other's cutting)
+      return near.od < 30 + 40 ? Math.min(y, formed(g, near.oy - 0.6, near.od, true)) : y;
+    }
     if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
-    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.inside === 6 ? near.y - UNDER : near.inside === 2 && near.drop === near.drop ? near.y - near.drop : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
-    // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing
-    // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff); on a
-    // hillside too high for that within the 70 m reach, as steep as it takes to meet it there, so it never ends in a step
-    const lim = Math.max(0, near.d - 12) * Math.max(SLOPE, Math.abs(g - f) / 58), h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
-    if (near.d > 30 && Math.abs(g - f) <= lim) return g;
-    return near.inside === 2 || near.inside === 6 ? Math.min(g, h) : h;
+    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.inside === 6 ? near.y - UNDER : near.inside === 2 && near.drop === near.drop ? near.y - near.drop : near.y - 0.6;
+    return formed(g, f, near.d, near.inside === 2 || near.inside === 6);
+  };
+  /** The ground g at d from the track with the formation at f: the cut's and the fill's faces no steeper than SLOPE
+   *  (40 degrees) from the formation's edge: beyond the easing they run on until they meet the ground (a coarse model's
+   *  hillside eased over 18 m stood up as a cliff); on a hillside too high for that within the 70 m reach, as steep as
+   *  it takes to meet it there, so it never ends in a step. cutOnly: never filled (a viaduct, an underbridge). */
+  const formed = (g: number, f: number, d: number, cutOnly: boolean): number => {
+    const t = Math.max(0, Math.min(1, (d - 12) / 18)), e = t * t * (3 - 2 * t);
+    const lim = Math.max(0, d - 12) * Math.max(SLOPE, Math.abs(g - f) / 58), h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
+    if (d > 30 && Math.abs(g - f) <= lim) return g;
+    return cutOnly ? Math.min(g, h) : h;
   };
   // a grid's samples, and where it's given a key and a record, its samples in the map's water as runs (TerrainData's
   // sea: alternately land and sea from land, base 36, joined by dots), so the lagoon at Venice, a loch or a bay away from
