@@ -12,8 +12,8 @@
 // London's calls and its lit suburbs at real time and the look rate), as far as the world lets it: on every free frame
 // (the world not behind, the schedule over the chosen rate) the pace runs at the schedule's rate or the clock's cap
 // (how fast the world lets it run, eased down while it's behind and back up after, src/app/clock.ts), whichever is
-// lower, and never under the chosen rate (as the clock has it: held at 1 while the world is behind, and given back
-// after), within FOLLOW. It used to ask for over 16x somewhere in the stretch, and on a
+// lower (the chosen rate kept meanwhile but not a floor, src/app/clock.ts pacing; outside the pace's hours never under
+// it), within FOLLOW. It used to ask for over 16x somewhere in the stretch, and on a
 // slow runner the stretch from 9 to 18 minutes held at 16x twice, the cap down for a world that was behind (18 December):
 // the runner, not the pace. A pace held under its cap fails wherever the cap is up; too few free frames fails as well,
 // rather than passing on nothing.
@@ -50,7 +50,7 @@ export default async function ({ open, ok, side, slow = 1 }) {
             // schedule or the cap, whichever is lower, never under the chosen rate)
             if (n?.behind) s.behind++;
             else if (n && n.rate > 16.5) {
-              const should = Math.max(j.rate, Math.min(n.rate, n.cap)); s.free++; s.freePeak = Math.max(s.freePeak, n.ran); if (should > 17) s.up++;
+              const should = n.pacing ? Math.min(n.rate, n.cap) : Math.max(j.rate, Math.min(n.rate, n.cap)); s.free++; s.freePeak = Math.max(s.freePeak, n.ran); if (should > 17) s.up++;
               if (n.ran < should * F) { s.slow++; s.firstSlow ??= { t: Math.round(j.t), ran: +n.ran.toFixed(1), rate: +n.rate.toFixed(1), cap: +n.cap.toFixed(1) }; }
             }
             if (w.tiles === 0) { s.blank++; if (!s.first) s.first = { t: Math.round(j.t), pending: w.pending, waiting: w.waiting, ran: n?.ran ?? null }; }
