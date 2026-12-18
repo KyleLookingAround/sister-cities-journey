@@ -18,11 +18,16 @@
 // the runner, not the pace. A pace held under its cap fails wherever the cap is up; too few free frames fails as well,
 // rather than passing on nothing.
 // Covers: src/render/world.ts src/app/clock.ts src/sim/pace.ts src/page/loop.ts src/render/tier0/**
-const STRETCH = 9 * 60, STRETCHES = 5;
+const STRETCH = 9 * 60, STRETCHES = 5;   // s of the journey each page rides, and how many: the first 45 minutes
 /** At least this many free frames (the world not behind, the schedule over the chosen rate) in a stretch whose schedule
  *  runs faster than the chosen rate; the pace within FOLLOW of what it should run at on all but SLIPS of them (a frame
  *  read as the schedule changes pace). */
-const FREE_FRAMES = 20, FOLLOW = 0.9, SLIPS = 0.02;   // s of the journey each page rides, and how many: the first 45 minutes
+const FREE_FRAMES = 20, FOLLOW = 0.9, SLIPS = 0.02;
+/** The fewest frames a stretch is looked at in: one for every 6 s of its journey on average. A frame counts for at most
+ *  a quarter of a real second (src/app/clock.ts MAX_FRAME), so at the pace's most, 20x, it moves at most 5 s on, and a
+ *  stretch can't be ridden in fewer than STRETCH / 5 (108) frames however fast or slow the machine; it was 150 flat, and
+ *  a machine whose world kept up rode the stretch from 36 to 45 minutes in 149, every one of them drawn (18 December). */
+const FRAMES = Math.floor(STRETCH / 6);
 
 export default async function ({ open, ok, side, slow = 1 }) {
   await side(...Array.from({ length: STRETCHES }, (_, k) => async () => {
@@ -64,7 +69,7 @@ export default async function ({ open, ok, side, slow = 1 }) {
       const info = `${s.frames} frames from ${from} to ${s.t} s of the journey, the pace up to ${s.peak?.toFixed?.(1) ?? s.peak}x (its schedule ${s.want?.toFixed?.(1) ?? s.want}x; ${s.free} free frames, ${s.up} with the cap over 17x, the pace up to ${s.freePeak?.toFixed?.(1) ?? s.freePeak}x there, ${s.slow} under what it should run${s.firstSlow ? ` (first ${JSON.stringify(s.firstSlow)})` : ''}; ${s.behind} behind); ${s.blank} with no tiles drawn${s.first ? `, the first at ${JSON.stringify(s.first)}` : ''}`;
       ok(`${name}: the night pace ran as fast as its schedule asked and the world let it`, s.want <= 16 || (s.free >= FREE_FRAMES && s.slow <= Math.max(2, s.free * SLIPS)), info);
       if (k === 1) ok(`${name}: the night pace's schedule runs faster than the chosen rate`, s.want > 16, info);
-      ok(`${name}: the world round the train never empty at the night pace`, s.frames > 150 && s.blank === 0, info);
+      ok(`${name}: the world round the train never empty at the night pace`, s.frames >= FRAMES && s.blank === 0, info);
       ok(`${name}: no errors`, !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   }));
