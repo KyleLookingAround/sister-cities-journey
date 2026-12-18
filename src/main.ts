@@ -242,8 +242,9 @@ function draw(): boolean {
   if (wantFrame) { const w = wantFrame; wantFrame = null; queueMicrotask(w); return true; }
   return false;
 }
-// (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-void Promise.all([lineReady, framed]).then(() => compiled(renderer, scene, camera)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
+// (the passenger's train's model in first, a few seconds at most: src/page/trip.ts modelReady; then the materials compiled,
+// in the background where the browser can, so that frame doesn't stall on them)
+void Promise.all([lineReady, framed]).then(() => trips.modelReady).then(() => compiled(renderer, scene, camera)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
 const legs = new LegsView(scene, route, skies.env, wantsShadows(prefs), ground);
 // adshel posters on the bus legs' shelters (src/render/art/decals.ts), in the decals' atlas
 legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } };

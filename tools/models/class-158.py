@@ -236,12 +236,15 @@ def nose(shell, inside, lights, head, tail, xb, cab_wall):
         return (xb + fwd(hf) * p, BOTTOM + (y - BOTTOM) * (1 - DROP * p ** 1.5), z * plan(p))
     ps = [1 - (1 - i / N) ** 1.7 for i in range(N + 1)]
     rs = [[at(z, y, p) for z, y in prof] for p in ps]
+    PW = next(ps[i] for i in range(len(ps)) if plan(ps[i]) < WRAP)
     def colour(i, k):
         p = (ps[i] + ps[i + 1]) / 2; y = (prof[k][1] + prof[k + 1][1]) / 2; hf = (y - BOTTOM) / tall
         front = plan(p) * max(abs(prof[k][0]), abs(prof[k + 1][0])) / HW < WRAP
         zm = max(abs(prof[k][0]), abs(prof[k + 1][0])) * plan(p)
         if front and SCR0 <= hf < PANEL and (zm > GDOOR + 0.06 or hf >= SCR1): return SURROUND
-        if front and hf < SCR0: return 'warning'
+        # (the yellow from the ring where the face is WRAP of the body's width, by the ring alone: one straight edge down the
+        # corner, not a step at each height as the section's width changes)
+        if hf < SCR0 and p >= PW: return 'warning'
         if hf >= SCR1 and not (front and hf < PANEL): return ROOF
         return LOWER if y < LOWER_TOP else BAND if y < BAND_TOP else BODY
     shell.rings(rs, colour)

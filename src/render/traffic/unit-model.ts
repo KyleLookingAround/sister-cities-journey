@@ -2,8 +2,10 @@
 // meshopt, loaded by three's own GLTFLoader and MeshoptDecoder (no runtime dependency) and put into the passenger's
 // train in place of the procedural body, car by car, keeping everything the train does: its materials (the weather's
 // glass and paint), where each car is placed, the doors opening on the platform side, the insides drawn only near, the
-// seats in full only in the car the camera is in or beside. Behind a switch: the unit's spec names its model
-// (UnitSpec.model) and the page asks with ?model=1, so today's train stays the default while the owner judges the trial.
+// seats in full only in the car the camera is in or beside. The unit's spec names its model (UnitSpec.model); the
+// models in DEFAULT_MODELS are what every player sees (the owner, 18 December 2026, Q41), the procedural train standing in
+// while one loads and for any unit with none; ?model=0 forces the procedural train, ?model=1 also draws a model still on
+// trial (the sleeper's berth).
 //
 // The file's nodes (tools/models/class-323.py): cab-* and mid-* for a driving car (its cab at +x; the rear one turned
 // round) and a middle car, pan-* for a middle car with a pantograph where the unit draws those apart (UnitSpec.pans),
@@ -18,9 +20,17 @@ import { seatsOf, type UnitSpec } from '../../sim/units.ts';
 
 const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
 
-/** Whether the page asks for the units built in Blender (?model=1), for a unit that has one. */
-export const wantsModel = (spec: UnitSpec): boolean =>
-  !!spec.model && typeof location !== 'undefined' && new URLSearchParams(location.search).get('model') === '1';
+/** The units built in Blender every player sees (the owner, 18 December 2026, on Q41: "Yes, switch on and build more"),
+ *  each added once it passes the phone budget and the checks; a model not among them is still on trial (?model=1). */
+export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158']);
+
+/** Whether to draw a unit's Blender model: one of DEFAULT_MODELS, unless the page asks ?model=0 (the procedural train,
+ *  for comparison and checks); with ?model=1, any unit's model, those on trial too. */
+export const wantsModel = (spec: UnitSpec): boolean => {
+  if (!spec.model) return false;
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('model') : null;
+  return q === '0' ? false : q === '1' ? true : DEFAULT_MODELS.has(spec.model);
+};
 
 interface Parts { [name: string]: THREE.BufferGeometry }
 const loaded = new Map<string, Promise<{ near: Parts; far: Parts }>>();

@@ -18,6 +18,10 @@ import { CrowdView } from '../render/people/crowd.ts';
 import { crowdBright } from '../render/regionlook.ts';
 import type { Page } from './page.ts';
 
+/** ms the start waits at most for the passenger's train's model (a slow phone's connection: then the procedural train
+ *  goes on standing in, and the model swaps in when it comes). */
+const MODEL_WAIT = 4000;
+
 type DayOpts = Parameters<typeof planDay>[2];
 type Day = ReturnType<typeof planDay>;
 
@@ -47,10 +51,13 @@ export function tripOf(pg: Page, d: TripDeps): {
   readonly trip: Trip; readonly stepI: number; readonly trains: TrafficTrain[]; readonly day: Day; readonly sayDay: ReturnType<typeof dayAnnouncements>;
   choose(id: string | undefined, pattern?: string | null): void; makeTrip(): void; enterStep(i: number): void; advance(t: number): number;
   onRail(): boolean; lastStep(): boolean; stepSkip(t: number): { t: number; name: string } | null; replan(keepRun?: boolean): void;
+  /** Once the passenger's train's model is in (or MODEL_WAIT ms have passed, or it has none). */
+  readonly modelReady: Promise<void>;
 } {
   let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null, people: CrowdView | null = null;
   let shown = false; addEventListener('window-seat-started', () => { shown = true; }, { once: true });
   let trip!: Trip, stepI = 0, trains: TrafficTrain[] = [];
+  let modelReady: Promise<void> = Promise.resolve();
   let day = planDay(pg.route, pg.seed, d.dayOpts());
   let sayDay = dayAnnouncements(pg.route, day.day);
 
@@ -61,8 +68,9 @@ export function tripOf(pg: Page, d: TripDeps): {
     // a sleeper's rooms with two aboard, by rule from the seed (src/render/traffic/train.ts)
     train.twoInRooms(pg.seed, j.car, j.seat);
     d.placePapers();
-    // the unit built in Blender, on trial behind ?model=1 (src/render/traffic/unit-model.ts)
-    if (wantsModel(j.unit)) void useModel(train);
+    // the unit built in Blender (src/render/traffic/unit-model.ts): the procedural train shows till it's in; the start
+    // waits for it a few seconds at most (modelReady), so the first train a player sees is the model, not a swap
+    if (wantsModel(j.unit)) { const p = useModel(train).then(() => undefined); modelReady = Promise.race([p, new Promise<void>(r => setTimeout(r, MODEL_WAIT))]); }
     // the far seats once the journey's first frame is up and the start screen gone (or a moment after, for a later
     // train), a few seats at a time
     const t = train, step = (): void => {
@@ -138,6 +146,7 @@ export function tripOf(pg: Page, d: TripDeps): {
   return {
     get plans() { return plans; }, get plan() { return plan; }, get j() { return j; }, get train() { return train; }, get people() { return people; },
     get trip() { return trip; }, get stepI() { return stepI; }, get trains() { return trains; }, get day() { return day; }, get sayDay() { return sayDay; },
+    get modelReady() { return modelReady; },
     choose, makeTrip, enterStep, advance, onRail, lastStep, stepSkip, replan,
   };
 }

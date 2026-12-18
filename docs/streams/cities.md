@@ -1,5 +1,14 @@
 # Cities: built UK lines
 
+## Now (18 December 2026): the models are what every player sees
+
+The owner on Q41 (via the coordinator): "Yes, switch on and build more" (docs/decisions/ADR-2026-12-18-modelled-trains.md).
+
+- **Default:** `DEFAULT_MODELS` in src/render/traffic/unit-model.ts (the 323, 390, Capricorn, e320, 150 and 158). The procedural train stands in for any unit with none and while a model loads; the start waits for the passenger's train's model up to 4 s (`MODEL_WAIT`, src/page/trip.ts), so a phone's first sight is the model, not a swap. `?model=0` forces the procedural train, `?model=1` also draws one on trial (the Mark 5 sleeper's berth).
+- **The 158's stepped yellow front:** the yellow is now decided by the ring alone (from the ring where the face is WRAP of the body's width), one straight edge down the corner.
+- **Checked with the models on:** perf 23/23, sections 45/45, aboard 8/8, night-ride 3/3, slice; the files 112 to 128 KB near and 79 to 89 KB far each.
+- **Next by the count:** Southern's Class 377, default as soon as it passes the same checks.
+
 ## Now (18 December 2026): a station's platforms at one level
 
 - **Leeds** (the 2.2 m left after the gradient rule): its lines read 28.6 to 33.4 m beside its platforms, the York line 34.2 m on the approach; a station over the Dark Arches read at the ground under it, sloping in at about 2%, too gently for the gradient cap to see.
