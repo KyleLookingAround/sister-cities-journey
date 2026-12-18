@@ -28,6 +28,11 @@ const HALF = 2.6, SPRING = 3.4, CROWN = 6.0, STEP = 6, FOOT = -0.8, PORTAL = 1.6
  *  tunnels, not surveyed (17 December: on tier 0 the old face, 1.6 m round the bore in the lining's dark, read as a
  *  speck or nothing at Galleria Fasciano and La Fornace on the Nightjet to Roma). */
 const WING = 4.5, HILL_IN = 12, HEAD_MIN = 2.8, HEAD_MAX = 16, COPING = 0.45, MODERN = 200 / 3.6;
+/** On a line drawn by rule, a mouth stands where its cutting's floor ends: the first point in from the map's mouth (up
+ *  to FACE_IN m) where the ground over the track rises FLOOR m over the rail (18 December: the coarse ground's hill
+ *  rises over tens of metres, so at Galleria La Fornace, the mouth where OSM has it, the headwall stood in the open
+ *  cutting and the lining showed above the ground beyond it). */
+const FACE_IN = 60, FLOOR = 1.5;
 /** The headwalls' colours where the tokens aren't read (--map-bridge-*, src/ui/styles/tokens.css). */
 const HEAD_FALLBACK: Record<string, string> = { stone: '#9a9384', brick: '#7e4636', concrete: '#a3a199' };
 /** The bore's cross-section as (across, up) from the track's centre: a horseshoe, wall to wall over the crown, for a
@@ -117,8 +122,16 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     b.box(p.x + rx * (L + R) / 2 + nx * 0.2, y + T + COPING / 2, p.z + rz * (L + R) / 2 + nz * 0.2, rx, rz, R - L + 0.6, COPING, 1.0);
     portals++;
   };
+  /** m in from a mouth at s (dir +1 into the bore from its start, -1 from its end) to where its cutting's floor ends. */
+  const floorIn = (s: number, dir: 1 | -1, room: number): number => {
+    let off = 0;
+    for (let k = 0; k <= Math.min(FACE_IN, room); k += 2) { const q = P.at(s + dir * k); if (ctx.ground.heightAt(q.x, q.z) - ctx.railY(q.x, q.z) <= FLOOR) off = k; else break; }
+    return off;
+  };
   for (const f of pieces) {
-    const s0 = f.from, s1 = f.to; if (s1 - s0 < BORE_MIN / 2 && f.mouths[0] && f.mouths[1]) continue;
+    let s0 = f.from, s1 = f.to; if (s1 - s0 < BORE_MIN / 2 && f.mouths[0] && f.mouths[1]) continue;
+    // (a line drawn by rule: each open mouth moved in to its cutting's end, FACE_IN)
+    if (ruled) { const room = (s1 - s0) / 3; if (f.mouths[0]) s0 += floorIn(s0, 1, room); if (f.mouths[1]) s1 -= floorIn(s1, -1, room); }
     const n = Math.max(2, Math.ceil((s1 - s0) / STEP) + 1);
     // the tracks beside the run within the bore, from the formation's spread (every drawn track within 25 m), kept to 6 m
     let lo = 0, hi = 0; for (let k = 0; k < n; k++) { const [a, b] = ctx.formation(s0 + (s1 - s0) * k / (n - 1)); lo = Math.min(lo, Math.max(-6, a)); hi = Math.max(hi, Math.min(6, b)); }
