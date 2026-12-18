@@ -51,7 +51,7 @@ import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-m
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
-const { encodeLine, translit, ukrainian } = await import('../src/sim/skeleton.ts');
+const { encodeLine, decodeLine, metres, translit, ukrainian } = await import('../src/sim/skeleton.ts');
 /** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
 const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
@@ -328,6 +328,19 @@ function bridgeAt(P, i0, i1) {
   for (let i = i0; i <= i1; i += step) { const [lat, lon] = P[i]; for (const b of bridgeCells.get(`${Math.floor(lat * 100)},${Math.floor(lon * 100)}`) ?? []) if (inPoly(b, lat, lon)) votes.set(b, (votes.get(b) ?? 0) + 1); }
   const best = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   return best ? (best.tags.name ?? best.tags['name:en'] ?? '') : '';
+}
+/** A chainage along the fine track (points P, chainage ss) as the same point's along the line kept of it (`keep`, the
+ *  points `kept`), measured as the page measures the line it decodes: between two kept points, in proportion. */
+function chainageOn(P, ss, keep, kept) {
+  const dec = decodeLine(encodeLine(kept)), idx = [], kc = [0];
+  for (let i = 0; i < P.length; i++) if (keep[i]) idx.push(i);
+  for (let k = 1; k < dec.length; k++) kc.push(kc[k - 1] + metres(dec[k - 1], dec[k]));
+  return s => {
+    if (s <= ss[idx[0]]) return 0;
+    let lo = 0, hi = idx.length - 1; if (s >= ss[idx[hi]]) return kc[hi] + (s - ss[idx[hi]]);
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ss[idx[m]] <= s) lo = m; else hi = m; }
+    const a = ss[idx[lo]], b = ss[idx[hi]]; return kc[lo] + (kc[hi] - kc[lo]) * ((s - a) / ((b - a) || 1));
+  };
 }
 /** Where a track (points P, chainage ss) crosses from one country built to another, by their national boundaries:
  *  [chainage, the country left, the country entered], each found to a metre or so between the last point in one and
@@ -661,6 +674,14 @@ for (const rel of rels2) {
     const keep = simplify(P, 3, all.map(x => ss.indexOf(x.at)).filter(i => i >= 0));
     const kept = P.filter((_, i) => keep[i]), crossings = bordersOf(P, ss);
     if (crossings.length) crossed++;
+    // everything along it measured again along the line it carries (as decoded, the page's own measure), not the finer
+    // track before it was simplified: that one is longer by its corners, about 0.017 per cent, so a structure drifted
+    // ahead of where it is (the Spean Viaduct 156 m past the River Spean, 907 km from Euston)
+    const along = chainageOn(P, ss, keep, kept), at = v => Math.round(along(v));
+    for (const x of all) x.at = along(x.at);
+    for (const r of speeds) r[0] = at(r[0]); for (const r of electrified) r[0] = at(r[0]);
+    for (const f of feats) { f[2] = at(f[2]); f[3] = at(f[3]); }
+    for (const b of crossings) b[0] = at(b[0]);
     line = { key, stations: all, ids: stIds, first: stops[0], last: stops[stops.length - 1], osm: rel.id, km: Math.round(total / 100) / 10,
       body: { line: encodeLine(kept), speeds, ...(electrified.length ? { electrified } : {}), stations: all.map(x => [x.s.id, Math.round(x.at)]), ...(gauge !== 1435 ? { gauge } : {}), ...(feats.length ? { features: feats } : {}), ...(crossings.length ? { borders: crossings } : {}) },
       region: stops[0].region, name: `${stops[0].name} to ${stops[stops.length - 1].name}` };
