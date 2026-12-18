@@ -13,6 +13,8 @@
 //    node tools/osm-to-world.mjs --square 3_-41 [--square ...]
 //    node tools/osm-to-world.mjs --all        (writes again every square already in src/data/world/)
 //    add --rebuild (with --line) to build again exactly the squares the line's set hosts, under today's rules
+//    (--needs lidar|other: only those that read the EA LIDAR, or only the rest; --pace <s>: the LIDAR one request at a
+//    time, that many seconds apart; --dry: list the squares and stop)
 //    add --fresh to fetch again what's in data/raw/
 //    add --extract <file.osm.pbf> (once for each, a line across regions) to read OSM from bulk extracts instead of the
 //    API (tools/osm-extract.mjs, osmium-tool): cut a file a square into data/raw/osm-<region>-extract/, so a long line's
@@ -238,10 +240,13 @@ const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Mat
 if (args.includes('--rebuild') && lineId) {
   const man = join(root, 'src/data/regions', lineId, 'tiles.json');
   const only = new Set(opts('--square')); squares.clear(); for (const k of JSON.parse(readFileSync(man, 'utf8')).world ?? []) if (!only.size || only.has(k)) squares.add(k);   // (--square: only those of them)
+  // --needs lidar|other: only the squares that read the EA LIDAR, or only the rest (to build what can be while it waits)
+  const needs = opts('--needs')[0]; if (needs) for (const k of [...squares]) if ((lidarOn && lidarSquare(k)) !== (needs === 'lidar')) squares.delete(k);
 } else for (const k of skipSquares) squares.delete(k);
 if (!squares.size && lineId) { console.log('every square is already in the region'); process.exit(0); }
 if (!squares.size) { console.error('usage: node tools/osm-to-world.mjs (--corridor <m> [--route <id>] [--extend <m>] | --place <id> [--radius <m>] | --square <i_j> | --all)... [--fresh]'); process.exit(1); }
 console.log(`squares: ${[...squares].sort().join(' ')}`);
+if (args.includes('--dry')) { console.log(`${squares.size} squares (--dry: none built)`); process.exit(0); }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fetching
@@ -287,13 +292,13 @@ async function osmSquare(key) {
   return out;
 }
 /** A raster chunk (500 m every 1 m, rows from the north) of the DSM or DTM, cached; NaN in a void. */
-const chunks = new Map();
+const chunks = new Map(), pace = +(opts('--pace')[0] ?? 0); let wcsAsked = 0;
 async function chunk(kind, e0, n0) {
   const key = `${kind}${e0},${n0}`; if (chunks.has(key)) return chunks.get(key);
   const rel = `${kind === 'dsm' ? 'dsm' : kind === 'lst' ? 'dsm-last' : 'dtm'}/fine-${e0}-${n0}.f32`;
   // (data/raw/, else the shared raw store, else the WCS: tools/rawstore.mjs)
   const b = await rawGet(rel, async () => {
-    const [url, cov] = WCS[kind];
+    const [url, cov] = WCS[kind]; wcsAsked++;
     const text = await get(`${url}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=${cov}&subset=E(${e0},${e0 + CHUNK})&subset=N(${n0},${n0 + CHUNK})&format=text/plain&scalesize=i(${CHUNK}),j(${CHUNK})`, 'text');
     const at = text.indexOf('Band 0:'); if (at < 0) throw new Error('no band in the answer: ' + text.slice(0, 200));
     const vals = text.slice(at + 7).trim().split(/\s+/).map(Number);
@@ -311,7 +316,9 @@ async function loadRasters(key) {
     const [E, N] = gameToBNG(x, z); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N);
   }
   const jobs = []; for (let e = Math.floor(e0 / CHUNK) * CHUNK; e < e1; e += CHUNK) for (let n = Math.floor(n0 / CHUNK) * CHUNK; n < n1; n += CHUNK) for (const k of ['dsm', 'dtm', 'lst']) jobs.push([k, e, n]);
-  // two at a time: the WCS takes about two seconds a chunk whatever its size, and asks for a slower rate beyond that
+  // two at a time: the WCS takes about two seconds a chunk whatever its size, and asks for a slower rate beyond that;
+  // --pace <s>: one at a time, that many seconds apart (gentle, for a big rebuild after the EA has said 429)
+  if (pace) { for (const [k, e, n] of jobs) { const was = wcsAsked; await chunk(k, e, n); if (wcsAsked > was) await sleep(pace * 1000); } return; }
   for (let q = 0; q < jobs.length; q += 2) await Promise.all(jobs.slice(q, q + 2).map(([k, e, n]) => chunk(k, e, n)));
 }
 /** The DSM or DTM at a game point (nearest sample): NaN where there's none. */
