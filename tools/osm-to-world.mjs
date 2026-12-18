@@ -63,7 +63,7 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
-const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts'), HEDGES = await import('../src/world/build/hedges.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -630,7 +630,7 @@ function cover(key, els) {
 // hedges stand where it has them, at 2 m where the LIDAR shows nothing. Written as H lines (hedgeLines).
 const FIELD = t => ['farmland', 'meadow', 'orchard'].includes(t.landuse) || t.natural === 'grassland';
 function hedges(key, els, R) {
-  const { h, roof, taken, X, Z } = R, N = SQ, STEP = 2;
+  const { h, roof, taken, X, Z } = R, N = SQ;
   const nodes = new Map(), ways = new Map(); for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
   const line = ids => ids.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon));
   // each edge once (a field's edge is often its neighbour's too), OSM's hedges first
@@ -658,38 +658,10 @@ function hedges(key, els, R) {
     }
     return m;
   };
-  // without the LIDAR (a long line's open country, by rule), a field's edge in Britain is a hedgerow seven times in ten
-  // (seeded by where the edge starts), 1.4 to 2.6 m tall, where no building stands
-  const byRule = !lidarSq && pack === 'GB';
-  const ruled = (x, z, hh) => { const a0 = Math.floor(x - X), b0 = Math.floor(z - Z); if (a0 < 0 || b0 < 0 || a0 >= N || b0 >= N) return NaN; const k = b0 * N + a0; return taken?.[k] || roof?.[k] ? 0 : hh; };
-  const out = [];
-  for (const { pts, osm } of cands) {
-    const seed = Math.round(pts[0][0] * 3.1 + pts[0][1] * 7.7), hh = byRule && !osm && hash(seed, 11) < 0.7 ? 1.4 + hash(seed, 12) * 1.2 : 0;
-    // samples every STEP m along the line, in the square
-    const smp = [];
-    for (let k = 1; k < pts.length; k++) {
-      const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / STEP));
-      for (let q = k > 1 ? 1 : 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; smp.push([x, z, byRule ? ruled(x, z, osm ? 2 : hh) : grows(x, z)]); }
-    }
-    let run = [], gap = 0;
-    const flush = () => {
-      while (run.length && !(run[run.length - 1][2] > 0 || osm)) run.pop();
-      const len = run.reduce((s, p, k) => k ? s + Math.hypot(p[0] - run[k - 1][0], p[1] - run[k - 1][1]) : 0, 0);
-      if (len >= 12) {
-        const hs = run.map(p => p[2]).filter(v => v > 0).sort((a, b) => a - b), mid = hs.length ? hs[hs.length >> 1] : 2;
-        out.push({ h: Math.max(1.2, Math.min(3, mid)), pts: simplifyLine(run.map(p => [p[0], p[1]]), 0.8) });
-      }
-      run = []; gap = 0;
-    };
-    for (const p of smp) {
-      if (Number.isNaN(p[2])) { flush(); continue; }
-      if (p[2] > 0 || osm) { run.push(p); gap = 0; }
-      else if (run.length && (gap += STEP) <= 4) run.push(p);
-      else flush();
-    }
-    flush();
-  }
-  return out;
+  // without the LIDAR (a long line's open country, by rule), Britain's field edges are hedged by rule where no building stands
+  const clear = (x, z) => { const a0 = Math.floor(x - X), b0 = Math.floor(z - Z); if (a0 < 0 || b0 < 0 || a0 >= N || b0 >= N) return NaN; const k = b0 * N + a0; return taken?.[k] || roof?.[k] ? 0 : 1; };
+  // (the runs, their heights and lengths: the builder's rule, src/world/build/hedges.ts)
+  return HEDGES.hedgesAlong(cands, { byRule: !lidarSq && pack === 'GB', grows, clear });
 }
 // from bulk extracts: every square cut from them first (its box, as the API's map call is asked for it)
 if (extracts.length) await prepareSquares({ pbfs: extracts, squares, dir: extractDir, squareOf: (lat, lon) => { const [x, z] = toGame(lat, lon); return `${Math.floor(x / SQ)}_${Math.floor(z / SQ)}`; }, bbox: k => { const [i, j] = k.split('_').map(Number), [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ); return [w, s, e, n]; } });

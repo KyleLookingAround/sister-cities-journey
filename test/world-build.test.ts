@@ -133,3 +133,18 @@ test("a square's cover from the map: areas clipped and ordered, a way taken once
   assert.deepEqual(taken, [true, false, false, false]);
   assert.deepEqual(streets, [{ w: 8, pts: [[200, 10], [10, 10]], ow: 1 }]);
 });
+
+test('hedges along field edges: where something grows, by rule without a survey, the map\'s own whatever grows', async () => {
+  const { hedgesAlong } = await import('../src/world/build/hedges.ts');
+  const edge = (osm: boolean): { pts: [number, number][]; osm: boolean } => ({ pts: [[0, 0], [60, 0]], osm });
+  // a survey: growth 2 m along the first 30 m, nothing after: one run of about 30 m at 2 m
+  const surveyed = hedgesAlong([edge(false)], { byRule: false, grows: x => (x <= 30 ? 2 : 0), clear: () => 1 });
+  assert.equal(surveyed.length, 1); assert.equal(surveyed[0]!.h, 2); assert.ok(Math.abs(surveyed[0]!.pts[1]![0] - 30) < 2.1);
+  // the map's hedge stands where nothing grows, at 2 m (its height by default), and stops off the square
+  const mapped = hedgesAlong([edge(true)], { byRule: false, grows: x => (x < 50 ? 0 : NaN), clear: () => 1 });
+  assert.equal(mapped.length, 1); assert.equal(mapped[0]!.h, 2);
+  // by rule: a run of 12 m or more stands where no building is, and none where one is all along it
+  assert.ok(hedgesAlong([edge(true)], { byRule: true, grows: () => 0, clear: () => 1 }).length === 1);
+  assert.equal(hedgesAlong([edge(true)], { byRule: true, grows: () => 0, clear: () => 0 }).length, 1);
+  assert.equal(hedgesAlong([edge(false)], { byRule: true, grows: () => 0, clear: () => 0 }).length, 0);
+});
