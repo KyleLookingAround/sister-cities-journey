@@ -1009,3 +1009,28 @@ The merge brought water painted over every land cover (the lagoon's field shards
 - **The seat moving along the window:** west-highland-rannoch's shot changed train. On 87a5e312's build, today's golden tool finds caledonian-sleeper-long-…-1315 at that moment; now it's scotrail-semi-fast-…-1335. The seat moved because the timetable gave another train, not because a unit changed.
 - **The Nightjet's hero: Galleria La Fornace** (set in iconic.json), now that tier 0's tunnel mouths have headwalls (591c86a7). Judged on the game's May date, as the coordinator asked. Alongside as the train goes in, the mouth reads as a masonry headwall with the hill above it. Fasciano's reads less well, with a road and a slope in front. It's passed at about 07:18: in daylight in May, in twilight in deep winter. Golden view nightjet-la-fornace, pinned to the Nightjet's run, taken. `hero` is met.
 - **But its page picture misses the mouth:** the picture tool frames a tunnel from above, 50 m before the mouth. Here that's the train in the cutting, with the mouth off the right edge, in dim light. For artwork: frame a tunnel hero from alongside, with the mouth in view.
+- **The sleepers' pages, live (18 December, 03:00):** with the ratings landed (a9f5b1f3 on main), the Caledonian's and the Nightjet's pages are published without noindex. The Simplon's stays noindex, held back only by its Mestre call standing 4.3 m off the platform. `page` stays unmet for both live pages:
+  - **The Nightjet's page has no picture yet:** no `picture` in its facts.json, and view.jpg is a 404. Artwork's reframing (8761d130) awaits the next publish's render.
+  - **The Caledonian's picture shows trees screening the train** at the Spean. It waits on skeleton-europe's chainage fix (d9626e29), then a retake.
+
+## Round 49 (18 December, 06:03): Piccadilly level, the goldens
+
+The merge brought cities' grade cap (46077c0: each line's rail at what it can climb, a terminus deck at the line's level) and the concourse fix with its check (3014ad8), data bundle 1fda20aadc98, hedges kept out of open water, artwork's tunnel pictures from alongside, and architecture's cameras held at the rail's own level.
+
+- **Golden views, all 77:** 30 changed and 15 slight, none with errors. The tool now says which moved. Dawlish, Liguria, Aveiro, Devon, Larisa and the Spean were another moment, train or camera place (the lagoon too: the Simplon's run is now 23:12). Changed in look:
+  - **Piccadilly, as cities said:** the grass between the platforms is gone (rev-picc-platform, stk-picc-shed). The deck is one level, and the night view now has the platform at level (stk-picc-night). The approach shows its wires and gantries (stk-approach).
+  - **The concourse is back on paving** (stk-concourse, retaken). It now stands about 8 m higher, at the line's level. A sixth of the way in, the board is just out of view; halfway, both departure boards are over the barriers.
+  - The rest are small: Brighton's town round the pier, the Landwasser's gorge, Paddington's and Victoria's platforms. Nothing wrong seen.
+  - 45 taken.
+- **Parson's Tunnel at Dawlish** (the map's unnamed tunnel at 21.8 km, now 7.5 m up on the sea wall): from alongside, the train runs along the wall into the red headland. It reads. A fixed camera there stood inside the cliff, so no view is kept.
+- **The Channel Tunnel's Folkestone portal** (channel-portal, -seat, -dusk): only slight changes, nothing wrong seen.
+- **Still waiting:** the live page's paving and board until main publishes 46077c0; the Spean until skeleton-europe's chainage fix (d9626e29) lands.
+
+## Round 50 (18 December, 12:03): the chainage fix, the sleepers' heroes
+
+The merge brought skeleton-europe's chainage fix (stations and structures measured along the simplified line), data bundle dffccaf225cc, sleepers and ballast laid by one lattice along the line, tunnel pictures from the cutting, and the night's pace giving the chosen rate back after dawn.
+
+- **Golden views, all 79:** 15 changed and 14 slight, none with errors. The moved ones are flagged (Albula's river, Aveiro, Liguria, the Spean, La Fornace). The rest are the new track lattice and small station changes (Paddington, Victoria, Zirndorf, Fürth, the concourse, Longsight), with nothing wrong seen. 28 taken. **nightjet-la-fornace held.**
+- **The Caledonian's hero works now:** with the Spean Viaduct over the River Spean, the page picture (rendered locally) shows its brick arches over the river with the train on top. `hero` is met. `page` waits until the fixed picture is published (the live one, from before, shows trees). Smaller: the water beside the viaduct climbs the slope in steps.
+- **The Nightjet's La Fornace has come apart:** in the golden view and the page picture, the headwall's wing walls float beside the mouth as dark slabs. It came with the chainage fix, presumably the mouth moving along the line while its cut stayed. Found, for world-on-device. `hero` stays met (it read before); `page` waits.
+- **Live:** the Caledonian's and the Nightjet's pages are published, with pictures from before the fixes.
