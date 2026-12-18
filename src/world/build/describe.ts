@@ -36,6 +36,8 @@ function canopy(b: MapBuilding, rect: ReturnType<typeof minRect>): Described {
 /** A building's shape, walls, roof and colours. A part may start above the ground (min_height, or its first level) and
  *  give its roof's height: `lift` and `rise`, in metres, 0 where the drawing's own rule holds. `flags`: 1 its height
  *  guessed, 2 from the survey, 3 both (newer than the survey), 4 its roof by rule. */
+/** (Without a survey, storeys and the roof by the place's style pack, as the page always drew them; with one, the
+ *  survey's, the pack only for colours.) */
 export function describeBuilding(b: MapBuilding, style: BuildStyle, survey: Survey = NO_SURVEY): Described {
   const t = b.tags, rect = minRect(b.ring), ar = ringArea(b.ring), fill = ar / (rect.w * rect.d), type = t.building ?? '';
   const house = !b.part && isHouse(t, ar, rect.d);
@@ -56,7 +58,7 @@ export function describeBuilding(b: MapBuilding, style: BuildStyle, survey: Surv
   else {
     flags |= 4;
     const levels = Number.isFinite(lv) ? lv : Number.isFinite(ht) ? ht / STOREY : newer ? guessLevels : st.length ? pct(st, 0.8) / STOREY : 2;
-    roof = b.part ? 'f' as const : roofByRule(buildingKind(t, Number.isFinite(ht) ? ht : levels * STOREY, ar, rect.w, rect.d), levels, rect.d, true, {}, b.id, !house && flatTop);   // (a house's narrow roof reads flat in the survey's 1 m cells: not a flat top)
+    roof = b.part ? 'f' as const : roofByRule(buildingKind(t, Number.isFinite(ht) ? ht : levels * STOREY, ar, rect.w, rect.d), levels, rect.d, true, survey.covered ? {} : style, b.id, !house && flatTop);   // (a house's narrow roof reads flat in the survey's 1 m cells: not a flat top)
   }
   // a point (a spire, a pyramid's cap): its rise as tagged, else a spire's two and a half times its width
   if (roof === 'y') rise = Number.isFinite(roofHt) ? roofHt : Math.min(rect.w, rect.d) * (/cone|spire/.test(t['roof:shape'] ?? '') ? 2.5 : 0.6);
@@ -69,7 +71,7 @@ export function describeBuilding(b: MapBuilding, style: BuildStyle, survey: Surv
     // the roof's top from the survey: the walls are the top less the roof's rise (a pitched roof's average is half of it)
     const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + drawnRise * 0.25;
     h = Math.max(2.5, Math.min(120, top - drawnRise)); flags |= 2;
-  } else { h = (survey.covered ? 2 : storeysByRule(t, ar, buildingKind(t, NaN, ar, rect.w, rect.d))) * STOREY; flags |= 1; }
+  } else { h = (survey.covered ? 2 : storeysByRule(t, ar, buildingKind(t, NaN, ar, rect.w, rect.d), style)) * STOREY; flags |= 1; }
   if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f' as const;
   const kind = buildingKind(t, h + lift, ar, rect.w, rect.d);
   // its colours: its tags', else a newer building's mix, a tall block's or the style pack's for its kind (one rule with the page's)

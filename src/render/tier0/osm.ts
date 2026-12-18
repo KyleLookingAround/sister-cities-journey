@@ -13,8 +13,8 @@ import type { BuildStyle } from '../../sim/packs.ts';
 import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
+import { describeBuilding, NO_SURVEY } from '../../world/build/describe.ts';
 import { coverOrder, OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
-import { ROOF_SHAPE, STOREY, buildingKind, colourByRule, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
 // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts); AGAIN_MS: just past ofm.ts's
@@ -172,34 +172,24 @@ export class OsmSource {
   }
 }
 
-/** A building from its outline (x, z pairs): a rectangle where it nearly is one (most houses), its outline otherwise;
- *  its kind, storeys and roof by the one building rule (src/world/build/buildings.ts), from its tags where it has them
- *  (Overture's class as OpenStreetMap's building type) and else its size and shape; its walls from the map's height, else
- *  by that rule in the style pack's storeys. */
+/** A building from its outline (x, z pairs) on the page (tier 0's map squares, Overture's, the device's squares):
+ *  described by the one rule the hosted squares are built by (src/world/build/describe.ts, with no survey), from its tags
+ *  where it has them (Overture's class as OpenStreetMap's building type) and else its size and shape, its walls from
+ *  the map's height (h, and its base `lift`) else the style pack's storeys; a rectangle where it fills four fifths of one,
+ *  its outline otherwise, as the squares' lines are written. */
 export function building(pts: number[], h: number, lift: number, style: BuildStyle, seed: number, tags: Record<string, string | undefined> = {}): Piece | null {
-  const area = Math.abs(ringArea([...pts, pts[0]!, pts[1]!])); if (area < 12) return null;
-  // the smallest rectangle along one of its edges
-  let best = { a: Infinity, x: 0, z: 0, w: 0, d: 0, yaw: 0 };
-  const n = pts.length / 2;
-  for (let e = 0; e < n; e++) {
-    const ax = pts[e * 2]!, az = pts[e * 2 + 1]!, bx = pts[((e + 1) % n) * 2]!, bz = pts[((e + 1) % n) * 2 + 1]!, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
-    const ux = (bx - ax) / L, uz = (bz - az) / L;
-    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-    for (let k = 0; k < n; k++) { const dx = pts[k * 2]! - ax, dz = pts[k * 2 + 1]! - az, u = dx * ux + dz * uz, v = -dx * uz + dz * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-    const a = (u1 - u0) * (v1 - v0);
-    if (a < best.a) { const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2; best = { a, x: ax + ux * cu - uz * cv, z: az + uz * cu + ux * cv, w: u1 - u0, d: v1 - v0, yaw: Math.atan2(uz, ux) }; }
-  }
-  if (best.w < best.d) best = { ...best, w: best.d, d: best.w, yaw: best.yaw + Math.PI / 2 };
-  const rect = area / best.a > 0.82 && n <= 16, hash = (k: number) => { const s = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
-  const guessed = !(h > 0) || (h === 5 && lift === 0);
-  const kind: Kind = buildingKind(tags, guessed ? NaN : h, area, best.w, best.d), home = kind === 'h' || kind === 's' || kind === 't';
-  const walls = guessed ? storeysByRule(tags, area, kind, style) * STOREY : Math.max(2.5, h - lift - (home ? 2.5 : 0));
-  const roof: Roof = (rect && ROOF_SHAPE[tags['roof:shape'] ?? '']) || roofByRule(kind, walls / STOREY, best.d, rect, style, seed);
-  const { wall, top } = colourByRule(tags, kind, roof, walls + lift, style, seed);
-  const flags = (guessed ? 1 : 0) | (roof !== 'f' && guessed ? 4 : 0);
-  if (rect) return { x: best.x, z: best.z, w: best.w, d: best.d, yaw: best.yaw, h: walls, roof, wall, top, flags, kind, lift: Math.max(0, lift), rise: 0, front: 0, ring: null };
+  const ring: [number, number][] = []; for (let k = 0; k + 1 < pts.length; k += 2) ring.push([pts[k]!, pts[k + 1]!]);
+  if (Math.abs(ringArea([...pts, pts[0]!, pts[1]!])) < 12) return null;
+  // (a height the map gives: OpenMapTiles' 5 m on the ground is its default, not a height; a base above the ground a part's)
+  const given = h > 0 && !(h === 5 && lift === 0);
+  const t = { ...tags, building: tags.building ?? 'yes', ...(given && !tags.height ? { height: String(h) } : {}), ...(lift > 0 ? { min_height: String(lift) } : {}) };
+  // the one rule the hosted squares are built by (src/world/build/describe.ts), with no survey
+  const d = describeBuilding({ id: seed, ring, nodes: [], tags: t, ...(lift > 0 ? { part: true } : {}) }, style, NO_SURVEY);
+  const base = { h: d.h, wall: d.wall, top: d.top, flags: d.flags, kind: d.kind as Kind, lift: d.lift, rise: d.rise, front: 0 as const };
+  // a rectangle where it nearly is one (as the squares' R lines are written, src/world/build/format.ts), else its outline
+  if (d.fill >= 0.8) return { x: d.rect.x, z: d.rect.z, w: d.rect.w, d: d.rect.d, yaw: d.rect.yaw, roof: d.roof as Roof, ...base, ring: null };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]!); x1 = Math.max(x1, pts[k]!); z0 = Math.min(z0, pts[k + 1]!); z1 = Math.max(z1, pts[k + 1]!); }
-  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, yaw: 0, h: walls, roof: 'f', wall, top, flags, kind, lift: Math.max(0, lift), rise: 0, front: 0, ring: Float32Array.from(pts) };
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, yaw: 0, roof: 'f', ...base, rise: 0, ring: Float32Array.from(pts) };
 }
 
 /** A ring of x, z pairs clipped to a square (Sutherland-Hodgman). */
