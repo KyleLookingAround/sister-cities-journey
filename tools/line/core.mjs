@@ -15,6 +15,8 @@
 //   - the trains: from the route=train relations OSM has over the line (operator, name, ref, where they run from and to,
 //     the stations they stop at), else by the line's type; run times from the line speeds and the unit's acceleration.
 // Pure: the same elements and spec give the same output (test/builder.test.ts).
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { crossingFeature } from './junctions.mjs';
 import { churchDetail, isChurch } from './church.mjs';
 import { overTracks as shedOver, shedKind } from './sheds.mjs';
@@ -151,8 +153,8 @@ export const OPERATOR_UNITS = {
   // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services.) Its intercity
   // trains, London Paddington to Bristol, Cardiff, the Cotswolds and Herefordshire and the West of England to Penzance,
   // are Hitachi IETs, Class 800s and 802s (802s west of Exeter, bi-mode for the unwired lines), five or nine cars: from
-  // memory of the fleet in 2026, as GWR's and public fleet lists show it, not checked line by line. A train between
-  // places far apart is an intercity by rule (routeKind), so London to Penzance takes this, not the 150s of its locals.
+  // memory of the fleet in 2026, as GWR's and public fleet lists show it, not checked line by line. A train the skeleton
+  // judges an intercity is one here (routeKind), so London to Penzance takes this, not the 150s of its locals.
   'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: CLASSES['387'], regionalDiesel: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
   // beyond Britain, where an operator runs one kind of train on its lines: the Rhaetian Railway's Capricorn on the
   // Albula, SNCF's TGV inOui (mostly Duplex sets) and OUIGO's Duplexes
@@ -218,20 +220,27 @@ export const nameOnBoard = (ref, op, cc, brand) => ref && (isRefName(ref) || cc 
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || t.highspeed === 'yes' || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator} ${t.network}`) ? 'fast'
   : /long_distance|night|international/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
-/** How far apart, as the crow flies, two places make a train between them an intercity whatever OSM's tags say (km). */
-export const FAR_APART = 150;
-/** Whether two places, each found by name with `at` (its [lat, lon], or null where it isn't known), are FAR_APART. */
-export const farApartWith = at => (a, b) => {
-  const p = a && at(a), q = b && at(b);
-  return !!(p && q) && Math.hypot((p[0] - q[0]) * 111.32, (p[1] - q[1]) * 111.32 * Math.cos(p[0] * Math.PI / 180)) > FAR_APART;
-};
-/** A route relation's kind (kindOfRoute), and a regional train between places far apart (`far`, farApartWith) an
- *  intercity: Great Western's London Paddington to Penzance, tagged as neither. A TER stays regional however far it runs. */
-export const routeKind = (t, far) => {
+/** The skeleton's kind for each OSM route relation it has (tools/build-network.mjs: OSM's service tag, then the train's
+ *  name or brand, then over 150 km with stops 20 km apart on average; each pattern's note names its relation), by id:
+ *  'intercity', 'fast' or 'regional'. The built lines take its verdict rather than judging again from less. */
+export function skeletonKinds(root) {
+  const dir = join(root, 'src/data/network/skeleton/lines'), out = new Map();
+  if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir)) for (const p of JSON.parse(readFileSync(join(dir, f), 'utf8')).patterns ?? []) {
+    const m = /route relation (\d+)/.exec(p.note ?? ''); if (m && !out.has(+m[1])) out.set(+m[1], p.kind);
+  }
+  return out;
+}
+/** A route relation's kind: OSM's tags first (kindOfRoute: its service tag, then its name, brand and operator), then,
+ *  for a train they leave regional, the skeleton's verdict on the same relation (`sk`, skeletonKinds), which counts its
+ *  whole run and its stops: an intercity there (GWR's London Paddington to Penzance) is one here. Never from distance
+ *  alone (DB Regio's Lindau to München, Trenitalia's Sicilian regionali and GWR's Cardiff to Exeter run far, and are
+ *  regional), never down from what the tags give, and a TER stays regional. */
+export const routeKind = (t, sk) => {
   const k = kindOfRoute(t), ter = /^TER\b/.test(t.network ?? '') || /^TER\b/.test(t.name ?? '');
-  return k === 'regional' && !ter && far?.(t.from, t.to) ? 'long' : k;
+  return k === 'regional' && !ter && sk === 'intercity' ? 'long' : k;
 };
-/** Whether a train made an intercity by distance alone (routeKind) is one on board (the sim's train rule draws the
+/** Whether a train made an intercity by the skeleton's verdict (routeKind) is one on board (the sim's train rule draws the
  *  service's kind): only where its unit is its operator's own intercity row, a 125 mph train (GWR's 802s to Penzance);
  *  one with a regional unit stays a regional train however far it runs (the 156s to Mallaig, LNWR's 350s, Thameslink's
  *  700s, East Midlands' 158s to Norwich). */
@@ -1180,10 +1189,9 @@ function servicesOf(c) {
     routes.push({ r, t, calls: calls.map(x => x.i), cover: mw.length });
   }
   const spd = Math.max(...speeds.map(x => x[1]));
-  // (a train between places more than 150 km apart is a long-distance one whatever OSM calls it: GWR's semi-fast
-  // Penzance and London Paddington trains)
-  // (a TER is a regional train however far it runs: Avignon to Portbou is 290 km and still TER Occitanie's)
-  const kindOf = t => routeKind(t, ctx.farApart);
+  // (its kind by OSM's tags, then the skeleton's verdict on the same relation: routeKind)
+  const relOf = new Map(routes.map(x => [x.t, x.r.id]));
+  const kindOf = t => routeKind(t, ctx.skeletonKind?.(relOf.get(t)));
   // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
   // its TER network's
   const opOf = (t, r) => {
@@ -1271,8 +1279,8 @@ function servicesOf(c) {
       for (const lang of [...new Set([langAt(i), lang0])]) { const W = anOf(lang), sideWord = s.side ? W[s.side] : null; announcements.push({ when: { approach: s.place }, lang, text: end ? W.last(nameOf(s.place), op) : W.next(nameOf(s.place), sideWord) }); }
     });
     // its kind for the train by rule (src/sim/units.ts): metre gauge, high speed, intercity, or a stopping or regional train
-    const byDistance = !!x && kind === 'long' && kindOfRoute(t) === 'regional';
-    const svcKind = gauge < 1435 ? 'metre' : kind === 'fast' ? (HIGH_SPEED ? 'high-speed' : 'intercity') : kind === 'long' && !(byDistance && !intercityOnBoard(op, u)) ? 'intercity' : calls.length === stations.length ? 'stopping' : 'regional';
+    const bySkeleton = !!x && kind === 'long' && kindOfRoute(t) === 'regional';
+    const svcKind = gauge < 1435 ? 'metre' : kind === 'fast' ? (HIGH_SPEED ? 'high-speed' : 'intercity') : kind === 'long' && !(bySkeleton && !intercityOnBoard(op, u)) ? 'intercity' : calls.length === stations.length ? 'stopping' : 'regional';
     const service = { operator: op, headsign, unit: u.unit, cars: u.cars, unitFrom: u.from, kind: svcKind, lang: lang0, ...(t.from ? { origin: t.from } : {}),
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${u.why}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${u.why}` };
     patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: night ? [SLEEPER_RUN.hour, SLEEPER_RUN.hour] : kind === 'regional' ? [6, 23] : [7, 21], ...(night ? { minRide: SLEEPER_RUN.minRide } : {}), announcements, ...(condense ? { condense: true } : {}),
