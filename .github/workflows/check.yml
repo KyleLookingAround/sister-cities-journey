@@ -181,6 +181,9 @@ jobs:
     # (a shard is about 8 reference minutes, about 40 on the slowest runner seen, x4.6; a hung one holds landing until this)
     timeout-minutes: 75
     steps:
+      # (when this job is stopped, by its own limit: tools/check.mjs gives a failed unit its second try only if the try's
+      # own limit ends before this, so a retry never runs a shard past it, 18 December)
+      - run: echo "CHECK_DEADLINE=$(( ($(date +%s) + 75 * 60) * 1000 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:

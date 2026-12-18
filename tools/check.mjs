@@ -227,6 +227,11 @@ if (all.some(u => wanted(u) && u !== 'rules')) await getBrowser();
 // run is green and the summary names it, with what failed the first time, build/check/results*.json `flaky`); if it
 // fails again, its second try's failures stand.
 const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [], slowed = [];
+// A second try only where it can end before the job is stopped (CHECK_DEADLINE, epoch ms, set by CI's shard job from its
+// own limit; none by hand), its own stop-at limit (limits, hard) and DEADLINE_SPARE for the results and the summary:
+// a retried roads part once ran a shard past its 75 minutes, so the job was cancelled and nothing it had found was
+// reported (18 December).
+const DEADLINE = Number(process.env.CHECK_DEADLINE) || Infinity, DEADLINE_SPARE = 3 * 60000;
 async function attempt(u, g, k, n) {
   running = g; part = [k, n];
   // (limits: slow past soft, stopped at hard, tools/check-plan.mjs). A stopped group's page goes on in the background:
@@ -245,7 +250,9 @@ for (const u of all) if (wanted(u)) {
   const t0 = Date.now(); let from = results.length, tries = 1;
   let done = await attempt(u, g, k, n);
   let failedFirst = results.slice(from).filter(r => !r.pass);
-  if (failedFirst.length && RETRY) {
+  const left = DEADLINE - Date.now() - DEADLINE_SPARE, need = limits(g, n, SLOW).hard;
+  if (failedFirst.length && RETRY && need > left) console.log(`-- ${u}: ${failedFirst.length} failed; no second try, it could run past the job's limit (${(left / 60000).toFixed(1)} min left, a try may take ${(need / 60000).toFixed(1)})`);
+  else if (failedFirst.length && RETRY) {
     console.log(`-- ${u}: ${failedFirst.length} failed; running it once more`);
     results.splice(from);
     from = results.length; tries = 2;

@@ -24,6 +24,7 @@ Transit and road traffic: trams, metros, buses, ferries, the suspension railway,
 
 ## Found
 
+- **Changed in your check by architecture, 18 December (the coordinator asked, you weren't running)**: `tools/checks/roads.mjs`, at the Kneippallee crossing, now waits for the street over the crossing (within 8 m) for 30 s, or 90 s at tier 0, stretched by the runner's slowness (`slow`). If it never comes in, it fails as "the streets over the Kneippallee crossing came in (they never arrived …)", and the vehicles at it aren't judged. A slow runner (1.42×) had read the missing streets as 0 vehicles; its second try then ran the shard past its 75-minute limit, and the job was cancelled. tools/check.mjs now gives a failed unit its second try only if the try's own limit ends before the job's (`CHECK_DEADLINE`, set by the shard job's first step).
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/traffic.ts`, `bus.ts`, `roads.ts` and `road-junctions.ts` are now in `src/render/traffic/` (with `tram-hold.ts`). The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
 
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `countryPack` (src/sim/borders.ts; `drivesLeft` beside it stays), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
