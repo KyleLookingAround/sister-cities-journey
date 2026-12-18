@@ -4201,6 +4201,12 @@
       "stone",
       "rugeley-trent-valley"
      ]
+    },
+    "stopping": {
+     "stations": [
+      "stoke-on-trent",
+      "stone"
+     ]
     }
    },
    "twin": "rugeley-trent-valley-stoke-on-trent",
@@ -26715,7 +26721,7 @@
   {
    "id": "west-midlands-railway-semi-fast-stoke-on-trent-stone",
    "corridor": "stoke-on-trent-rugeley-trent-valley",
-   "path": "main",
+   "path": "stopping",
    "relation": 20686444,
    "service": {
     "operator": "West Midlands Railway",

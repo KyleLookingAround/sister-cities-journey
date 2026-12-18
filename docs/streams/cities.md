@@ -1,5 +1,11 @@
 # Cities: built UK lines
 
+## Now (18 December 2026): Stone at its platform, and no call off its platform anywhere
+
+- **Why Stone stood 7.7 m off:** OSM splits the Colwich line from the Stafford line north of Stone's platforms, both of which are on the Stafford (Norton Bridge) tracks, so the corridor's main path to Rugeley passes the platforms' ends and never runs beside them. The one pattern calling there is LNWR's Crewe to Stafford train (relation 20686444), whose stretch of Stoke to Rugeley ends at Stone and whose real route goes on beside platform 2 towards Stafford, joined up in OSM the right way. tools/line/stopping.mjs found no stopping path because it always looked for one to the line's far end, and past platform 2 the tracks lead only to Stafford.
+- **The rule** (stopping.mjs, `cut`): where no way runs on past a calling platform to the line's far end and every train calling there on the path ends its run on the line there, the stopping path ends at that platform (on through the edges beside it); where every one starts there, it starts at it. The stopping path at Stone runs 123 m past the stop, so the train stands at platform 2.
+- **The count:** 0 of the network's 526 calls stand more than 4 m from a mapped platform, for the first time; test/calls.test.ts's KNOWN is empty. The rule moves no other line (Stone was the only call left).
+
 ## Now (18 December 2026): the rail's gradient kept to what the line can climb
 
 The coordinator's ask, after Box Tunnel (whose own profile was right: about 75.7 m at the east mouth falling 1 in 100 to 45.5 m at the west, in both directions; artwork's 32.26 was the view's nearest loaded rail, kilometres off, passed to architecture): cap each line's gradient by rule in the terrain build, from the line, smoothed not clipped, rack sections exempt, and fold in the stations where two lines' levels disagree.
@@ -120,7 +126,6 @@ The owner's trial (docs/ROADMAP.md, R24 step 5): Northern's Class 323 built in B
 
 1. Temple Meads' curved shed (above); rebuild Paddington to Bristol's world squares with the EA's surface model once it answers.
 2. Import tools/line/sheds.mjs into core.mjs when it lands; rebuild the London to Paris tiles once junctions skips the shed outlines.
-3. Stone (Stoke to Rugeley), the one corridor on KNOWN: an OSM layout question, not a rule.
 5. Score the next batch by the hosted-build rule below and send it to the coordinator before it spends storage.
 
 ## Which lines get a hosted build, once the world is drawn on the device (7 December 2026)
