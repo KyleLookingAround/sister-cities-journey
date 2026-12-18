@@ -654,7 +654,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
-- **Invented service names** (18 December, relayed): "any name is fine if there's not a real life one already". Paris–Venezia Night stands, and any invented service takes a name no real service uses (question 42, R26).
+- **Night trains' names** (18 December, relayed): "any name is fine if there's not a real life one already". Paris–Venezia Night stays. The rule for night trains' names: the real service's name wherever a real service runs (the Caledonian Sleeper, the Nightjet), and a name of our own only where no regular service runs today. (question 42, R26).
 - **Trains built in Blender, switched on** (18 December, relayed): "Yes, switch on and build more" (question 41, R24 step 5).
 - **Night trains** (15 December, relayed): "night trains", chosen from the coordinator's big ideas: night trains across Europe, next after the work in hand (R26).
 - **Where the built data lives** (13 December, relayed): "yes". The built data bundle (the data the tools generate, out of git from now on) goes in GitHub release assets, not a data/ prefix in the bucket. The pipeline stream builds it after steps 1 to 3 (R25, step 6).
@@ -733,7 +733,7 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 37. **The PMTiles tool.** *The owner:* "you can use pmtiles": approved as a data tool like osmium, in `tools/` only.
 40. **The sound, by ear.** *The owner* heard the recorded beds and liked them (12 December): Recorded plays by default.
 41. **The Blender trial.** *The owner* (18 December, relayed): "Yes, switch on and build more". The Blender models replace the drawn-by-rule trains for everyone, those drawn by rule staying as the fallback for units without a model, and cities keeps modelling by what players ride most (R24, step 5).
-42. **The Paris–Venice sleeper's name.** *The owner* (18 December, relayed): "any name is fine if there's not a real life one already". The working title Paris–Venezia Night stands: no scheduled service uses it (Thello ended in 2020), and it is neither Belmond's brand nor the historical Simplon Express. The rule for every invented service name: any name no real service uses.
+42. **The Paris–Venice sleeper's name.** *The owner* (18 December, relayed): "any name is fine if there's not a real life one already". The working title Paris–Venezia Night stands: no scheduled service uses it (Thello ended in 2020), and it is neither Belmond's brand nor the historical Simplon Express. Then settled by the owner (relayed the same day): The rule for night trains' names: the real service's name wherever a real service runs (the Caledonian Sleeper, the Nightjet), and a name of our own only where no regular service runs today.
 
 ## Open questions for the owner
 
