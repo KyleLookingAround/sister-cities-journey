@@ -165,6 +165,8 @@ export function applyModel(train: TrainView, parts: ModelParts): boolean {
     // the door leaves and their panes: the same instances, opened by the train as before
     car.leaves.geometry = leaf; car.panes.geometry = pane;
   }
+  // (the procedural train's far seats aren't wanted now: the model's own are instanced, so their building stops)
+  train.dropFarSeats();
   train.group.addEventListener('removed', () => { for (const g of mine) g.dispose(); });
   train.group.userData.model = spec.model;
   return true;

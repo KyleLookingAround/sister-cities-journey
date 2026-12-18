@@ -838,6 +838,8 @@ export class TrainView {
       if (performance.now() >= until) return this.farTodo.length > 0;
     }
   }
+  /** Stop building the procedural far seats (a Blender model's own are in: src/render/traffic/unit-model.ts). */
+  dropFarSeats(): void { this.farTodo.length = 0; }
   /** How many slices farSeats has taken (for the checks: spread over many, not a car at a time). */
   farSlices = 0;
 
