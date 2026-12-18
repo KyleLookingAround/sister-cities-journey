@@ -13,7 +13,7 @@ Seven features that each pull several ideas below into one thing a player would 
 - **Rules that scale**: anything with a name and a position on the map can be a destination; the nearest station with a walking route under 30 minutes, else a short faded transfer (taxi or bus), as the north star says.
 - **Cost**: one ray cast on tap; the label index streamed with the tiles (a few KB a square).
 - **First slice**: Stockport to Piccadilly: tap Stockport Viaduct, Hat Works, the Town Hall, Beetham Tower; "Go there" for those within a walk of a station on the slice.
-- **Open**: how far a faded transfer may go; whether places off the network show "Not reachable yet".
+- **Settled** (the owner, 18 December): walks of up to an hour, with skip; beyond that, "Not reachable yet". Mid-journey, you get off where it's nearest. Names only on tap, plus a setting for faint names over the biggest sights. Now R14, in four slices (`docs/decisions/ADR-2026-12-18-go-to-what-you-saw.md`).
 
 ### 2. Faces you know
 

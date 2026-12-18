@@ -186,10 +186,16 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 ### R14. A journey that goes on (brought forward)
 
 - **Why**: today every journey ends at the arrival screen. This makes the game a life of travel instead: you stay where you arrive, see something from the window and go there, or take the next train out wherever it goes. It turns a set of rides into a world to roam, from parts the game already has (the planner, walk legs, "What's that?" labels, the save on the device).
-- **Owner**: skeleton-europe, with slice-polish for the arrival and the station side (confirmed by the coordinator, 7 December).
+- **Owner**: a new stream, onward, from 18 December: it owns go to what you saw end to end (the tap, the cards, the arrival, What I've seen) and takes the onward card and the journal from slice-polish, starting when the night trains (R26) reach iconic. Skeleton-europe builds `planTo` and the descriptions files; world-on-device the footways and the squares round a destination; area-review golden views at four doors and its verdict before players see it.
 - **Status**: in progress. Built 7 December: you stay on the platform when you arrive, with the next trains from there to ride on.
 - **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
-- **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal; then **the logbook** (R20, part of this card).
+- **Go to what you saw** (planned 18 December, `docs/decisions/ADR-2026-12-18-go-to-what-you-saw.md`), in four slices:
+  1. **What's that?** The tap and the card on built lines, with the faint-names setting. Done when, on Stockport to Piccadilly, tapping the viaduct, the Hat Works, the Town Hall and Beetham Tower each gives the right card, in a seeded `sights` check.
+  2. **Go there.** `planTo`, getting off where it's nearest, the walk on footways and the arrival. Done when, on a phone, you ride Stockport to Piccadilly, tap Beetham Tower, are taken there, stand within 30 m of its door facing it, then take a train on.
+  3. **Everywhere.** Sights from the map's points of interest on every line, and the descriptions files. Done when 200 sights drawn by seed across the network each plan a trip or say why not, in a test, and taps on the three sleepers find sights.
+  4. **What I've seen.** The journal's page; visiting stamps it as the logbook's first page (R20), with no counts or totals. Done when a sight tapped one day is reached from the journal the next, with nothing sent from the device.
+  - **Budgets**: nothing per frame; the pick only on a tap, under 2 ms on a mid-range phone, the card within 100 ms; the walk's footways built in a worker for the squares it crosses; the descriptions files capped at 20 MB for Europe.
+- **Then**: **next train out** (whatever leaves next); then **the logbook** (R20, part of this card).
 - **Tools**: fast-check (journeys that chain), Natural Earth.
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
 - **Links**: `docs/IDEAS.md`, Features, thought through (1. Go to what you saw); More ways to explore; Large ideas.
@@ -654,6 +660,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
   - pipeline: axe accessibility checks, a bundle size watch and Dependabot.
 - **The journey by country** (8 December, relayed): "maybe when you cross borders, you should see a visual breakdown of stations within countries, border control and method of travel"; then "and then for pages it would show multiple for each leg of the journey". (R22)
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
+- **Go to what you saw** (18 December, relayed): the rest of R14 planned and agreed (`docs/decisions/ADR-2026-12-18-go-to-what-you-saw.md`), with three answers: mid-journey, get off where it's nearest; names only on tap, plus a setting for faint names over the biggest sights; walks of up to an hour, with skip, and beyond that "Not reachable yet".
 - **Night trains' names** (18 December, relayed): "any name is fine if there's not a real life one already". Paris–Venezia Night stays. The rule for night trains' names: the real service's name wherever a real service runs (the Caledonian Sleeper, the Nightjet), and a name of our own only where no regular service runs today. (question 42, R26).
 - **Trains built in Blender, switched on** (18 December, relayed): "Yes, switch on and build more" (question 41, R24 step 5).
 - **Night trains** (15 December, relayed): "night trains", chosen from the coordinator's big ideas: night trains across Europe, next after the work in hand (R26).
