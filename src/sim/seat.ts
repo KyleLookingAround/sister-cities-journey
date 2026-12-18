@@ -10,12 +10,13 @@ import { EDGE } from './units.ts';
 import type { LatLon, PlaceFileDef, PlatformDef, RailLegDef } from './types.ts';
 
 /** How far a skeleton track may run from a platform and still be the platform's (m); how near it may already run and be
- *  left where the map has it (m: the built lines' rule, src/sim/network.ts fillPlatforms; a curved platform's straight
- *  shape is too rough to move a track already beside it by, and moving Cork Kent's took it out from under its shed);
+ *  left where the map has it (m: the built lines' limit, 4 m from the platform's edge, src/sim/network.ts fillPlatforms;
+ *  Venezia Mestre's at 4.3 m was left there at 6; a curved platform's straight shape is too rough to move a track already
+ *  beside it by, and moving Cork Kent's took it out from under its shed);
  *  how far either side of a platform the track eases over (m); and how far short of a terminus platform's end its track
  *  stops (m). The gap from a platform's edge to the middle of the track beside it is the units' (EDGE,
  *  src/sim/units.ts), as src/sim/tier0.ts builds a platform mapped as a line. */
-export const SEAT = { reach: 60, beside: 6, ramp: 200, buffer: 10 } as const;
+export const SEAT = { reach: 60, beside: 4, ramp: 200, buffer: 10 } as const;
 
 const R = 6371000, RAD = Math.PI / 180;
 
@@ -37,6 +38,21 @@ export function shapeOf(p: PlatformDef, xy: (q: [number, number]) => [number, nu
   let u0 = Infinity, u1 = -Infinity, half = 0;
   for (const [x, y] of pts) { const u = (x - cx) * ux + (y - cy) * uy, v = (x - cx) * vx + (y - cy) * vy; u0 = Math.min(u0, u); u1 = Math.max(u1, u); half = Math.max(half, Math.abs(v)); }
   return { cx, cy, ux, uy, vx, vy, u0, u1, half: p.outline ? half : 0 };
+}
+/** How far the track (points `pts`) runs from a platform's outline or edge (`ring`, closed or not) where it passes the
+ *  platform's middle: from its point nearest the middle to the nearest of the outline's edges, or the edge line (m). */
+function gapAtMiddle(ring: [number, number][], pts: [number, number][], s: Shape, closed: boolean): number {
+  let mid = pts[0]!, md = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((s.cx - ax) * dx + (s.cy - ay) * dy) / L2));
+    const q: [number, number] = [ax + dx * t, ay + dy * t], d = Math.hypot(q[0] - s.cx, q[1] - s.cy); if (d < md) { md = d; mid = q; }
+  }
+  let g = Infinity;
+  for (let i = 0; i < ring.length - (closed ? 0 : 1); i++) {
+    const [ax, ay] = ring[i]!, [bx, by] = ring[(i + 1) % ring.length]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mid[0] - ax) * dx + (mid[1] - ay) * dy) / L2));
+    g = Math.min(g, Math.hypot(ax + dx * t - mid[0], ay + dy * t - mid[1]));
+  }
+  return g;
 }
 /** Where a point is across a platform: + on its v side, − on the other. */
 const across = (s: Shape, x: number, y: number): number => (x - s.cx) * s.vx + (y - s.cy) * s.vy;
@@ -90,7 +106,11 @@ export function seatOnPlatforms(leg: RailLegDef, places: Record<string, PlaceFil
     // the line beside its edge on the track's side, and the track eased onto it along the platform and off it either side
     // (only where it runs off the platform: one already beside an outline stays; a platform mapped only as its edge is
     // built from that edge outward, so its track belongs at EDGE from it)
-    const s = n.s, want = n.side * (s.half + EDGE), off = n.p.outline ? n.d > SEAT.beside : Math.abs(n.d - EDGE) > 1;
+    // (the gap where the train stands: from the track at the platform's middle to its outline or its mapped edge, not its
+    // nearest point, which at a long platform's end can be beside a track that runs off it along its length: Venezia
+    // Mestre's 5.5 m off its line-mapped island in the middle, 2 m at one end)
+    const s = n.s, want = n.side * (s.half + EDGE), gap = gapAtMiddle((n.p.outline ?? n.p.edge!).map(xy), pts, s, !!n.p.outline);
+    const off = n.p.outline ? gap > SEAT.beside : Math.abs(gap - EDGE) > 1;
     if (off) for (const i of idx) {
       const [x, y] = xy(leg.track[i]!), u = (x - s.cx) * s.ux + (y - s.cy) * s.uy, v = across(s, x, y);
       if (Math.abs(v - want) > SEAT.reach + s.half) continue;

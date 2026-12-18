@@ -412,7 +412,7 @@
   },
   {
    "id": 9774001,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Frome",
    "from": "London Paddington",
@@ -437,7 +437,7 @@
   },
   {
    "id": 9774892,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: Frome → London Paddington",
    "from": "Frome",
@@ -507,7 +507,7 @@
   },
   {
    "id": 9786302,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: Hereford → London Paddington",
    "from": "Hereford",
@@ -527,7 +527,7 @@
   },
   {
    "id": 9786303,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Hereford",
    "from": "London Paddington",
@@ -552,7 +552,7 @@
   },
   {
    "id": 9786304,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: Great Malvern → London Paddington",
    "from": "Great Malvern",
@@ -577,7 +577,7 @@
   },
   {
    "id": 9786305,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Great Western Railway",
    "name": "GWR: London Paddington → Great Malvern",
    "from": "London Paddington",
