@@ -25,6 +25,8 @@
 
 ## Found
 
+- **One tree rule for squares without a survey (world-on-device, 18 December, while canopy isn't running).** tools/osm-to-world.mjs no longer has its own woods rule (osmTrees' 14 m grid): where a square has neither the LIDAR nor the canopy height map it calls `canopyRule` (src/render/canopy-rule.ts), the page's, keeping OSM's own single trees and tree rows. canopy-rule.ts is now read by the tool too, so a change to it changes those squares when they're rebuilt (and the rules version, tools/world-rules.mjs, which lists it already). Details in docs/streams/world-on-device.md, step 5.
+
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/lineside.ts` is now `src/render/line/lineside.ts` (`trees.ts` and `canopy-rule.ts` stay put till the ground's folder is arranged). The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
 
 - The built lines' squares carry no vineyard (V) or orchard (O) cover: they were built before those classes, so their vineyards are plain fields and get no rows until the junctions stream remakes their cover (told them, 8 December).
