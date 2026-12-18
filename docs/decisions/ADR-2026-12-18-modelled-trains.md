@@ -8,7 +8,7 @@ On 8 and 13 December the owner allowed Blender as a build tool for the trains, n
 
 ## Decision
 
-**The models are the default.** A unit whose spec names a model in `DEFAULT_MODELS` (unit-model.ts) is drawn from its model for every player. The procedural train stays as the fallback for any unit without a model, and while a model loads: it is drawn at once and the model takes its place car by car, keeping its materials, doors, insides and seats. So the first train a player sees is the model, not a swap, the start screen waits for the passenger's own train's model for at most four seconds (`MODEL_WAIT`, src/page/trip.ts). On a slower connection the procedural train goes on standing in, and the model swaps in when it comes.
+**The models are the default.** A unit whose spec names a model in `DEFAULT_MODELS` (unit-model.ts) is drawn from its model for every player. The procedural train stays as the fallback for any unit without a model, and while a model loads: nothing waits for the files. The procedural train is drawn at once, and the model takes its place (`swapModel`, src/page/trip.ts) where the swap can't be seen: behind the loading screen, else the first frame no car of the train is in the camera's view within 350 m (`SWAP_FAR`). Usually that's while the train is still coming in. Measured on a phone (390 px, CPU four times slower, Fast 3G), the start screen comes as soon as with the procedural train (Stockport to Piccadilly 47.0 s against 44.1 s, London to Paris 41.2 s against 43.0 s, within the runs' noise), and the model is in 1.0 s and 4.6 s after it.
 
 **The switch.** `?model=0` forces the procedural train, for comparison and for checks that measure it. `?model=1` also draws a model still on trial (the Mark 5 sleeper's berth, R26).
 

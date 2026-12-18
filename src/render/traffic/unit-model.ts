@@ -110,13 +110,19 @@ function join(items: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[], shade?: (n
   out.setIndex(I); out.computeBoundingSphere(); return out;
 }
 
-/** Put the unit's Blender model into the train, once it's loaded; true when it's in. The procedural train shows
- *  meanwhile, and stays if the files don't load. */
-export async function useModel(train: TrainView): Promise<boolean> {
-  const spec = train.spec; if (!spec.model) return false;
-  let parts: { near: Parts; far: Parts };
-  try { parts = await load(spec.model); } catch (e) { console.warn('unit model:', e); return false; }
-  if (!train.group.parent) return false;   // replaced while it loaded
+/** A model's parts, near and far, once loaded. */
+export type ModelParts = { near: Parts; far: Parts };
+
+/** The unit's model files, loaded (once a page), or null where they won't load: the procedural train stays. */
+export async function loadModel(spec: UnitSpec): Promise<ModelParts | null> {
+  if (!spec.model) return null;
+  try { return await load(spec.model); } catch (e) { console.warn('unit model:', e); return null; }
+}
+
+/** Put a loaded model into the train in place of its procedural body; true when it's in. The page does it where the
+ *  swap can't be seen (src/page/trip.ts). */
+export function applyModel(train: TrainView, parts: ModelParts): boolean {
+  const spec = train.spec; if (!spec.model || !train.group.parent) return false;   // (replaced while it loaded)
   const { near, far } = parts, mine: THREE.BufferGeometry[] = [], I = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI);
   const warm = mapColor('cabin-warm', '#fff1dc'), w = (warm.r + warm.g + warm.b) / 3;
   const keep = <T extends THREE.BufferGeometry>(g: T): T => { mine.push(g); return g; };
