@@ -167,6 +167,11 @@ const LOOK = 200;          // ms between looks round the train
  *  has lately run, between LOOK_MIN and LOOK_MAX, so a device whose frames are long anyway (drawn in software) still
  *  builds at the pace it did, and a quick one keeps its frames short. */
 const LOOK_SHARE = 0.25, LOOK_MIN = 8, LOOK_MAX = 40;
+/** While the camera stands still (the start, a stop, a jump paused), ms a look builds, every part at least one piece
+ *  each look as before the spreading: nothing moves, so a long frame shows as nothing, and the world comes in as fast
+ *  as it did (17 December: spread while standing, the checks' settle took 10 to 25 s longer). STILL m of movement or
+ *  less since the last look counts as standing. */
+const LOOK_STILL = 40, STILL = 0.5;
 /** Looks a part of the look (the blocks and far tiles, the fine ground, the squares' adding, the near buildings) can go
  *  without building anything before it builds one piece past the budget, so a slow device still moves on (17 December:
  *  each part building one at least every look took a look to 40 ms on average at the night's pace, 280 at worst). */
@@ -513,6 +518,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const starved = [0, 0, 0, 0];
   /** How long a frame has lately taken, ms (a running mean of the time between updates), for the look's budget. */
   let frameMs = 16, frameAt = 0;
+  /** Where the camera was at the last look (whether it stands still). */
+  const lookedAt = { x: NaN, z: NaN };
   /** What `pending` is made of, for the checks and tools (stats().waiting). */
   const waiting = { fetching: 0, deferred: 0, fine: 0, squares: 0, adding: 0, painting: 0 };
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
@@ -522,7 +529,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // (the ground built a little at a time, a share of the frame a look, nearest first: after a jump or a step's world it was
     // every block and fine tile in one frame, seconds on a phone, 14 December; what's left counts as pending, and the next
     // frame looks again)
-    const budget = Math.min(LOOK_MAX, Math.max(LOOK_MIN, frameMs * LOOK_SHARE)), until = performance.now() + budget, force = starved.map(n => n >= FORCED);
+    const still = Math.hypot(cam.x - lookedAt.x, cam.z - lookedAt.z) <= STILL; lookedAt.x = cam.x; lookedAt.z = cam.z;
+    const budget = still ? Math.max(LOOK_STILL, frameMs * LOOK_SHARE) : Math.min(LOOK_MAX, Math.max(LOOK_MIN, frameMs * LOOK_SHARE));
+    const until = performance.now() + budget, force = starved.map(n => still || n >= FORCED);
     const ground = terrain.update(cam.x, cam.z, until, force[0]!);
     starved[0] = terrain.built || ground ? 0 : starved[0]! + 1;
     let more = !ground, deferred = ground ? 0 : 1, fineBuilt = 0;
@@ -559,16 +568,16 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     if (askEarly) { let n = 0; for (const [key] of sqWant) if (!squares.has(key) && n++ < EARLY) askEarly(key); }
     for (const [key] of sqWant) if (!squares.has(key) && inFlight < FETCHES) { inFlight++; void loadSquare(key).then(() => { inFlight--; last = -Infinity; }); }
     // the squares come in, those a section waits on first and whole, then nearest first, a step of one's adding at a
-    // time while there's time (one past it when the squares have waited FORCED looks)
+    // time while there's time (one past it when the squares have waited FORCED looks; standing still, one whole a look)
     if (addQueue.size) {
       const queued = [...addQueue.keys()].sort((a, b) => +urgent.has(b) - +urgent.has(a) || sqDist(a) - sqDist(b));
-      let steps = 0;
+      let steps = 0, done = 0;
       for (const key of queued) {
         let g = adding.get(key); if (!g) { g = buildings.adding(key, addQueue.get(key)!); adding.set(key, g); }
         let r: IteratorResult<void, WorldSquare | null> | null = null;
-        while ((steps === 0 && force[2]) || urgent.has(key) || fits('step', until, budget)) { const t0 = performance.now(); r = g.next(); costed('step', t0); steps++; if (r.done) break; }
+        while ((steps === 0 && force[2]) || urgent.has(key) || (still && done === 0) || fits('step', until, budget)) { const t0 = performance.now(); r = g.next(); costed('step', t0); steps++; if (r.done) break; }
         if (!r?.done) { more = true; break; }
-        adding.delete(key); addQueue.delete(key); urgent.delete(key);
+        adding.delete(key); addQueue.delete(key); urgent.delete(key); done++;
         if (r.value) for (const d of dressers) d.add(key, r.value);
       }
       starved[2] = steps || !addQueue.size ? 0 : starved[2]! + 1;

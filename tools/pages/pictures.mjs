@@ -14,6 +14,7 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
+import { heroTarget, target } from './names.mjs';
 
 // the Outside view alongside the train at 70 m: the train, the land and the sky (from above it was all ground; nearer,
 // the lineside trees fill it); PICTURE_PRESET and PICTURE_DIST to try others
@@ -38,35 +39,8 @@ for (const slug of existsSync(join(dist, 'journeys')) ? readdirSync(join(dist, '
   const j = JSON.parse(readFileSync(f, 'utf8')), icon = ICONIC.get(slug); if ((!j.listed && !icon) || (only && slug !== only)) continue;
   const body = join(root, 'src/data/network/corridors', `${j.line.id}.json`);
   const key = createHash('sha1').update(`${VERSION}:${slug}:${icon?.hero ?? ''}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
-  jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: (icon?.hero && heroTarget(j, icon.hero)) || target(j) });
+  jobs.push({ slug, j, key, iconic: !!icon, file: join(cache, `${slug}-${key}.jpg`), target: (icon?.hero && heroTarget(j, icon.hero, icon.heroName ?? null)) || target(j) });
 }
-/** An iconic journey's hero as the picture's subject: a viaduct at its middle, a tunnel just before its mouth, a
- *  landmark as it's passed; null where the route has nothing of that name (the rule's choice then). */
-function heroTarget(j, hero) {
-  const h = hero.toLowerCase(), named = x => x.name.toLowerCase() === h || x.name.toLowerCase().includes(h);
-  const st = (j.structures ?? []).find(named);
-  if (st) return st.kind === 'tunnel'
-    ? { km: Math.max(0.2, st.km - 0.05), side: 'left', sight: st.name, alt: `The train at the mouth of ${st.name}, ${Math.round(st.km)} km from ${j.from.name}` }
-    : { km: st.km + st.length / 2000, side: 'left', sight: st.name, alt: `The train crossing ${st.name}, ${Math.round(st.km)} km from ${j.from.name}` };
-  const m = (j.sights ?? []).find(x => x.kind === 'landmark' && named(x));
-  return m ? { km: m.km, side: m.side ?? 'left', sight: m.name, alt: `The view from the train as it passes ${m.name}, ${m.km} km from ${j.from.name}` } : null;
-}
-/** What the picture looks at: the landmark with most to say about it, else the longest viaduct, else halfway. */
-function target(j) {
-  // (a landmark scores by what the map says of it: its height most, then its arches, tower, age, material; not within a
-  // km of either end, nor within 400 m of a stop, where the platform's fence would stand in front of it)
-  const score = s => { const d = s.detail ?? {}; return (typeof d.height === 'number' ? Math.min(6, d.height / 8) : 0) + (d.arches ? 3 : 0) + (d.tower ? 2 : 0) + (d.skyline ? 2 : 0) + (d.built ? 1 : 0) + (d.material ? 1 : 0); };
-  const nearStop = km => j.stops.some(st => st.km !== null && Math.abs(st.km - km) < 0.4);
-  // (and further along counts: journeys from one station share its first sights, so each looks at its own part of the line)
-  const start = Math.min(3, j.distanceKm * 0.15), along = s => score(s) + 3 * (s.km / j.distanceKm);
-  const marks = j.sights.filter(s => s.kind === 'landmark' && s.side && s.km > start && s.km < j.distanceKm - 1 && !nearStop(s.km)).sort((a, b) => along(b) - along(a) || a.km - b.km);
-  const best = marks[0];
-  if (best) return { km: best.km, side: best.side, sight: best.name, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
-  const v = [...(j.structures ?? [])].filter(s => s.kind === 'viaduct').sort((a, b) => b.length - a.length)[0];
-  if (v && !nearStop(v.km)) return { km: v.km + v.length / 2000, side: 'left', sight: v.name, alt: `The view from the train crossing ${v.name}, ${Math.round(v.km)} km from ${j.from.name}` };
-  return { km: j.distanceKm / 2, side: 'left', alt: `The view from the train halfway from ${j.from.name} to ${j.to.name}` };
-}
-
 // --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
 // own and together all; each still skips what's cached)
 const shard = (m => (m ? [+m[1], +m[2]] : null))(/^(\d+)\/(\d+)$/.exec(opt('shard', '') ?? ''));
