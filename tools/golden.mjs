@@ -89,7 +89,7 @@ async function renderAll(dir, results) {
     while (Date.now() - s0 < max) {
       const s = await page.evaluate(() => {
         const v = window.__view, w = v?.stats?.()?.world; if (!w) return { tiles: 0, busy: 0 };
-        return { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) };
+        return { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) + (v.poseKnown?.() === false ? 1 : 0) };
       }).catch(() => null);
       steady = s && s.tiles === last && !s.busy ? steady + 1 : 0; last = s?.tiles ?? -1;
       if (steady >= 3) return true;

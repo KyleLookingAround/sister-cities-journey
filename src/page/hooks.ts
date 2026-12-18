@@ -26,6 +26,18 @@ const RAIL_NEAR = 30;
 export function installHooks(pg: Page): void {
   /** The rail's level by (x, z) from its profile, or null with none in within RAIL_NEAR. */
   const railNear = (x: number, z: number): number | null => { const y = pg.world?.railLevel(x, z, RAIL_NEAR) ?? NaN; return Number.isFinite(y) ? y : null; };
+  /** A fixed camera whose heights are over the rail: set now from the rail's profile where it's in (and the nearest
+   *  rail in where it isn't, as the world draws it), then set again each frame until every height is the profile's, so
+   *  a camera asked for before the world round it came in doesn't keep a stand-in height (a picture's camera inside
+   *  the hill at Box Tunnel, 18 December). Another pose, or none, ends it. */
+  let poseGen = 0, poseKnown = true;
+  const holdPose = (make: (level: (x: number, z: number) => number) => number[]): void => {
+    const gen = ++poseGen;
+    const once = (): boolean => { let all = true; pg.pose = make((x, z) => { const y = railNear(x, z); if (y === null) { all = false; return pg.ground.railLevel(x, z); } return y; }); return all; };
+    const again = () => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
+    poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
+  };
+  const setPose = (p: number[] | null): void => { poseGen++; poseKnown = true; pg.pose = p; };
   window.__journey = {
     get started() { return pg.started; },
     get t() { return pg.T; }, get phase() { return pg.snap.phase; }, get seed() { return pg.seed; }, get run() { return pg.plan.state.id; }, get rate() { return pg.clock.rate; },
@@ -153,12 +165,15 @@ export function installHooks(pg: Page): void {
     crowd: () => ({ visible: pg.j.passengers.at(pg.T).length, aboard: pg.j.passengers.aboardAt(pg.T), drawn: pg.people?.drawn ?? 0 }),
     /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
     pose: (at: [number, number, number] | null, look?: [number, number, number]) => {
-      if (!at || !look) { pg.pose = null; return; }
+      if (!at || !look) { setPose(null); return; }
       const a = toXZ(at[0], at[1], pg.route.origin), b = toXZ(look[0], look[1], pg.route.origin);
-      pg.pose = [a.x, pg.ground.railLevel(a.x, a.z) + at[2], a.z, b.x, pg.ground.railLevel(b.x, b.z) + look[2], b.z];
+      holdPose(level => [a.x, level(a.x, a.z) + at[2], a.z, b.x, level(b.x, b.z) + look[2], b.z]);
     },
     /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
-    poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { pg.pose = at && look ? [...at, ...look] : null; },
+    poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { setPose(at && look ? [...at, ...look] : null); },
+    /** Whether the fixed camera's heights are all from the rail's own profile (true with no fixed camera): a tool
+     *  waits for it before a shot. */
+    poseKnown: () => poseKnown,
     /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
      *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
     /** Hold the camera over the train's own track `ahead` m beyond its front (negative: that far behind its tail, looking
@@ -169,7 +184,7 @@ export function installHooks(pg: Page): void {
       const back = ahead < 0, s0 = back ? Math.max(0, pg.snap.s - pg.j.length / 2 + ahead) : Math.min(pg.j.track.length, pg.snap.s + pg.j.length / 2 + ahead);
       const a = pg.j.track.at(s0), b = pg.j.track.at(back ? Math.max(0, s0 - far) : Math.min(pg.j.track.length, s0 + far));
       // (aimed at the rail's level under the camera, not the far point's: at tier 0 that can be a stand-in level)
-      const y = pg.ground.railLevel(a.x, a.z); pg.pose = [a.x, y + up, a.z, b.x, y, b.z];
+      holdPose(level => { const y = level(a.x, a.z); return [a.x, y + up, a.z, b.x, y, b.z]; });
     },
     /** Hold the camera by chainage on the journey's line: at chainage `s`, `across` m to the right of the way of travel
      *  (negative, the left) and `up` m over the rail there, looking at chainage `look`, `lookAcross` m across and
@@ -180,7 +195,7 @@ export function installHooks(pg: Page): void {
     poseOn: (s: number, across: number, up: number, look: number, lookAcross = 0, lookUp = 0) => {
       const L = pg.j.track.length, a = pg.j.track.at(Math.max(0, Math.min(L, s))), b = pg.j.track.at(Math.max(0, Math.min(L, look)));
       const ya = railNear(a.x, a.z), yb = railNear(b.x, b.z); if (ya === null || yb === null) return false;
-      pg.pose = [a.x - a.dz * across, ya + up, a.z + a.dx * across, b.x - b.dz * lookAcross, yb + lookUp, b.z + b.dx * lookAcross];
+      setPose([a.x - a.dz * across, ya + up, a.z + a.dx * across, b.x - b.dz * lookAcross, yb + lookUp, b.z + b.dx * lookAcross]);
       return true;
     },
     /** The rail's level at chainage `s` on the journey's line, from its profile; null while that stretch isn't in. */
@@ -190,7 +205,7 @@ export function installHooks(pg: Page): void {
       const q = Number.isFinite(lat) ? toXZ(lat, lon, pg.route.origin) : { x: pg.trainAt.x, z: pg.trainAt.z }, s = pg.j.track.nearest(q.x, q.z).s, p = pg.j.track.at(s);
       const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
       const lx = p.x - p.dz * lookAcross, lz = p.z + p.dx * lookAcross;
-      pg.pose = [ex, pg.ground.railLevel(ex, ez) + up, ez, lx, pg.ground.railLevel(p.x, p.z) + lookUp, lz];
+      holdPose(level => [ex, level(ex, ez) + up, ez, lx, level(p.x, p.z) + lookUp, lz]);
     },
     /** For tools/linestrip.mjs, the whole line read in one go: the rail leg's chainages from the first call to the last,
      *  its stations and named features by chainage, the time the train's middle reaches a chainage, and a fixed camera
@@ -212,8 +227,7 @@ export function installHooks(pg: Page): void {
       pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
         const p = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, s))), k = side === 'right' ? 1 : -1;
         const ex = p.x - p.dz * across * k, ez = p.z + p.dx * across * k, lx = p.x - p.dz * out * k, lz = p.z + p.dx * out * k;
-        const ry = pg.ground.railLevel(p.x, p.z);
-        pg.pose = [ex, ry + up, ez, lx, ry + up - 3, lz];
+        holdPose(level => { const ry = level(p.x, p.z); return [ex, ry + up, ez, lx, ry + up - 3, lz]; });
       },
     },
     /** The level crossings in the scene (src/render/line/junctions.ts), nearest the train first, in lat/lon. */
@@ -257,7 +271,7 @@ export function installHooks(pg: Page): void {
       });
       if (!best) return false;
       const [x, y, z, nx, nz] = best as [number, number, number, number, number];
-      pg.pose = [x + nx * dist, y - 0.5, z + nz * dist, x, y, z];
+      setPose([x + nx * dist, y - 0.5, z + nz * dist, x, y, z]);
       return true;
     },
     where: () => { const c = pg.train!.cars[pg.j.car]!; return { cam: pg.camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: pg.train!.group.visible, pax: { ...pg.snap.pax }, fov: pg.camera.fov }; },
