@@ -29,7 +29,7 @@ const HALF = 2.6, SPRING = 3.4, CROWN = 6.0, STEP = 6, FOOT = -0.8, PORTAL = 1.6
  *  speck or nothing at Galleria Fasciano and La Fornace on the Nightjet to Roma). */
 const WING = 4.5, HILL_IN = 12, HEAD_MIN = 2.8, HEAD_MAX = 16, COPING = 0.45, MODERN = 200 / 3.6;
 /** The headwalls' colours where the tokens aren't read (--map-bridge-*, src/ui/styles/tokens.css). */
-const HEAD_FALLBACK: Record<string, string> = { stone: '#9a9384', brick: '#7e4636', concrete: '#a3a199', coping: '#b7b0a0' };
+const HEAD_FALLBACK: Record<string, string> = { stone: '#9a9384', brick: '#7e4636', concrete: '#a3a199' };
 /** The bore's cross-section as (across, up) from the track's centre: a horseshoe, wall to wall over the crown, for a
  *  bore spanning offsets lo..hi (left negative). */
 function profile(lo: number, hi: number): [number, number][] {
@@ -113,8 +113,8 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     for (let j = 1; j < m - 2; j++) b.tri(outer[1]!, inner[j]!, inner[j + 1]!);
     b.tri(outer[1]!, inner[m - 2]!, outer[2]!);
     b.quad(inner[m - 2]!, inner[m - 1]!, outer[3]!, outer[2]!);
-    // the coping along its top, a little proud of the face
-    headAt(p.x, p.z, 'coping').box(p.x + rx * (L + R) / 2 + nx * 0.2, y + T + COPING / 2, p.z + rz * (L + R) / 2 + nz * 0.2, rx, rz, R - L + 0.6, COPING, 1.0);
+    // the coping along its top, a little proud of the face (in the wall's own mesh: one draw a chunk)
+    b.box(p.x + rx * (L + R) / 2 + nx * 0.2, y + T + COPING / 2, p.z + rz * (L + R) / 2 + nz * 0.2, rx, rz, R - L + 0.6, COPING, 1.0);
     portals++;
   };
   for (const f of pieces) {

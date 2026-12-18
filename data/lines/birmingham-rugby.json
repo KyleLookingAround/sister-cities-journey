@@ -61,7 +61,7 @@
  "relations": [
   {
    "id": 285302,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: Birmingham New Street → London Euston (stops Watford Junction)",
    "from": "Birmingham New Street",
@@ -111,7 +111,7 @@
   },
   {
    "id": 454579,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Aberystwyth => Birmingham International",
    "from": "Aberystwyth",
@@ -509,7 +509,7 @@
   },
   {
    "id": 20588742,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Holyhead => Birmingham International",
    "from": "Holyhead",
@@ -529,7 +529,7 @@
   },
   {
    "id": 20588743,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Birmingham International => Holyhead",
    "from": "Birmingham International",
@@ -549,7 +549,7 @@
   },
   {
    "id": 20626997,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Transport for Wales",
    "name": "TfW: Birmingham International => Aberystwyth",
    "from": "Birmingham International",
@@ -569,7 +569,7 @@
   },
   {
    "id": 20686447,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: London Euston → Birmingham New Street (stops Watford Junction)",
    "from": "London Euston",
@@ -619,7 +619,7 @@
   },
   {
    "id": 20686448,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: London Euston → Birmingham New Street",
    "from": "London Euston",
@@ -669,7 +669,7 @@
   },
   {
    "id": 20686449,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: Birmingham New Street → London Euston",
    "from": "Birmingham New Street",

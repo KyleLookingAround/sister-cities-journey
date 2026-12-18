@@ -16333,7 +16333,7 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Glasgow Queen Street",
-    "note": "From OpenStreetMap's route relation 3224918 (West Highland Line: Glasgow Queen Street => Mallaig, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 3224918 (West Highland Line: Glasgow Queen Street => Mallaig, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -16557,7 +16557,7 @@
     "kind": "stopping",
     "lang": "en-GB",
     "origin": "Mallaig",
-    "note": "From OpenStreetMap's route relation 3224919 (West Highland Line: Mallaig => Glasgow Queen Street, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 3224919 (West Highland Line: Mallaig => Glasgow Queen Street, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -17853,7 +17853,7 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Glasgow Queen Street",
-    "note": "From OpenStreetMap's route relation 3224918 (West Highland Line: Glasgow Queen Street => Mallaig, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 3224918 (West Highland Line: Glasgow Queen Street => Mallaig, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -18418,7 +18418,7 @@
     "kind": "regional",
     "lang": "en-GB",
     "origin": "Mallaig",
-    "note": "From OpenStreetMap's route relation 3224919 (West Highland Line: Mallaig => Glasgow Queen Street, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 3224919 (West Highland Line: Mallaig => Glasgow Queen Street, operator ScotRail): who runs it, where it goes and which stations it stops at. The unit from memory of what ScotRail runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22069,12 +22069,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Cheltenham Spa",
-    "unit": "Class 150 Sprinter",
-    "cars": 2,
-    "kind": "regional",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 18476203 (GWR: London Paddington → Cheltenham Spa, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 18476203 (GWR: London Paddington → Cheltenham Spa, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22086,19 +22086,19 @@
     {
      "place": "reading",
      "platform": "7",
-     "arr": 26,
-     "dep": 27
+     "arr": 18,
+     "dep": 19
     },
     {
      "place": "didcot-parkway",
      "platform": "3",
-     "arr": 43,
-     "dep": 44
+     "arr": 32,
+     "dep": 33
     },
     {
      "place": "swindon",
      "platform": "4",
-     "arr": 61
+     "arr": 45
     }
    ],
    "minutes": [
@@ -22203,12 +22203,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Frome",
-    "unit": "Class 802 IET",
-    "cars": 5,
-    "kind": "intercity",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9774001 (GWR: London Paddington → Frome, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 9774001 (GWR: London Paddington → Frome, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22220,13 +22220,13 @@
     {
      "place": "twyford",
      "platform": "1",
-     "arr": 16,
-     "dep": 17
+     "arr": 23,
+     "dep": 24
     },
     {
      "place": "reading",
      "platform": "7",
-     "arr": 21
+     "arr": 29
     }
    ],
    "minutes": [
@@ -22337,12 +22337,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Hereford",
-    "unit": "Class 802 IET",
-    "cars": 5,
-    "kind": "intercity",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9786303 (GWR: London Paddington → Hereford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 9786303 (GWR: London Paddington → Hereford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22354,13 +22354,13 @@
     {
      "place": "slough",
      "platform": "2",
-     "arr": 12,
-     "dep": 13
+     "arr": 16,
+     "dep": 17
     },
     {
      "place": "reading",
      "platform": "7",
-     "arr": 22
+     "arr": 31
     }
    ],
    "minutes": [
@@ -22404,12 +22404,12 @@
    "service": {
     "operator": "Great Western Railway",
     "headsign": "Great Malvern",
-    "unit": "Class 802 IET",
-    "cars": 5,
-    "kind": "intercity",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "London Paddington",
-    "note": "From OpenStreetMap's route relation 9786305 (GWR: London Paddington → Great Malvern, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs off the wires, not checked for this line.",
+    "note": "From OpenStreetMap's route relation 9786305 (GWR: London Paddington → Great Malvern, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit from memory of what Great Western Railway runs on its regional services off the wires, not checked for this line.",
     "unitFrom": "operator"
    },
    "calls": [
@@ -22421,13 +22421,13 @@
     {
      "place": "slough",
      "platform": "2",
-     "arr": 12,
-     "dep": 13
+     "arr": 16,
+     "dep": 17
     },
     {
      "place": "reading",
      "platform": "7",
-     "arr": 22
+     "arr": 31
     }
    ],
    "minutes": [
