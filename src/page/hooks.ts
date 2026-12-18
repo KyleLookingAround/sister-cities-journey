@@ -46,11 +46,12 @@ export function installHooks(pg: Page): void {
     walkIn: () => (pg.j.walkIn ? { from: pg.j.walkIn.from, by: pg.j.walkIn.by, kinds: pg.j.walkIn.kinds, length: pg.j.walkIn.walk?.length ?? 0, tPlatform: pg.j.tPlatform, tReady: pg.j.tReady, platform: pg.j.walkTarget } : null),
     snapshot: () => ({ ...pg.snap, pax: { ...pg.snap.pax } }),
     /** The night's pace (src/sim/pace.ts, applied by src/app/clock.ts), for the checks: its rate now, the rate the last
-     *  frame ran at, whether it's easing back to real time, and the next moment at or after `from` it speeds up. */
+     *  frame ran at, whether it's easing back to real time, whether the world is behind and how fast it lets the pace run (the cap),
+     *  and the next moment at or after `from` it speeds up. */
     night: (from = pg.T) => {
       const p = pg.clock.pace; if (!p) return null;
       let ramp: number | null = null; for (let t = Math.max(0, from); t < p.end; t += 5) if (p.rate(t) > 1) { ramp = t; break; }
-      return { rate: p.rate(pg.T), ran: pg.clock.ran, dropping: pg.clock.dropping, peak: p.peak, end: p.end, ramp };
+      return { rate: p.rate(pg.T), ran: pg.clock.ran, dropping: pg.clock.dropping, behind: pg.clock.worldBehind, cap: pg.clock.capNow, peak: p.peak, end: p.end, ramp };
     },
     events: () => pg.j.events.map(e => ({ ...e })),
     runs: () => pg.plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, pg.j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),

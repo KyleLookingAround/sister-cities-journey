@@ -9,9 +9,20 @@
 // its own page (a part of the group on its own shard, tools/check-plan.mjs; 1.6 to 2.7 minutes each here): the first
 // from the start, the others jumped to and ridden on once the world round the train is in. Each frame is counted, not
 // sampled on a timer. The pace runs faster than the chosen rate wherever its schedule does (not in the first stretch,
-// London's calls and its lit suburbs at real time and the look rate).
+// London's calls and its lit suburbs at real time and the look rate), as far as the world lets it: on every free frame
+// (the world not behind, the schedule over the chosen rate) the pace runs at the schedule's rate or the clock's cap
+// (how fast the world lets it run, eased down while it's behind and back up after, src/app/clock.ts), whichever is
+// lower, and never under the chosen rate (as the clock has it: held at 1 while the world is behind, and given back
+// after), within FOLLOW. It used to ask for over 16x somewhere in the stretch, and on a
+// slow runner the stretch from 9 to 18 minutes held at 16x twice, the cap down for a world that was behind (18 December):
+// the runner, not the pace. A pace held under its cap fails wherever the cap is up; too few free frames fails as well,
+// rather than passing on nothing.
 // Covers: src/render/world.ts src/app/clock.ts src/sim/pace.ts src/page/loop.ts src/render/tier0/**
-const STRETCH = 9 * 60, STRETCHES = 5;   // s of the journey each page rides, and how many: the first 45 minutes
+const STRETCH = 9 * 60, STRETCHES = 5;
+/** At least this many free frames (the world not behind, the schedule over the chosen rate) in a stretch whose schedule
+ *  runs faster than the chosen rate; the pace within FOLLOW of what it should run at on all but SLIPS of them (a frame
+ *  read as the schedule changes pace). */
+const FREE_FRAMES = 20, FOLLOW = 0.9, SLIPS = 0.02;   // s of the journey each page rides, and how many: the first 45 minutes
 
 export default async function ({ open, ok, side, slow = 1 }) {
   await side(...Array.from({ length: STRETCHES }, (_, k) => async () => {
@@ -27,24 +38,31 @@ export default async function ({ open, ok, side, slow = 1 }) {
       await page.evaluate(t => { const j = window.__journey; j.begin(false); j.pause(true); if (t) j.jumpTo(t); }, from);
       if (from) await page.waitForFunction(() => { const w = window.__view?.stats?.()?.world; return w && w.tiles > 0 && !w.pending && !(window.__lineWaiting > 0); }, null, { timeout: 300000 * slow, polling: 1000 });
       // (counted in the page every frame from the moment the journey runs)
-      await page.evaluate(() => {
+      await page.evaluate(F => {
         const j = window.__journey; j.setRate(16); j.pause(false);
-        const s = window.__night = { frames: 0, blank: 0, first: null, peak: 0, want: 0, on: true };
+        const s = window.__night = { frames: 0, blank: 0, first: null, peak: 0, want: 0, free: 0, freePeak: 0, behind: 0, slow: 0, up: 0, firstSlow: null, on: true };
         const look = () => {
           if (!s.on) return;
           const w = window.__view?.stats?.()?.world, n = j.night();
           if (w) {
             s.frames++; s.peak = Math.max(s.peak, n?.ran ?? 0); s.want = Math.max(s.want, n?.rate ?? 0);
+            // (a free frame: the world not behind and the schedule over the chosen rate; the pace should run at the
+            // schedule or the cap, whichever is lower, never under the chosen rate)
+            if (n?.behind) s.behind++;
+            else if (n && n.rate > 16.5) {
+              const should = Math.max(j.rate, Math.min(n.rate, n.cap)); s.free++; s.freePeak = Math.max(s.freePeak, n.ran); if (should > 17) s.up++;
+              if (n.ran < should * F) { s.slow++; s.firstSlow ??= { t: Math.round(j.t), ran: +n.ran.toFixed(1), rate: +n.rate.toFixed(1), cap: +n.cap.toFixed(1) }; }
+            }
             if (w.tiles === 0) { s.blank++; if (!s.first) s.first = { t: Math.round(j.t), pending: w.pending, waiting: w.waiting, ran: n?.ran ?? null }; }
           }
           requestAnimationFrame(look);
         };
         requestAnimationFrame(look);
-      });
+      }, FOLLOW);
       await page.waitForFunction(r => window.__journey.t >= r || window.__journey.phase === 'arrived', to, { timeout: 1500000 * slow, polling: 2000 });
       const s = await page.evaluate(() => { window.__night.on = false; return { ...window.__night, t: Math.round(window.__journey.t) }; });
-      const info = `${s.frames} frames from ${from} to ${s.t} s of the journey, the pace up to ${s.peak?.toFixed?.(1) ?? s.peak}x (its schedule ${s.want?.toFixed?.(1) ?? s.want}x); ${s.blank} with no tiles drawn${s.first ? `, the first at ${JSON.stringify(s.first)}` : ''}`;
-      ok(`${name}: the night pace ran faster than the chosen rate where its schedule does`, s.want <= 16 || s.peak > 16, info);
+      const info = `${s.frames} frames from ${from} to ${s.t} s of the journey, the pace up to ${s.peak?.toFixed?.(1) ?? s.peak}x (its schedule ${s.want?.toFixed?.(1) ?? s.want}x; ${s.free} free frames, ${s.up} with the cap over 17x, the pace up to ${s.freePeak?.toFixed?.(1) ?? s.freePeak}x there, ${s.slow} under what it should run${s.firstSlow ? ` (first ${JSON.stringify(s.firstSlow)})` : ''}; ${s.behind} behind); ${s.blank} with no tiles drawn${s.first ? `, the first at ${JSON.stringify(s.first)}` : ''}`;
+      ok(`${name}: the night pace ran as fast as its schedule asked and the world let it`, s.want <= 16 || (s.free >= FREE_FRAMES && s.slow <= Math.max(2, s.free * SLIPS)), info);
       if (k === 1) ok(`${name}: the night pace's schedule runs faster than the chosen rate`, s.want > 16, info);
       ok(`${name}: the world round the train never empty at the night pace`, s.frames > 150 && s.blank === 0, info);
       ok(`${name}: no errors`, !errs.length, errs.slice(0, 2).join(' | '));
