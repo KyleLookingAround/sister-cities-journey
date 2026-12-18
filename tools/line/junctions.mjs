@@ -49,27 +49,17 @@ export const waterLine = t => !!WATER[t.waterway] && !(t.tunnel && t.tunnel !== 
 /** Another bridge's kind: r a railway's (any line but the one ridden, which the page draws itself), w an aqueduct
  *  (a waterway on a bridge); null for none. */
 export const otherBridge = t => !(t.bridge && t.bridge !== 'no') ? null : /^(rail|light_rail|narrow_gauge|tram|subway|disused|preserved)$/.test(t.railway ?? '') ? 'r' : WATER[t.waterway] ? 'w' : null;
-/** The streets drawn as the ground's cover (tools/osm-to-world.mjs's L and M lines): their class's width; not on a
- *  bridge or in a tunnel, not above the ground, not an area. */
-export const COVER_STREET = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, unclassified: 8, residential: 8, living_street: 6, pedestrian: 6, motorway_link: 8, trunk_link: 8, primary_link: 8, secondary_link: 7, tertiary_link: 7 };
-export const coverStreet = t => !!COVER_STREET[t.highway] && !t.bridge && !t.tunnel && !(+(t.layer ?? 0) > 0) && t.area !== 'yes';
-/** Which way a street's traffic runs: 1 along its points, -1 against them, 0 both ways. One-way by oneway=yes, 1, true or
- *  -1, or a roundabout (junction=roundabout or circular) unless oneway=no; oneway:bus and the like say nothing of cars. */
-export const oneWay = t => (t.oneway === '-1' ? -1 : ['yes', '1', 'true'].includes(t.oneway) ? 1 : t.oneway !== 'no' && ['roundabout', 'circular'].includes(t.junction) ? 1 : 0);
-/** A traffic light on a street: highway=traffic_signals, or crossing=traffic_signals (a signalled crossing on it). */
-export const signalNode = t => t.highway === 'traffic_signals' || t.crossing === 'traffic_signals';
+// the cover's streets, one-way streets and traffic lights are the builder's rules (src/world/build/cover.ts)
+const COVER = await import('../../src/world/build/cover.ts'), RULES = await import('../../src/world/build/rules.ts');
+export const COVER_STREET = RULES.STREET_OSM;
+export const { coverStreet, oneWay, signalNode } = COVER;
 const widthOf = (t, fallback) => { const v = parseFloat(t.width ?? t.est_width ?? ''); return v > 0.5 && v < 60 ? v : fallback; };
 /** A square's cover streets (each whole, where any point is within the square and 20 m round it; reversed where one-way
  *  against its points) and the traffic lights on them inside it, from ways `{ tags, pts, keys }` (keys: each point's
  *  latitude and longitude as text) and nodes `{ tags, p, key }`. */
 export function squareStreets(ways, nodes, si, sj) {
-  const x0 = si * SQ - 20, z0 = sj * SQ - 20, x1 = (si + 1) * SQ + 20, z1 = (sj + 1) * SQ + 20, streets = [], on = new Set();
-  for (const w of ways) {
-    if (!coverStreet(w.tags) || w.pts.length < 2 || !w.pts.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
-    const ow = oneWay(w.tags), pts = simplify(ow < 0 ? [...w.pts].reverse() : w.pts, 1.2);
-    streets.push({ w: COVER_STREET[w.tags.highway], pts, ...(ow ? { ow: 1 } : {}) });
-    for (const k of w.keys ?? []) on.add(k);
-  }
+  const { streets, taken } = COVER.coverStreets(ways, { x0: si * SQ - 20, z0: sj * SQ - 20, x1: (si + 1) * SQ + 20, z1: (sj + 1) * SQ + 20 }), on = new Set();
+  ways.forEach((w, k) => { if (taken[k]) for (const key of w.keys ?? []) on.add(key); });
   const signals = nodes.filter(n => signalNode(n.tags) && on.has(n.key) && n.p[0] >= si * SQ && n.p[0] < (si + 1) * SQ && n.p[1] >= sj * SQ && n.p[1] < (sj + 1) * SQ).map(n => n.p);
   return { streets, signals };
 }

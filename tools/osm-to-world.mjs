@@ -63,7 +63,7 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
-const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -72,7 +72,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareSquares, pullSquare, readSquare } from './osm-extract.mjs';
 import { canopyGrid, canopyTrees, blockedCells, crowns, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
 import { squareBarriers, canopyHedges } from './line/barriers.mjs';
-import { squareJunctions, oneWay, signalNode } from './line/junctions.mjs';
+import { squareJunctions, signalNode } from './line/junctions.mjs';
 /** The world's rules version (tools/world-rules.mjs), in each square's head, for tools/world-stale.mjs. */
 const RULES = rulesVersion();
 
@@ -602,38 +602,25 @@ function lidarTrees(key, R, extra) {
 // w woods, s scrub, a water, y paved yards (industry, retail, commerce), c car parks, b brownfield and building sites,
 // e greenfield, g cemeteries and allotments, and where the map says what a field holds (src/render/land.ts): V vineyards,
 // O orchards, M hay meadows, H heath and moor; r streets.
-const AREA = RULES_T.OSM_AREA;   // (src/world/build/rules.ts, shared with the page)
-const STREET = RULES_T.STREET_OSM;
 function cover(key, els) {
-  const [i, j] = key.split('_').map(Number), x0 = i * SQ - 20, z0 = j * SQ - 20, x1 = (i + 1) * SQ + 20, z1 = (j + 1) * SQ + 20;
+  const [i, j] = key.split('_').map(Number), box = { x0: i * SQ - 20, z0: j * SQ - 20, x1: (i + 1) * SQ + 20, z1: (j + 1) * SQ + 20 };
   const nodes = new Map(), ways = new Map(); for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
   const line = ids => ids.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon));
-  const areas = [], streets = [], seen = new Set(), onStreet = new Set();
-  const area = (id, ids, t) => {
-    const cls = AREA.find(([f]) => f(t))?.[1]; if (!cls || seen.has(id) || PIECES.isRoofGarden(t)) return; seen.add(id);   // (a roof garden is its building's roof: greenRoofs)
-    if (ids[0] !== ids[ids.length - 1]) return;
-    const r = clip(simplify(line(ids).slice(0, -1), 1.0), x0, z0, x1, z1); if (r.length >= 3 && Math.abs(area_(r)) > 40) areas.push({ cls, ring: r, a: Math.abs(area_(r)) });
-  };
+  // OSM's elements as the builder's areas and streets (src/world/build/cover.ts): a way, or a multipolygon's outer way
+  // with the relation's tags; the streets in order, with their nodes for the traffic lights
+  const areas = [], streetWays = [];
+  const asArea = (id, ids, tags) => areas.push({ id, tags, pts: line(ids), closed: ids[0] === ids[ids.length - 1] });
   for (const e of els) {
-    if (e.type === 'way' && e.tags && !e.tags.building) area(e.id, e.nodes, e.tags);
-    if (e.type === 'relation' && e.tags?.type === 'multipolygon') for (const m of e.members) if (m.type === 'way' && m.role === 'outer' && ways.has(m.ref)) area(m.ref, ways.get(m.ref).nodes, { ...ways.get(m.ref).tags, ...e.tags });
-    const t = e.tags;
-    if (e.type === 'way' && t && STREET[t.highway] && !t.bridge && !t.tunnel && !(+(t.layer ?? 0) > 0) && t.area !== 'yes') {
-      const pts = line(e.nodes); if (pts.length < 2) continue;
-      if (!pts.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
-      // (one-way: its points with the traffic, an M line; tools/line/junctions.mjs, oneWay)
-      const ow = oneWay(t);
-      streets.push({ w: STREET[t.highway], pts: simplifyLine(ow < 0 ? [...pts].reverse() : pts, 1.2), ...(ow ? { ow: 1 } : {}) });
-      for (const id of e.nodes) onStreet.add(id);
-    }
+    if (e.type === 'way' && e.tags && !e.tags.building) asArea(e.id, e.nodes, e.tags);
+    if (e.type === 'relation' && e.tags?.type === 'multipolygon') for (const m of e.members) if (m.type === 'way' && m.role === 'outer' && ways.has(m.ref)) asArea(m.ref, ways.get(m.ref).nodes, { ...ways.get(m.ref).tags, ...e.tags });
+    if (e.type === 'way' && e.tags) streetWays.push(e);
   }
+  const { streets, taken } = COVER.coverStreets(streetWays.map(e => ({ tags: e.tags, pts: line(e.nodes) })), box), onStreet = new Set();
+  streetWays.forEach((e, k) => { if (taken[k]) for (const id of e.nodes) onStreet.add(id); });
   // the traffic lights on those streets, inside the square
-  const signals = [...onStreet].map(id => nodes.get(id)).filter(n => n?.tags && signalNode(n.tags)).map(n => toGame(n.lat, n.lon)).filter(([x, z]) => x >= x0 + 20 && x < x1 - 20 && z >= z0 + 20 && z < z1 - 20);
-  // the big areas first, so a park's pond or a yard's car park draws over it, and water over the wetland across it
-  areas.sort(RULES_T.coverOrder);
-  return { areas, streets, signals };
+  const signals = [...onStreet].map(id => nodes.get(id)).filter(n => n?.tags && signalNode(n.tags)).map(n => toGame(n.lat, n.lon)).filter(([x, z]) => x >= box.x0 + 20 && x < box.x1 - 20 && z >= box.z0 + 20 && z < box.z1 - 20);
+  return { areas: COVER.coverAreas(areas, box), streets, signals };
 }
-const area_ = area;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Hedges along field edges (the open stretches of the lines out): OSM's hedges (barrier=hedge), and the edges of its
