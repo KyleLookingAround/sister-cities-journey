@@ -389,7 +389,8 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
     return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
-    return enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate'));
+    // three cars or four, the pantograph on the second either way
+    return { ...enlarge(thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')), model: 'class-331', pans: [1] };
   if (cls === 377 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     return { ...enlarge(thirds('377', 'Class 377', cars || 4, 20.2, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a Bombardier Class 377 Electrostar: 2+2, sliding doors a third of the way along, a gangway door in the cab front, from memory.', 'alternate')), model: 'class-377' };
   if (cls === 195 && (rule.kind === 'stopping' || rule.kind === 'regional'))
