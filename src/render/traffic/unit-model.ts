@@ -22,7 +22,7 @@ const FAR = 90;   // m: a car further from the camera than this draws its shell 
 
 /** The units built in Blender every player sees (the owner, 18 December 2026, on Q41: "Yes, switch on and build more"),
  *  each added once it passes the phone budget and the checks; a model not among them is still on trial (?model=1). */
-export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385']);
+export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385', 'class-350']);
 
 /** Whether to draw a unit's Blender model: one of DEFAULT_MODELS, unless the page asks ?model=0 (the procedural train,
  *  for comparison and checks); with ?model=1, any unit's model, those on trial too. */

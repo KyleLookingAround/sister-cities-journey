@@ -24,6 +24,8 @@ const built = [
   { operator: 'Lumo', unit: 'Class 803', cars: 5, model: 'class-802' },
   { operator: 'ScotRail', unit: 'Class 385', cars: 3, kind: 'regional', model: 'class-385' },
   { operator: 'ScotRail', unit: 'Class 385', cars: 7, kind: 'regional', model: 'class-385' },
+  { operator: 'London Northwestern Railway', unit: 'Class 350 Desiro', cars: 4, kind: 'regional', model: 'class-350' },
+  { operator: 'London Northwestern Railway', unit: 'Class 350 Desiro', cars: 8, kind: 'stopping', model: 'class-350' },
   { operator: 'RhB', unit: 'Stadler Capricorn', cars: 4, model: 'rhb-capricorn' },
   { operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed', model: 'eurostar-e320' },
   { operator: 'Eurostar', unit: 'Class 374 e320', cars: 8, kind: 'high-speed', model: 'eurostar-e320' },

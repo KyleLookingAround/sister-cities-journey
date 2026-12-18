@@ -394,6 +394,11 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
     const n = cars || 5;
     return withPower({ ...enlarge(ends(String(cls), service.unit ?? `Class ${cls}`, n, 26.0, 1.35, 1.27, [-1.0, -0.54, 0.54, 1.0], 'pointed', HST, (a, b) => evenWindows(a, b, 1.95, 1.4), 'A stand-in for a Hitachi Class 800, 801, 802 or 803 (the IET and its kin): 2+2 in airline rows, a plug door at each end of the car, from memory.')), model: 'class-802' }, 14);
   }
+  if (cls === 350) {
+    // four cars, often eight: the pantograph on each unit's third car
+    const n = cars || 4;
+    return { ...enlarge(thirds('350', 'Class 350 Desiro', n, 20.3, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a Siemens Class 350 Desiro: 2+2, sliding doors a third of the way along, a gangway door in the cab front, from memory.', 'alternate')), model: 'class-350', pans: n >= 8 ? [2, 6] : n >= 4 ? [2] : [] };
+  }
   if (cls === 385) {
     // three cars or four, often a pair (seven, or six or eight): the pantograph on each unit's second car
     const n = cars || 3;
