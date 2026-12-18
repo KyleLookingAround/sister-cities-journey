@@ -3,6 +3,7 @@
 ## Status
 
 18 December 2026:
+- The pictures are taken from the canvas straight after a frame, not by the browser's screenshot: in the publish and nightly runs the screenshot timed out at 45 s on the Nightjet and about twenty West Highland and Hope Valley journeys, so those pages had no picture.
 - A tunnel hero's picture is framed by its kind, as golden view nightjet-la-fornace frames Galleria La Fornace: alongside at 45 m, 2 s after the front reaches the mouth, a sleeper's on 20 May. Pictures now open the ride with no walk in and wait for the view to be ready before jumping (a skeleton line's stretches round the sight weren't being made). Box Tunnel's and Totley Tunnel's mouths are in deep cuttings, where the outside camera climbs and looks down: Totley's still reads (the mouth and the train from above), Box's doesn't (the train hidden in its cutting); a camera by the line at the mouth needs a view hook (Found).
 - A skeleton line's ride is judged, not penalised flat: its calls measured against their mapped platforms (outline or edge, 4 m) on the leg the game plays (`callsOnLeg`), the flat penalty kept only for a leg with no platforms to measure. Where a skeleton leg runs on a built line it takes that line's landmarks (`landmarksAlong`); the skeleton has no heights, so no profile. Ride (content) before and after: the Caledonian −5 (10) to +1 (16), the Nightjet −6 (12) to 0 (12), the Simplon −5 (12) to −5 (12), now for Venezia Mestre at 4.3 m. All three wait on area-review's ratings.
 
