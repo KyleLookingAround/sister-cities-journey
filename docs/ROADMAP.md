@@ -109,7 +109,7 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 
 ## Next
 
-In order of value. R20 and R27 count with R14, and R16, R18 and R19 with R10, as one item each. Full at six since the night trains (R26) joined on 15 December.
+In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each. Full at six: R26, R10, R14, R27, R6, R4. Walk the train (R27) joined on 18 December and the Daily journey (R3) moved to Later to make room.
 
 ### R26. Night trains across Europe
 
@@ -200,21 +200,6 @@ In order of value. R20 and R27 count with R14, and R16, R18 and R19 with R10, as
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
 - **Links**: `docs/IDEAS.md`, Features, thought through (1. Go to what you saw); More ways to explore; Large ideas.
 
-### R27. Walk the train (beside R14)
-
-- **Why**: the owner, 18 December 2026 (relayed), choosing it from the coordinator's proposals: most of a journey is spent inside the train, yet the passenger sits in one seat throughout. Stand up, walk the moving train through its vestibules and gangways, and sit anywhere free; the side, and the view, change with it (`docs/decisions/ADR-2026-12-18-walk-the-train.md`).
-- **Owner**: cities, starting once its current trains (the 385 and the 350) are done; architecture for the place in the train as state, the save and the controls; area-review for golden views inside and the sleepers' checks.
-- **Status**: agreed 18 December; not started. Counted with R14 in Next, as the owner placed it beside Go to what you saw.
-- **Rules**: what a train has inside (classes, café, gangways, berths) lives with the unit family in the units registry, never in code, each from-memory part with a `note`; the passenger's car, distance along it and seated or standing are journey state, so `SAVE_VERSION` rises; movement by tap (a spot in the aisle, or a car on the formation strip); any free seat, first class included.
-- **Slices**:
-  1. **Your own car.** Stand, walk the aisle and the vestibule, sit in any free seat. Done when, on Stockport to Piccadilly, the passenger moves from an aisle seat on the left to a window on the right and sees the viaduct from there, in a seeded check, on a phone.
-  2. **Through the train.** Gangways, the formation strip, the cab door's window and the rear window. Done when, on a Pendolino, the passenger walks from coach F to the rear window, and on two coupled 195s can't cross between units.
-  3. **Places on board.** The café, first class, the quiet coach and the trolley, from the families' data. Done when the Pendolino's shop, an ICE's Bordbistro and a TGV's bar stand in the right cars in golden views.
-  4. **The night train.** The sleeper's corridor, the berth and the lounge or club car. Done when, on the Caledonian, the passenger walks from the berth to the club car and back and wakes to the Highlands from the corridor; it counts towards the sleepers' iconic checks (R26).
-  5. **Every train, by rule.** Layouts for every unit family: double-deckers' stairs, metros' open gangways and trams' low floors. Done when a check walks the length of one train of each family.
-- **Budgets**: the passenger's car and one either side drawn in detail, every interior part instanced (one draw per kind of part per car), the rest as lit windows; nothing allocated in the loop while walking; no extra map data; the phone's frame budget holds with a full 11-car Pendolino.
-- **Links**: docs/IDEAS.md (Walk the train; Walk through the train), R14, R24 step 5, R26.
-
 ### R20. The logbook (part of R14, after its slice 2)
 
 - **Why**: the owner, 8 December 2026 (relayed), asked for "a feature idea around pervasive incentives", agreed the coordinator's proposal ("yeah add it to ideas"), and added: "you should be able to flip through it like a passport or stamp book." Every journey writes itself into a travel logbook on the device. It's a pull to keep travelling with no pressure: nothing is a target, and nothing is lost by not playing.
@@ -235,6 +220,21 @@ In order of value. R20 and R27 count with R14, and R16, R18 and R19 with R10, as
 - **Tools**: Wikidata (station names), axe, Natural Earth, svgo, flag-icons.
 - **Done when**: after riding Stockport to Paris, the book opens on the phone and flips through a page of British and a page of French station stamps, with the border and its time, all from the device.
 - **Links**: `docs/IDEAS.md`, The logbook; Features, thought through (7. The travel journal); Journal, not score.
+
+### R27. Walk the train
+
+- **Why**: the owner, 18 December 2026 (relayed), choosing it from the coordinator's proposals: most of a journey is spent inside the train, yet the passenger sits in one seat throughout. Stand up, walk the moving train through its vestibules and gangways, and sit anywhere free; the side, and the view, change with it (`docs/decisions/ADR-2026-12-18-walk-the-train.md`).
+- **Owner**: cities, starting once its current trains (the 385 and the 350) are done; architecture for the place in the train as state, the save and the controls; area-review for golden views inside and the sleepers' checks.
+- **Status**: agreed 18 December; not started. An item of its own in Next (the coordinator, 18 December), built beside R14's Go to what you saw.
+- **Rules**: what a train has inside (classes, café, gangways, berths) lives with the unit family in the units registry, never in code, each from-memory part with a `note`; the passenger's car, distance along it and seated or standing are journey state, so `SAVE_VERSION` rises; movement by tap (a spot in the aisle, or a car on the formation strip); any free seat, first class included.
+- **Slices**:
+  1. **Your own car.** Stand, walk the aisle and the vestibule, sit in any free seat. Done when, on Stockport to Piccadilly, the passenger moves from an aisle seat on the left to a window on the right and sees the viaduct from there, in a seeded check, on a phone.
+  2. **Through the train.** Gangways, the formation strip, the cab door's window and the rear window. Done when, on a Pendolino, the passenger walks from coach F to the rear window, and on two coupled 195s can't cross between units.
+  3. **Places on board.** The café, first class, the quiet coach and the trolley, from the families' data. Done when the Pendolino's shop, an ICE's Bordbistro and a TGV's bar stand in the right cars in golden views.
+  4. **The night train.** The sleeper's corridor, the berth and the lounge or club car. Done when, on the Caledonian, the passenger walks from the berth to the club car and back and wakes to the Highlands from the corridor; it counts towards the sleepers' iconic checks (R26).
+  5. **Every train, by rule.** Layouts for every unit family: double-deckers' stairs, metros' open gangways and trams' low floors. Done when a check walks the length of one train of each family.
+- **Budgets**: the passenger's car and one either side drawn in detail, every interior part instanced (one draw per kind of part per car), the rest as lit windows; nothing allocated in the loop while walking; no extra map data; the phone's frame budget holds with a full 11-car Pendolino.
+- **Links**: docs/IDEAS.md (Walk the train; Walk through the train), R14, R24 step 5, R26.
 
 ### R6. Europe, each country as its own
 
@@ -267,20 +267,20 @@ In order of value. R20 and R27 count with R14, and R16, R18 and R19 with R10, as
 - **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
 - **Links**: `docs/IDEAS.md`, A soundscape you'd leave on.
 
+## Later
+
+Roughly in order; R3, R1 and R22 are first in line for Next.
+
 ### R3. The Daily journey, checked the day before
 
 - **Why**: the Daily journey is where most players meet; it should be right when they ride it.
 - **Owner**: data-cache (the pipeline), after its five pipeline jobs.
-- **Placement**: moved from Now to Next on 13 December. The first three iconic journeys passed the same day, so the Daily journey has three to choose from and this can start.
+- **Placement**: moved from Next to Later on 18 December to make room for R27 (the coordinator), first in line to come back. Before that, moved from Now to Next on 13 December. The first three iconic journeys passed the same day, so the Daily journey has three to choose from and this can start.
 - **Status**: not started.
 - **Next**: pick tomorrow's journey a day ahead, build and fetch its lines, and review its golden view and strip.
 - **Tools**: fast-check (planning the day's journey).
 - **Done when**: each day's journey has a passing golden view from the day before, and past Daily journeys are listed on the page and in the journal.
 - *Suggested*: the Daily journey chosen by the calendar and timed for the golden hour (`docs/IDEAS.md`).
-
-## Later
-
-Roughly in order; R1 and R22 are first in line for Next.
 
 ### R1. The default journey, perfect both ways
 
