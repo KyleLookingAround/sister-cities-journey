@@ -362,7 +362,12 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
   for (const span of SPANS) { const found = planWithin(net, from, to, clock, seed, zone, opts, span); if (found.length) return found; }
   return [];
 }
-function planWithin(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone, opts: PlanOptions, span: number): Way[] {
+// (the end of a way to a sight: reached on foot from whichever station it's best to walk from)
+const GOAL = '\u0000goal';
+/** The ways within a span; to a place, or with `to` a map, to whichever of its places is best counting the walk on from
+ *  it (s): each way then ends at the place walked from. */
+function planWithin(net: NetworkDef, from: string, to: string | Map<string, number>, clock: number, seed: number, zone: Zone, opts: PlanOptions, span: number): Way[] {
+  const ends = typeof to === 'string' ? null : to;
   const ix = indexOf(net), [, end0] = spanOf(net, clock, span), tkey = `${seed}:${zone.base}:${zone.date}`, near = nearOf(net, ix);
   let times = ix.times.get(tkey); if (!times) { times = net.patterns.map(p => timesOf(p, seed, shiftOf(net, p, zone), 2, 1)); ix.times.set(tkey, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
   const found: Way[] = [];
@@ -375,7 +380,9 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
     while (open.size) {
       const L = open.pop();
       if ((done.get(L.place) ?? Infinity) < L.cost) continue;
-      if (L.place === to && !L.walk) { end = L; break; }
+      if (ends ? L.place === GOAL : L.place === to && !L.walk) { end = L; break; }
+      // (to a sight: from a station got to by train, or from the start, the walk on to it)
+      if (ends && !L.walk) { const w = ends.get(L.place); if (w !== undefined) { const cost = L.cost + w; if (cost < (done.get(GOAL) ?? Infinity)) { done.set(GOAL, cost); open.push({ place: GOAL, arr: L.arr + w, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true, night: L.night ?? 0 }); } } }
       // off a train, a walk to a station near by that no train joins to this one; and from the start, the walk there when
       // it's quicker than the trains (Euston to St Pancras: a kilometre on foot, not two Tube rides)
       if ((L.trip && !L.walk) || (!L.prev && !opts.first)) for (const [n, mins] of near.get(L.place) ?? []) {
@@ -413,6 +420,7 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
       }
     }
     if (!end) continue;
+    const last = ends ? end.prev! : end;
     const rides: Ride[] = [];
     for (let L: Label | null = end; L?.prev; L = L.prev) {
       if (L.walk || !L.trip) continue;
@@ -420,12 +428,79 @@ function planWithin(net: NetworkDef, from: string, to: string, clock: number, se
       rides.unshift({ corridor: rideKey(L.trip, L.i, j), from: d.calls[L.i]!.place, to: L.place, trip: d.id, dep: d.calls[L.i]!.dep, arr: L.arr });
     }
     if (city && !rides.some(r => vehicleOf(net, r.corridor) !== 'train')) continue;
+    if (!rides.length) { if (!found.some(w => w.id === 'walk')) found.push({ id: 'walk', from, to: from, rides, dep: clock, arr: clock, changes: 0, best: [best] }); else found.find(w => w.id === 'walk')!.best.push(best); continue; }
     const id = (rides.length === 1 ? 'direct' : 'via-' + rides.slice(1).map(r => r.from).join('-')) + (city && !found.some(w => w.rides.map(r => r.trip).join() === rides.map(r => r.trip).join()) && found.some(w => w.id === (rides.length === 1 ? 'direct' : 'via-' + rides.slice(1).map(r => r.from).join('-'))) ? '-by-tram' : '');
-    const same = found.find(w => w.id === id);
+    const same = found.find(w => w.id === id && w.to === last.place);
     if (same) { same.best.push(best); continue; }
-    found.push({ id, from, to, rides, dep: rides[0]!.dep, arr: end.arr, changes: rides.length - 1, best: [best] });
+    found.push({ id: found.some(w => w.id === id) ? `${id}-to-${last.place}` : id, from, to: last.place, rides, dep: rides[0]!.dep, arr: last.arr, changes: rides.length - 1, best: [best] });
   }
   return found;
+}
+
+// ---- to a sight rather than a station (docs/decisions/ADR-2026-12-18-go-to-what-you-saw.md) ----
+
+/** A sight to go to: where it stands, and its entrance where the map has one (the walk ends there). */
+export interface Sight { lat: number; lon: number; entrance?: LatLon }
+/** The walk from a station to a sight: until the footways are routed on the device, the straight line half as far
+ *  again (×1.3), at 4.8 km/h; walks of up to an hour are offered. */
+export const SIGHT_WALK = { detour: 1.3, speed: 4.8 / 3.6, most: 3600 };
+/** A way to a sight: the way to the station it's best to walk from (its `to`), the walk on from there and when the
+ *  passenger is at the door (s after midnight, in the zone's clock). A way of no rides is a walk from the start. */
+export interface WayTo extends Way { walk: { metres: number; secs: number }; door: number }
+/** What planTo finds: the ways (fastest, fewest changes, by tram, as plan's), or none and why ('too far': no station
+ *  within an hour's walk; 'no train': none of those the trains reach in the days the planner looks through), and
+ *  always the nearest station to the sight, on foot. */
+export interface Reach { ways: WayTo[]; why?: 'too far' | 'no train'; nearest: { place: string; metres: number; secs: number } | null }
+
+const metresTo = (a: LatLon, b: LatLon): number => Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180));
+const walkOf = (straight: number): { metres: number; secs: number } => { const metres = Math.round(straight * SIGHT_WALK.detour); return { metres, secs: Math.round(metres / SIGHT_WALK.speed) }; };
+/** Every place a train calls at (to get off at it), on a grid of about a kilometre, cached with the planner's index. */
+const CALLED = new WeakMap<object, { grid: Map<string, string[]>; all: string[] }>();
+const CG = 0.01;
+function calledOf(net: NetworkDef): { grid: Map<string, string[]>; all: string[] } {
+  const ix = indexOf(net), have = CALLED.get(ix); if (have) return have;
+  const all = new Set<string>(); for (const p of net.patterns) for (const c of p.calls) if (net.places[c.place]) all.add(c.place);
+  const grid = new Map<string, string[]>();
+  for (const id of all) { const p = net.places[id]!, k = `${Math.floor(p.lat / CG)},${Math.floor(p.lon / CG)}`; const l = grid.get(k) ?? []; l.push(id); grid.set(k, l); }
+  const out = { grid, all: [...all] }; CALLED.set(ix, out); return out;
+}
+/** The stations within an hour's walk of a sight, each with its walk; and the nearest, however far. */
+export function stationsNear(net: NetworkDef, sight: Sight): { near: Map<string, { metres: number; secs: number }>; nearest: Reach['nearest'] } {
+  const door = sight.entrance ?? sight, { grid, all } = calledOf(net), near = new Map<string, { metres: number; secs: number }>();
+  const reach = SIGHT_WALK.most * SIGHT_WALK.speed / SIGHT_WALK.detour, di = Math.ceil(reach / 111320 / CG) + 1, dj = Math.ceil(reach / (111320 * Math.cos(door.lat * Math.PI / 180)) / CG) + 1;
+  const i0 = Math.floor(door.lat / CG), j0 = Math.floor(door.lon / CG);
+  let nearest: Reach['nearest'] = null;
+  for (let i = i0 - di; i <= i0 + di; i++) for (let j = j0 - dj; j <= j0 + dj; j++) for (const id of grid.get(`${i},${j}`) ?? []) {
+    const w = walkOf(metresTo(door, net.places[id]!));
+    if (w.secs <= SIGHT_WALK.most) near.set(id, w);
+    if (!nearest || w.metres < nearest.metres || (w.metres === nearest.metres && id < nearest.place)) nearest = { place: id, ...w };
+  }
+  if (!nearest || nearest.secs > SIGHT_WALK.most) for (const id of all) { const w = walkOf(metresTo(door, net.places[id]!)); if (!nearest || w.metres < nearest.metres || (w.metres === nearest.metres && id < nearest.place)) nearest = { place: id, ...w }; }
+  return { near, nearest };
+}
+/** The ways from a place to a sight leaving from `clock` (s): every station within an hour's walk scored by its
+ *  arrival there plus the walk on (one search, the walk its last step), the best of each kind kept; a walk from the
+ *  start where that's within the hour. Pure and seeded like plan. */
+export function planTo(net: NetworkDef, from: string, sight: Sight, clock: number, seed: number, zone: Zone = zoneFrom(net, from), opts: PlanOptions = {}): Reach {
+  const { near, nearest } = stationsNear(net, sight);
+  const fromWalk = net.places[from] ? walkOf(metresTo(sight.entrance ?? sight, net.places[from]!)) : null;
+  if (fromWalk && fromWalk.secs <= SIGHT_WALK.most) near.set(from, fromWalk);
+  if (!net.places[from] || !near.size) return { ways: [], why: 'too far', nearest };
+  const ends = new Map([...near].map(([id, w]) => [id, w.secs]));
+  for (const span of SPANS) {
+    const found = planWithin(net, from, ends, clock, seed, zone, opts, span);
+    if (found.length) return { ways: found.map(w => { const walk = near.get(w.to)!; return { ...w, walk, door: w.arr + walk.secs }; }), nearest };
+  }
+  return { ways: [], why: 'no train', nearest };
+}
+/** Where to get off for a sight mid-journey: of the calls still to come (place and arrival, the journey's end last),
+ *  the one nearest the sight on foot when it's nearer than the end; else the end, to go on from there. */
+export function getOffFor(net: NetworkDef, rest: { place: string; arr: number }[], sight: Sight): { place: string; arr: number } | null {
+  const end = rest[rest.length - 1]; if (!end) return null;
+  const door = sight.entrance ?? sight, far = (c: { place: string }): number => { const p = net.places[c.place]; return p ? metresTo(door, p) : Infinity; };
+  let best = end, d = far(end);
+  for (const c of rest.slice(0, -1)) { const e = far(c); if (e < d) { best = c; d = e; } }
+  return best;
 }
 
 /** The places a journey can start from (those with a train leaving them), in the network's order. */

@@ -103,6 +103,8 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 - Finland has few route relations in OpenStreetMap (60): Helsinki to Rovaniemi has only the night train. Slovenia's main lines (to Maribor, Villach, Zagreb, Koper) have none at all, so only Ljubljana's local lines run. Bulgaria has 16 route relations (Sofia and Plovdiv unserved), Lithuania 29, Romania 91 (Bucharest to Cluj only overnight); Novi Sad's main station has none.
 - Croatia's ICN is a tilting day train, not a night one: the ICN rule is France's only.
 
+- **Go to what you saw, `planTo`** (the coordinator, 18 December): a sight's ways in one search, each station within an hour's walk an end with its walk as the last step; 131 ms at most over 100 sights round Great Britain's skeleton (68 planned, 30 too far, 2 no train). The onward stream builds the card on it; the descriptions files (slice 3) are next.
+
 ## Suggestions
 
 - A pick-up-only and set-down-only flag for calls, for sleepers and international trains that don't carry local passengers.
