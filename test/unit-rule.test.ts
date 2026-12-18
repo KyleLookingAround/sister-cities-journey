@@ -98,14 +98,26 @@ test('the built trains\' units and times are the rule\'s: tools/line/units.mjs f
   assert.match(out, /^0 retimed from their units/m, out);
 });
 
-// intercity or regional by the service: a regional train between places far apart is an intercity (routeKind), and on
-// board one only where that gives it its operator's intercity unit (intercityOnBoard)
+// intercity or regional by the service: OSM's tags first, then the skeleton's verdict on the same relation (which counts
+// its whole run and its stops), never distance alone (routeKind); on board an intercity only where that gives it its
+// operator's intercity unit (intercityOnBoard)
+const SK = core.skeletonKinds(new URL('..', import.meta.url).pathname) as Map<number, string>;
 const svc = (rel: number, op: RegExp) => built.filter(p => p.relation === rel && op.test(p.service.operator ?? ''));
-test('GWR\'s London Paddington to Penzance is an intercity: its 802s, not the 150s of its locals', () => {
-  const far = core.farApartWith((n: string) => ({ 'London Paddington': [51.517, -0.177], Penzance: [50.12, -5.53], 'Exeter St Davids': [50.729, -3.544], Paignton: [50.435, -3.565] } as Record<string, number[]>)[n] ?? null);
-  assert.equal(core.routeKind({ name: 'GWR: London Paddington → Penzance', from: 'London Paddington', to: 'Penzance' }, far), 'long');
-  assert.equal(core.routeKind({ name: 'GWR: Exeter St Davids → Paignton', from: 'Exeter St Davids', to: 'Paignton' }, far), 'regional');
-  assert.equal(core.routeKind({ name: 'TER: Paris → Lyon', network: 'TER Bourgogne-Franche-Comté', from: 'London Paddington', to: 'Penzance' }, far), 'regional');
+test('far-running regional trains stay regional: Lindau to München, the Sicilian regionali, Cardiff to Exeter', () => {
+  for (const [rel, t] of [[13058433, { name: 'RE 70: Lindau => Kempten => München', operator: 'DB Regio', from: 'Lindau', to: 'München Hbf' }],
+    [13165007, { name: '99: Messina => Palermo (R)', operator: 'Trenitalia', from: 'Messina Centrale', to: 'Palermo Centrale' }],
+    [20675710, { name: 'GWR: Cardiff Central → Exeter St Davids', operator: 'Great Western Railway', from: 'Cardiff Central', to: 'Exeter St Davids' }]] as const) {
+    assert.equal(SK.get(rel), 'regional', `the skeleton's verdict on ${t.name}`);
+    assert.equal(core.routeKind(t, SK.get(rel)), 'regional', t.name);
+  }
+  // (and a TER however far, and never down from what the tags give)
+  assert.equal(core.routeKind({ name: 'TER 86985 : Avignon-Centre → Portbou', network: 'TER Occitanie' }, 'intercity'), 'regional');
+  assert.equal(core.routeKind({ name: 'CrossCountry: Manchester Piccadilly → Bournemouth', operator: 'CrossCountry' }, 'regional'), 'long');
+});
+
+test('GWR\'s London Paddington to Penzance is an intercity by the skeleton\'s verdict: its 802s, not the 150s of its locals', () => {
+  assert.equal(SK.get(125414), 'intercity');
+  assert.equal(core.routeKind({ name: 'GWR: London Paddington → Penzance', operator: 'Great Western Railway', from: 'London Paddington', to: 'Penzance' }, SK.get(125414)), 'long');
   const ps = [...svc(125414, /Great Western/), ...svc(9774000, /Great Western/)];
   assert.ok(ps.length >= 2, `${ps.length} Penzance trains`);
   for (const p of ps) { assert.equal(p.service.unit, 'Class 802 IET', p.id); assert.equal(p.service.kind, 'intercity', p.id); }

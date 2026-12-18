@@ -61,7 +61,7 @@
  "relations": [
   {
    "id": 285302,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: Birmingham New Street → London Euston (stops Watford Junction)",
    "from": "Birmingham New Street",
@@ -357,7 +357,7 @@
   },
   {
    "id": 6409013,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: London Euston → Crewe",
    "from": "London Euston",
@@ -488,7 +488,7 @@
   },
   {
    "id": 20686447,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: London Euston → Birmingham New Street (stops Watford Junction)",
    "from": "London Euston",
@@ -533,7 +533,7 @@
   },
   {
    "id": 20686448,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: London Euston → Birmingham New Street",
    "from": "London Euston",
@@ -573,7 +573,7 @@
   },
   {
    "id": 20686449,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: Birmingham New Street → London Euston",
    "from": "Birmingham New Street",
@@ -613,7 +613,7 @@
   },
   {
    "id": 20686452,
-   "kind": "long",
+   "kind": "regional",
    "operator": "West Midlands Trains",
    "name": "LNWR: Crewe → London Euston",
    "from": "Crewe",

@@ -1227,7 +1227,7 @@
   },
   {
    "id": 17541294,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Thameslink",
    "name": "Thameslink: Cambridge → Brighton",
    "ref": "TL6",
@@ -1278,7 +1278,7 @@
   },
   {
    "id": 17541309,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Thameslink",
    "name": "Thameslink: Brighton → Cambridge",
    "ref": "TL6",
@@ -1329,7 +1329,7 @@
   },
   {
    "id": 17541371,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Thameslink",
    "name": "Thameslink: Peterborough → Horsham",
    "ref": "TL5",
@@ -1375,7 +1375,7 @@
   },
   {
    "id": 17541417,
-   "kind": "long",
+   "kind": "regional",
    "operator": "Thameslink",
    "name": "Thameslink: Horsham → Peterborough",
    "ref": "TL5",

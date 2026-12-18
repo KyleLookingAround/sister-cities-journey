@@ -189,7 +189,7 @@
   },
   {
    "id": 6409013,
-   "kind": "long",
+   "kind": "regional",
    "operator": "London Northwestern Railway",
    "name": "LNWR: London Euston → Crewe",
    "from": "London Euston",
@@ -369,7 +369,7 @@
   },
   {
    "id": 20686452,
-   "kind": "long",
+   "kind": "regional",
    "operator": "London Northwestern Railway",
    "name": "LNWR: Crewe → London Euston",
    "from": "Crewe",

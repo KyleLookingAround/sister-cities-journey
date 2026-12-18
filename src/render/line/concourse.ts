@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import type { ConcourseDef, PlaceDef, RouteDef } from '../../sim/types.ts';
 import { toXZ } from '../../sim/geo.ts';
+import { Track } from '../../sim/route.ts';
 import { PLATFORM } from '../../sim/units.ts';
 import { mapColor } from '../palette.ts';
 import { selfLit } from '../materials.ts';
@@ -76,13 +77,30 @@ export class BoardFace {
 
 export interface Concourse { group: THREE.Group; board: BoardFace; dispose(): void }
 
+/** The level of a station's platforms for the journey: platform height over the rail where its first rail leg calling at
+ *  the place stands (its first such call), or null where none does. */
+function stationLevel(route: RouteDef, placeId: string, ground: Ground): number | null {
+  for (const leg of route.legs) {
+    // (a leg measured in another frame isn't where the building is: the route's own frame only)
+    if (leg.kind !== 'rail' || leg.track.length < 2 || (leg.frame && (leg.frame.origin.lat !== route.origin.lat || leg.frame.origin.lon !== route.origin.lon))) continue;
+    const call = leg.calls.find(c => c.place === placeId); if (!call) continue;
+    const at = new Track(leg.track, route.origin).at(call.at);
+    const y = ground.railLevel(at.x, at.z); if (Number.isFinite(y)) return y + PLATFORM;
+  }
+  return null;
+}
+
 export function buildConcourse(route: RouteDef, placeId: string, ground: Ground): Concourse | null {
   const place: PlaceDef | undefined = route.places[placeId], c: ConcourseDef | undefined = place?.concourse;
   if (!place || !c || c.outline.length < 3) return null;
   const o = route.origin, xz = (lat: number, lon: number) => toXZ(lat, lon, o);
   const ring = c.outline.map(([la, lo]) => xz(la, lo));
   const cx = ring.reduce((a, p) => a + p.x, 0) / ring.length, cz = ring.reduce((a, p) => a + p.z, 0) / ring.length;
-  const y0 = ground.railLevel(cx, cz) + PLATFORM;
+  // the floor at the level of the station's platforms the journey's own train uses: the rail level where its leg calls
+  // there, as the walk in stands on (src/page/walk-in.ts), not whichever line's rail is nearest the building's middle
+  // (Piccadilly's took Leeds' through the shed roof, 7 m up, once that line's tiles were drawn round the walk); the
+  // middle's only where no leg calls here
+  const y0 = stationLevel(route, placeId, ground) ?? ground.railLevel(cx, cz) + PLATFORM;
   const g0 = Math.min(...ring.map(p => ground.heightAt(p.x, p.z)));
   const ceilY = Math.max(y0 + 4.5, Math.min(y0 + 9, g0 + (c.height ?? 14.7) - 0.4));
   const g = new THREE.Group(); g.name = 'concourse:' + placeId;
