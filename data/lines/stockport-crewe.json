@@ -192,7 +192,7 @@
   },
   {
    "id": 20636913,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Cardiff Central → Manchester Piccadilly",
    "ref": "CDF–MAN",
@@ -218,7 +218,7 @@
   },
   {
    "id": 20636914,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Cardiff Central",
    "ref": "MAN–CDF",
@@ -244,7 +244,7 @@
   },
   {
    "id": 20636915,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Cardiff Central",
    "ref": "MAN–CDF",
@@ -270,7 +270,7 @@
   },
   {
    "id": 20636916,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Cardiff Central → Manchester Piccadilly",
    "ref": "CDF–MAN",
@@ -296,7 +296,7 @@
   },
   {
    "id": 20655744,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Fishguard Harbour → Manchester Piccadilly",
    "ref": "FGH–MAN",
@@ -322,7 +322,7 @@
   },
   {
    "id": 20655745,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Fishguard Harbour",
    "ref": "MAN–FGH",
@@ -348,7 +348,7 @@
   },
   {
    "id": 20655746,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Manchester Piccadilly → Milford Haven",
    "ref": "MAN–MFH",
@@ -374,7 +374,7 @@
   },
   {
    "id": 20655747,
-   "kind": "regional",
+   "kind": "long",
    "operator": "Transport for Wales",
    "name": "TfW: Milford Haven → Manchester Piccadilly",
    "ref": "MFH–MAN",

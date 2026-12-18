@@ -1,5 +1,21 @@
 # Cities: built UK lines
 
+## Now (17 December 2026): the Class 158, the fifth unit by the count
+
+- **The count:** the 158 and Southern's 377 tie (one iconic journey each, nine built trains each); the 158 wins as it also runs through Stockport, the first slice (East Midlands' Liverpool to Norwich), as well as Northern's Settle to Carlisle.
+- **Its spec** (src/sim/units.ts modelOf): a GB Class 158 on a stopping or regional service is its own unit: 22.6 m cars, a single plug door at each end (`ends`), 2+2 in airline rows and table bays, diesel, model `class-158`; its colours are its operator's (Northern's, East Midlands').
+- **Built in Blender** (`tools/models/class-158.py`, behind `?model=1`): the 150's script with the body run on past the driving car's end door for the cab (`NOSE_OUT`, as the 390's), a narrower, nearly upright section under a rounder roof, the front raked back through wide windscreens wrapped round the corners either side of the gangway door, yellow below the glass. Pieces laid on the face now follow it up as well as across, so they sit on a raked front. 119 KB near, 81 KB far; the same draw calls. From memory: the section, the cab front, the screens, the lamps, roof and underframe detail. Not yet right: the yellow meets the side in small steps where it wraps the corner.
+
+## Now (17 December 2026): intercity or regional by the service
+
+The coordinator: the 150s on Paddington to Penzance are this stream's data (OPERATOR_UNITS), so give GWR's intercity trains their IETs by rule.
+
+- **Why it happened:** the builder already makes a regional train between places over 150 km apart an intercity (`farApart`), but it found places only in the skeleton's index, and London Paddington, a built place, isn't there; so every train from Paddington stayed regional and took GWR's regional diesel, the 150.
+- **The rule, one for both tools** (tools/line/core.mjs): `farApartWith` finds a place in the network's own places as well as the skeleton's stations; `routeKind` is the builder's kind (OSM's, a far-apart regional train an intercity, a TER never); tools/line/units.mjs applies it again to the built lines' relations (only ever up: a record keeps too few of OSM's tags to judge fast or intercity again) and re-picks their units. On board (`intercityOnBoard`, the builder's and units.mjs's alike), such a train is an intercity only where its unit is its operator's own 125 mph row; otherwise it stays a regional train however far it runs, so the West Highland's 156s, LNWR's 350s and Thameslink's 700s aren't drawn as intercity trains.
+- **GWR's row** has its source note now: Hitachi IETs (800s and 802s, 802s west of Exeter), from memory of the fleet in 2026.
+- **The exception:** East Midlands' Liverpool to Norwich runs 400 km but with 158s, not Meridians: its three lines' own `units` (relations 9499296 and 9498839, `any`, with a source note).
+- **Changed:** 56 relations up to intercity in the records; 9 trains change unit (GWR's six Penzance trains from 150s to 802 IETs and intercity on board, retimed 1 to 9 minutes quicker; three of East Midlands' generic stand-ins to 158s); a second run changes nothing (test/unit-rule.test.ts). The skeleton's patterns get the same split from skeleton-europe.
+
 ## Now (17 December 2026): Great Western's Class 150, the fourth unit by the count
 
 - **The count again** (build/unitcount2.mts: the 23 iconic journeys, the train the page boards at seven start hours): the 323 and the Capricorn two each, then ten units one each. Ties broken by how many of the built network's trains run the unit, a named class only: the Class 150 Sprinter, 12 (Exeter to Plymouth among them). TER Occitanie's 22 are the generic "electric unit", no class in the data. The page has no analytics to count real rides by (on hold, ROADMAP question 23).

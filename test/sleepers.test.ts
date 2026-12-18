@@ -13,7 +13,7 @@ const sk = skeletonNet({ countries: ['GB', 'DE', 'AT', 'IT'] });
 const hm = (t: number) => `${String(Math.floor(t / 3600) % 24).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 
 test('the Caledonian Sleeper to Fort William crosses Rannoch Moor after first light, and arrives after the day has come', () => {
-  const j = new Journey(routeOf(sk, 'london-euston', 'fort-william', 13.9), 1, {}), at = (n: string) => j.timeAt(j.stops.find(s => s.name === n)!.at);
+  const j = new Journey(routeOf(sk, 'london-euston', 'fort-william', 13.6), 1, {}), at = (n: string) => j.timeAt(j.stops.find(s => s.name === n)!.at);
   assert.equal(j.leg.service.operator, 'Caledonian Sleeper');
   const dawn = dawnOf(j);
   assert.ok(dawn !== null, 'the day comes on the way');
