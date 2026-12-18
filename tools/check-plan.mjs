@@ -1,7 +1,7 @@
 // Which browser check groups to run and how to share them out: used by tools/check.mjs (--changed, --shard) and by the
 // Check workflow's plan job (.github/workflows/check.yml), which runs it with no build to pick the groups a stream push
 // can break and how many parallel jobs they need.
-//   node tools/check-plan.mjs [--changed <commit>] [--graph <madge json>] [--max <shards>] [--per <minutes>]
+//   node tools/check-plan.mjs [--changed <commit>] [--graph <madge json>] [--max <shards>] [--per <minutes>] [--full <minutes>:<shards>]
 // (a full run: every group in up to 16 shards of about 11 reference minutes, no single part longer, so the slowest shard
 // on a usual runner ends within about a quarter of an hour; a stream push in at most 8, so the stream branches' runs
 // leave room for each other: runners are shared, and 20 shards queued for 16 minutes in a busy hour, 7 December)
@@ -124,16 +124,28 @@ export function importersOf(files, graph) {
 }
 
 /** How many shards a list of groups needs: about `per` reference minutes each (its parts shared out), at most `max`,
- *  at least one, and never more than it has units. */
-export const shardsFor = (list, max = 16, per = 11) => list.length ? Math.max(1, Math.min(max, units(list).length, Math.ceil(list.reduce((s, g) => s + minutes(g), 0) / per))) : 0;
+ *  at least one, and never more than it has units. With `full` (a most and its cap, `{ per, max }`): where `max` shards
+ *  would carry more than `full.per` reference minutes each, as many more as bring them to it, up to `full.max` (a stream
+ *  push is held to 8 shards, but a change that runs every group put 308 minutes on them, 39 a shard, past the jobs' 75
+ *  minutes on a slow runner; up to 12, not 16: about 20 jobs at once are shared by every stream, the coordinator, 18
+ *  December). */
+export const shardsFor = (list, max = 16, per = 11, full = null) => {
+  if (!list.length) return 0;
+  const total = list.reduce((s, g) => s + minutes(g), 0), n = units(list).length;
+  let k = Math.max(1, Math.min(max, n, Math.ceil(total / per)));
+  if (full && total / k > full.per) k = Math.max(k, Math.min(full.max, n, Math.ceil(total / full.per)));
+  return k;
+};
 
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
   const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
   const since = opt('--changed'), max = Number(opt('--max') ?? 16), per = Number(opt('--per') ?? 11);
+  // (--full <minutes>:<shards>: past that many reference minutes a shard at --max, more shards, up to that many)
+  const fullArg = opt('--full'), full = fullArg ? { per: Number(fullArg.split(':')[0]), max: Number(fullArg.split(':')[1]) } : null;
   let graph = null; try { if (opt('--graph')) graph = JSON.parse(readFileSync(opt('--graph'), 'utf8')); } catch { /* no graph: Covers lines alone */ }
   const s = since ? select(since, graph) : { selected: null, why: 'every group' };
   const list = s.selected ? groups.filter(g => s.selected.has(g)) : groups;
-  const n = shardsFor(list, max, per);
+  const n = shardsFor(list, max, per, full);
   console.error(`plan: ${s.why}; ${list.length} of ${groups.length} groups, about ${Math.round(list.reduce((t, g) => t + minutes(g), 0))} reference minutes, in ${n} shard${n === 1 ? '' : 's'}${s.selected ? ': ' + list.join(' ') : ''}`);
   console.log(`groups=${list.join(' ')}`);
   console.log(`shards=${n}`);

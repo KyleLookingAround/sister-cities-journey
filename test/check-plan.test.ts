@@ -27,6 +27,12 @@ test('every unit on one shard, the shards near even', () => {
   const pd = plan.shardsFor(['perf-desktop'], 8);
   assert.ok(pd >= 2 && pd <= plan.PARTS['perf-desktop'], `perf-desktop alone in ${pd} shards, at most one a part`);
   assert.equal(plan.shardsFor([]), 0);
+  // a stream push held to 8 shards takes more, up to 12, where 8 would carry over 25 reference minutes each (every
+  // group); a lighter one stays within its 8
+  const every = plan.shardsFor(plan.groups, 8, 11, { per: 25, max: 12 }), total = plan.groups.reduce((t: number, g: string) => t + plan.minutes(g), 0);
+  assert.ok(every > 8 && every <= 12 && (every === 12 || total / every <= 25), `every group: ${every} shards for ${total.toFixed(0)} minutes`);
+  const few = plan.groups.slice(0, 6);
+  assert.equal(plan.shardsFor(few, 8, 11, { per: 25, max: 12 }), plan.shardsFor(few, 8, 11), 'a lighter push: no more than before');
 });
 
 test('a change counts for every file that imports it, but not through the page\'s entry', () => {
