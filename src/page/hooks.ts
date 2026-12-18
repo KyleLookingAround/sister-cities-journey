@@ -172,6 +172,8 @@ export function installHooks(pg: Page): void {
     },
     /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
     poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { setPose(at && look ? [...at, ...look] : null); },
+    /** What the resolution governor has left drawn (src/app/governor.ts): the pixels per CSS pixel. */
+    governed: () => ({ ratio: pg.parts.renderer.getPixelRatio() }),
     /** Whether the fixed camera's heights are all from the rail's own profile (true with no fixed camera): a tool
      *  waits for it before a shot. */
     poseKnown: () => poseKnown,

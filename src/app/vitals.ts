@@ -45,4 +45,20 @@ export function fps(over = 4000): number | null {
   return count > 0 && last > first ? Math.round((count * 1000 / (last - first)) * 10) / 10 : null;
 }
 
+const gaps = new Float64Array(FRAMES), MIN_GAPS = 8;
+/** The frames' times (ms between frames) over the last `over` ms, or the last MIN_GAPS frames when fewer came in that
+ *  long (a very slow phone, a frame a second: it read as unknown, and the governor's slow spell began again each time,
+ *  18 December), at most the last 255: their median and the worst 5%, or null before there are enough. Asked once a
+ *  second (src/app/governor.ts); its one sort is of a view on a kept array. */
+export function frameSpread(over = 4000): { median: number; p95: number } | null {
+  const n = Math.min(frames, FRAMES);
+  if (n < 9) return null;
+  const last = times[(frames - 1) % FRAMES]!;
+  let m = 0;
+  for (let k = 1; k < n; k++) { const t = times[(frames - 1 - k) % FRAMES]!, u = times[(frames - k) % FRAMES]!; if (last - t > over && m >= MIN_GAPS) break; gaps[m++] = u - t; }
+  if (m < MIN_GAPS) return null;
+  const g = gaps.subarray(0, m).sort();
+  return { median: g[Math.floor(m / 2)]!, p95: g[Math.min(m - 1, Math.floor(m * 0.95))]! };
+}
+
 export const lastErrors = (): string[] => [...errors];
