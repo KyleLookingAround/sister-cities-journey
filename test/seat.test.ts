@@ -59,6 +59,10 @@ test('Paris to Venezia: one number at Gare de Lyon, the train beside its platfor
     assert.ok(b.platform && !b.platform.includes(';'), `${place}: ${b.platform}`);
     assert.ok(b.within && Math.abs(b.gap - EDGE) < 2, `${place}: ${JSON.stringify(b)}`);
   }
+  // and at a call on the way, within the built lines' 4 m of its platform (Venezia Mestre's track ran 4.3 m off it, and a
+  // track that near was left where the map had it: SEAT.beside)
+  const mestre = beside(r, 'venezia-mestre');
+  assert.ok(mestre.within && mestre.gap <= 4, `venezia-mestre: ${JSON.stringify(mestre)}`);
 });
 
 test('a call\'s number finds its platform whole or as one of an island\'s, the nearest of two that share it', () => {
