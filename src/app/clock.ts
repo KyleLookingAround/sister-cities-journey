@@ -41,6 +41,8 @@ export class Clock {
   /** How fast the world lets the pace run: PACE.max while it keeps up, eased down towards real time while it falls
    *  behind and back up after, in the log of the rate at PACE.easeReal real seconds from end to end: never a step. */
   private cap: number = PACE.max;
+  /** How fast the world lets the pace run now (the cap above), for the checks. */
+  get capNow(): number { return this.cap; }
   /** The rate the last frame ran at (journey seconds a real second), for what's ahead to be streamed (holdForWorld). */
   ran = 1;
 
