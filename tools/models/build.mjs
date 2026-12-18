@@ -26,6 +26,7 @@ const UNITS = {
   'class-385': { operator: 'ScotRail', unit: 'Class 385', cars: 3, kind: 'regional' },
   'class-350': { operator: 'London Northwestern Railway', unit: 'Class 350 Desiro', cars: 4, kind: 'regional' },
   'class-730': { operator: 'West Midlands Railway', unit: 'Class 730 Aventra', cars: 5, kind: 'regional' },
+  'class-220': { operator: 'CrossCountry', unit: 'Class 220 Voyager', cars: 4, kind: 'intercity' },
   'class-156': { operator: 'ScotRail', unit: 'Class 156 Super Sprinter', cars: 2, kind: 'regional' },
   'class-158': { operator: 'Northern', unit: 'Class 158', cars: 2 },
   'class-377': { operator: 'Southern', unit: 'Class 377 Electrostar', cars: 4, kind: 'stopping' },

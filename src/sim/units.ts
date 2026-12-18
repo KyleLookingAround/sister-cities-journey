@@ -386,8 +386,8 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
     return withPower({ ...enlarge(ends('374', 'Class 374 e320', n, 24.2, 1.46, 1.38, [-1.06, -0.58, 0.58, 1.06], 'bullet', HST, (a, b) => evenWindows(a, b, 2.0, 1.45), 'A stand-in for a Siemens Class 374 e320 (Velaro): 2+2 in airline rows, a plug door at each end of the car, its long windows, from memory.')),
       model: 'eurostar-e320', ...(n === 16 ? { pans: [1, 6, 9, 14] } : n >= 6 ? { pans: [1, n - 2] } : {}) }, 20);
   }
-  if ((cls === 220 || cls === 221) && rule.kind === 'intercity')
-    return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true };
+  if ((cls === 220 || cls === 221) && (rule.kind === 'intercity' || rule.kind === 'regional' || rule.kind === 'stopping'))
+    return { ...enlarge(ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')), diesel: true, model: 'class-220' };
   if (cls >= 800 && cls <= 803 && (rule.kind === 'intercity' || rule.kind === 'regional' || rule.kind === 'stopping')) {
     // Hitachi's IET family (the 800s and 802s bi-mode, the 801s and 803s electric): one body, each operator's colours; the
     // pantograph on each driving car, behind its cab; the generic intercity train's traction, so the run is as before
