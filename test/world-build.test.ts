@@ -148,3 +148,16 @@ test('hedges along field edges: where something grows, by rule without a survey,
   assert.equal(hedgesAlong([edge(true)], { byRule: true, grows: () => 0, clear: () => 0 }).length, 1);
   assert.equal(hedgesAlong([edge(false)], { byRule: true, grows: () => 0, clear: () => 0 }).length, 0);
 });
+
+test('a square put together: hedgerow trees by rule in the square and apart, and its text in decodeWorld\'s order', async () => {
+  const { hedgerowTrees, squareText } = await import('../src/world/build/square.ts');
+  const trees = [{ x: 500, z: 500, h: 10, r: 3 }];
+  const n = hedgerowTrees([{ pts: [[0, 500], [1200, 500]] }], trees, 0, 0, 1000);
+  assert.ok(n > 5 && n < 30, String(n));
+  assert.ok(trees.every(t => t.x >= 0 && t.x < 1000));
+  assert.ok(trees.slice(1).every(t => Math.abs(t.x - 500) >= 6 || Math.abs(t.z - 500) >= 6));
+  const text = squareText({ v: 3, square: '0_0' }, { pieces: [], trees: [], chimneys: [], cover: ['A1', 'A2'], hedges: ['H1'], bounds: ['B1'] }, 0, 0);
+  const lines = text.split('\n');
+  assert.equal(JSON.parse(lines[0]!).square, '0_0');
+  assert.deepEqual(lines.slice(-5), ['A1', 'A2', 'H1', 'B1', '']);
+});
