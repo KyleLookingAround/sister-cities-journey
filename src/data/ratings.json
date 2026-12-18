@@ -424,11 +424,11 @@
     "verona-porta-nuova-venezia-santa-lucia": {
       "score": 3.5,
       "pass": true,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 48,
+      "date": "2026-12-18",
       "why": [
         "into Venice: open water across the lagoon on its 3.6 km viaduct, Venice ahead in the morning sun, arrival at Santa Lucia onto a paved platform; seen at the Simplon sleeper's key moments on the phone profile, not ridden end to end",
-        "worst: field shards, green and ploughed, lie on the lagoon either side of the viaduct (with world-on-device); the viaduct's deck doesn't show from above in the page picture",
+        "worst: faint straight lines cross the lagoon either side of the viaduct, where field edges were (the field shards themselves are gone, 18 December); the viaduct's deck doesn't show from above in the page picture",
         "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
       ],
       "checks": {
@@ -975,10 +975,10 @@
     "gare-de-lyon>venezia-santa-lucia": {
       "score": 4,
       "iconic": false,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 48,
+      "date": "2026-12-18",
       "why": [
-        "worst remaining: across the lagoon, green and ploughed field shards lie on the water either side of the viaduct, seen from the seat as thin green strips (golden tier0-venice-lagoon, with world-on-device)",
+        "worst remaining: little of the Simplon's lines is seen in daylight, and they're judged only at its key moments (rated 3.5); into Venice, faint straight lines cross the lagoon where field edges were",
         "fixed since round 44: the lagoon is water now, Venice ahead across it in the morning sun (world-on-device's 59af8cfd); arrival at Venezia Santa Lucia onto a paved platform",
         "hero: the lagoon viaduct into Santa Lucia (OSM's \"linea ponte vecchio\"), crossed at about 08:18, after sunrise in December and May; golden simplon-lagoon-viaduct",
         "page: its published page carries the ride picture at its hero (facts.json picture.sight \"linea ponte vecchio\"), the train crossing the lagoon, checked 17 December; the sight's name is the map's railway name, lower-case, not the bridge's",
