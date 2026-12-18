@@ -13,7 +13,7 @@ import type { BuildStyle } from '../../sim/packs.ts';
 import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
-import { OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
+import { coverOrder, OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
 import { ROOF_SHAPE, STOREY, buildingKind, colourByRule, roofByRule, storeysByRule } from '../../world/build/buildings.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
@@ -156,8 +156,8 @@ export class OsmSource {
         }
       }
     });
-    // big areas first, so a park's pond draws over the park; streets last
-    cover.sort((a, b) => (a.cls === 'r' ? 1 : 0) - (b.cls === 'r' ? 1 : 0) || b.a - a.a);
+    // big areas first, so a park's pond draws over the park, water over the wetland across it; streets last
+    cover.sort(coverOrder);
     const areas = cover.filter(c => c.cls !== 'r' && c.cls !== 'f');
     // the buildings' centres on a 50 m grid, to ask what's near
     const grid = new Map<number, number[]>();

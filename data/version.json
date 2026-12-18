@@ -1,10 +1,10 @@
 {
-  "hash": "dde13daa6b98d90a0fbe81c3e74fbbcc3215c35c4a3a569274d451792db61d00",
-  "url": "https://github.com/KyleLookingAround/sister-cities-journey/releases/download/data-dde13daa6b98/data-dde13daa6b98.tar.gz",
-  "sha256": "9fffbde77f6dc90144e3229f84b6d06fb230d1a6340598d7a1b0cae5fdc8b5d5",
-  "size": 50278169,
-  "files": 2762,
-  "bytes": 136343489,
+  "hash": "1c25a8112b0e014a6256124b4fba9c3272cf20166ccc8b9ba9948529048a46a2",
+  "url": "https://github.com/KyleLookingAround/sister-cities-journey/releases/download/data-1c25a8112b0e/data-1c25a8112b0e.tar.gz",
+  "sha256": "58dd8cd3faf0825379ccdcbd81c934411a255ceb945e0cef8c5a10b5342a190e",
+  "size": 50380063,
+  "files": 2660,
+  "bytes": 134350021,
   "folders": [
     "network/skeleton",
     "network/tracks",

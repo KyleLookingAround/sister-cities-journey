@@ -173,7 +173,9 @@ export const readPlatforms = dir => readSeq(join(dir, 'platforms.geojsonseq'));
 /** The merged routes: relations (tags, members), ways (tags, node ids, positions) and tagged nodes, by id. A way's
  *  nodes are a Float64Array of ids and its geometry one of [lat, lon, lat, lon, ...]. */
 export async function readRoutes(file) {
-  const rels = [], ways = new Map(), nodes = new Map();
+  // (an object in two countries' extracts of different dates is in the merged file at each version, oldest first, as
+  // osmium sorts: the last read is kept, so a relation edited between them is built once, as it is now)
+  const rels = new Map(), ways = new Map(), nodes = new Map();
   const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
   for await (const line of rl) {
     if (!line) continue;
@@ -192,8 +194,8 @@ export async function readRoutes(file) {
       ways.set(id, { type: 'way', id, nodes: ids, geometry, tags: keep });
     } else if (kind === 'r') {
       const members = field('M').split(',').filter(Boolean).map(m => { const at = m.indexOf('@'), ref = m.slice(1, at); return { type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: Number(ref), role: unesc(m.slice(at + 1)) }; });
-      rels.push({ type: 'relation', id, tags: optTags(field('T')), members });
+      rels.set(id, { type: 'relation', id, tags: optTags(field('T')), members });
     }
   }
-  return { rels, ways, nodes };
+  return { rels: [...rels.values()], ways, nodes };
 }

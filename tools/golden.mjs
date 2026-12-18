@@ -1,6 +1,6 @@
 // The golden views (docs/REVIEW-TOOLS.md): key views of the game rendered the same way every time and compared with their
 // references, so a change to the look shows the same day, not hours later by eye.
-//   node tools/golden.mjs [id | /pattern/ ...] [--quick] [--accept] [--no-render] [--lines [base]] [--max-lines 3] [--jobs 1]
+//   node tools/golden.mjs [id | /pattern/ ...] [--quick] [--accept] [--no-render] [--twice] [--lines [base]] [--max-lines 3] [--jobs 1]
 // Builds nothing; run npm run build first. The views are tools/golden.json (a journey, a moment, a camera, the date, the
 // time of day and the weather, seed 1). Each is opened at 640x360 on Low (as phones draw it), the HUD hidden, jumped to its
 // moment with the journey held, the world round the camera waited for (nothing pending, the tile count steady: state,
@@ -9,6 +9,10 @@
 // a block SSIM on the luminance at 320x180 in the browser's own canvas (8 px blocks; a block's change is 1 - SSIM), and
 // build/golden/ gets:
 //   current/<id>.jpg, ref/<id>.jpg, diff/<id>.jpg   the shot, its reference and the changed blocks in red over it
+//   current/<id>.json   where the shot was taken from: the train (its run), the journey's time and the camera; --accept
+//                keeps it beside the reference (tools/golden/<id>.json), and a shot taken from elsewhere than its
+//                reference (another train, another moment, the camera moved) says so, so a timetable change isn't read
+//                as a change to the look
 //   index.html   side by side, the most changed first, with each view's change (mean block change, share of the
 //                picture changed) and status: changed (5% of the picture or more), slight, same, new (no reference),
 //                failed (the page broke, or its moment wasn't found: no shot is taken; a `call:` the run doesn't stop
@@ -21,6 +25,8 @@
 // A changed view isn't a failure: the exit code is 0 unless the tool itself breaks. --accept takes the shots made (or,
 // with --no-render, those already in build/golden/current) as the new references, when a change is intended, and drops
 // references no view names any more. --quick renders only the views marked quick (about a third). --jobs: pages at once.
+// --twice renders every view a second time on fresh pages (into twice/) and compares the two shots: any that differ beyond
+// noise, or were taken from another place, are unstable, never accepted, and make the exit code 1.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, GOLDEN_OUT writes elsewhere.
 import { chromium } from 'playwright';
 import { spawnSync } from 'node:child_process';
@@ -41,10 +47,23 @@ if (!views.length) { console.log('no golden views match'); process.exit(1); }
 for (const d of ['current', 'ref', 'diff']) mkdirSync(join(out, d), { recursive: true });
 const t0 = Date.now();
 
-/** A corridor feature's place: its point, else the middle of its line or outline. */
+/** The point s m along a corridor's main track (a structure that has only its chainage, a viaduct or tunnel). */
+function alongTrack(c, s) {
+  const tr = c.paths?.main?.track ?? Object.values(c.paths ?? {})[0]?.track ?? [];
+  const R = 6371000, rad = Math.PI / 180;
+  for (let i = 1, run = 0; i < tr.length; i++) {
+    const [a0, o0] = tr[i - 1], [a1, o1] = tr[i];
+    const d = R * Math.hypot((a1 - a0) * rad, (o1 - o0) * rad * Math.cos(a0 * rad));
+    if (run + d >= s) { const k = (s - run) / d; return [a0 + (a1 - a0) * k, o0 + (o1 - o0) * k]; }
+    run += d;
+  }
+  return tr[tr.length - 1];
+}
+
+/** A corridor feature's place: its point, else the middle of its line or outline, else its chainage on the track. */
 function featureAt(corridor, id) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', corridor + '.json'), 'utf8')), f = c.features.find(x => x.id === id);
-  const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline;
+  const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? (f && f.from !== undefined ? [alongTrack(c, (f.from + (f.to ?? f.from)) / 2)] : null);
   if (!pts?.length) throw new Error(`no feature ${id} on ${corridor}`);
   return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
 }
@@ -57,8 +76,9 @@ function resolve(v) {
 }
 
 // ---- render ----
-const results = new Map();   // id -> { found, settled, ms, errors, t }
-if (!has('no-render')) {
+const results = new Map(), again = new Map();   // id -> { found, settled, ms, errors, t, run, cam }: the shots, and with --twice the second
+/** Render every view into build/golden/<dir>/, each group of views on a fresh page. */
+async function renderAll(dir, results) {
   const server = await serveDist(dist);
   // each job its own browser: pages in one browser share its one (software) GPU process
   const launch = () => chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
@@ -132,7 +152,7 @@ if (!has('no-render')) {
           if (camera.outside) j.outside(true, camera.outside, camera.dist);
           else if (camera.pose) view.pose(camera.pose[0], camera.pose[1]);
           else if (camera.poseAt) view.poseAt(camera.poseAt[0], camera.poseAt[1], camera.along ?? -45, camera.across ?? 0, camera.up ?? 5, camera.lookUp ?? 2);
-          return { found, t: j.t, duration: j.duration };
+          return { found, t: j.t, duration: j.duration, run: j.run };
         }, { at: v.at, camera: v.camera, run: v.run ?? null });
         if (!placed.found) throw new Error(`its moment wasn't found (${JSON.stringify(v.at)}): no shot taken`);
         await page.waitForTimeout(400);
@@ -150,8 +170,11 @@ if (!has('no-render')) {
         for (let k = 0; k < 8; k++) await step(page, 1000 / 15);
         const settled2 = await settle(page, 10000);
         await step(page, 1000 / 15);
-        await page.screenshot({ path: join(out, 'current', `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
-        results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0) });
+        // where the shot was taken from: the train, the moment and the camera, kept with the reference to tell a moved shot from a changed look
+        const cam = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [c.x, c.y, c.z].map(n => Math.round(n * 10) / 10) : null; });
+        await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
+        results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0), run: placed.run, at: Math.round(placed.t * 10) / 10, cam });
+        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam }) + '\n');
         console.log(`  ${v.id}: t ${Math.round(placed.t)} of ${Math.round(placed.duration)}${placed.found ? '' : ' (moment not found)'}${settled ? '' : ' (not settled)'}, ${((Date.now() - v0) / 1000).toFixed(0)} s`);
       } catch (e) {
         results.set(v.id, { found: placed?.found ?? false, settled: false, ms: Date.now() - v0, errors: [...errors.slice(errs0), e.message.split('\n')[0]] });
@@ -166,6 +189,10 @@ if (!has('no-render')) {
   const keys = [...new Set(views.map(setupOf))];
   await Promise.all(Array.from({ length: Math.min(jobs, keys.length) }, async () => { const browser = await launch(); while (keys.length) await renderGroup(browser, keys.shift()); await browser.close(); }));
   server.close();
+}
+if (!has('no-render')) {
+  await renderAll('current', results);
+  if (has('twice')) { mkdirSync(join(out, 'twice'), { recursive: true }); await renderAll('twice', again); }
 }
 
 // ---- compare ----
@@ -198,6 +225,21 @@ const compare = (a, b) => composer.evaluate(async ({ a, b, W, H }) => {
 }, { a, b, W, H });
 
 const STATUS_RANK = { failed: 0, changed: 1, new: 2, slight: 3, same: 4, missing: 5 };
+/** Two shots of one view from one build count as the same when less than this much of the picture changed (blocks
+ *  changed by more than 0.3 of SSIM, %), and the mean change is below this (%): the noise of the people, the road
+ *  traffic and the water, measured on the tier 0 views (17 December) at 0% and at most 0.53. */
+const TWICE = { share: 0.75, change: 3 };
+const readJSON = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+/** How a shot's place differs from another's (each { run, t, camera }, written beside the picture): another train, another
+ *  moment of the journey, the camera elsewhere. Empty when it was taken from the same place. */
+const movedFrom = (now, was) => {
+  if (!now || !was) return [];
+  const out = [];
+  if (now.run !== was.run) out.push(`another train (${now.run}, was ${was.run})`);
+  else if (Math.abs(now.t - was.t) > 0.5) out.push(`another moment (${Math.round(now.t)} s, was ${Math.round(was.t)} s)`);
+  if (now.camera && was.camera) { const d = Math.hypot(...now.camera.map((c, i) => c - was.camera[i])); if (d > 0.5) out.push(`the camera ${d.toFixed(1)} m away`); }
+  return out;
+};
 const rows = [];
 for (const v of views) {
   const cur = join(out, 'current', `${v.id}.jpg`), ref = join(refDir, `${v.id}.jpg`), r = results.get(v.id) ?? null;
@@ -209,7 +251,18 @@ for (const v of views) {
       writeFileSync(join(out, 'diff', `${v.id}.jpg`), Buffer.from(c.diff, 'base64'));
       Object.assign(row, { change: +c.change.toFixed(2), share: +c.area.toFixed(1), ssim: +c.ssim.toFixed(4) });
       row.status = c.area >= 5 ? 'changed' : c.area >= 0.75 || c.change >= 3 ? 'slight' : 'same';
+      // (a reference taken before its place was kept beside it: no word on whether the shot moved)
+      const moved = movedFrom(readJSON(join(out, 'current', `${v.id}.json`)), readJSON(join(refDir, `${v.id}.json`)));
+      if (moved.length) row.moved = moved;
     } else row.status = 'new';
+    // with --twice: the second shot against the first, which should match bar noise
+    const second = join(out, 'twice', `${v.id}.jpg`);
+    if (has('twice') && again.has(v.id) && existsSync(second)) {
+      const c = await compare(readFileSync(cur).toString('base64'), readFileSync(second).toString('base64'));
+      const moved = movedFrom(readJSON(join(out, 'twice', `${v.id}.json`)), readJSON(join(out, 'current', `${v.id}.json`)));
+      row.twice = { change: +c.change.toFixed(2), share: +c.area.toFixed(1), moved };
+      if (moved.length || c.area >= TWICE.share || c.change >= TWICE.change) row.unstable = true;
+    }
     if (r && (!r.found || r.errors?.length)) row.status = 'failed';
   } else if (r) row.status = 'failed';   // rendered but no shot: its moment not found, or the page broke
   rows.push(row);
@@ -225,10 +278,13 @@ if (has('accept')) {
     const cur = join(out, 'current', `${row.id}.jpg`);
     if (!existsSync(cur) || row.status === 'missing') continue;
     if (row.errors?.length) { console.log(`  not accepting ${row.id}: the page broke (${row.errors[0]})`); continue; }
+    if (row.unstable) { console.log(`  not accepting ${row.id}: two shots of it differ`); continue; }
     copyFileSync(cur, join(refDir, `${row.id}.jpg`)); accepted.push(row.id);
+    const where = cur.replace(/\.jpg$/, '.json');
+    if (existsSync(where)) copyFileSync(where, join(refDir, `${row.id}.json`)); else rmSync(join(refDir, `${row.id}.json`), { force: true });
   }
   // a reference no view names any more goes (only when every view was run)
-  if (!named.length && !has('quick')) for (const f of readdirSync(refDir)) if (f.endsWith('.jpg') && !G.views.some(v => `${v.id}.jpg` === f)) { rmSync(join(refDir, f)); console.log(`  dropped the reference ${f}`); }
+  if (!named.length && !has('quick')) for (const f of readdirSync(refDir)) if (/\.(jpg|json)$/.test(f) && !G.views.some(v => `${v.id}.jpg` === f || `${v.id}.json` === f)) { rmSync(join(refDir, f)); console.log(`  dropped the reference ${f}`); }
   const total = readdirSync(refDir).reduce((a, f) => a + statSync(join(refDir, f)).size, 0);
   console.log(`accepted ${accepted.length} references into tools/golden/ (${(total / 1e6).toFixed(1)} MB in all)`);
 }
@@ -274,7 +330,8 @@ const LABEL = { failed: 'Failed', changed: 'Changed', new: 'New', slight: 'Sligh
 const card = r => {
   const img = (d, cap) => existsSync(join(out, d, `${r.id}.jpg`)) ? `<figure><a href="${d}/${r.id}.jpg"><img src="${d}/${r.id}.jpg" loading="lazy" alt="${esc(cap)}"></a><figcaption>${cap}</figcaption></figure>` : `<figure class="none"><div>no ${cap.toLowerCase()}</div></figure>`;
   const nums = r.change === null ? '' : `<span>${r.share}% of the picture changed</span><span>mean change ${r.change}%</span>`;
-  const flags = [r.found === false ? 'moment not found' : '', r.settled === false ? 'world not settled' : '', ...(r.errors ?? []).slice(0, 2).map(e => `page error: ${e}`)].filter(Boolean);
+  const flags = [r.found === false ? 'moment not found' : '', r.settled === false ? 'world not settled' : '', ...(r.errors ?? []).slice(0, 2).map(e => `page error: ${e}`),
+    r.moved ? `taken from elsewhere than its reference: ${r.moved.join(', ')}` : '', r.unstable ? `two shots differ: ${r.twice.share}% of the picture${r.twice.moved.length ? `, ${r.twice.moved.join(', ')}` : ''}` : ''].filter(Boolean);
   return `<article class="${r.status}" id="${r.id}"><header><b class="st">${LABEL[r.status]}</b><h3>${esc(r.title)}</h3><code>${r.id}</code><span class="area">${esc(r.area)}</span>${nums}</header>
 ${flags.length ? `<p class="flag">${flags.map(esc).join(' · ')}</p>` : ''}<div class="imgs">${img('ref', 'Reference')}${img('current', 'Now')}${img('diff', 'Changed blocks')}</div></article>`;
 };
@@ -303,3 +360,10 @@ ${lines.length ? `<h2 id="lines">Lines this branch changes</h2>${lines.map(l => 
 </html>`;
 writeFileSync(join(out, 'index.html'), html);
 console.log(`${Object.entries(counts).filter(([, n]) => n).map(([s, n]) => `${n} ${s}`).join(', ')}; ${join(out, 'index.html')} (${meta.minutes} min)`);
+for (const r of rows.filter(r => r.moved)) console.log(`  ${r.id} was taken from elsewhere than its reference: ${r.moved.join(', ')}`);
+if (has('twice')) {
+  const unstable = rows.filter(r => r.unstable), twice = rows.filter(r => r.twice);
+  for (const r of twice) console.log(`  twice ${r.id}: ${r.twice.share}% of the picture, mean ${r.twice.change}%${r.twice.moved.length ? `, ${r.twice.moved.join(', ')}` : ''}${r.unstable ? ' UNSTABLE' : ''}`);
+  console.log(unstable.length ? `${unstable.length} of ${twice.length} views differ between two shots: ${unstable.map(r => r.id).join(', ')}` : `all ${twice.length} views shot the same twice`);
+  if (unstable.length || twice.length < views.length) process.exitCode = 1;
+}

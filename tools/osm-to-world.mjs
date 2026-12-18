@@ -63,7 +63,7 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
-const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -87,7 +87,6 @@ const WCS = {
   dtm: ['https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs', '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m'],
   lst: ['https://environment.data.gov.uk/spatialdata/lidar-composite-digital-surface-model-last-return-dsm-1m/wcs', '9ba4d5ac-d596-445a-9056-dae3ddec0178__Lidar_Composite_Elevation_LZ_DSM_1m'],
 };
-const STOREY = BUILD.STOREY;
 // A line the route builder built (--line <id>, tools/build-line.mjs): its corridors' tracks in its region's frame, its
 // tiles a set of the region's (data/tiles/<line>/world/ to host, or src/data/regions/<line>/world/ bundled), the squares
 // the region's other sets already have left out; with the LIDAR in England, else by rule (--lidar none: heights from OSM
@@ -325,12 +324,11 @@ const area = GEO.ringArea, hull = GEO.hull, minRect = GEO.minRect, inside = GEO.
 // Buildings
 const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', 'collapsed', 'carport']);
 /** Roofs on posts (building=roof or canopy): drawn as a slab on columns, kind v, unless the route's station already draws it. */
-const CANOPY = t => t.building === 'roof' || t.building === 'canopy';
+const CANOPY = t => DESCRIBE.isCanopy(t);
 const routeDrawn = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).map(st => st.osm)));
 // (a station's building or roof over its tracks, a structure of kind 'shed' by tools/line/core.mjs: the line draws it as a
 // glass arch, so the world leaves its outline out, whatever its tags)
 const routeShed = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).filter(st => st.kind === 'shed').map(st => st.osm)));
-const ROOF = BUILD.ROOF_SHAPE;
 const hash = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 /** The outer rings of a multipolygon relation: its outer ways joined end to end by their shared nodes (a ring split over
@@ -421,61 +419,10 @@ function standing(ring) {
   }
   return v.sort((a, b) => a - b);
 }
-const pct = (v, p) => v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : NaN;
-
-/** Buildings low or open by nature, whose surface sitting at the ground says nothing about the survey's date. */
-const NEWER_LOW = new Set(['garage', 'garages', 'shed', 'container', 'carport', 'hut', 'kiosk', 'greenhouse', 'conservatory', 'service', 'roof', 'canopy', 'ruins']);
-/** Storeys for a building newer than the LIDAR where OSM gives none, by what it is (a transport building is a concourse
- * under a deck). */
-const NEWER_LEVELS = { transportation: 3, train_station: 3, retail: 2, supermarket: 2, industrial: 2, warehouse: 2, church: 2, civic: 3, public: 3, hospital: 4, university: 4, school: 2, office: 3, commercial: 3, apartments: 4, hotel: 4, dormitory: 4 };
-/** A roof on posts (building=roof, canopy): a slab (kind v) at its tagged height, else 3.4 m up, 0.5 m thick. */
-function canopy(b, rect) {
-  const t = b.tags, top = parseFloat(t.height), glass = t['building:material'] === 'glass' || /glass/.test(t['roof:material'] ?? '');
-  const lift = Number.isFinite(top) ? Math.max(2.4, top - 0.5) : 3.4;
-  return { id: b.id, ring: b.ring, nodes: [], rect, fill: area(b.ring) / (rect.w * rect.d), h: 0.5, roof: 'f', wall: glass ? 'g' : 'c', top: 'm', flags: 0, house: false, kind: 'v', lift, rise: 0, tags: t, part: false, canopy: true };
-}
-
-/** A building's shape, walls, roof and colours. A part (b.part) may start above the ground (min_height, or its first
- * level) and give its roof's height: `lift` and `rise`, in metres, 0 where the drawing's own rule holds. */
-function describe(b, style) {
-  const t = b.tags, rect = minRect(b.ring), ar = area(b.ring), fill = ar / (rect.w * rect.d), type = t.building;
-  const house = !b.part && BUILD.isHouse(t, ar, rect.d);
-  let flags = 0, h, roof, rise = 0, lift = 0;
-  const lv = parseFloat(t['building:levels']), st = b.part ? [] : standing(b.ring);
-  const ht = parseFloat(t.height), roofHt = parseFloat(t['roof:height']);
-  if (CANOPY(t)) return canopy(b, rect);
-  // Newer than the LIDAR: OSM has a building the surface model doesn't show (the surface is the ground over most of its
-  // footprint, so it was built, or finished, after the survey). Its height can't be read, so it comes from OSM's levels
-  // or, by rule, from what it is (a transport building's deck of two storeys over a concourse; anything else two storeys).
-  const newer = !b.part && !Number.isFinite(ht) && !Number.isFinite(lv) && st.length >= 6 && ar >= 60 && pct(st, 0.5) < 0.5 && pct(st, 0.85) < 3.0 && !NEWER_LOW.has(type);
-  const guessLevels = newer ? (NEWER_LEVELS[type] ?? 2) : 2;
-  if (b.part) lift = Number.isFinite(parseFloat(t.min_height)) ? parseFloat(t.min_height) : Number.isFinite(parseFloat(t['building:min_level'])) ? parseFloat(t['building:min_level']) * STOREY : 0;
-  const flatTop = st.length > 6 && pct(st, 0.85) - pct(st, 0.25) < 1.0 || (newer && rect.d > 14);
-  // roof first: the walls stand under it
-  if (ROOF[t['roof:shape']]) roof = ROOF[t['roof:shape']];
-  else {
-    flags |= 4;
-    const levels = Number.isFinite(lv) ? lv : Number.isFinite(ht) ? ht / STOREY : newer ? guessLevels : st.length ? pct(st, 0.8) / STOREY : 2;
-    roof = b.part ? 'f' : BUILD.roofByRule(BUILD.buildingKind(t, Number.isFinite(ht) ? ht : levels * STOREY, ar, rect.w, rect.d), levels, rect.d, true, {}, b.id, !house && flatTop);   // (a house's narrow roof reads flat in the survey's 1 m cells: not a flat top)
-  }
-  // a point (a spire, a pyramid's cap): its rise as tagged, else a spire's two and a half times its width
-  if (roof === 'y') rise = Number.isFinite(roofHt) ? roofHt : Math.min(rect.w, rect.d) * (/cone|spire/.test(t['roof:shape'] ?? '') ? 2.5 : 0.6);
-  else if (Number.isFinite(roofHt) && roof !== 'f') rise = roofHt;
-  const drawnRise = roof === 'f' ? 0 : rise || Math.min(5, rect.d * 0.35);
-  if (Number.isFinite(ht)) h = Math.max(2.5, ht - drawnRise - lift);
-  else if (Number.isFinite(lv)) h = Math.max(2.5, lv * STOREY - lift);
-  else if (newer) { h = guessLevels * STOREY; flags |= 3; }   // 3: guessed (1) and not from the LIDAR (2) at once, never otherwise: newer than the LIDAR
-  else if (st.length >= 4) {
-    // the roof's top from the LIDAR: the walls are the top less the roof's rise (a pitched roof's average is half of it)
-    const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + drawnRise * 0.25;
-    h = Math.max(2.5, Math.min(120, top - drawnRise)); flags |= 2;
-  } else { h = (lidarSq ? 2 : BUILD.storeysByRule(t, ar, BUILD.buildingKind(t, NaN, ar, rect.w, rect.d))) * STOREY; flags |= 1; }
-  if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f';
-  const kind = BUILD.buildingKind(t, h + lift, ar, rect.w, rect.d);
-  // its colours: its tags', else a newer building's mix, a tall block's or the style pack's for its kind (one rule with the page's)
-  const { wall, top } = BUILD.colourByRule(t, kind, roof, h + lift, style, b.id, newer);
-  return { id: b.id, ring: b.ring, nodes: b.nodes, rect, fill, h, roof, wall, top, flags, house, kind, lift: Math.max(0, lift), rise: roof === 'f' ? 0 : rise, tags: t, part: !!b.part };
-}
+/** A building's shape, walls, roof and colours: the shared rule (src/world/build/describe.ts), the LIDAR's heights over
+ *  its footprint as the survey where the square has it. */
+const SURVEY = { standing: ring => standing(ring), get covered() { return lidarSq; } };
+const describe = (b, style) => DESCRIBE.describeBuilding(b, style, SURVEY);
 
 /** The style packs (src/data/packs, the page's), and a square's style: buildStyleAt at its middle, the most specific
  *  pack there winning field by field. */
@@ -682,8 +629,8 @@ function cover(key, els) {
   }
   // the traffic lights on those streets, inside the square
   const signals = [...onStreet].map(id => nodes.get(id)).filter(n => n?.tags && signalNode(n.tags)).map(n => toGame(n.lat, n.lon)).filter(([x, z]) => x >= x0 + 20 && x < x1 - 20 && z >= z0 + 20 && z < z1 - 20);
-  // the big areas first, so a park's pond or a yard's car park draws over it
-  areas.sort((a, b) => b.a - a.a);
+  // the big areas first, so a park's pond or a yard's car park draws over it, and water over the wetland across it
+  areas.sort(RULES_T.coverOrder);
   return { areas, streets, signals };
 }
 const area_ = area;

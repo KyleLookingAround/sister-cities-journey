@@ -45,8 +45,9 @@ function makeRoute(from: string, to: string, hours: number, frames: boolean): Ro
 
 // (the longest: hours each, through the Channel Tunnel; Stockport to Paris and Manchester to Fürth ride lines built in other
 // regions' frames, measured in Manchester's: src/sim/skeleton.ts, reframe)
-// (Manchester to Fürth, eleven trains a case, at two times of day; the rest at four)
-for (const [from, to, most, at0] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 13, [0, 6]]] as const) {
+// (Manchester to Fürth, eleven trains a case, at two times of day, the afternoon's by the Nightjet from Köln and the first
+// train on from Nürnberg; the rest at four)
+for (const [from, to, most, at0] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 15, [0, 6]]] as const) {
   test(`chain: ${from} to ${to}: each leg after the last, every train after the passenger reaches it`, () => {
     for (const hours of (at0 ?? [0, 2.5, 6, 9]) as readonly number[]) for (const seed of [1, 2, 3]) {
       const route = routeAt(from, to, hours), trip = new Trip(route, undefined, seed, null), at = `${hours} h, seed ${seed}`;
