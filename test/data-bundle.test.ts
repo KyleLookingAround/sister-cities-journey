@@ -72,6 +72,25 @@ test('staged data over the pin: what a writer stages, a fresh tree gets from the
   } finally { for (const x of [d, inc, out]) rmSync(x, { recursive: true, force: true }); }
 });
 
+test('staged data over the pin: a folder bundled since the pin is staged and checked too', async () => {
+  const d = tree(), inc = mkdtempSync(join(tmpdir(), 'incoming-')), out = mkdtempSync(join(tmpdir(), 'fresh-'));
+  try {
+    const p = data.pack(join(d, 'x/b.tar.gz'), d, F), gz = readFileSync(join(d, 'x/b.tar.gz'));
+    const pin = { hash: p.hash, sha256: p.sha256, url: 'https://example.invalid/b.tar.gz', folders: F }, manifest = p.lines;
+    // (descriptions joined BUNDLED after this pin: a branch stages its files, and a fresh tree gets them)
+    const more = [...F, 'descriptions'];
+    mkdirSync(join(d, 'descriptions'), { recursive: true }); writeFileSync(join(d, 'descriptions/GB.json'), '{"langs":["en"],"items":{}}');
+    data.stage(manifest, d, inc, more);
+    const staged = data.incoming(inc, more), want = data.expectedHash(pin, staged, manifest);
+    assert.equal(want, data.contentHash(d, more).hash);
+    const r = await data.materialise(pin, staged, out, async () => new Response(gz), manifest);
+    assert.equal(r.hash, want);
+    assert.equal(readFileSync(join(out, 'descriptions/GB.json'), 'utf8'), '{"langs":["en"],"items":{}}');
+    // and with nothing staged, a tree left holding that folder is brought back to the pin
+    assert.equal((await data.materialise(pin, data.incoming(join(inc, 'none'), more), out, async () => new Response(gz), manifest)).hash, p.hash);
+  } finally { for (const x of [d, inc, out]) rmSync(x, { recursive: true, force: true }); }
+});
+
 test('missing data is named: a folder absent or empty, and nothing before anything is pinned', () => {
   const d = tree();
   try {
