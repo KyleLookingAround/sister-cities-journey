@@ -809,22 +809,26 @@ export class TrainView {
   /** Put the train's middle at chainage s on the track, each car on its own two bogies, its wheels on the ground's rails. */
   place(track: Track, s: number, ground: Ground, cam: THREE.Vector3): void {
     const half = this.spec.car / 2 - BOGIE_IN;
-    for (const car of this.cars) {
-      const mid = s + car.mid, a = poseAt(track, mid + half, this.tp), b = poseAt(track, mid - half, this.tq);
+    for (let k = 0; k < this.cars.length; k++) {
+      const car = this.cars[k]!, mid = s + car.mid, a = poseAt(track, mid + half, this.tp), b = poseAt(track, mid - half, this.tq);
       const ya = ground.railLevel(a.x, a.z), yb = ground.railLevel(b.x, b.z);
       const dx = a.x - b.x, dz = a.z - b.z, len = Math.hypot(dx, dz) || 1;
       car.group.position.set((a.x + b.x) / 2, (ya + yb) / 2, (a.z + b.z) / 2);
       car.group.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(ya - yb, len), 'YZX');
-      const d = car.group.position.distanceTo(cam), near = d < INSIDE_NEAR;
+      // (with the passenger inside, the insides of their car and the one either side, the near-cars budget of Walk the
+      // train: the rest of the train as its glass; else those of the cars near the camera)
+      const d = car.group.position.distanceTo(cam), near = this.inCar >= 0 ? Math.abs(k - this.inCar) <= 1 : d < INSIDE_NEAR;
       for (const o of car.inside) o.visible = near;
       // the seats in full only in the car the camera's in or right by; plainer from further off
       const full = d < SEATS_NEAR; car.seats.visible = near && full; car.seatsLo.visible = near && !full;
     }
   }
 
-  /** The car whose cab is seen through from inside (the passenger's, while they're in it: its windscreen's dark outer
-   *  face hidden, its glass and the cab's dark lining left), or -1 for none. */
-  openCab(k: number): void { for (let i = 0; i < this.cars.length; i++) { const c = this.cars[i]!; if (c.screen) c.screen.visible = i !== k; } }
+  /** The car the passenger's inside (-1 for none): its cab seen through from inside (its windscreen's dark outer face
+   *  hidden, its glass and the cab's dark lining left), and it and the cars either side drawn inside (place). */
+  openCab(k: number): void { this.inCar = k; for (let i = 0; i < this.cars.length; i++) { const c = this.cars[i]!; if (c.screen) c.screen.visible = i !== k; } }
+  /** The car the passenger's in (openCab), -1 when they're not inside it: whose insides are drawn (place). */
+  private inCar = -1;
 
   /** Each car's papers: their mesh, its first positions, and the seat each lies on (-1 on a table). */
   private readonly papers = new Map<number, { geo: THREE.BufferGeometry; base: Float32Array; on: number[] }>();
