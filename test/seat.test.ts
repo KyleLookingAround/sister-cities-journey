@@ -106,3 +106,19 @@ test('a track 4.3 m off a platform mapped as one wide area is eased to the edge 
   assert.ok(Math.abs(y - 89 - EDGE) < 0.5, `the track ${(y - 89).toFixed(1)} m from the edge, wanted ${EDGE}`);
 });
 
+
+test('a platform across the track is another line\'s, under or over it, and the track isn\'t taken to it', () => {
+  // (Mizonokuchi's JR platforms run under the Den-en-toshi line at an angle; the nearest platform was taken as the train's
+  // and its track pulled 50 m sideways to it)
+  const pl = { id: 'p', name: 'P', lat: 0, lon: 0, region: 'x', lang: 'ja', platforms: [{ id: '1', outline: [m(30, 20), m(36, 20), m(36, 180), m(30, 180)] }] } as unknown as PlaceFileDef;
+  const track: [number, number][] = []; for (let x = -800; x <= 800; x += 20) track.push(m(x, 0));
+  const leg = { track: track.map(q => [...q] as [number, number]), calls: [{ place: 'p', at: 800 }] } as unknown as RailLegDef;
+  seatOnPlatforms(leg, { p: pl }, { lat: 0, lon: 0 });
+  assert.equal(leg.calls[0]!.platform, undefined);
+  assert.deepEqual(leg.track, track);
+  // (and one along it, the same distance off, is the train's)
+  const pl2 = { ...pl, platforms: [{ id: '2', outline: [m(-80, 30), m(80, 30), m(80, 36), m(-80, 36)] }] } as unknown as PlaceFileDef;
+  const leg2 = { track: track.map(q => [...q] as [number, number]), calls: [{ place: 'p', at: 800 }] } as unknown as RailLegDef;
+  seatOnPlatforms(leg2, { p: pl2 }, { lat: 0, lon: 0 });
+  assert.equal(leg2.calls[0]!.platform, '2');
+});
