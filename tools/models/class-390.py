@@ -203,13 +203,18 @@ def car(prefix, cab, pan):
         # the car's end wall, beyond the vestibule (the cab's back wall on a driving car's front)
         ex = ia if e < 0 else ib; v0, v1 = (ex - 0.06, ex) if e < 0 else (ex, ex + 0.06)
         if cab and e > 0:
-            across(inside, v0, v1, FL, top_, -IW, IW, 'cabin-wall'); continue
+            # the cab's back wall: its door, the door's window at eye height (Walk the train: the view out through the
+            # cab from the window), dark on the cab's side as the cab is, and the cab's floor to the nose
+            for z0, z1 in ((-IW, -0.5), (0.5, IW)): inside.box(v1, v1 + 0.01, FL, top_, z0, z1, 'cab-inside')
+            inside.box(v1, v1 + 0.01, FL + 1.8, top_, -0.5, 0.5, 'cab-inside'); inside.box(v1, v1 + 0.01, FL, FL + 0.9, -0.5, 0.5, 'cab-inside')
+            inside.box(v1, xb, FL - 0.02, FL + 0.01, -IW, IW, 'cab-inside')
         across(inside, v0, v1, FL, top_, -IW, -0.5, 'cabin-wall'); across(inside, v0, v1, FL, top_, 0.5, IW, 'cabin-wall'); inside.box(v0, v1, FL + 2.0, top_, -0.5, 0.5, 'cabin-wall')
         inside.box(v0, v1, FL, FL + 2.0, -0.5, -0.45, 'cabin-rubber'); inside.box(v0, v1, FL, FL + 2.0, 0.45, 0.5, 'cabin-rubber')
         glass.box(v0, v1, FL + 0.9, FL + 1.8, -0.45, 0.45, 'glass'); inside.box(v0, v1, FL, FL + 0.9, -0.45, 0.45, 'cabin-trim')
-    if cab: nose(shell, lights, head, tail, xb)
+    screen = Part()
+    if cab: nose(shell, lights, head, tail, xb, screen, glass, inside)
     parts = dict(shell=shell, inside=inside, glass=glass, lights=lights)
-    if cab: parts.update(head=head, tail=tail)
+    if cab: parts.update(head=head, tail=tail, screen=screen)
     return [p.build(f'{prefix}-{n}') for n, p in parts.items()]
 
 def centre(hf):
@@ -220,9 +225,11 @@ def centre(hf):
             return y0 + (y1 - y0) * t, x0 + (x1 - x0) * t
     return CENTRE[-1][1], CENTRE[-1][2]
 
-def nose(shell, lights, head, tail, xb):
+def nose(shell, lights, head, tail, xb, screen, glass, inside):
     """The cab front: the section drawn forward and in to the nose's centre line, to a point in plan; the windscreen
-    high on it in black, the yellow warning front below it, the body's colour over the top and along the flanks."""
+    high on it in black, the yellow warning front below it, the body's colour over the top and along the flanks. The
+    windscreen is its own part (`screen`, dark as seen from outside, hidden from inside the car by the game) over glass,
+    and the nose is lined dark inside round it, so from the cab door's window the line is seen through it."""
     prof = body_profile(); tall = CROWN - BOTTOM; N = 40
     def plan(p): return max(0.0, 1 - p ** PLAN) ** (1 / PLAN)
     def at(z, y, p):
@@ -237,7 +244,17 @@ def nose(shell, lights, head, tail, xb):
         if hf < SCR0 and p > 0.42: return 'warning'
         if hf >= 0.86: return ROOF
         return LOWER if y < LOWER_TOP else BAND if y < BAND_TOP else BODY
-    shell.rings(rs, colour)
+    def pane(i, k):
+        p = (ps[i] + ps[i + 1]) / 2; y = (prof[k][1] + prof[k + 1][1]) / 2; hf = (y - BOTTOM) / tall
+        return SCR0 <= hf < SCR1 and p > 0.3
+    mid = (BOTTOM + CROWN) / 2
+    def ins(q): return (xb + (q[0] - xb) * 0.94, mid + (q[1] - mid) * 0.96, q[2] * 0.95)
+    m = len(rs[0])
+    for i in range(len(rs) - 1):
+        for k in range(m - 1):
+            q = [rs[i][k], rs[i + 1][k], rs[i + 1][k + 1], rs[i][k + 1]]
+            if pane(i, k): screen.face(q, SURROUND); glass.face(q, 'glass')
+            else: shell.face(q, colour(i, k)); inside.face([ins(v) for v in q][::-1], 'cab-inside')
     # where the face is at a point across and up: cast forward onto the nose
     verts = [(x, -z, y) for x, y, z in (pt for r in rs for pt in r)]
     m = len(prof); polys = [(i * m + k, (i + 1) * m + k, (i + 1) * m + k + 1, i * m + k + 1) for i in range(N) for k in range(m - 1)]

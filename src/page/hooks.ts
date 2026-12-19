@@ -16,6 +16,7 @@ import { lineInventory, lineOwners } from '../render/line/line.ts';
 import { GROUND } from '../render/land.ts';
 import { mapColor } from '../render/palette.ts';
 import { placeOnScreen } from './walk-train.ts';
+import { unitsOf } from '../sim/units.ts';
 import type { Page } from './page.ts';
 
 const DEG = Math.PI / 180;
@@ -51,6 +52,8 @@ export function installHooks(pg: Page): void {
     freeSeats: (k = pg.j.carAt(pg.T)) => pg.j.freeAt(pg.T, k).map(i => ({ i, ...pg.j.seatsIn(k)[i]! })),
     spots: (k = pg.j.carAt(pg.T)) => pg.j.spotsIn(k),
     carNow: () => pg.j.carAt(pg.T),
+    /** The train's coupled units, cars in each from the rear (src/sim/units.ts unitsOf). */
+    formation: () => unitsOf(pg.j.unit),
     seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seatHere(pg.T) }),
     /** Their moves so far; where seat i of a car (theirs if not given) is on the canvas (CSS px), for a check to tap it. */
     moved: () => pg.j.moved,

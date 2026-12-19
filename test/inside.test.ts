@@ -46,7 +46,13 @@ test('through the gangways to another car of the unit, never into another unit; 
 test('places to stand: by the doors and along the aisle, none in a cab; free seats are the ones not taken', () => {
   for (const u of UNITS) for (const k of [0, u.cars - 1]) {
     const [lo, hi] = aisleSpan(u, k), spots = standSpots(u, k);
-    assert.ok(spots.length > 4 && spots.every(s => s.u >= lo && s.u <= hi), `${u.name} car ${k}`);
+    const inner = spots.filter(s => !s.end), ends = spots.filter(s => s.end);
+    assert.ok(inner.length > 4 && inner.every(s => s.u >= lo && s.u <= hi), `${u.name} car ${k}`);
+    // the cab door's window at each end of the train, the last of the car's places, by the cab wall facing it
+    assert.equal(ends.length, 1, `${u.name} car ${k}: its end of the train`);
+    assert.equal(ends[0]!.end, k === 0 ? -1 : 1); assert.equal(spots.at(-1), ends[0]);
+    const wall = (k === 0 ? -1 : 1) * ((u.car - u.gap) / 2 - u.cab);
+    assert.ok(Math.abs(ends[0]!.u - wall) < 0.5 && (ends[0]!.u - wall) * ends[0]!.end! < 0, 'just short of the cab wall');
     assert.ok(k === 0 ? lo > -(u.car - u.gap) / 2 + u.cab - 1 : hi < (u.car - u.gap) / 2 - u.cab + 1, 'the cab is left out');
   }
   const u = UNITS[1]!, all = seatsOf(u, 1);

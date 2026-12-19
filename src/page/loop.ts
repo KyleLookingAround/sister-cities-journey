@@ -161,7 +161,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     const dark = pg.snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - pg.outside.blend);
     // the eyes: a natural look for each place, kept where the player leaves it
     const p = pg.snap.pax, seat = pg.j.seatHere(pg.T);
-    const placeName = p.where === 'world' || (pg.stepI === 0 && pg.T < pg.j.tReady - 0.8) || pg.snap.phase === 'boarding' || pg.snap.phase === 'alighting' ? 'walk' : pg.snap.phase === 'seated' ? 'seated' : pg.snap.phase === 'arrived' ? 'arrived' : 'platform';
+    // (up from their seat on the way, Walk the train: standing, looking the way they face, the aisle or the cab door's
+    // window at an end of the train)
+    const placeName = p.where === 'world' || (pg.stepI === 0 && pg.T < pg.j.tReady - 0.8) || pg.snap.phase === 'boarding' || pg.snap.phase === 'alighting' ? 'walk' : pg.snap.phase === 'seated' ? (p.seated || p.where !== 'train' ? 'seated' : 'standing') : pg.snap.phase === 'arrived' ? 'arrived' : 'platform';
     const side = pg.j.frames[p.frame]?.side === 'right' ? 1 : -1;
     const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;
     // (in the best seat, the front row of the leading car, UnitSpec.best: straight ahead, through the windscreen)
@@ -173,6 +175,8 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     pg.rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
     if (!pg.started) { idle += real; if (pg.rig.moves === 0) pg.rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
     const car = tv.cars[inCar]!;
+    // (the cab of the car they're in seen through from inside it: the view back from the rear window, ahead from the front)
+    tv.openCab(p.where === 'train' && !pg.outside.on && !pg.outside.active ? inCar : -1);
     if (p.where === 'world') pg.walkDeckFor(pg.j);
     pg.rig.update(p, pg.j.frames, car.group, car.mid, pg.j.unit.floor, p.where === 'world' ? pg.walkInGround(pg.j) : pg.ground, pg.snap.v, real);
     // the player's own figure, where the eyes are, for the outside view (never in first person)

@@ -261,7 +261,10 @@ function moquette(): THREE.Texture {
 
 // ---- the parts of a car ----
 
-export interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
+export interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry;
+  /** A cab's windscreen and side windows, dark as seen from outside: hidden from inside the car (Train.openCab), where
+   *  the glass behind them shows the way out (empty where the car has no cab, or a seen-through one). */
+  screen: THREE.BufferGeometry }
 
 /** The saloon's ends along the car: between its end walls (or cab), or on a double-deck unit the deck between its
  *  stairs (a bus's top deck from its stair at the back to the windscreen: src/sim/units.ts, busUnit). */
@@ -342,8 +345,8 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const wall = col('cabin-wall', '#e9e6de'), ceil = col('cabin-ceiling', '#f4f2ec'), floorC = col('cabin-floor', '#4a4f5c'), aisleC = col('cabin-aisle', '#5a5f6b');
   const trim = col('cabin-trim', '#8b9099'), rubber = col('cabin-rubber', '#2a2c30'), table = col('cabin-table', '#b9bcc2'), pole = col('cabin-pole', '#e8c33a');
   const rack = col('cabin-rack', '#a9b0b8'), seatC = col(liv.seat, '#3a3f8f'), head = col(liv.seatHead, '#d8d9de'), gang = col('gangway', '#1c1d20');
-  const warm = col('cabin-warm', '#fff1dc');
-  const shell = new Geo(null), inside = new Geo({ floor: fl, top: spec.ceiling }, warm), seats = new Geo({ floor: fl, top: spec.ceiling }, warm), glass = new Geo(null), lamps = new Geo(null);
+  const warm = col('cabin-warm', '#fff1dc'), cabIn = col('cab-inside', '#16181c');
+  const shell = new Geo(null), inside = new Geo({ floor: fl, top: spec.ceiling }, warm), seats = new Geo({ floor: fl, top: spec.ceiling }, warm), glass = new Geo(null), lamps = new Geo(null), screens = new Geo(null);
   const nose = cab ? SHAPE[spec.nose].len : 0, sec = sectionOf(spec), side = sec.side;
   // the lining's half-width at a height: the spec's, or in from the leaning skin where that's nearer
   const lin = (y: number) => Math.min(iw, side(y) - 0.07);
@@ -536,12 +539,12 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     if (dd) {
       // the opening to the stair: a frame, no door
       inside.box(w0, w1, fl, fl + spec.ceiling - 0.05, -0.5, -0.44, rubber); inside.box(w0, w1, fl, fl + spec.ceiling - 0.05, 0.44, 0.5, rubber);
-    } else if (Number.isNaN(cabWall) || (e < 0 ? cab !== -1 : cab !== 1)) {
-      // the end door: a frame with a window
+    } else {
+      // the end door: a frame with a window (the cab's door at a cab end, the cab dark beyond it)
       inside.box(w0, w1, fl, fl + 2.0, -0.5, -0.44, rubber); inside.box(w0, w1, fl, fl + 2.0, 0.44, 0.5, rubber);
       inside.box(w0, w1, fl, fl + 1.1, -0.44, 0.44, trim); inside.box(w0, w1, fl + 1.75, fl + 2.0, -0.44, 0.44, trim);
       glass.box(w0, w1, fl + 1.1, fl + 1.75, -0.44, 0.44, body);
-    } else inside.box(w0, w1, fl, fl + 2.0, -0.5, 0.5, trim);
+    }
   }
   // poles at the vestibules
   for (const [a, b] of doors) for (const x of [a - 0.18, b + 0.18]) for (const z of [-iw + 0.32, iw - 0.32]) inside.box(x - 0.02, x + 0.02, ent, dd ? ent + 2.2 : cant - 0.05, z - 0.02, z + 0.02, pole);
@@ -628,23 +631,42 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       if (hf >= 0.87) return roofC;
       return livAt(y);
     };
-    // a cab seen through (UnitSpec.cabView: a tram's, behind the driver): its windscreen and side windows glass
-    if (spec.cabView && front) {
+    // the windscreen and the cab's side windows glass: a seen-through cab's (UnitSpec.cabView: a tram's, behind the
+    // driver), and every single-deck cab's, its inside dark behind them (Walk the train: the view out through the cab
+    // from its door's window, ahead from the front, back along the line from the rear)
+    if ((spec.cabView && front) || !dd) {
       const pane = (i: number, k: number) => colour(i, k) === screen && colour(i + 1, k) === screen && colour(i, k + 1) === screen && colour(i + 1, k + 1) === screen;
       shell.add(loft3(rings, colour, (i, k) => !pane(i, k)));
       glass.add(loft3(rings, () => body, pane));
+      if (!(spec.cabView && front)) {
+        // dark from outside as ever; from inside the car, its lining dark over the nose's inside round the glass
+        screens.add(loft3(rings, colour, pane));
+        const mid = (bottom + sec.crown) / 2, x0 = cab === 1 ? xb : xa, inset = rings.map(r => r.map(([x, y, z]): [number, number, number] => [x0 + (x - x0) * 0.94, mid + (y - mid) * 0.96, z * 0.95]));
+        inside.add(loft3(inset, () => cabIn, (i, k) => !pane(i, k)));
+      }
     } else shell.add(loft3(rings, colour));
     // lamps: headlights at the front, tail lights at the back
     const lc = front ? col('headlight', '#fff6dd') : col('tail', '#ff3b2f');
     for (const s of [-1, 1]) {
       const [lx, ly, lz] = at(s * spec.halfW * 0.6, ent + 0.32, 0.9), x = cab === 1 ? xb + lx + 0.02 : xa - lx - 0.02;
-      lamps.box(x - 0.07, x + 0.07, ly - 0.07, ly + 0.07, lz - 0.12, lz + 0.12, lc);
+      // (proud of the nose, none of it inside: the cab's lining is just in from its skin)
+      lamps.box(cab === 1 ? x - 0.02 : x - 0.06, cab === 1 ? x + 0.06 : x + 0.02, ly - 0.07, ly + 0.07, lz - 0.12, lz + 0.12, lc);
     }
     // the cab's back wall, inside: glass above the waist where the cab is seen through
     if (!dd && spec.cabView && front) { inside.box(cabWall - 0.03, cabWall + 0.03, fl, fl + 0.9, -iw, iw, wall); glass.box(cabWall - 0.01, cabWall + 0.01, fl + 0.9, cIn, -iw, iw, body); }
-    else if (!dd) inside.box(cabWall - 0.03, cabWall + 0.03, fl, cIn + 0.2, -iw, iw, wall);
+    else if (!dd) {
+      // else a wall with the cab door in its middle (the end door's, drawn with the car's ends), dark on the cab's side
+      // as the cab is
+      const top = cIn + 0.2, dw = 0.5, g0 = fl + 1.1, g1 = fl + 1.75, c = cab, face = cabWall + c * 0.07;
+      const f0 = Math.min(face, face + c * 0.01), f1 = Math.max(face, face + c * 0.01);
+      inside.box(f0, f1, fl, top, -iw, -dw, cabIn); inside.box(f0, f1, fl, top, dw, iw, cabIn);
+      inside.box(f0, f1, fl + 2.0, top, -dw, dw, cabIn); inside.box(f0, f1, fl, g0, -dw, dw, cabIn); inside.box(f0, f1, g1, fl + 2.0, -dw, dw, cabIn);
+      // (its floor to where the nose begins: the nose's own dark lining is drawn with it, above)
+      const end = cab === 1 ? xb : xa, d0 = Math.min(cabWall + c * 0.05, end), d1 = Math.max(cabWall + c * 0.05, end);
+      if (d1 > d0) inside.box(d0, d1, fl - 0.02, fl + 0.01, -iw * 0.9, iw * 0.9, cabIn);
+    }
   }
-  return { shell: shell.build(), inside: inside.build(), seats: seats.build(), glass: glass.build(), lamps: lamps.build() };
+  return { shell: shell.build(), inside: inside.build(), seats: seats.build(), glass: glass.build(), lamps: lamps.build(), screen: screens.build() };
 }
 
 /** A door leaf on side s (+1 right) at x along the car and z out from its middle: the right side's as built, the left's
@@ -677,7 +699,7 @@ export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane
 // ---- the train ----
 
 /** A car as drawn: its group, what's drawn only near (inside), its seats in full and plainer, its doors' leaves and panes. */
-export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; seats: THREE.Mesh; seatsLo: THREE.Mesh; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number }
+export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; seats: THREE.Mesh; seatsLo: THREE.Mesh; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number; screen: THREE.Mesh | null }
 
 export class TrainView {
   readonly group = new THREE.Group();
@@ -708,7 +730,7 @@ export class TrainView {
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);
     this.glass = glassMat; this.paint = [shellMat, leafMat];
     const kinds = new Map<string, CarGeo>();
-    const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
+    const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps, g.screen); } return g; };
     /** The plainer seats, for a car seen from another (the rest of that geometry isn't needed). */
     // the far seats are built after the first frame (farSeats): until then they're empty, and only a car seen from
     // another shows them
@@ -732,6 +754,9 @@ export class TrainView {
       const todo = this.farTodo.find(f => f.cab === cab) ?? this.farTodo[this.farTodo.push({ cab, meshes: [], steps: null }) - 1]!; todo.meshes.push(seatsLo);
       shell.name = 'shell'; inside.name = 'inside'; seats.name = 'seats'; glass.name = 'glass'; lamps.name = 'head-lamps'; leaves.name = 'doors'; panes.name = 'door-panes';
       group.add(shell, inside, seats, seatsLo, glass, lamps, leaves, panes);
+      // a cab's windscreen, dark from outside (none in a car without a cab)
+      const screen = g.screen.getAttribute('position')?.count ? new THREE.Mesh(g.screen, shellMat) : null;
+      if (screen) { screen.name = 'windscreen'; group.add(screen); }
       this.group.add(group);
       const near: THREE.Object3D[] = [inside, seats, panes];
       if (spec.rooms) {
@@ -741,7 +766,7 @@ export class TrainView {
         list.forEach((st, i) => up.setMatrixAt(i, upperAt(spec, st, false, this.m)));
         group.add(up); near.push(up); this.uppers.push(up);
       }
-      this.cars.push({ group, inside: near, seats, seatsLo, leaves, panes, mid: carMiddle(spec, k) });
+      this.cars.push({ group, inside: near, seats, seatsLo, leaves, panes, mid: carMiddle(spec, k), screen });
     }
     this.setDoors(0, null);
   }
@@ -796,6 +821,10 @@ export class TrainView {
       const full = d < SEATS_NEAR; car.seats.visible = near && full; car.seatsLo.visible = near && !full;
     }
   }
+
+  /** The car whose cab is seen through from inside (the passenger's, while they're in it: its windscreen's dark outer
+   *  face hidden, its glass and the cab's dark lining left), or -1 for none. */
+  openCab(k: number): void { for (let i = 0; i < this.cars.length; i++) { const c = this.cars[i]!; if (c.screen) c.screen.visible = i !== k; } }
 
   /** Each car's papers: their mesh, its first positions, and the seat each lies on (-1 on a table). */
   private readonly papers = new Map<number, { geo: THREE.BufferGeometry; base: Float32Array; on: number[] }>();

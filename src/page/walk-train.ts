@@ -69,3 +69,19 @@ export function standOrSit(pg: Page): void {
     if (seat !== undefined) j.moveTo(pg.T, { car: k, seat });
   }
 }
+
+/** The formation strip's car: walk to the aisle by the middle of car k of their unit (they choose a seat there with a
+ *  tap). */
+export function walkToCar(pg: Page, k: number): void {
+  const j = pg.j;
+  if (!pg.onRail() || pg.snap.pax.where !== 'train' || !j.canMove(pg.T) || k === j.carAt(pg.T)) return;
+  const mid = j.spotsIn(k).filter(s => !s.end && Math.abs(s.v - j.unit.aisleV) < 1e-6).sort((a, b) => Math.abs(a.u) - Math.abs(b.u))[0];
+  if (mid) j.moveTo(pg.T, { car: k, spot: mid.id });
+}
+/** The strip's ends: walk to the cab door's window at the rear (-1) or the front (1) of the train. */
+export function walkToEnd(pg: Page, e: -1 | 1): void {
+  const j = pg.j;
+  if (!pg.onRail() || pg.snap.pax.where !== 'train' || !j.canMove(pg.T)) return;
+  const k = e < 0 ? 0 : j.unit.cars - 1, spot = j.spotsIn(k).find(s => s.end === e);
+  if (spot) j.moveTo(pg.T, { car: k, spot: spot.id });
+}
