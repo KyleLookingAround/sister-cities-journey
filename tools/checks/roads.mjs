@@ -12,7 +12,7 @@
 // Covers: src/render/traffic/roads.ts src/render/traffic/road-junctions.ts src/render/traffic/tram-hold.ts src/render/line/junctions.ts
 import { join } from 'node:path';
 
-export default async function ({ open, ok, side, out }) {
+export default async function ({ open, ok, side, out, slow = 1 }) {
   const ready = async page => { await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 }); await page.evaluate(() => window.__view.ready); };
   const at = async (page, low) => {
     if (low) { await page.evaluate(() => { const k = 'twin-towns-prefs-v1', p = JSON.parse(localStorage.getItem(k) || '{}'); p.quality = 'low'; localStorage.setItem(k, JSON.stringify(p)); }); await page.reload(); }
@@ -59,12 +59,14 @@ export default async function ({ open, ok, side, out }) {
       // (at tier 0 the streets come from OpenFreeMap's tiles over the network: settled only once some are in and made
       // into squares, a longer bounded wait)
       await page.waitForFunction(() => { const w = window.__view.stats().world, osm = !w?.osm || (w.osm.tiles > 0 && w.osm.squares > 0); window.__settle = w && w.pending === 0 && osm ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: tier === 0 ? 120000 : 60000, polling: 500 }).catch(() => {});
-      // (and the street over the crossing itself in, within 8 m of it, a bounded wait: at tier 0 its own tile may come
-      // after the others)
-      await page.waitForFunction(() => window.__view.streetsNear(49.450988, 10.943649, 8) > 0, null, { timeout: tier === 0 ? 90000 : 30000, polling: 500 }).catch(() => {});
+      // (and the street over the crossing itself in, within 8 m of it, a bounded wait stretched by the runner's slowness:
+      // at tier 0 its own tile may come after the others. Never in, it fails as that, not as no vehicles waiting: a slow
+      // runner once read the crossing's missing streets as 0 vehicles, and its retry ran the shard past its limit, 18 December)
+      await page.waitForFunction(() => window.__view.streetsNear(49.450988, 10.943649, 8) > 0, null, { timeout: (tier === 0 ? 90000 : 30000) * slow, polling: 500 }).catch(() => {});
       const osm = await page.evaluate(() => ({ ...(window.__view.stats().world?.osm ?? {}), streetsNear: window.__view.streetsNear(49.450988, 10.943649, 30), atCrossing: window.__view.streetsNear(49.450988, 10.943649, 8) }));
       osm.answers = answers;
       if (tier === 0 && !(osm.tiles > 0)) { ok(`roads${what}: the map tiles came (none did: ${JSON.stringify(osm)}; the rest of this part needs them)`, false, JSON.stringify(osm)); return; }
+      if (!(osm.atCrossing > 0)) { ok(`roads${what}: the streets over the Kneippallee crossing came in (they never arrived within ${Math.round((tier === 0 ? 90 : 30) * slow)} s; the vehicles waiting at it need them)`, false, JSON.stringify(osm)); return; }
       await page.evaluate(() => {
         const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);
         w.__crossLook = { frames: 0, best: null, parked: 0, done: false };
