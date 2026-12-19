@@ -864,6 +864,11 @@ function moorland(mat: THREE.MeshLambertMaterial): void {
 }
 
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
+/** A point on a grid's cell as gridGeometry draws it (two triangles, split from its (1, 0) corner to its (0, 1)), from
+ *  its corners' heights and where in it the point is (0..1 each way). */
+function onCell(y00: number, y10: number, y01: number, y11: number, tx: number, tz: number): number {
+  return tx + tz <= 1 ? y00 + (y10 - y00) * tx + (y01 - y00) * tz : y11 + (y01 - y11) * (1 - tx) + (y10 - y11) * (1 - tz);
+}
 interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number; off: number }
 /** Blocks merged into one mesh, this many each way. */
 const BLOCKS_MERGED = 2;
@@ -888,6 +893,28 @@ export class TerrainLayer {
   // is read 25 to 200 m off, and carving all 24 samples a vertex was most of the ground's cost (tier 0's settle, 14
   // December); the rails, the lineside and the roads still read heightAt, the formation winning
   private skyAt = (x: number, z: number) => this.h.openAt(x, z);
+  /** Called with a box (x0, z0, x1, z1) whose ground as drawn changed (drawnAt): a fine tile shown, hidden or drawn at
+   *  another step, a group of blocks drawn (src/render/buildings.ts sets the trees there on it again). */
+  onDrawn: ((x0: number, z0: number, x1: number, z1: number) => void) | null = null;
+  /** The ground at a point as it's drawn now: the fine tile's mesh at its step where one is shown, else its block's
+   *  (carved at its vertices only, so across a cell beside a cutting it lies lower than heightAt's), else the base. What
+   *  stands on the ground stands on this (19 December: by the Jura's tunnels the trees took the cutting's lip from
+   *  heightAt and hung up to 8.6 m over the blocks' ground ahead of the train). */
+  drawnAt(x: number, z: number): number {
+    const h = this.h, F = h.fineSize, fk = `${Math.floor(x / F)}_${Math.floor(z / F)}`, st = this.fineMeshes.has(fk) ? this.fineSteps.get(fk) : undefined, g = st ? h.fine.get(fk) : undefined;
+    if (g && st) {
+      const c = g.cell * st, m = Math.floor((g.n - 1) / st), fx = Math.min(m - 1e-4, Math.max(0, (x - g.x0) / c)), fz = Math.min(m - 1e-4, Math.max(0, (z - g.z0) / c));
+      const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, at = (i: number, j: number) => g.v[j * st * g.n + i * st]!;
+      return onCell(at(a, b), at(a + 1, b), at(a, b + 1), at(a + 1, b + 1), tx, tz);
+    }
+    const N = h.nearSize, B = this.blocks.get(`${Math.floor(x / N)},${Math.floor(z / N)}`);
+    if (B) {
+      const cell = N / (B.m - 1), fx = Math.min(B.m - 1.0001, Math.max(0, (x - B.i * N) / cell)), fz = Math.min(B.m - 1.0001, Math.max(0, (z - B.j * N) / cell));
+      const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, k = b * B.m + a, y = B.y;
+      return onCell(y[k]!, y[k + 1]!, y[k + B.m]!, y[k + B.m + 1]!, tx, tz);
+    }
+    return h.heightAt(x, z);
+  }
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
@@ -967,6 +994,7 @@ export class TerrainLayer {
     }
     // sunk under the fine tiles already drawn over it
     const [gi, gj] = gk.split(',').map(Number) as [number, number], G = h.nearSize * BLOCKS_MERGED, Fs = h.fineSize;
+    this.onDrawn?.(gi * G, gj * G, (gi + 1) * G, (gj + 1) * G);
     for (const fk of this.fineMeshes.keys()) { const [fi, fj] = fk.split('_').map(Number) as [number, number]; if ((fi + 1) * Fs >= gi * G && fi * Fs <= (gi + 1) * G && (fj + 1) * Fs >= gj * G && fj * Fs <= (gj + 1) * G) this.resink(fi * Fs, fj * Fs); }
     this.dirtyFar(gk);
   }
@@ -996,6 +1024,7 @@ export class TerrainLayer {
     if (was) { this.group.remove(was); was.geometry.dispose(); }
     this.group.add(mesh); this.fineMeshes.set(key, mesh); this.fineSteps.set(key, step);
     if (!was) this.resink(g.x0, g.z0);
+    this.onDrawn?.(g.x0, g.z0, g.x0 + this.h.fineSize, g.z0 + this.h.fineSize);
     return true;
   }
   private fineSteps = new Map<string, number>();
@@ -1003,7 +1032,8 @@ export class TerrainLayer {
   hideFine(key: string): void {
     const mesh = this.fineMeshes.get(key); if (!mesh) return;
     this.group.remove(mesh); mesh.geometry.dispose(); this.fineMeshes.delete(key); this.fineSteps.delete(key);
-    const [i, j] = key.split('_').map(Number) as [number, number]; this.resink(i * this.h.fineSize, j * this.h.fineSize);
+    const [i, j] = key.split('_').map(Number) as [number, number], F = this.h.fineSize; this.resink(i * F, j * F);
+    this.onDrawn?.(i * F, j * F, (i + 1) * F, (j + 1) * F);
   }
   get fineShown(): number { return this.fineMeshes.size; }
   /** Sink or raise each block vertex on a fine tile (its edges too): sunk while every fine tile touching it is drawn. */

@@ -118,6 +118,13 @@ export function installHooks(pg: Page): void {
     /** The tunnel round the train (src/render/line/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
     /** The world squares drawn now (src/render/world.ts; tools/checks/order.mjs). */
     squares: (): string[] => pg.world?.drawn() ?? [],
+    /** The trees within r m of chainage s on the journey's line whose base stands more than `over` m off the ground as
+     *  drawn now (TerrainLayer.drawnAt), and how many there are (tools/checks/order.mjs: floating crowns at a tunnel's mouth). */
+    treesOff: (s: number, r: number, over = 1): { n: number; off: number[][] } => {
+      const p = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, s))), t = pg.world?.treeBases(p.x, p.z, r) ?? [], off: number[][] = [];
+      for (let k = 0; k < t.length; k += 3) { const g = pg.world!.drawnAt(t[k]!, t[k + 2]!), d = t[k + 1]! - g; if (Math.abs(d) > over) off.push([Math.round(t[k]!), Math.round(t[k + 2]!), Math.round(d * 10) / 10]); }
+      return { n: t.length / 3, off };
+    },
     tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.car]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
     /** The passenger's train's model built in Blender, once it's in (src/render/traffic/unit-model.ts), else null. */
     /** Each car's plainer seats' vertex count (built after the first frame, a few at a time: TrainView.farSeats). */

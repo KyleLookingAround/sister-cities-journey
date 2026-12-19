@@ -6,7 +6,10 @@
 // metre deep beside the track, 19 December (area-review). A fine tile is now carved only once the rail beside it is
 // in, and one carved before more rail came is carved again, counted in the world's pending (src/render/world.ts). And
 // the same squares are drawn each time: after a jump, those within reach of the camera, not those that came in first.
-// Covers: src/render/world.ts src/render/terrain.ts src/page/hooks.ts
+// And every tree within 2.5 km stands on the ground as drawn: a tree took the cutting's lip (heightAt) where the
+// coarse blocks, carved only at their vertices, lay lower, and hung up to 8.6 m in the air by the Jura's tunnels, 19
+// December (area-review); the trees now stand on the drawn ground and are set on it again as it changes.
+// Covers: src/render/world.ts src/render/terrain.ts src/render/buildings.ts src/page/hooks.ts
 const HOLD = 4000, ALONG = [-120, -60, -30, 0, 30, 60, 120], ACROSS = [-40, -25, -15, -8, -4, 4, 8, 15, 25, 40];
 
 export default async function ({ open, ok, slow = 1 }) {
@@ -41,6 +44,10 @@ export default async function ({ open, ok, slow = 1 }) {
         return along.flatMap(a => across.map(c => window.__view.groundAt(s0 + a, c).ground));
       }, [ALONG, ACROSS]);
       drawn[name] = await page.evaluate(() => window.__view.squares());
+      // and every tree on the ground as drawn, whichever of the fine tiles and the blocks is drawn under it
+      const trees = await page.evaluate(() => window.__view.treesOff(window.__journey.snapshot().s, 2500, 1));
+      ok(`order (${name}): every tree stands on the ground as drawn (none more than 1 m off it)`, trees.n > 100 && !trees.off.length,
+        `${trees.n} trees, ${trees.off.length} off${trees.off.length ? ': ' + trees.off.slice(0, 3).map(t => `${t[2]} m at ${t[0]}, ${t[1]}`).join('; ') : ''}`);
       ok(`order (${name}): the ground round the train is in`, grounds[name].every(g => g !== null), `${grounds[name].filter(g => g === null).length} points not in`);
       ok(`order (${name}): no errors`, !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
