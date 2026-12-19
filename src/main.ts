@@ -101,7 +101,7 @@ const page: Page = {
   get wayId() { return wayId; }, set wayId(v) { wayId = v; },
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trips.trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return seams.world; }, get train() { return trips.train; }, get people() { return trips.people; }, get avatar() { return avatar; },
-  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; },
+  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; }, followPapers: (T: number) => followPapers(T),
   get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; }, systems, get nightOff() { return nightOff; }, set nightOff(v) { nightOff = v; },
   get overShown() { return loop.overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
@@ -116,7 +116,7 @@ const page: Page = {
   begin, choose: (id, p) => trips.choose(id, p), refreshStart, skip, jumpTo, onRail: () => trips.onRail(), tick: () => tick(), setOutside: on => setOutside(on), makeTrip: () => trips.makeTrip(), enterStep: i => trips.enterStep(i), remakeWorld: r => seams.remake(r),
 };
 const { walkInGround, walkDeckFor } = walkInFloor(page);
-const { placePapers, heardOn } = carriageThings(page);
+const { placePapers, followPapers, heardOn } = carriageThings(page);
 const screen = loading();
 screen.progress('code', 1);
 const showWhatsNew = whatsNewDue();   // before anything saves the prefs: a first visit has none yet

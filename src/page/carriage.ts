@@ -8,7 +8,7 @@ import { paperSheet } from '../render/art/decals.ts';
 import type { Page } from './page.ts';
 
 /** The packs' things in the carriage, for the page's train. */
-export function carriageThings(pg: Page): { placePapers(): void; heardOn(jj: Journey): { text: string; gloss?: string }[] } {
+export function carriageThings(pg: Page): { placePapers(): void; followPapers(T: number): void; heardOn(jj: Journey): { text: string; gloss?: string }[] } {
   /** The context of where a journey starts, from the packs (for what's left on its seats and said in its carriage). */
   const startCtx = (jj: Journey) => { const id = jj.leg.from, p = pg.route.places[id]; return contextFor(pg.route, p ? { lat: p.lat, lon: p.lon } : pg.route.origin, { place: id, weather: pg.weather }); };
   /** Newspapers left in the passenger's car: on the table at their seat if it has one, and on the free seats nearest
@@ -27,8 +27,20 @@ export function carriageThings(pg: Page): { placePapers(): void; heardOn(jj: Jou
       out.push({ seat: i, yaw: (unit(`paper-yaw:${pg.seed}:${i}`) - 0.5) * 1.2 }); pages.push(paper);
     }
     if (out.length) pg.train.addPapers(pg.j.car, paperSheet(pages), out);
+    taken = -1;
+  }
+  /** The paper on a free seat is picked up while the passenger sits there (Walk the train: the seat they're sitting in
+   *  at T, src/sim/journey.ts seatedIn), and left behind when they go. Each frame; only does anything on a change. */
+  let taken = -1;
+  function followPapers(T: number): void {
+    if (!pg.train) return;
+    const s = pg.j.seatedIn(T) ?? -1, now = s === pg.j.seat ? -1 : s;
+    if (now === taken) return;
+    if (taken >= 0) pg.train.paperOnSeat(pg.j.car, taken, true);
+    if (now >= 0) pg.train.paperOnSeat(pg.j.car, now, false);
+    taken = now;
   }
   /** What's overheard in the carriage on a journey: a few lines in the local phrasing, by the seed. */
   const heardOn = (jj: Journey) => snippetsFor(PACKS, startCtx(jj), `heard:${pg.seed}:${jj.run.pattern}`, 6);
-  return { placePapers, heardOn };
+  return { placePapers, followPapers, heardOn };
 }

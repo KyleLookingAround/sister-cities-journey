@@ -107,7 +107,7 @@ async function renderAll(dir, results) {
     console.log(`${cfg.from} → ${cfg.to} (${cfg.date}, ${cfg.when}, ${cfg.weather}${cfg.tier !== null ? `, tier ${cfg.tier}` : ''}): ${group.map(v => v.id).join(', ')}`);
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await ctx.addInitScript(a => {
-      window.__seed = 1; window.__walkIn = !!a.walkIn; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
+      window.__seed = 1; window.__stillLook = true; window.__walkIn = !!a.walkIn; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.tier !== null) window.__tier = a.tier;
       try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false, sound: false, hintSeen: true })); } catch {}
       // the clock: real time while a view is set up, then held at window.__hold and moved on only by the tool
