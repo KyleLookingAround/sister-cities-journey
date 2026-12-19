@@ -34,7 +34,7 @@ export const MANIFEST = join(root, 'data/manifest.txt');
 export const INCOMING = join(root, 'data/incoming');
 const REMOVED = 'removed.txt';
 /** The folders under src/data the bundle holds: what the data tools write. */
-export const BUNDLED = ['network/skeleton', 'network/tracks', 'network/corridors', 'regions'];
+export const BUNDLED = ['network/skeleton', 'network/tracks', 'network/corridors', 'regions', 'descriptions'];
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 
