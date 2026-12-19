@@ -32,7 +32,6 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (19 December) Hope Valley near Edale: the line now runs in a bare cutting along the whole view (golden hope-valley-moor from above; hope-valley-seat's foreground is the cutting's earth-and-rock wall). No line data changed there since round 51. Likely world-on-device's 80d526f9 (an open track's cutting winning over a neighbouring tunnel's hill, Cowburn Tunnel being just west); both views held. For world-on-device.
 
 
 
