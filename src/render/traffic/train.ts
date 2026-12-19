@@ -796,6 +796,16 @@ export class TrainView {
     }
   }
 
+  /** Each car's papers: their mesh, its first positions, and the seat each lies on (-1 on a table). */
+  private readonly papers = new Map<number, { geo: THREE.BufferGeometry; base: Float32Array; on: number[] }>();
+  /** Show or take up the paper lying on a seat of a car (the passenger sitting down there picks it up). */
+  paperOnSeat(car: number, seat: number, shown: boolean): void {
+    const pp = this.papers.get(car), i = pp?.on.indexOf(seat) ?? -1; if (!pp || i < 0) return;
+    const a = pp.geo.getAttribute('position') as THREE.BufferAttribute, arr = a.array as Float32Array;
+    for (let k = i * 12; k < i * 12 + 12; k++) arr[k] = shown ? pp.base[k]! : pp.base[i * 12 + (k % 3)]!;
+    a.needsUpdate = true;
+  }
+
   /** Newspapers left in one car, on seats (seat index of seatsOf) or on the table in front of one: folded papers lying
    *  at a slant, their front pages the sheet's cells left to right (src/render/art/decals.ts, paperSheet); merged into one
    *  mesh drawn with the car's inside, so one draw, and only near. */
@@ -814,6 +824,7 @@ export class TrainView {
     });
     if (!idx.length) return;
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    this.papers.set(car, { geo, base: Float32Array.from(pos), on: papers.filter(p => seats[p.seat]).map(p => (p.table ? -1 : p.seat)) });
     const mat = new THREE.MeshBasicMaterial({ map: sheet, side: THREE.DoubleSide }); this.geos.push(geo); this.mats.push(mat);
     const m = new THREE.Mesh(geo, selfLit(mat)); m.name = 'newspaper';
     cv.group.add(m); cv.inside.push(m);

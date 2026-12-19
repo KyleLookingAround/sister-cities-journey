@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Journey, blankSnapshot } from '../src/sim/journey.ts';
 import { stockport } from './net.ts';
+import { planGuard, guardAt, type GuardPose } from '../src/sim/guard.ts';
 
 const route = stockport();
 const fresh = () => new Journey(route, 1, { seat: { side: 'left', aisle: true, facing: 'forward', table: false } });
@@ -63,4 +64,33 @@ test('walk the train: once they have left it, the seat they boarded to is free t
   assert.ok(j.freeAt(back).includes(seat0), 'free once they have left');
   assert.ok(j.moveTo(back, { seat: seat0 }));
   assert.equal(j.seatAt(back + 30), seat0);
+});
+
+test('walk the train: the guard comes to where they sit now, turns for where they go, and moves on if they get up', () => {
+  let checked = 0, turned = 0, left = 0;
+  for (let seed = 1; seed <= 30 && checked < 3; seed++) {
+    const mk = () => new Journey(route, seed, { run: 'avanti-euston', seat: { side: 'left', aisle: true, facing: 'forward', table: false } });
+    const j = mk(), p0 = planGuard(j);
+    if (!p0 || p0.tEnter - j.tSeated < 15) continue;
+    // moved before the guard comes in: they come to the new seat
+    const t = j.tSeated + 5, to = j.freeAt(t).filter(i => Math.abs(j.seats[i]!.u - j.seats[j.seat]!.u) > 4)[0];
+    if (to === undefined || !j.moveTo(t, { seat: to })) continue;
+    const p = planGuard(j)!, s = j.seats[to]!;
+    assert.ok(p, `${seed}: still comes`);
+    assert.ok(Math.abs(p.uRow - s.u) < 1, `${seed}: to the new seat (row ${p.uRow.toFixed(2)}, seat ${s.u.toFixed(2)})`);
+    assert.ok(Math.abs(p.uRow - p0.uRow) > 2, `${seed}: not the seat they boarded to`);
+    // set off while the guard is on the way: they turn for the new place, from where they are then
+    const k = mk(), mid = (p0.tEnter + p0.tReach) / 2, to2 = k.freeAt(mid).filter(i => Math.abs(k.seats[i]!.u - p0.uRow) > 3)[0];
+    if (to2 !== undefined && p0.tReach - p0.tEnter > 4 && k.moveTo(mid, { seat: to2 })) {
+      const q = planGuard(k)!, pose = { visible: false, u: 0, v: 0, yaw: 0, walking: false, phase: 'away' as const } as GuardPose;
+      assert.ok(Math.abs(q.uRow - k.seats[to2]!.u) < 1, `${seed}: turned for the seat they went to`);
+      assert.ok(Math.abs(guardAt(q, mid, null, pose).u - guardAt(p0, mid, null, pose).u) < 1e-6, `${seed}: from where they were`);
+      turned++;
+    }
+    // up while asked: the guard moves on then
+    const a = mk(), up = p0.tReach + 5;
+    if (a.moveTo(up, { spot: a.spots[0]!.id })) { assert.equal(planGuard(a)!.askFor, 5, `${seed}: moves on when they get up`); left++; }
+    checked++;
+  }
+  assert.ok(checked >= 1 && turned >= 1 && left >= 1, `journeys to look at (${checked}, turned ${turned}, left ${left})`);
 });

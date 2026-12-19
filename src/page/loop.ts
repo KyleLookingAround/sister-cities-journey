@@ -190,6 +190,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     }
     if (pose) { pg.camera.position.set(pose[0]!, pose[1]!, pose[2]!); pg.camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
     pg.aboard.frame(pg.T, pg.snap, real, car.group);
+    pg.followPapers(pg.T);
     // the Daily journey ridden far enough (on its last train, three quarters of the way, src/sim/daily.ts): a day of the streak
     if (pg.onDaily && pg.started && !pg.dailyNoted && pg.lastStep() && riddenEnough(pg.T, pg.j.tSeated, pg.j.tArrived)) {
       pg.dailyNoted = true;
