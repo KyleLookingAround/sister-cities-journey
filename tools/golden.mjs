@@ -198,11 +198,11 @@ async function renderAll(dir, results) {
         const settled2 = await settle(page, 10000);
         await step(page, 1000 / 15);
         // where the shot was taken from: the train, the moment and the camera, kept with the reference to tell a moved shot from a changed look
-        const cam = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [c.x, c.y, c.z].map(n => Math.round(n * 10) / 10) : null; });
+        const [cam, look] = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [[c.x, c.y, c.z].map(n => Math.round(n * 10) / 10), c.yaw === undefined ? null : [c.yaw, c.pitch].map(n => Math.round(n * 10) / 10)] : [null, null]; });
         await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
         if (served.size) console.log(`  ${v.id}: ${served.size} local squares so far (${[...new Set([...served].map(k => k.split('/')[0]))].join(', ')})`);
         results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0), run: placed.run, at: Math.round(placed.t * 10) / 10, cam });
-        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam }) + '\n');
+        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam, look }) + '\n');
         console.log(`  ${v.id}: t ${Math.round(placed.t)} of ${Math.round(placed.duration)}${placed.found ? '' : ' (moment not found)'}${settled ? '' : ' (not settled)'}, ${((Date.now() - v0) / 1000).toFixed(0)} s`);
       } catch (e) {
         results.set(v.id, { found: placed?.found ?? false, settled: false, ms: Date.now() - v0, errors: [...errors.slice(errs0), e.message.split('\n')[0]] });
@@ -258,14 +258,15 @@ const STATUS_RANK = { failed: 0, changed: 1, new: 2, slight: 3, same: 4, missing
  *  traffic and the water, measured on the tier 0 views (17 December) at 0% and at most 0.53. */
 const TWICE = { share: 0.75, change: 3 };
 const readJSON = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
-/** How a shot's place differs from another's (each { run, t, camera }, written beside the picture): another train, another
- *  moment of the journey, the camera elsewhere. Empty when it was taken from the same place. */
+/** How a shot's place differs from another's (each { run, t, camera, look }, written beside the picture): another train, another
+ *  moment of the journey, the camera elsewhere or facing another way. Empty when it was taken from the same place. */
 const movedFrom = (now, was) => {
   if (!now || !was) return [];
   const out = [];
   if (now.run !== was.run) out.push(`another train (${now.run}, was ${was.run})`);
   else if (Math.abs(now.t - was.t) > 0.5) out.push(`another moment (${Math.round(now.t)} s, was ${Math.round(was.t)} s)`);
   if (now.camera && was.camera) { const d = Math.hypot(...now.camera.map((c, i) => c - was.camera[i])); if (d > 0.5) out.push(`the camera ${d.toFixed(1)} m away`); }
+  if (now.look && was.look) { const turn = Math.max(...now.look.map((a, i) => Math.abs(((a - was.look[i] + 540) % 360) - 180))); if (turn > 2) out.push(`the camera turned ${turn.toFixed(0)}°`); }
   return out;
 };
 const rows = [];

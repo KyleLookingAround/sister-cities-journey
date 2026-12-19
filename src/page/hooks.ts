@@ -23,6 +23,12 @@ const DEG = Math.PI / 180;
 const RAIL_NEAR = 30;
 
 /** window.__journey and window.__view, reading the page's live parts. */
+/** The way a camera faces, as a compass yaw (0 along +z, turning toward +x) and a pitch above level, in degrees. */
+function facing(camera: THREE.Camera): { yaw: number; pitch: number } {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  return { yaw: Math.atan2(d.x, d.z) / DEG, pitch: Math.asin(Math.max(-1, Math.min(1, d.y))) / DEG };
+}
+
 export function installHooks(pg: Page): void {
   /** The rail's level by (x, z) from its profile, or null with none in within RAIL_NEAR. */
   const railNear = (x: number, z: number): number | null => { const y = pg.world?.railLevel(x, z, RAIL_NEAR) ?? NaN; return Number.isFinite(y) ? y : null; };
@@ -125,8 +131,8 @@ export function installHooks(pg: Page): void {
     model: (): string | null => (pg.train?.group.userData.model as string | undefined) ?? null,
     /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
     streaming: () => ({ behind: pg.world?.behind() ?? false, held: pg.heldRate }),
-    /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
-    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
+    /** Where the camera is, the way it faces (yaw and pitch in degrees, for the golden views' turned shots) and the ground's height under it (for the checks of the Outside view's clearance). */
+    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ...facing(pg.camera), ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
     /** The renderer's live geometries and textures and the last frame's draw calls (the seams check's baseline). */
     memory: () => ({ geometries: pg.renderer.info.memory.geometries, textures: pg.renderer.info.memory.textures, calls: pg.renderer.info.render.calls, programs: pg.renderer.info.programs?.length ?? 0 }),
     /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
