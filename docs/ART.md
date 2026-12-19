@@ -75,6 +75,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   ground readable without making it a dim day; lamps and windows warm.
   Fewer windows are lit as the night goes on (`LATE`, by the clock: all of them till 22:00, a fifth from 01:00 to 04:30,
   back by 06:30), so a sleeper passes towns going to bed and waking, not lit up all night.
+- **Stars**: the Yale Bright Star Catalogue to magnitude 5.5, one points draw on the sky dome, turned by the sidereal time for
+  the place and the moment (`siderealAngle`, src/sim/sun.ts), so the constellations are where they really are. They come out
+  from the end of civil twilight, the faintest last, all of them by astronomical dark; gone behind cloud, hidden by hills and
+  buildings, tinted by colour index (`--map-star-blue`, `-white`, `-red`). Not yet dimmed by a town's glow or the moon.
 - **Warmth by season**: a region's warm or cool grade (`grade.warmth`) is all there in midsummer and half in midwinter: a
   Languedoc January is clear and pale, not golden, and the low winter sun warms the light on its own.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in
