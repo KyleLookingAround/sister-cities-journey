@@ -4,12 +4,13 @@
 // counted, never timed), the ground on a grid round the train is the same as the first time's. With the squares or the
 // fine tiles late, a fine tile was once carved against a rail level not in yet, and nothing carved it again: a bank a
 // metre deep beside the track, 19 December (area-review). A fine tile is now carved only once the rail beside it is
-// in, and one carved before more rail came is carved again, counted in the world's pending (src/render/world.ts).
-// Covers: src/render/world.ts src/render/terrain.ts
+// in, and one carved before more rail came is carved again, counted in the world's pending (src/render/world.ts). And
+// the same squares are drawn each time: after a jump, those within reach of the camera, not those that came in first.
+// Covers: src/render/world.ts src/render/terrain.ts src/page/hooks.ts
 const HOLD = 4000, ALONG = [-120, -60, -30, 0, 30, 60, 120], ACROSS = [-40, -25, -15, -8, -4, 4, 8, 15, 25, 40];
 
 export default async function ({ open, ok, slow = 1 }) {
-  const grounds = {};
+  const grounds = {}, drawn = {};
   for (const [name, late] of [['on time', null], ['squares late', /\/world[^/]*\/-?\d+_-?\d+\.txt/], ['fine tiles late', /\/terrain\/fine\//], ['rail late', /\/assets\/terrain-[-\d]+_[-\d]+-[\w-]+\.json/]]) {
     const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1 });
     try {
@@ -39,6 +40,7 @@ export default async function ({ open, ok, slow = 1 }) {
         const s0 = window.__journey.snapshot().s;
         return along.flatMap(a => across.map(c => window.__view.groundAt(s0 + a, c).ground));
       }, [ALONG, ACROSS]);
+      drawn[name] = await page.evaluate(() => window.__view.squares());
       ok(`order (${name}): the ground round the train is in`, grounds[name].every(g => g !== null), `${grounds[name].filter(g => g === null).length} points not in`);
       ok(`order (${name}): no errors`, !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
@@ -50,5 +52,8 @@ export default async function ({ open, ok, slow = 1 }) {
     const worst = Math.max(...d), at = d.indexOf(worst);
     ok(`order (${name}): the ground round the train is the same as with the tiles on time`, worst < 0.05,
       `worst ${worst.toFixed(2)} m at ${ALONG[Math.floor(at / ACROSS.length)]} m along, ${ACROSS[at % ACROSS.length]} m across`);
+    // and the same squares drawn: after the jump to Edale, those within reach of it, whichever came in first
+    const a = drawn['on time'] ?? [], b = drawn[name] ?? [], only = [...a.filter(k => !b.includes(k)).map(k => '-' + k), ...b.filter(k => !a.includes(k)).map(k => '+' + k)];
+    ok(`order (${name}): the same squares drawn as with the tiles on time`, a.length > 0 && !only.length, `${b.length} squares${only.length ? ': ' + only.join(' ') : ''}`);
   }
 }
