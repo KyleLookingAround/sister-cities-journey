@@ -39,9 +39,7 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
 6. The dark world for the night trains (R26 step 3, 19 December): looked at the Caledonian and the Nightjet at night
    (golden views caledonian-crewe-night, -preston-night, -shap-night, nightjet-innsbruck-night). Lit windows, street
    lamps and lit stations already show along them. Done: the windows thin out through the small hours by the clock.
-   Stars from the Yale Bright Star Catalogue (19 December). Next: the stars dimmed by a town's glow and the moon; the town
-   glow on the horizon; lights where tier-0 towns have none; a dense city's lit walls read as tan blocks far off (Paris
-   from high, Innsbruck), to be tuned.
+   Next: stars where the sky is dark; the town glow on the horizon; lights where tier-0 towns have none.
 7. Then: water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,

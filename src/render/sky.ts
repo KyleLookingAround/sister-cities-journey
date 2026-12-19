@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { SURFACE } from './scene.ts';
-import { siderealAngle, sunVector } from '../sim/sun.ts';
+import { sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
 const CLOUD_Y = 1100, CLOUD_SPREAD = 14000, CLOUDS = 46;
@@ -44,11 +44,6 @@ export class Sky {
   private puffs: { x: number; y: number; z: number; w: number; d: number }[] = [];
   private drift = 0; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3();
   private cloudMat: THREE.MeshBasicMaterial;
-  /** The stars (tools/stars.mjs): one points draw on the dome, turned with the sky by the sidereal time; loaded the
-   *  first time it gets dark. */
-  private stars: THREE.Points | null = null; private starsAsked = false;
-  private starU = { uStars: { value: 0 }, uLimit: { value: 5.5 }, uPx: { value: 1 }, uBlue: { value: mapColor('star-blue', '#b4c8ff') }, uWhite: { value: mapColor('star-white', '#fff7ec') }, uRed: { value: mapColor('star-red', '#ffc98e') } };
-  private turn = new THREE.Matrix4(); private utc = 0;
 
   constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number, private offset = 0) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
@@ -96,7 +91,6 @@ export class Sky {
   /** The sun for a clock time (seconds after midnight); call when the clock moves on (cheap). */
   setClock(clock: number): void {
     sunDirection(this.date, clock, this.lat, this.lon, this.dir, this.offset);
-    this.utc = clock - this.offset; this.turnStars();
     // the daylight: full with the sun 10° up, gone at the end of civil twilight (6° down), so the half hour after
     // sunset still has its light in the sky
     this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.105) / 0.275));
@@ -130,67 +124,7 @@ export class Sky {
     this.cloudMat.opacity = 0.5 + 0.45 * c;
     this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar(0.12 + 0.88 * Math.min(1, dl * 1.4));
     this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));
-    // the stars: from the end of civil twilight (the sun 6 degrees down) to all of them by astronomical (18 down), the
-    // faintest coming out last; gone behind cloud
-    const dark = Math.min(1, Math.max(0, (-this.dir.y - 0.105) / 0.204));
-    this.starU.uStars.value = dark * Math.pow(1 - c, 1.5);
-    this.starU.uLimit.value = 1.5 + 4 * dark;
-    if (this.starU.uStars.value > 0.01 && !this.starsAsked) this.loadStars();
-    if (this.stars) this.stars.visible = this.starU.uStars.value > 0.01 && this.dome.visible;
   }
-
-  /** The catalogue's stars as points on the dome (unit vectors on the celestial sphere; the turn puts them in the sky). */
-  private loadStars(): void {
-    this.starsAsked = true;
-    void import('../data/stars.json').then(({ default: data }) => {
-      const a = data.stars as number[], n = a.length / 4, pos = new Float32Array(n * 3), mag = new Float32Array(n), bv = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const ra = a[i * 4]! * Math.PI / 180, dec = a[i * 4 + 1]! * Math.PI / 180;
-        pos[i * 3] = Math.cos(dec) * Math.cos(ra); pos[i * 3 + 1] = Math.cos(dec) * Math.sin(ra); pos[i * 3 + 2] = Math.sin(dec);
-        mag[i] = a[i * 4 + 2]!; bv[i] = a[i * 4 + 3]!;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aMag', new THREE.BufferAttribute(mag, 1)); g.setAttribute('aBv', new THREE.BufferAttribute(bv, 1));
-      const mat = new THREE.ShaderMaterial({
-        uniforms: this.starU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-        vertexShader: `uniform float uLimit; uniform float uPx; attribute float aMag; attribute float aBv; varying float vB; varying float vBv;
-          void main(){
-            // how bright it looks: the eye squeezes the magnitudes' range, the faintest fading out at the night's limit
-            vB = clamp(1.0 - (aMag + 1.0) / 7.5, 0.08, 1.0) * smoothstep(uLimit + 0.2, uLimit - 0.6, aMag); vBv = aBv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = (1.3 + 2.2 * vB * vB) * uPx;
-          }`,
-        fragmentShader: `uniform float uStars; uniform vec3 uBlue; uniform vec3 uWhite; uniform vec3 uRed; varying float vB; varying float vBv;
-          void main(){
-            float r = length(gl_PointCoord - 0.5), a = smoothstep(0.5, 0.12, r);
-            vec3 c = vBv < 0.4 ? mix(uBlue, uWhite, smoothstep(-0.3, 0.4, vBv)) : mix(uWhite, uRed, smoothstep(0.4, 1.6, vBv));
-            gl_FragColor = vec4(c * vB * a * uStars, 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`,
-      });
-      this.stars = new THREE.Points(g, mat);
-      this.stars.matrixAutoUpdate = false; this.stars.frustumCulled = false; this.stars.renderOrder = -9.5;
-      // (their size in the device's pixels, as the renderer draws them)
-      this.stars.onBeforeRender = renderer => { this.starU.uPx.value = renderer.getPixelRatio(); };
-      this.dome.add(this.stars); this.turnStars(); this.recolour();
-    });
-  }
-
-  /** Turn the stars with the sky: the celestial sphere (x to the equinox, z to the pole) into the game's axes (x east, y
-   *  up, z south) by the local sidereal angle and the latitude, on the dome a little inside its radius. */
-  private turnStars(): void {
-    if (!this.stars) return;
-    const L = siderealAngle(this.date, this.utc, this.lon), p = this.lat * Math.PI / 180;
-    const cL = Math.cos(L), sL = Math.sin(L), cp = Math.cos(p), sp = Math.sin(p), r = DOME * 0.95;
-    this.turn.set(
-      -sL * r, cL * r, 0, 0,
-      cL * cp * r, sL * cp * r, sp * r, 0,
-      cL * sp * r, sL * sp * r, -cp * r, 0,
-      0, 0, 0, 1);
-    this.stars.matrix.copy(this.turn); this.stars.matrixWorldNeedsUpdate = true;
-  }
-
 
   /** Shown or not: deep in a tunnel, where the world is hidden too, the dome and the clouds go and the tunnel's dark
    *  background shows through the windows (they're drawn without fog, so they'd otherwise fill a window with daylight). */
