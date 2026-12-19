@@ -41,16 +41,16 @@ test('walk the train: not before seated, not while walking, not into a held seat
   const free = new Set(j.freeAt(t)), held = j.seats.findIndex((_, i) => !free.has(i) && i !== j.seat);
   if (held >= 0) assert.equal(j.moveTo(t, { seat: held }), false, 'someone holds it');
   assert.ok(j.moveTo(t, { seat: to }));
-  assert.equal(j.moveTo(t + 2, { u: 0, v: j.unit.aisleV }), false, 'already walking');
+  assert.equal(j.moveTo(t + 2, { spot: 0 }), false, 'already walking');
 });
 
 test('walk the train: going back and moving earlier replaces the later moves; the moves saved make the same ride', () => {
   const j = fresh(), t = j.tSeated + 30, to = rightWindow(j, t);
   j.moveTo(t + 60, { seat: to });
-  assert.ok(j.moveTo(t, { u: 0, v: j.unit.aisleV }), 'to stand in the aisle, earlier');
+  assert.ok(j.moveTo(t, { spot: j.spots.findIndex(s => Math.abs(s.v - j.unit.aisleV) < 1e-6) }), 'to stand in the aisle, earlier');
   assert.equal(j.moved.length, 1, 'the later move is gone');
   assert.ok(!j.at(t + 90).pax.seated, 'standing');
   const k = fresh();
-  for (const m of j.moved) assert.ok(k.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { u: m.u, v: m.v }));
+  for (const m of j.moved) assert.ok(k.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { spot: m.spot }));
   for (let s = 0; s < j.tArrived; s += 11) assert.deepEqual(k.at(s, blankSnapshot()).pax, j.at(s, blankSnapshot()).pax);
 });

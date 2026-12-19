@@ -108,7 +108,7 @@ export interface RunState {
 // (where the passenger is, Pax, is the walk's type, src/sim/walk.ts: re-exported here for the views)
 export type { Pax } from './walk.ts';
 import type { Pax } from './walk.ts';
-import { carWalk, type Place } from './inside.ts';
+import { carWalk, freeSeats, standSpots, type Place, type Spot } from './inside.ts';
 
 interface Key extends Pax { t: number }
 
@@ -514,7 +514,7 @@ export class Journey {
   /** The seat they're in at the journey's present: the page's snapshot's moment (`at` with its own `out`). */
   get seat(): number { return this.seatAt(this.tNow); }
   /** Their moves, for the save: each a time and a seat's index, or a spot. */
-  get moved(): Move[] { return this.moves.map(m => ({ t: m.t, ...('seat' in m.to ? { seat: this.seats.indexOf(m.to.seat) } : { u: m.to.u, v: m.to.v }) })); }
+  get moved(): Move[] { return this.moves.map(m => ({ t: m.t, ...('seat' in m.to ? { seat: this.seats.indexOf(m.to.seat) } : { spot: m.to.id }) })); }
   /** Where they are in their car once the moves before t are over: a seat, or a spot. */
   placeAt(t: number): Place {
     let p: Place = { seat: this.seats[this.seat0]! };
@@ -524,12 +524,13 @@ export class Journey {
   /** The seats of their car free from t to the end of the ride: nobody holds them from then on (the crowd, planned with
    *  the passenger's first seat kept for them, never comes to one), and not the one they're in. */
   freeAt(t: number): number[] {
-    const here = this.placeAt(t), mine = 'seat' in here ? this.seats.indexOf(here.seat) : -1, held = new Set<number>();
+    const here = this.placeAt(t), held = new Set<number>([this.seat0]);
+    if ('seat' in here) held.add(this.seats.indexOf(here.seat));
     for (const tr of this.passengers.trips) if (tr.car === this.car && tr.seat >= 0 && tr.holdTo > t) held.add(tr.seat);
-    const out: number[] = [];
-    this.seats.forEach((_, i) => { if (i !== mine && i !== this.seat0 && !held.has(i)) out.push(i); });
-    return out;
+    return freeSeats(this.unit, this.car, held);
   }
+  /** The places to stand in their car (src/sim/inside.ts standSpots: each with its id). */
+  get spots(): Spot[] { return standSpots(this.unit, this.car); }
   /** Whether they can set off at t: seated on the way (after boarding, a little before standing at the end), not
    *  already walking. */
   canMove(t: number): boolean {
@@ -540,16 +541,16 @@ export class Journey {
     const i = this.moves.indexOf(m), from = i > 0 ? this.moves[i - 1]!.to : { seat: this.seats[this.seat0]! };
     return carWalk(this.unit, from, m.to)?.at(-1)?.t ?? 0;
   }
-  /** Walk at t to a free seat (its index) or a spot in their car (u from the car's middle, v across); false where they
+  /** Walk at t to a free seat (its index) or a spot to stand in their car (its id, `spots`); false where they
    *  can't: not seated on the way, the seat taken, the walk not over before they stand at the end. A move earlier than
    *  the last (after going back in time) replaces those after it. */
-  moveTo(t: number, to: { seat: number } | { u: number; v: number }): boolean {
+  moveTo(t: number, to: { seat: number } | { spot: number }): boolean {
     const kept = this.moves.filter(m => m.t < t), was = this.moves;
     this.moves = kept;
     const ok = (() => {
       if (!this.canMove(t)) return false;
-      const place: Place = 'seat' in to ? { seat: this.seats[to.seat]! } : { car: this.car, u: to.u, v: to.v };
-      if ('seat' in to && (!place || !('seat' in place) || !place.seat || (!this.freeAt(t).includes(to.seat) && to.seat !== this.seat0))) return false;
+      const place: Place | undefined = 'seat' in to ? (this.seats[to.seat] ? { seat: this.seats[to.seat]! } : undefined) : this.spots[to.spot];
+      if (!place || ('seat' in to && !this.freeAt(t).includes(to.seat) && to.seat !== this.seat0)) return false;
       const walk = carWalk(this.unit, this.placeAt(t), place);
       if (!walk || t + walk.at(-1)!.t > this.tStand - 2) return false;
       this.moves.push({ t, to: place });
@@ -1035,5 +1036,5 @@ export function blankSnapshot(): Snapshot {
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
 export const SAVE_VERSION = 5;
 /** A move in the train, as saved: when, and to a seat (its index in their car) or a spot. */
-export type Move = { t: number } & ({ seat: number } | { u: number; v: number });
+export type Move = { t: number } & ({ seat: number } | { spot: number });
 export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number; /** whether it began with the walk in */ walkIn?: boolean; /** their moves in the train (Walk the train) */ moves?: Move[] }

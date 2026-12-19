@@ -42,7 +42,8 @@ test('places to stand: by the doors and along the aisle, none in a cab; free sea
     assert.ok(k === 0 ? lo > -(u.car - u.gap) / 2 + u.cab - 1 : hi < (u.car - u.gap) / 2 - u.cab + 1, 'the cab is left out');
   }
   const u = UNITS[1]!, all = seatsOf(u, 1);
-  assert.equal(freeSeats(u, 1, i => i % 2 === 0).length, all.length - Math.ceil(all.length / 2));
+  assert.equal(freeSeats(u, 1, new Set(all.map((_, i) => i).filter(i => i % 2 === 0))).length, all.length - Math.ceil(all.length / 2));
+  assert.deepEqual(standSpots(u, 1).map(s => s.id), standSpots(u, 1).map((_, i) => i), 'spots numbered in order, the same every time');
 });
 
 test('to a place to stand by a door, and back to a seat', () => {

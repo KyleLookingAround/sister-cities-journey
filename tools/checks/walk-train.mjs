@@ -1,11 +1,12 @@
 // Walk the train, slice 1 (docs/decisions/ADR-2026-12-18-walk-the-train.md, "your own car"), its done-when: on
 // Stockport to Piccadilly, on a phone, the passenger seated in an aisle seat on the left gets up at a tap on a free window
 // seat on the right of their car, walks there, and sits by that window as the train crosses Stockport Viaduct, looking
-// out over it (the train's middle halfway along it, from the line's named features). The tap is a real touch on the canvas where the seat is drawn (window.__journey.seatOnScreen), not a
+// out over it (the train's middle halfway along it, from the line's named features); then the Stand button gets them up into
+// the aisle and Sit puts them in the nearest free seat. The tap is a real touch on the canvas where the seat is drawn (window.__journey.seatOnScreen), not a
 // call; what follows is read from the journey (seated, its seat, where they are) and from the camera (beside the right
 // side's glass, facing out of it), and the view from the window is kept in build/check/ for the eye. Seeded: the same
 // seed gives the same crowd, the same free seats and the same walk.
-// Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/journey.ts src/render/view/camera.ts
+// Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/journey.ts src/render/view/camera.ts src/ui/hud.ts src/page/hud-words.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, out, slow = 1 }) {
@@ -79,6 +80,14 @@ export default async function ({ open, ok, out, slow = 1 }) {
     });
     ok('walk-train: over the viaduct, sat in the new seat by the right window', at.pax.seated && at.pax.where === 'train' && at.seat.i === pick.i && at.pax.v > 0.6, JSON.stringify({ phase: at.phase, pax: at.pax, seat: at.seat.i }));
     await page.screenshot({ path: join(out, 'walk-train-viaduct.png') });
+    // the Stand button: up into the aisle; then Sit: down in the nearest free seat (the HUD's, src/ui/hud.ts)
+    const press = async () => { await page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); }); await page.locator('button[data-stand]').click(); };
+    await press();
+    const up = await page.evaluate(() => { const j = window.__journey, m = j.moved(), last = m[m.length - 1]; j.jumpTo(last.t + 8); return { last, pax: j.snapshot().pax, label: document.querySelector('button[data-stand]')?.textContent }; });
+    ok('walk-train: Stand gets them up into the aisle', 'spot' in up.last && !up.pax.seated && up.pax.h > 1.5, JSON.stringify(up));
+    await press();
+    const down = await page.evaluate(() => { const j = window.__journey, m = j.moved(), last = m[m.length - 1]; j.jumpTo(last.t + 12); return { last, pax: j.snapshot().pax }; });
+    ok('walk-train: Sit puts them in the nearest free seat', 'seat' in down.last && down.pax.seated, JSON.stringify(down));
     ok('walk-train: no errors', !errs.length, errs.slice(0, 2).join(' | '));
   } finally { await ctx.close(); }
 }

@@ -5,7 +5,6 @@
 // transform as the camera is, the nearest within reach of the tap. A drag still looks round; a tap while the buttons
 // are hidden only brings them back (src/ui/chrome.ts). Nothing allocated but on a tap (a list of seats).
 import * as THREE from 'three';
-import { standSpots } from '../sim/inside.ts';
 import type { Page } from './page.ts';
 
 const REACH = 48;                    // CSS px: how near the tap a seat or a spot must be on the screen
@@ -41,11 +40,25 @@ export function walkTrain(pg: Page): void {
     if (!pg.started || !pg.onRail() || pg.snap.pax.where !== 'train' || !pg.j.canMove(pg.T)) return;
     const j = pg.j;
     const onScreen = (u: number, up: number, vv: number): number | null => { const p = placeOnScreen(pg, u, up, vv); return p ? Math.hypot(p.x - x, p.y - y) : null; };
-    let best: { seat: number } | { u: number; v: number } | null = null, bd = REACH;
+    let best: { seat: number } | { spot: number } | null = null, bd = REACH;
     // a free seat: its cushion's middle
     for (const i of j.freeAt(pg.T)) { const s = j.seats[i]!, dd = onScreen(s.u, 0.5, s.v); if (dd !== null && dd < bd) { bd = dd; best = { seat: i }; } }
     // a place to stand: the floor there (a seat, when as near, wins)
-    for (const s of standSpots(j.unit, j.car)) { const dd = onScreen(s.u, 0.05, s.v); if (dd !== null && dd < bd - 6) { bd = dd; best = { u: s.u, v: s.v }; } }
+    for (const s of j.spots) { const dd = onScreen(s.u, 0.05, s.v); if (dd !== null && dd < bd - 6) { bd = dd; best = { spot: s.id }; } }
     if (best) j.moveTo(pg.T, best);
+  }
+}
+
+/** The Stand / Sit button: seated, up into the aisle beside their seat; standing, down into the nearest free seat. */
+export function standOrSit(pg: Page): void {
+  const j = pg.j;
+  if (!pg.onRail() || pg.snap.pax.where !== 'train' || !j.canMove(pg.T)) return;
+  const here = j.placeAt(pg.T), at = 'seat' in here ? here.seat : here;
+  if ('seat' in here) {
+    const aisle = j.spots.filter(s => Math.abs(s.v - j.unit.aisleV) < 1e-6).sort((a, b) => Math.abs(a.u - at.u) - Math.abs(b.u - at.u))[0];
+    if (aisle) j.moveTo(pg.T, { spot: aisle.id });
+  } else {
+    const seat = j.freeAt(pg.T).sort((a, b) => Math.hypot(j.seats[a]!.u - at.u, j.seats[a]!.v - at.v) - Math.hypot(j.seats[b]!.u - at.u, j.seats[b]!.v - at.v))[0];
+    if (seat !== undefined) j.moveTo(pg.T, { seat });
   }
 }

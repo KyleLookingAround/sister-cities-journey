@@ -13,8 +13,11 @@ const STAND = 1.2, SIT = 1.2;        // s to get up and to sit down
 const TURN = 0.5;                    // s to face the way along the aisle
 const CLEAR = 0.6;                   // m: how near a car's end (its gangway) or its cab wall the aisle runs
 
-/** A place in a car: one of its seats, or a spot to stand (u along the car from its middle, v across). */
-export type Place = { seat: Seat } | { car: number; u: number; v: number };
+/** A spot to stand in a car: its id (its index in the car's list, `standSpots`, the same for a unit every time, so a
+ *  save keeps it), u along the car from its middle, v across. */
+export interface Spot { car: number; id: number; u: number; v: number }
+/** A place in a car: one of its seats, or a spot to stand. */
+export type Place = { seat: Seat } | Spot;
 /** A key of a walk in the car, as the journey's (src/sim/walk.ts Pax, in the train). */
 export interface InKey { t: number; u: number; v: number; h: number; yaw: number; walking: boolean; seated: boolean }
 
@@ -31,17 +34,17 @@ export function aisleSpan(unit: UnitSpec, car: number): [number, number] {
 
 /** The places to stand in a car: by each of its doors in the vestibule, either side of the aisle, and along the aisle
  *  at each seat row's middle (where a tap on the aisle lands, the nearest of them). */
-export function standSpots(unit: UnitSpec, car: number): { car: number; u: number; v: number }[] {
-  const [lo, hi] = aisleSpan(unit, car), out: { car: number; u: number; v: number }[] = [];
-  for (const d of unit.doors) if (d >= lo && d <= hi) for (const v of [-0.45, 0.45]) out.push({ car, u: d, v: unit.aisleV + v });
+export function standSpots(unit: UnitSpec, car: number): Spot[] {
+  const [lo, hi] = aisleSpan(unit, car), out: Spot[] = [];
+  for (const d of unit.doors) if (d >= lo && d <= hi) for (const v of [-0.45, 0.45]) out.push({ car, id: out.length, u: d, v: unit.aisleV + v });
   const us = [...new Set(seatsOf(unit, car).map(s => Math.round(s.u * 100) / 100))].sort((a, b) => a - b);
-  for (const u of us) if (u >= lo && u <= hi) out.push({ car, u, v: unit.aisleV });
+  for (const u of us) if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV });
   return out;
 }
 
-/** The car's seats not taken (`taken(i)`: seat i of the car's list, seatsOf), the passenger's own among them. */
-export function freeSeats(unit: UnitSpec, car: number, taken: (i: number) => boolean): Seat[] {
-  return seatsOf(unit, car).filter((_, i) => !taken(i));
+/** The car's seats not taken (`taken`: indices in the car's list, seatsOf, at the moment), as their indices. */
+export function freeSeats(unit: UnitSpec, car: number, taken: ReadonlySet<number>): number[] {
+  return seatsOf(unit, car).map((_, i) => i).filter(i => !taken.has(i));
 }
 
 /** The walk from one place to another in the same car, or null where it can't be walked yet: another car (slice 2, the

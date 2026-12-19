@@ -44,9 +44,9 @@ export function installHooks(pg: Page): void {
     get started() { return pg.started; },
     get t() { return pg.T; }, get phase() { return pg.snap.phase; }, get seed() { return pg.seed; }, get run() { return pg.plan.state.id; }, get rate() { return pg.clock.rate; },
     get duration() { return pg.j.tArrived; }, get alteration() { return pg.j.alteration; }, get unit() { return pg.j.unit.name; }, get operator() { return pg.j.leg.service.operator; },
-    /** Walk the train (src/sim/journey.ts moveTo): walk now to a free seat of their car (its index) or a spot (u from the
-     *  car's middle, v across); the seats free now; where they are now. */
-    moveTo: (to: { seat: number } | { u: number; v: number }) => pg.j.moveTo(pg.T, to),
+    /** Walk the train (src/sim/journey.ts moveTo): walk now to a free seat of their car (its index) or a spot to stand (its
+     *  id, Journey.spots); the seats free now; where they are now. */
+    moveTo: (to: { seat: number } | { spot: number }) => pg.j.moveTo(pg.T, to),
     freeSeats: () => pg.j.freeAt(pg.T).map(i => ({ i, ...pg.j.seats[i]! })),
     seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seats[pg.j.seatAt(pg.T)]! }),
     /** Their moves so far; where seat i of their car is on the canvas (CSS px), for a check to tap it. */

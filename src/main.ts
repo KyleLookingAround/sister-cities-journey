@@ -70,7 +70,7 @@ import type { Sheet } from './ui/sheet.ts';
 import { watchErrors } from './app/vitals.ts';
 import type { Page } from './page/page.ts';
 import { installHooks } from './page/hooks.ts';
-import { walkTrain } from './page/walk-train.ts';
+import { standOrSit, walkTrain } from './page/walk-train.ts';
 import { seamsOf } from './page/seams.ts';
 import { openReport as openReportOf } from './page/report.ts';
 import { walkInFloor } from './page/walk-in.ts';
@@ -329,6 +329,7 @@ const hud = buildHud({
   view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },
   look: k => rig.to(k), free: () => { hud.setFree(outside.toggleFree()); },
   you: () => look.open(),
+  stand: () => { standOrSit(page); tick(); },
 });
 let mini = buildBoard(trips.plans, null, true, [], fromName);
 // things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
@@ -363,7 +364,7 @@ const openReport = (from?: Sheet): void => openReportOf(page, from);
 if (resumable) {
   choose(resumable.run); if (resumable.step) enterStep(resumable.step);
   // their moves in the train (Walk the train), made again where they were
-  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { u: m.u, v: m.v });
+  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { spot: m.spot });
   T = Math.max(0, Math.min(resumable.t, trips.trip.steps[trips.stepI]!.end)); start.setResume(T > 1 || trips.stepI > 0); nextSay = trips.j.announcements.findIndex(a => a.t > T); legs.skipped(T);
 } else choose(undefined);
 refreshStart();
