@@ -65,6 +65,9 @@ export interface UnitSpec {
   /** A sleeper's rooms off a side corridor (the Mark 5's): each room's length along the car, from a row's place on its
    *  lower berth, and the corridor wall across the car, m. The train draws the rooms and a berth at each place. */
   rooms?: { length: number; corridor: number };
+  /** The coupled units of the train, from the rear: cars in each (adding up to `cars`), a cab at each end of each, and
+   *  no way through between them (Walk the train: gangways join a unit's cars, never two units). One unit when not given. */
+  units?: number[];
 }
 
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
@@ -370,8 +373,21 @@ export function unitFor(service: ServiceIn, deck: 'upper' | 'lower' = 'upper', l
   return spec;
 }
 
-/** The models the game draws as themselves, by class number, when the rule's kind is theirs. */
+/** The cars of one unit of each modelled family, its usual lengths (from memory): a longer train is coupled units of
+ *  these (`formation`), a cab at each end of each and no way through between them. */
+const UNIT_CARS: Record<string, number[]> = {
+  '390': [9, 11], '374': [16], '220': [4, 5], '221': [5], '800': [5, 9], '801': [5, 9], '802': [5, 9], '803': [5],
+  '730': [3, 5], '350': [4], '385': [3, 4], '331': [3, 4], '377': [3, 4, 5], '195': [2, 3], '197': [2, 3],
+  '156': [2], '158': [2, 3], '150': [2, 3], '323': [3], regiolis: [3, 4, 6],
+};
+/** The models the game draws as themselves, as coupled units of their family's lengths. */
 function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
+  const spec = modelBody(service, rule);
+  if (spec) { const u = formation(spec.cars, UNIT_CARS[spec.id]); if (u.length > 1) spec.units = u; }
+  return spec;
+}
+/** The models' bodies, by class number, when the rule's kind is theirs. */
+function modelBody(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (rule.shape === 'double-deck' || rule.shape === 'duplex' || rule.shape === 'kiss') return null;
   const cls = rule.country === 'gb' ? Number((/class (\d{3})/i.exec(service.unit ?? '') ?? [])[1] ?? 0) : 0, cars = Math.max(1, service.cars || 0);
   if (/mark 5 sleeper/i.test(service.unit ?? '')) return mk5Sleeper(cars);
@@ -412,7 +428,7 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (cls === 385) {
     // three cars or four, often a pair (seven, or six or eight): the pantograph on each unit's second car
     const n = cars || 3;
-    return { ...enlarge(thirds('385', 'Class 385', n, 23.0, [-1.0, -0.55, 0.55, 1.0], 0, 'civity', 'A stand-in for a Hitachi Class 385 (AT200): 2+2, sliding doors a third of the way along, from memory.', 'alternate')), model: 'class-385', pans: n >= 6 ? [1, n === 8 ? 5 : 4] : n >= 3 ? [1] : [] };
+    return { ...enlarge(thirds('385', 'Class 385', n, 23.0, [-1.0, -0.55, 0.55, 1.0], 0, 'civity', 'A stand-in for a Hitachi Class 385 (AT200): 2+2, sliding doors a third of the way along, from memory.', 'alternate')), model: 'class-385', pans: n >= 6 ? [1, formation(n, UNIT_CARS['385'])[0]! + 1] : n >= 3 ? [1] : [] };
   }
   if (cls === 331 && (rule.kind === 'stopping' || rule.kind === 'regional'))
     // three cars or four, the pantograph on the second either way
@@ -487,6 +503,39 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
 }
 
 
+/** A train of `cars` made of units of the family's sizes (its `units`, from the rear): the fewest that add up, the
+ *  longest first (a 195 of six cars is two of three, a 385 of seven one of four and one of three); one unit where the
+ *  sizes don't make it, or where the family lists none. */
+export function formation(cars: number, sizes: readonly number[] = []): number[] {
+  if (!sizes.length || sizes.includes(cars)) return [cars];
+  const best: (number[] | null)[] = [[]];
+  for (let n = 1; n <= cars; n++) {
+    let b: number[] | null = null;
+    for (const z of [...sizes].sort((x, y) => y - x)) { const r = n >= z ? best[n - z] : null; if (r && (!b || r.length + 1 < b.length)) b = [z, ...r]; }
+    best.push(b);
+  }
+  return best[cars] ?? [cars];
+}
+/** The units of a spec: its `units`, or one unit of every car. */
+export const unitsOf = (spec: UnitSpec): number[] => spec.units ?? [spec.cars];
+/** Which unit car k belongs to (0 the rearmost). */
+export function unitOfCar(spec: UnitSpec, k: number): number {
+  let at = 0, i = 0;
+  for (const n of unitsOf(spec)) { if (k < at + n) return i; at += n; i++; }
+  return i - 1;
+}
+/** Car k's cab: -1 at its rear end (the first car of a unit), 1 at its front (the last; a one-car train's too), 0 none. */
+export function cabOf(spec: UnitSpec, k: number): -1 | 0 | 1 {
+  if (spec.cars === 1) return 1;
+  let at = 0;
+  for (const n of unitsOf(spec)) {
+    if (k === at && n > 1) return -1;
+    if (k === at + n - 1) return 1;
+    at += n;
+  }
+  return 0;
+}
+
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
@@ -502,7 +551,7 @@ export function liveryToken(name: string, livery: UnitSpec['livery']): string {
 
 /** The seats of car k, in a fixed order: rows as the spec lists them, then across. A driving car loses those in its cab. */
 export function seatsOf(spec: UnitSpec, k: number): Seat[] {
-  const out: Seat[] = [], front = k === spec.cars - 1, rear = k === 0, lim = spec.car / 2 - spec.cab;
+  const cab = cabOf(spec, k), out: Seat[] = [], front = cab === 1, rear = cab === -1, lim = spec.car / 2 - spec.cab;
   const left = spec.seatV.filter(v => v < spec.aisleV), right = spec.seatV.filter(v => v > spec.aisleV);
   for (const r of spec.rows) {
     if ((front && r.u > lim) || (rear && r.u < -lim)) continue;

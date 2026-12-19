@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import type { TrainView } from './train.ts';
-import { liveryToken, seatsOf, type UnitSpec } from '../../sim/units.ts';
+import { cabOf, liveryToken, seatsOf, type UnitSpec } from '../../sim/units.ts';
 
 const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
 
@@ -132,7 +132,7 @@ export function applyModel(train: TrainView, parts: ModelParts): boolean {
   const leaf = keep(join([{ g: near['door-leaf']!, m: I }])), pane = keep(join([{ g: near['door-pane']!, m: I }]));
   const seatNear = keep(join([{ g: near['seat']!, m: I }], seatShade)), seatFar = keep(join([{ g: far['seat']!, m: I }], seatShade));
   for (const [k, car] of train.cars.entries()) {
-    const cab = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0, m = cab === -1 ? turn : I;
+    const cab = cabOf(spec, k), m = cab === -1 ? turn : I;
     const pre = cab ? 'cab' : spec.pans?.includes(k) && near['pan-shell'] ? 'pan' : 'mid';
     const byName = (n: string) => car.group.getObjectByName(n) as THREE.Mesh;
     const part = (src: Parts, n: string) => src[`${pre}-${n}`];
