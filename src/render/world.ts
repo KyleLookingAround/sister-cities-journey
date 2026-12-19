@@ -332,7 +332,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       }
     }
     // (where the device has no survey this fine, Mapterhorn's GLO-30 only, the tile's hosted loader still: the coordinator's rule, tile by tile)
-    if (onDevice.size) { const B = base ?? firstBase(), read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
+    if (onDevice.size) { const B = base ?? firstBase(), read = deviceFine(o, B.fineCell * B.tile, B.tile + 1, (x, z) => heights.baseAt(x, z)); for (const k of onDevice) { const hosted = noHosted.has(k) ? undefined : fineUrls.get(k); fineUrls.set(k, () => read(k).then(t => t ?? hosted?.() ?? null)); } }
   } else { fineUrls = new Map(); worldUrls = new Map(); }
   if (legs0.length) {
     // skeleton legs: the ground and the world made by rule round their track (src/render/tier0/), the coarse heights
