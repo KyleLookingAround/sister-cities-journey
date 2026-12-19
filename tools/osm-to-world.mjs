@@ -97,7 +97,7 @@ const WCS = {
 const lineId = opts('--line')[0];
 let route, outDir, rawOsm = join(root, 'data/raw/osm'), lidarOn = !args.includes('--lidar') || opts('--lidar')[0] !== 'none', pack = 'GB';
 const skipSquares = new Set();
-let lineKept = null, lidarAsked = null;
+let lineKept = null, lidarAsked = null, lidarByLine = true, eaHere = true;
 const routeId = lineId ?? opts('--route')[0] ?? 'stockport-piccadilly';
 if (lineId) {
   const rec = JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')), net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
@@ -108,6 +108,7 @@ if (lineId) {
   outDir = join(root, rec.tiles === 'bundled' ? 'src/data/regions' : 'data/tiles', lineId, 'world');
   // the OSM cache is per frame (a square's name means a different place in another region's)
   if (Math.abs(region.origin.lat - 53.40545) > 1e-6 || Math.abs(region.origin.lon + 2.163044) > 1e-6) rawOsm = join(root, 'data/raw', `osm-${rec.region}`);
+  lidarByLine = rec.country === 'GB';
   if (!args.includes('--lidar')) lidarOn = rec.country === 'GB';
   pack = rec.country;
   // a line across a border: each square takes its nearest station's country (from its language), the LIDAR only in
@@ -241,7 +242,7 @@ if (args.includes('--rebuild') && lineId) {
   const man = join(root, 'src/data/regions', lineId, 'tiles.json');
   const only = new Set(opts('--square')); squares.clear(); for (const k of JSON.parse(readFileSync(man, 'utf8')).world ?? []) if (!only.size || only.has(k)) squares.add(k);   // (--square: only those of them)
   // --needs lidar|other: only the squares that read the EA LIDAR, or only the rest (to build what can be while it waits)
-  const needs = opts('--needs')[0]; if (needs) for (const k of [...squares]) if ((lidarOn && lidarSquare(k)) !== (needs === 'lidar')) squares.delete(k);
+  const needs = opts('--needs')[0]; if (needs) for (const k of [...squares]) if ((lidarByLine && lidarSquare(k)) !== (needs === 'lidar')) squares.delete(k);   // (as without --lidar none: those it would read)
 } else for (const k of skipSquares) squares.delete(k);
 if (!squares.size && lineId) { console.log('every square is already in the region'); process.exit(0); }
 if (!squares.size) { console.error('usage: node tools/osm-to-world.mjs (--corridor <m> [--route <id>] [--extend <m>] | --place <id> [--radius <m>] | --square <i_j> | --all)... [--fresh]'); process.exit(1); }
@@ -450,7 +451,8 @@ function setSquare(key) {
   const [i, j] = key.split('_').map(Number), x = (i + 0.5) * SQ, z = (j + 0.5) * SQ, [lat, lon] = toLatLon(x, z);
   let best = Infinity, lang = 'en-GB'; for (const p of Object.values(route.places)) { const [px, pz] = toGame(p.lat, p.lon), d = Math.hypot(px - x, pz - z); if (d < best) { best = d; lang = p.lang; } }
   pack = (lang.split('-')[1] ?? 'GB').toUpperCase();
-  lidarOn = lidarAsked ?? (pack === 'GB' && ENGLAND_SQ(lat, lon));
+  eaHere = pack === 'GB' && ENGLAND_SQ(lat, lon);
+  lidarOn = lidarAsked ?? eaHere;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -700,7 +702,10 @@ for (const key of [...squares].sort()) {
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 3, square: key, rules: RULES, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the style pack's colours)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
+  // (a square that would read the EA LIDAR built by rule without it, --lidar none while the EA refused: marked, to be built
+  // again with it once it answers; tools/world-stale.mjs and the stream's notes find them by lidarLater)
+  const later = !lidarSq && !!lineId && lidarByLine && eaHere && lidarSquare(key);
+  const head = { v: 3, square: key, rules: RULES, ...(later ? { lidarLater: 'built by rule while the EA LIDAR refused; build again with it' } : {}), src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the style pack's colours)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
   const [si, sj] = key.split('_').map(Number);
   // the squares' lines are the builder's (src/world/build/format.ts)
   const coverLines = [...cov.areas.map(a => FMT.areaLine(a.cls, a.ring, si, sj)), ...cov.streets.map(r => FMT.streetLine(r, si, sj)),

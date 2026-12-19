@@ -375,6 +375,11 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (rule.shape === 'double-deck' || rule.shape === 'duplex' || rule.shape === 'kiss') return null;
   const cls = rule.country === 'gb' ? Number((/class (\d{3})/i.exec(service.unit ?? '') ?? [])[1] ?? 0) : 0, cars = Math.max(1, service.cars || 0);
   if (/mark 5 sleeper/i.test(service.unit ?? '')) return mk5Sleeper(cars);
+  if (/r[ée]giolis/i.test(service.unit ?? '') && (rule.kind === 'regional' || rule.kind === 'stopping')) {
+    // four cars or six, a pair of either: the pantograph on a middle car of each, from memory
+    const n = cars || 4;
+    return { ...enlarge(thirds('regiolis', service.unit ?? 'Régiolis', n, 18.6, [-1.05, -0.58, 0.58, 1.05], 0, 'civity', 'A stand-in for an Alstom Régiolis (Coradia Polyvalent): 2+2, doors a third of the way along, from memory.', 'alternate')), model: 'regiolis', pans: n >= 8 ? [1, n / 2 + 1] : n >= 6 ? [2] : n >= 3 ? [1] : [] };
+  }
   if (cls === 390 && rule.kind === 'intercity')
   {
     const n = cars || 9;
@@ -485,6 +490,15 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
+
+/** The colour token a model's material paints in a livery: a token of the livery the model was built in (its operator's
+ *  `<operator>-body`, `-lower`, `-band`, `-door` or `-seat`) taken as that part of this livery, so one file draws every
+ *  operator's trains of the class in their own colours (the IETs of five operators, East Midlands' 158s); any other
+ *  token (glass, the roof, the cabin's) as it is. */
+export function liveryToken(name: string, livery: UnitSpec['livery']): string {
+  const m = /-(body|lower|band|door|seat)$/.exec(name);
+  return m ? livery[m[1] as 'body' | 'lower' | 'band' | 'door' | 'seat'] : name;
+}
 
 /** The seats of car k, in a fixed order: rows as the spec lists them, then across. A driving car loses those in its cab. */
 export function seatsOf(spec: UnitSpec, k: number): Seat[] {

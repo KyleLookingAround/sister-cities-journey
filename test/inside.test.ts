@@ -1,0 +1,54 @@
+// The walk inside the passenger's car (src/sim/inside.ts, Walk the train slice 1): from an aisle seat to a window on
+// the other side, along the aisle, through the vestibule; the same every time; never through a cab or a gangway; none
+// to another car or on a double-deck unit yet.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { aisleSpan, carWalk, freeSeats, standSpots } from '../src/sim/inside.ts';
+import { EYE_SEAT, EYE_STAND, carMiddle, seatsOf, unitFor } from '../src/sim/units.ts';
+
+const UNITS = [
+  unitFor({ operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity' } as Parameters<typeof unitFor>[0]),
+  unitFor({ operator: 'Northern', unit: 'Class 323', cars: 3, kind: 'stopping' } as Parameters<typeof unitFor>[0]),
+  unitFor({ operator: 'Northern', unit: 'Class 195', cars: 2, kind: 'regional' } as Parameters<typeof unitFor>[0]),
+];
+
+for (const u of UNITS) test(`${u.name}: from an aisle seat on the left to a window on the right, along the aisle`, () => {
+  const k = Math.floor(u.cars / 2), seats = seatsOf(u, k);
+  const from = seats.find(s => s.aisle && s.v < 0)!, to = seats.find(s => s.byWindow && s.v > 0 && Math.abs(s.u - from.u) > 3)!;
+  assert.ok(from && to, 'seats to walk between');
+  const keys = carWalk(u, { seat: from }, { seat: to })!;
+  assert.ok(keys && keys.length >= 6);
+  for (let i = 1; i < keys.length; i++) assert.ok(keys[i]!.t > keys[i - 1]!.t, 'time runs on');
+  const [lo, hi] = aisleSpan(u, k), sm = carMiddle(u, k);
+  for (const q of keys) assert.ok(q.u - sm >= lo - 0.2 && q.u - sm <= hi + 0.2, `within the car's aisle: ${q.u - sm}`);
+  assert.ok(keys[0]!.seated && keys[0]!.h === EYE_SEAT && keys.at(-1)!.seated && keys.at(-1)!.h === EYE_SEAT);
+  assert.ok(keys.some(q => q.walking && q.h === EYE_STAND && Math.abs(q.v - u.aisleV) < 1e-6), 'stands in the aisle on the way');
+  assert.ok(Math.abs(keys.at(-1)!.u - (to.u + sm)) < 0.2 && keys.at(-1)!.v > 0, 'ends in the seat on the right');
+  assert.ok(keys.at(-1)!.t < 30, `a few seconds, not ${keys.at(-1)!.t}`);
+  assert.deepEqual(carWalk(u, { seat: from }, { seat: to }), keys, 'the same walk every time');
+});
+
+test('no walk to another car (slice 2), none on a double-deck unit (its stairs: slice 5)', () => {
+  const u = UNITS[0]!, a = seatsOf(u, 1)[0]!, b = seatsOf(u, 2)[0]!;
+  assert.equal(carWalk(u, { seat: a }, { seat: b }), null);
+  const dd = unitFor({ operator: 'SBB', unit: 'KISS', cars: 4, lang: 'de-CH' } as Parameters<typeof unitFor>[0]);
+  if (dd.decks > 1) assert.equal(carWalk(dd, { seat: seatsOf(dd, 1)[0]! }, { seat: seatsOf(dd, 1)[1]! }), null);
+});
+
+test('places to stand: by the doors and along the aisle, none in a cab; free seats are the ones not taken', () => {
+  for (const u of UNITS) for (const k of [0, u.cars - 1]) {
+    const [lo, hi] = aisleSpan(u, k), spots = standSpots(u, k);
+    assert.ok(spots.length > 4 && spots.every(s => s.u >= lo && s.u <= hi), `${u.name} car ${k}`);
+    assert.ok(k === 0 ? lo > -(u.car - u.gap) / 2 + u.cab - 1 : hi < (u.car - u.gap) / 2 - u.cab + 1, 'the cab is left out');
+  }
+  const u = UNITS[1]!, all = seatsOf(u, 1);
+  assert.equal(freeSeats(u, 1, new Set(all.map((_, i) => i).filter(i => i % 2 === 0))).length, all.length - Math.ceil(all.length / 2));
+  assert.deepEqual(standSpots(u, 1).map(s => s.id), standSpots(u, 1).map((_, i) => i), 'spots numbered in order, the same every time');
+});
+
+test('to a place to stand by a door, and back to a seat', () => {
+  const u = UNITS[1]!, seat = seatsOf(u, 1).find(s => s.byWindow)!, spot = standSpots(u, 1)[0]!;
+  const out = carWalk(u, { seat }, spot)!, back = carWalk(u, spot, { seat })!;
+  assert.ok(!out.at(-1)!.seated && out.at(-1)!.h === EYE_STAND && Math.abs(out.at(-1)!.v - spot.v) < 1e-6);
+  assert.ok(back[0]!.h === EYE_STAND && back.at(-1)!.seated);
+});

@@ -32,7 +32,6 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (19 December) Hope Valley near Edale: the line now runs in a bare cutting along the whole view (golden hope-valley-moor from above; hope-valley-seat's foreground is the cutting's earth-and-rock wall). No line data changed there since round 51. Likely world-on-device's 80d526f9 (an open track's cutting winning over a neighbouring tunnel's hill, Cowburn Tunnel being just west); both views held. For world-on-device.
 
 
 
@@ -70,6 +69,8 @@ Older, not checked again since:
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
+- Ground cut wrong beside the track when a tile host is slow (Hope Valley near Edale: a bare earth bank from the seat, the far farms missing); the run still reports settled, so it varies between runs (round 53): world-on-device.
+- Views that flipped between runs (Victoria and Paddington platforms: the camera looking idly round before the start; Stockport's concourse glass: two walls z-fighting; Hope Valley's farms: buildings placed before their base) (round 53): world-on-device, fixes in 2e5afc89, fb39dad0, 2341620e, to retake.
 
 ## Suggestions
 

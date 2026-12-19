@@ -497,6 +497,8 @@ export class Heights {
   readonly rail: RailLine;
   /** Called with the far tiles' and blocks' keys each time more of the base comes in (addBase; the ground's layer draws them). */
   onAdd: ((far: string[], near: string[]) => void) | null = null;
+  /** Rail came in (a base chunk's), in the box x0, z0, x1, z1: the ground carved before it, to carve again. */
+  onRail: ((x0: number, z0: number, x1: number, z1: number) => void) | null = null;
   /** Each tile's and block's rank: where two sets have one, the lower rank's stays (the region's own first). */
   private ranks = new Map<string, number>();
   /** The rail in, as it came (each leg's stretches). */
@@ -529,7 +531,13 @@ export class Heights {
       if (sn) this.anySea = true;
       this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m), ...(sn ? { sea: seaRuns(sn, m * m) } : {}) }); added.push(key);
     }
-    if (part.rail?.length) { this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box); }
+    if (part.rail?.length) {
+      this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box);
+      // (where this rail runs: what was carved before it came, carved again: onRail)
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const r of part.rail) for (let k = 0; k + 2 < r.xyz.length; k += 3) { const x = r.xyz[k]! / 10, z = r.xyz[k + 1]! / 10; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      if (x0 <= x1) this.onRail?.(x0, z0, x1, z1);
+    }
     if (added.length || far.length) this.onAdd?.(far, added);
     return added;
   }

@@ -18,8 +18,10 @@ const FINE_Z = 13;
 const KEEP = 8, TIMEOUT = 12000;    // web tiles kept (about 1 MB each, decoded); ms one may take
 const SRC = heightSource(), BACK = fallbackSource();
 const tiles = new Map<string, Promise<Tile | null>>();
+/** The web tiles that came from the fallback (levelled to the line's base: deviceFine). */
+const back = new WeakSet<Tile>();
 /** What the reader fetched (for the checks): web tiles, from the fallback, failed. */
-const fineCounts = { tiles: 0, fellBack: 0, failed: 0, /** web tiles the source has none of (404) */ none: 0, fine: 0, resampleMs: 0, decode: decodeTime };
+const fineCounts = { tiles: 0, fellBack: 0, /** fine tiles with fallback samples levelled to the base */ levelled: 0, failed: 0, /** web tiles the source has none of (404) */ none: 0, fine: 0, resampleMs: 0, decode: decodeTime };
 (globalThis as { __fine0?: typeof fineCounts }).__fine0 = fineCounts;   // (for the checks)
 
 function webTile(x: number, y: number): Promise<Tile | null> {
@@ -33,7 +35,7 @@ function webTile(x: number, y: number): Promise<Tile | null> {
     for (const src of [SRC, ...(BACK ? [BACK] : [])]) for (let k = 0; k < 2 && !none; k++) {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);   // cosmetic: one fetch's time limit
       const t = await fetchTile(src, key, ctl.signal, src === SRC ? () => { none = true; } : undefined); clearTimeout(timer);
-      if (t) { fineCounts.tiles++; if (src !== SRC) fineCounts.fellBack++; return t; }
+      if (t) { fineCounts.tiles++; if (src !== SRC) { fineCounts.fellBack++; back.add(t); } return t; }
       if (none) { fineCounts.none++; return null; }
     }
     fineCounts.failed++; return null;
@@ -46,8 +48,12 @@ function webTile(x: number, y: number): Promise<Tile | null> {
 const tileX = (lon: number) => (lon + 180) / 360 * 2 ** FINE_Z;
 const tileY = (lat: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** FINE_Z; };
 
-/** The reader for a route's frame: a fine tile's key (i_j), its size (m a side) and samples a side → addFine's text. */
-export function deviceFine(origin: { lat: number; lon: number }, size: number, n: number): (key: string) => Promise<string | null> {
+/** The reader for a route's frame: a fine tile's key (i_j), its size (m a side) and samples a side → addFine's text.
+ *  baseAt: the line's own coarse ground (its bundled base, from the survey the hosted tiles were made from), which a
+ *  fallback tile's samples are levelled to: shifted by their median difference from it, so the fallback's surface (a
+ *  metre or more off the primary's in most places, 5 m in Paris, its town and its hillsides coarser) meets the line as
+ *  the primary's does and isn't cut into a cutting the length of the line (Hope Valley, 19 December). */
+export function deviceFine(origin: { lat: number; lon: number }, size: number, n: number, baseAt?: (x: number, z: number) => number): (key: string) => Promise<string | null> {
   return async key => {
     const [i, j] = key.split('_').map(Number) as [number, number], cell = size / (n - 1);
     // the web tiles under the fine tile's corners, all in before any sample is taken
@@ -56,12 +62,19 @@ export function deviceFine(origin: { lat: number; lon: number }, size: number, n
     const need = new Map<string, Promise<Tile | null>>();
     for (let k = 0; k < fx.length; k++) { const tx = Math.floor(fx[k]!), ty = Math.floor(fy[k]!), id = `${tx}/${ty}`; if (!need.has(id)) need.set(id, webTile(tx, ty)); }
     const got = new Map<string, Tile | null>(); for (const [id, p] of need) got.set(id, await p);
-    const v = new Int32Array(n * n), t0 = performance.now();
+    const v = new Int32Array(n * n), t0 = performance.now(), fell: number[] = [];
     for (let k = 0; k < v.length; k++) {
       const tx = Math.floor(fx[k]!), ty = Math.floor(fy[k]!), t = got.get(`${tx}/${ty}`); if (!t) return null;
       const T = t.t, px = Math.min(T - 1.001, Math.max(0, (fx[k]! - tx) * T - 0.5)), py = Math.min(T - 1.001, Math.max(0, (fy[k]! - ty) * T - 0.5));
       const a = Math.floor(px), b = Math.floor(py), u = px - a, w = py - b, q = b * T + a, tv = t.v;
       v[k] = Math.round(((tv[q]! * (1 - u) + tv[q + 1]! * u) * (1 - w) + (tv[q + T]! * (1 - u) + tv[q + T + 1]! * u) * w) * 10);
+      if (baseAt && back.has(t)) fell.push(k);
+    }
+    // (the samples from the fallback, levelled to the base by their median difference from it)
+    if (fell.length) {
+      const d: number[] = [];
+      for (const k of fell) { const y = baseAt!(i * size + (k % n) * cell, j * size + Math.floor(k / n) * cell); if (Number.isFinite(y)) d.push(v[k]! / 10 - y); }
+      if (d.length) { d.sort((a, b) => a - b); const shift = Math.round(d[d.length >> 1]! * 10); for (const k of fell) v[k] = v[k]! - shift; fineCounts.levelled++; }
     }
     const text = encodeGrid(v, n, n); fineCounts.fine++; fineCounts.resampleMs += performance.now() - t0;
     return text;

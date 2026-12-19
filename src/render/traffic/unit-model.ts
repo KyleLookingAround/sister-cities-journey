@@ -16,13 +16,13 @@
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import type { TrainView } from './train.ts';
-import { seatsOf, type UnitSpec } from '../../sim/units.ts';
+import { liveryToken, seatsOf, type UnitSpec } from '../../sim/units.ts';
 
 const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
 
 /** The units built in Blender every player sees (the owner, 18 December 2026, on Q41: "Yes, switch on and build more"),
  *  each added once it passes the phone budget and the checks; a model not among them is still on trial (?model=1). */
-export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385', 'class-350', 'class-730', 'class-220']);
+export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385', 'class-350', 'class-730', 'class-220', 'regiolis']);
 
 /** Whether to draw a unit's Blender model: one of DEFAULT_MODELS, unless the page asks ?model=0 (the procedural train,
  *  for comparison and checks); with ?model=1, any unit's model, those on trial too. */
@@ -66,13 +66,9 @@ function merged(root: THREE.Object3D, name: string, tok: (n: string) => string):
   out.setIndex(I); out.computeBoundingSphere(); return out;
 }
 
-/** The livery's part a material's token paints (the build's own operator's colours, as `<operator>-body`), so a model
- *  built in one operator's colours draws in another's: the IETs of five operators from one file, East Midlands' 158s. */
-const ROLE = /-(body|lower|band|door|seat)$/;
-
 /** The model's parts, near and far, in a livery, loaded once a page for each. */
 function load(model: string, livery: UnitSpec['livery']): Promise<{ near: Parts; far: Parts }> {
-  const key = `${model}|${livery.body}`, tok = (n: string): string => { const m = ROLE.exec(n); return m ? livery[m[1] as 'body' | 'lower' | 'band' | 'door' | 'seat'] : n; };
+  const key = `${model}|${livery.body}`, tok = (n: string): string => liveryToken(n, livery);
   let p = loaded.get(key);
   if (!p) {
     p = (async () => {

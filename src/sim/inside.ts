@@ -1,0 +1,90 @@
+// The passenger's walk inside their car (Walk the train, docs/decisions/ADR-2026-12-18-walk-the-train.md, slice 1, "your
+// own car"): from a seat or a place they stand, out to the aisle, along it and through the vestibule, into any free seat
+// or to a place to stand. Pure: the same unit, car and places give the same walk, in a test and on the page. Keys are
+// in the train's frame as the journey's boarding and alighting walks are (src/sim/journey.ts): u along the train from
+// its middle, v across (left negative), h the eye above the floor, yaw from the way the train runs (positive turning
+// left), at the same paces; t in seconds from the walk's start. The places come from the unit's own data (its doors,
+// aisle, seats and cab), never from a particular train.
+import { EYE_SEAT, EYE_STAND, carMiddle, seatsOf, type Seat, type UnitSpec } from './units.ts';
+
+const WALK = 1.3;                    // m/s along the aisle: the journey's pace
+const SIDLE = 0.6;                   // of it, between the seats and the aisle
+const STAND = 1.2, SIT = 1.2;        // s to get up and to sit down
+const TURN = 0.5;                    // s to face the way along the aisle
+const CLEAR = 0.6;                   // m: how near a car's end (its gangway) or its cab wall the aisle runs
+
+/** A spot to stand in a car: its id (its index in the car's list, `standSpots`, the same for a unit every time, so a
+ *  save keeps it), u along the car from its middle, v across. */
+export interface Spot { car: number; id: number; u: number; v: number }
+/** A place in a car: one of its seats, or a spot to stand. */
+export type Place = { seat: Seat } | Spot;
+/** A key of a walk in the car, as the journey's (src/sim/walk.ts Pax, in the train). */
+export interface InKey { t: number; u: number; v: number; h: number; yaw: number; walking: boolean; seated: boolean }
+
+const yawTo = (du: number, dv: number): number => Math.atan2(-dv, du);
+const carOf = (p: Place): number => 'seat' in p ? p.seat.car : p.car;
+
+/** Where along a car its aisle runs, from its middle: its body less the gangways' ends, and less the cab at a driving
+ *  car's outer end (the first car's at -u, the last car's at +u). */
+export function aisleSpan(unit: UnitSpec, car: number): [number, number] {
+  const half = (unit.car - unit.gap) / 2 - CLEAR;
+  const lo = car === 0 ? -half + unit.cab : -half, hi = car === unit.cars - 1 ? half - unit.cab : half;
+  return [lo, hi];
+}
+
+/** The places to stand in a car: by each of its doors in the vestibule, either side of the aisle, and along the aisle
+ *  at each seat row's middle (where a tap on the aisle lands, the nearest of them). */
+export function standSpots(unit: UnitSpec, car: number): Spot[] {
+  const [lo, hi] = aisleSpan(unit, car), out: Spot[] = [];
+  for (const d of unit.doors) if (d >= lo && d <= hi) for (const v of [-0.45, 0.45]) out.push({ car, id: out.length, u: d, v: unit.aisleV + v });
+  const us = [...new Set(seatsOf(unit, car).map(s => Math.round(s.u * 100) / 100))].sort((a, b) => a - b);
+  for (const u of us) if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV });
+  return out;
+}
+
+/** The car's seats not taken (`taken`: indices in the car's list, seatsOf, at the moment), as their indices. */
+export function freeSeats(unit: UnitSpec, car: number, taken: ReadonlySet<number>): number[] {
+  return seatsOf(unit, car).map((_, i) => i).filter(i => !taken.has(i));
+}
+
+/** The walk from one place to another in the same car, or null where it can't be walked yet: another car (slice 2, the
+ *  gangways), or a double-deck unit (its stairs between the vestibule and the decks: slice 5). */
+export function carWalk(unit: UnitSpec, from: Place, to: Place): InKey[] | null {
+  const car = carOf(from);
+  if (carOf(to) !== car || unit.stairs.length || unit.decks > 1) return null;
+  const sm = carMiddle(unit, car), aisle = unit.aisleV, [lo, hi] = aisleSpan(unit, car), keys: InKey[] = [];
+  const clamp = (u: number) => Math.max(lo, Math.min(hi, u));
+  let t = 0;
+  const key = (u: number, v: number, h: number, yaw: number, walking: boolean, seated = false) => keys.push({ t, u: u + sm, v, h, yaw, walking, seated });
+  // out of the seat to the aisle, or from where they stand
+  let u: number, v: number;
+  if ('seat' in from) {
+    const s = from.seat, toAisle = yawTo(0, aisle - s.v);
+    key(s.u + 0.12 * s.facing, s.v * (s.byWindow ? 0.86 : 1), EYE_SEAT, s.facing > 0 ? 0 : Math.PI, false, true);
+    t += STAND; key(s.u, s.v * 0.96, EYE_STAND, toAisle, true);
+    t += Math.abs(s.v * 0.96 - aisle) / (WALK * SIDLE); key(s.u, aisle, EYE_STAND, toAisle, true);
+    u = s.u; v = aisle;
+  } else {
+    u = clamp(from.u); v = from.v;
+    key(u, v, EYE_STAND, yawTo(0, aisle - v), false);
+    if (Math.abs(v - aisle) > 0.05) { t += Math.abs(v - aisle) / WALK; key(u, aisle, EYE_STAND, yawTo(0, aisle - v), true); v = aisle; }
+  }
+  // along the aisle to the row or the spot
+  const goal = clamp('seat' in to ? to.seat.u : to.u), dir = goal >= u ? 0 : Math.PI;
+  if (Math.abs(goal - u) > 0.05) {
+    t += TURN; key(u, aisle, EYE_STAND, dir, true);
+    t += Math.abs(goal - u) / WALK; key(goal, aisle, EYE_STAND, dir, true);
+  }
+  // into the seat and down, or across to the spot
+  if ('seat' in to) {
+    const s = to.seat, side = yawTo(0, s.v - aisle);
+    t += TURN; key(goal, aisle, EYE_STAND, side, true);
+    t += Math.abs(s.v * 0.96 - aisle) / (WALK * SIDLE); key(goal, s.v * 0.96, EYE_STAND, side, true);
+    t += SIT; key(s.u + 0.12 * s.facing, s.v * (s.byWindow ? 0.86 : 1), EYE_SEAT, s.facing > 0 ? 0 : Math.PI, false, true);
+  } else if (Math.abs(to.v - aisle) > 0.05) {
+    const side = yawTo(0, to.v - aisle);
+    t += TURN; key(goal, aisle, EYE_STAND, side, true);
+    t += Math.abs(to.v - aisle) / WALK; key(goal, to.v, EYE_STAND, side, false);
+  } else keys[keys.length - 1]!.walking = false;
+  return keys;
+}
