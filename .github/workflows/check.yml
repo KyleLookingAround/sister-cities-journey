@@ -105,9 +105,11 @@ jobs:
           since=""; max=""
           if [[ "$GITHUB_REF" == refs/heads/stream/* || "$GITHUB_REF" == refs/heads/dependabot/* ]] && [ "${{ inputs.full }}" != true ]; then
             # a stream branch (a push, or a run started by a workflow that pushed with its own token, which starts no
-            # Check by itself): what its changes since it last met the coordinator's branch can break, in at most 8 shards
+            # Check by itself): what its changes since it last met the coordinator's branch can break, in at most 8 shards,
+            # or up to 12 where 8 would carry over 25 reference minutes each (a change every group runs for: 308 minutes
+            # on 8 shards ran a slow runner's past its 75 minutes; 12, not 16, leaves room for the other streams, 18 December)
             git fetch -q --filter=blob:none origin "$COORDINATOR"
-            since=$(git merge-base HEAD FETCH_HEAD || true); max="--max 8"
+            since=$(git merge-base HEAD FETCH_HEAD || true); max="--max 8 --full 25:12"
           elif [ "$GITHUB_REF" = "refs/heads/$COORDINATOR" ] && [ "${{ inputs.full }}" != true ]; then
             # the coordinator's branch: what the changes since main can break (docs alone: no browser group), so a run
             # green here covers everything main lacks; every group nightly, on demand, and when the harness changed
@@ -181,6 +183,9 @@ jobs:
     # (a shard is about 8 reference minutes, about 40 on the slowest runner seen, x4.6; a hung one holds landing until this)
     timeout-minutes: 75
     steps:
+      # (when this job is stopped, by its own limit: tools/check.mjs gives a failed unit its second try only if the try's
+      # own limit ends before this, so a retry never runs a shard past it, 18 December)
+      - run: echo "CHECK_DEADLINE=$(( ($(date +%s) + 75 * 60) * 1000 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:

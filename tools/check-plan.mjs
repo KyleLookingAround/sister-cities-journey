@@ -1,7 +1,7 @@
 // Which browser check groups to run and how to share them out: used by tools/check.mjs (--changed, --shard) and by the
 // Check workflow's plan job (.github/workflows/check.yml), which runs it with no build to pick the groups a stream push
 // can break and how many parallel jobs they need.
-//   node tools/check-plan.mjs [--changed <commit>] [--graph <madge json>] [--max <shards>] [--per <minutes>]
+//   node tools/check-plan.mjs [--changed <commit>] [--graph <madge json>] [--max <shards>] [--per <minutes>] [--full <minutes>:<shards>]
 // (a full run: every group in up to 16 shards of about 11 reference minutes, no single part longer, so the slowest shard
 // on a usual runner ends within about a quarter of an hour; a stream push in at most 8, so the stream branches' runs
 // leave room for each other: runners are shared, and 20 shards queued for 16 minutes in a busy hour, 7 December)
@@ -20,7 +20,7 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // one counted light can sink a shard: roads did) until its measured minutes are added.
 // (from the full run of 14 December 2026 on db66944b, run 49351053127, each unit's minutes over the SLOW it ran under:
 // roads, chain, online and camera had grown to about twice what was planned and overran their shards)
-export const MINUTES = { a11y: 3.2, aboard: 2.6, camera: 18.5, chain: 5.5, coverage: 1.1, crossing: 0.9, crowd: 1, europe: 7.9, fetch: 7.9, junctions: 0.7, layout: 9.5, 'layout-chrome': 3.2, 'layout-portrait': 4.5, life: 3.2, loading: 1.9, long: 10.2, menus: 5.3, night: 2.5, 'night-ride': 30, online: 10.3, onward: 1.1, pages: 0.7, perf: 13.1, pose: 1, 'perf-desktop': 23.2, picker: 11.7, report: 2.6, ride: 6.1, 'ride-lines': 0.9, roads: 31, rules: 0.1, seams: 10, sections: 1.3, sheds: 4.1, slice: 8.6, sound: 2.2, start: 6.4, stream: 16.6, tier0: 5.4, track: 14.4, transit: 6.3, waking: 2.5, 'walk-in': 1.9, whatsnew: 3.2 };
+export const MINUTES = { 'a11y': 2.5, aboard: 2.6, camera: 14.7, chain: 6.4, concourse: 2.7, coverage: 1.1, crossing: 0.7, crowd: 0.6, europe: 7.9, fetch: 7.9, junctions: 0.5, layout: 9.5, 'layout-chrome': 3.2, 'layout-portrait': 4.5, life: 2.5, loading: 1.1, long: 10.2, menus: 5.3, night: 2.5, 'night-ride': 32.8, online: 8.2, onward: 1.1, pages: 0.7, perf: 13.1, 'perf-desktop': 23.2, picker: 12.4, pose: 0.5, report: 2, ride: 7.2, 'ride-lines': 0.9, roads: 31, rules: 0.1, seams: 10, sections: 5.1, sheds: 3, slice: 9.4, sound: 2.2, start: 6.4, stream: 16.2, 'tier0': 5.4, track: 14.4, transit: 6.3, waking: 6.5, 'walk-in': 1.4, whatsnew: 2 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 
@@ -29,7 +29,7 @@ export const minutes = g => MINUTES[g] ?? UNLISTED;
 // keeps its work inside side(), or guards the rest with `first`). A unit is a group, or a part of one: `camera#2`.
 export const PARTS = { 'perf-desktop': 3, perf: 2, camera: 3, stream: 2, roads: 2, europe: 2, 'night-ride': 5, picker: 2, transit: 2, slice: 2 };
 // a part's own minutes where its group's pages aren't even (from a run's summary, MINUTES as measured), else its share
-export const PART_MINUTES = { 'camera#1': 5.6, 'camera#2': 10.5, 'camera#3': 2.4, 'europe#1': 3.8, 'europe#2': 4.1, 'perf#1': 7.6, 'perf#2': 5.5, 'perf-desktop#1': 7.5, 'perf-desktop#2': 6.1, 'perf-desktop#3': 9.6, 'picker#1': 9.2, 'picker#2': 2.5, 'roads#1': 18.3, 'roads#2': 12.7, 'slice#1': 4.8, 'slice#2': 3.7, 'stream#1': 9.1, 'stream#2': 7.5, 'transit#1': 1.3, 'transit#2': 5 };
+export const PART_MINUTES = { 'camera#1': 5.6, 'camera#2': 7.4, 'camera#3': 1.7, 'europe#1': 3.8, 'europe#2': 4.1, 'night-ride#1': 3.9, 'night-ride#2': 11.6, 'night-ride#3': 9, 'night-ride#4': 3.9, 'night-ride#5': 4.4, 'perf-desktop#1': 7.5, 'perf-desktop#2': 6.1, 'perf-desktop#3': 9.6, 'perf#1': 7.6, 'perf#2': 5.5, 'picker#1': 9.2, 'picker#2': 3.2, 'roads#1': 18.3, 'roads#2': 12.7, 'slice#1': 5.7, 'slice#2': 3.7, 'stream#1': 10.6, 'stream#2': 5.6, 'transit#1': 1.3, 'transit#2': 5 };
 export const units = list => list.flatMap(g => PARTS[g] ? Array.from({ length: PARTS[g] }, (_, i) => `${g}#${i + 1}`) : [g]);
 /** A unit's group and part: `camera#2` → ['camera', 2, 2]; `rules` → ['rules', 1, 1]. */
 export const unitOf = u => { const [g, k] = u.split('#'); return [g, Number(k) || 1, k ? PARTS[g] ?? 1 : 1]; };
@@ -124,16 +124,28 @@ export function importersOf(files, graph) {
 }
 
 /** How many shards a list of groups needs: about `per` reference minutes each (its parts shared out), at most `max`,
- *  at least one, and never more than it has units. */
-export const shardsFor = (list, max = 16, per = 11) => list.length ? Math.max(1, Math.min(max, units(list).length, Math.ceil(list.reduce((s, g) => s + minutes(g), 0) / per))) : 0;
+ *  at least one, and never more than it has units. With `full` (a most and its cap, `{ per, max }`): where `max` shards
+ *  would carry more than `full.per` reference minutes each, as many more as bring them to it, up to `full.max` (a stream
+ *  push is held to 8 shards, but a change that runs every group put 308 minutes on them, 39 a shard, past the jobs' 75
+ *  minutes on a slow runner; up to 12, not 16: about 20 jobs at once are shared by every stream, the coordinator, 18
+ *  December). */
+export const shardsFor = (list, max = 16, per = 11, full = null) => {
+  if (!list.length) return 0;
+  const total = list.reduce((s, g) => s + minutes(g), 0), n = units(list).length;
+  let k = Math.max(1, Math.min(max, n, Math.ceil(total / per)));
+  if (full && total / k > full.per) k = Math.max(k, Math.min(full.max, n, Math.ceil(total / full.per)));
+  return k;
+};
 
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
   const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
   const since = opt('--changed'), max = Number(opt('--max') ?? 16), per = Number(opt('--per') ?? 11);
+  // (--full <minutes>:<shards>: past that many reference minutes a shard at --max, more shards, up to that many)
+  const fullArg = opt('--full'), full = fullArg ? { per: Number(fullArg.split(':')[0]), max: Number(fullArg.split(':')[1]) } : null;
   let graph = null; try { if (opt('--graph')) graph = JSON.parse(readFileSync(opt('--graph'), 'utf8')); } catch { /* no graph: Covers lines alone */ }
   const s = since ? select(since, graph) : { selected: null, why: 'every group' };
   const list = s.selected ? groups.filter(g => s.selected.has(g)) : groups;
-  const n = shardsFor(list, max, per);
+  const n = shardsFor(list, max, per, full);
   console.error(`plan: ${s.why}; ${list.length} of ${groups.length} groups, about ${Math.round(list.reduce((t, g) => t + minutes(g), 0))} reference minutes, in ${n} shard${n === 1 ? '' : 's'}${s.selected ? ': ' + list.join(' ') : ''}`);
   console.log(`groups=${list.join(' ')}`);
   console.log(`shards=${n}`);

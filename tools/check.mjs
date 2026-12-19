@@ -15,7 +15,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpus } from 'node:os';
 import { throttle } from './throttle.mjs';
-import { assign, bounded, groups, limits, select, stretch, units, unitOf } from './check-plan.mjs';
+import { assign, bounded, groups, limits, select, stretch, unitMinutes, units, unitOf } from './check-plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), out = join(root, 'build/check');
 mkdirSync(out, { recursive: true });
@@ -227,12 +227,20 @@ if (all.some(u => wanted(u) && u !== 'rules')) await getBrowser();
 // run is green and the summary names it, with what failed the first time, build/check/results*.json `flaky`); if it
 // fails again, its second try's failures stand.
 const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [], slowed = [];
-async function attempt(u, g, k, n) {
+// A second try is stopped before the job is (CHECK_DEADLINE, epoch ms, set by CI's shard job from its own limit; none by
+// hand), with DEADLINE_SPARE for the results and the summary: a retried roads part once ran a shard past its 75 minutes,
+// so the job was cancelled and nothing it had found was reported (18 December). And it isn't begun at all with less time
+// left than its usual minutes on this machine and a fifth again (unitMinutes, stretched by SLOW, RETRY_ROOM): measured
+// against its stop-at limit, a stream part with 35 minutes left wasn't given a try it takes 7 in; against twice its
+// usual, a roads part with 39 left wasn't given one it takes 24 in (19 December).
+const DEADLINE = Number(process.env.CHECK_DEADLINE) || Infinity, DEADLINE_SPARE = 3 * 60000, RETRY_ROOM = 1.2;
+async function attempt(u, g, k, n, until = Infinity) {
   running = g; part = [k, n];
   // (limits: slow past soft, stopped at hard, tools/check-plan.mjs). A stopped group's page goes on in the background:
   // its checks stop counting once the attempt is over, so nothing from it lands on the next try's results
   let live = true; const mine = (name, pass, info) => { if (live) ok(name, pass, info); else console.log(`(after the limit, not counted) ${pass ? 'PASS' : 'FAIL'}  ${name}`); };
-  const lim = limits(g, n, SLOW);
+  // (a second try is stopped by the job's deadline too, `until` ms from now)
+  const full = limits(g, n, SLOW), lim = { soft: Math.min(full.soft, until), hard: Math.min(full.hard, until) };
   try { return await bounded(async () => (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok: mine, side, root, out, url, SAVE_KEY, scale, first: k === 1, part: [k, n], get slow() { return SLOW; }, get browser() { return getBrowser(); } }), lim); }
   catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}${n > 1 ? ` (part ${k} of ${n})` : ''}: *`, false, 'the group stopped: ' + msg); return null; }
   finally { live = false; }
@@ -245,11 +253,13 @@ for (const u of all) if (wanted(u)) {
   const t0 = Date.now(); let from = results.length, tries = 1;
   let done = await attempt(u, g, k, n);
   let failedFirst = results.slice(from).filter(r => !r.pass);
-  if (failedFirst.length && RETRY) {
+  const left = DEADLINE - Date.now() - DEADLINE_SPARE, need = RETRY_ROOM * unitMinutes(u) * SLOW * 60000;
+  if (failedFirst.length && RETRY && need > left) console.log(`-- ${u}: ${failedFirst.length} failed; no second try, too little of the job's time left (${(left / 60000).toFixed(1)} min, a try usually takes ${(need / RETRY_ROOM / 60000).toFixed(1)})`);
+  else if (failedFirst.length && RETRY) {
     console.log(`-- ${u}: ${failedFirst.length} failed; running it once more`);
     results.splice(from);
     from = results.length; tries = 2;
-    done = await attempt(u, g, k, n);
+    done = await attempt(u, g, k, n, left);
     if (results.slice(from).every(r => r.pass)) flaky.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), failed: failedFirst.map(r => ({ name: r.name, info: r.info.slice(0, 300) })) });
   }
   const minutes = (Date.now() - t0) / 60000, mine = results.slice(from);
