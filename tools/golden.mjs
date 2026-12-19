@@ -266,7 +266,7 @@ const movedFrom = (now, was) => {
   if (now.run !== was.run) out.push(`another train (${now.run}, was ${was.run})`);
   else if (Math.abs(now.t - was.t) > 0.5) out.push(`another moment (${Math.round(now.t)} s, was ${Math.round(was.t)} s)`);
   if (now.camera && was.camera) { const d = Math.hypot(...now.camera.map((c, i) => c - was.camera[i])); if (d > 0.5) out.push(`the camera ${d.toFixed(1)} m away`); }
-  if (now.look && was.look) { const turn = Math.max(...now.look.map((a, i) => Math.abs(((a - was.look[i] + 540) % 360) - 180))); if (turn > 2) out.push(`the camera turned ${turn.toFixed(0)}°`); }
+  if (now.look && was.look) { const turn = Math.max(...now.look.map((a, i) => Math.abs(((a - was.look[i] + 540) % 360) - 180))); if (turn > 0.2) out.push(`the camera turned ${turn.toFixed(1)}°`); }
   return out;
 };
 const rows = [];
