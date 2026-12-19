@@ -144,16 +144,22 @@ export class RoadTraffic {
     const own: Street[] = [];
     for (const st of list) { const o = this.byId.get(st.id); if (o) o.refs++; else { this.byId.set(st.id, { st, refs: 1 }); own.push(st); } }
     this.streets.set(key, list); this.signals.set(key, (sq as { signals?: Float32Array }).signals ?? null); this.joinsDirty = true;
+    // (whether it carries the map's lights, none or some: an S line, or built since the squares have them, by today's
+    // builder (its rules) or the junctions pass; a square built before has its lights by rule, whatever its neighbours
+    // carry: Stockport's lost theirs when the squares round it were built again, 18 December)
+    const h = sq.head; if (sq.signals || typeof h.rules === 'string' || /traffic lights/.test(String(h.streets ?? ''))) this.mapsLights.add(key); else this.mapsLights.delete(key);
     this.parking.set(key, this.parkingOf(sq, list)); this.parkKey = '';
   }
   drop(key: string): void {
     for (const st of this.streets.get(key) ?? []) { const o = this.byId.get(st.id); if (o && --o.refs <= 0) this.byId.delete(st.id); }
-    this.streets.delete(key); this.signals.delete(key); this.joinsDirty = true; this.parking.delete(key); this.parkKey = '';
+    this.streets.delete(key); this.signals.delete(key); this.mapsLights.delete(key); this.joinsDirty = true; this.parking.delete(key); this.parkKey = '';
   }
   /** Each street once (by its number), however many squares it's in, and how many. */
   private byId = new Map<number, { st: Street; refs: number }>();
   /** Each square's mapped traffic lights (x, z each), or null where it carries none (the lights then by rule). */
   private signals = new Map<string, Float32Array | null>();
+  /** The squares that carry the map's lights (none or some); the rest have theirs by rule. */
+  private mapsLights = new Set<string>();
   private joinsDirty = false; private joinsV = 0;
   /** The passenger's tram's waits at the street's lights (its journey's: where along its track, and from and to when,
    *  s of the day), held on the lights there (the tram's stage red, the other green) for as long; null when it's not a
@@ -214,7 +220,8 @@ export class RoadTraffic {
     const ways: Street[] = []; for (const { st } of this.byId.values()) { st.lanes = null; ways.push(st); }
     let any = false, n = 0; for (const s of this.signals.values()) if (s) { any = true; n += s.length; }
     const all = new Float32Array(n); n = 0; for (const s of this.signals.values()) if (s) { all.set(s, n); n += s.length; }
-    for (const [w, lanes] of junctionStops(ways, any ? all : null, this.tramPts, this.tramLightPts)) (w as Street).lanes = lanes;
+    const byRule = (x: number, z: number) => !this.mapsLights.has(`${Math.floor(x / 1000)}_${Math.floor(z / 1000)}`);
+    for (const [w, lanes] of junctionStops(ways, any ? all : null, this.tramPts, this.tramLightPts, byRule)) (w as Street).lanes = lanes;
   }
 
   /** A square's parking places, by rule: every mapped car park (cover class c; at a skeleton line, the aisles the map

@@ -1043,3 +1043,12 @@ The merge brought the Blender train models on for everyone (cities' b8833f5), wo
 - **Golden views, all 79:** 16 changed and 19 slight, none with errors. The moved ones are flagged (La Fornace, Victoria, Rannoch, Arrochar). The rest are the trains: the Pendolino's roof with its grilles under Piccadilly's shed, the units in the seat views, the night views' lit windows. Nothing wrong seen; the night views read as before. 34 taken.
 - **La Fornace is still not right:** the headwall now stands at the mouth, but two dark slabs still float beside it, one above the cutting and one below. nightjet-la-fornace is held (with world-on-device).
 - **Not done this round:** the daytime rides of Gare de Lyon–Lausanne and Genève–Milano (to rate the Simplon's first two lines by day). I stopped them for the rebuild and will run them again on the new build.
+
+## Round 52 (19 December, 15:00, after the usage pause): La Fornace, Hope Valley
+
+Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The merge brought twelve landings: Blender models for the IETs, Class 385, 350, 730 and the Voyager, drawn for everyone in their operators' colours, plus the Class 197; world-on-device's cutting rule at tunnel mouths (80d526f9); skeleton line ends run on to their platforms; and data bundle 2ff9badf5081.
+
+- **Golden views, all 79:** 20 changed and 13 slight, none with errors. Most changes are moved shots or the new trains. 31 taken.
+- **La Fornace reads now** (nightjet-la-fornace taken): the headwall stands at the mouth with the train going in, and the cutting meets the hill. The dark slabs have become rock shading on the cutting's faces (crags, by design). Smaller: the other track's bore opens beside it as a dark hole without a headwall.
+- **Hope Valley near Edale has gained a cutting** (both views held): from above, the line runs in a bare earth cutting the length of the view; from the seat, the cutting's wall fills the foreground. No line data changed there, so it's likely 80d526f9's cutting rule reaching a built line near Cowburn Tunnel. Found, for world-on-device.
+- **The daytime rides** of Genève–Milano (09:01 SBB) and Gare de Lyon–Lausanne (08:21 Lyria) are running on this build.
