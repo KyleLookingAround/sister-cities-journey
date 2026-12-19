@@ -35,6 +35,9 @@ const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows
 /** The one night uniform for the whole world: 0 by day, 1 in the dark, easing through dusk. Put it in a material's
  *  uniforms (or read .value) to light windows and lamps after dark; src/render/weather.ts sets it each frame. */
 export const NIGHT = { value: 0 };
+/** How late in the night it is by the clock, 0 by the evening to 1 in the small hours (set by src/render/weather.ts):
+ *  fewer windows lit as people go to bed, and back as they wake (src/render/world/facade.ts). */
+export const LATE = { value: 0 };
 /** The weather on the world's surfaces (src/render/materials.ts weathered), and the height moorland starts at where the
  *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
  *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. And how
