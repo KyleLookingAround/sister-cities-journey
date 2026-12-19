@@ -69,6 +69,7 @@ Older, not checked again since:
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
+- Trees floating as crowns over lower ground at tunnel approaches (the Jura on Gare de Lyon–Lausanne: Champvans, les Souillets, Chevreuil, Moulin-Bois) (round 53): world-on-device and canopy.
 
 ## Suggestions
 

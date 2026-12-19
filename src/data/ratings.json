@@ -373,12 +373,12 @@
     "gare-de-lyon-lausanne": {
       "score": 3.5,
       "pass": true,
-      "round": 50,
-      "date": "2026-12-18",
+      "round": 53,
+      "date": "2026-12-19",
       "why": [
-        "the Simplon sleeper's first leg, almost all in the dark: boarding at Gare de Lyon voie C under the night sky; ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting; in the dark all the way, so its daylight is still unjudged",
-        "worst: nothing wrong seen, but little seen: its daylight isn't judged",
-        "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
+        "by day, Gare de Lyon to Lausanne on the Lyria from 08:21 (ridden in three parts after two restarts): out of Paris by the LGV, Burgundy's hills by Montbard, a river by Genlis, the Jura by Frasne and Vallorbe, the Orbe at Le Day viaduct, into Lausanne; no errors, at most 2 line sections waiting",
+        "worst: at the approach to each tunnel (Champvans, les Souillets, Chevreuil, Moulin-Bois) the trees on the hill float as crowns in the sky over lower ground; otherwise the Jura is open grass where it's mostly forest and gorge",
+        "the sleeper's night ride unchanged: at most 163 calls and 0.77M triangles on a phone; on time"
       ],
       "checks": {
         "ride": true,
@@ -388,14 +388,14 @@
       }
     },
     "geneve-milano-centrale": {
-      "score": 3.5,
+      "score": 4,
       "pass": true,
-      "round": 50,
-      "date": "2026-12-18",
+      "round": 53,
+      "date": "2026-12-19",
       "why": [
-        "under the Simplon in the small hours, Switzerland welcomed in three languages; ridden end to end at 16× in two halves on the phone profile (the night with its pace on, Gare de Lyon to about 06:58; the morning with it off, 05:30 to Santa Lucia): no errors, no blank tiles past the jump, at most 1 tile waiting; in the dark all the way, so its daylight is still unjudged",
-        "worst: nothing wrong seen, but little seen: its daylight isn't judged",
-        "at most 163 calls and 0.77M triangles on a phone along the whole sleeper; on time"
+        "by day, Genève to Milano on the SBB direct from 09:01 (16× asked; the page held it to real time while the world caught up, on this machine): Léman beside the line from Genève, Lavaux's terraces and the lake past Lausanne, the Rhône valley's vineyards past Sion, the Simplon dark, then Domodossola's roofs under the Alps; no errors, at most 1 line section waiting, no blank tiles in 75 window shots",
+        "worst: the Rhône valley's mountain walls are faint grey shapes, not the cliffs either side; much of the window is near grass and a lineside tree",
+        "the sleeper's night ride unchanged: Switzerland welcomed in three languages; at most 163 calls and 0.77M triangles on a phone; on time"
       ],
       "checks": {
         "ride": true,
@@ -977,10 +977,10 @@
     "gare-de-lyon>venezia-santa-lucia": {
       "score": 4.5,
       "iconic": false,
-      "round": 50,
-      "date": "2026-12-18",
+      "round": 53,
+      "date": "2026-12-19",
       "why": [
-        "worst remaining: nothing wrong seen on the ride; its morning across the Po plain is plain, and its first two lines pass in the dark (rated 3.5, unjudged by day); into Venice, faint lines cross the lagoon",
+        "worst remaining: Gare de Lyon to Lausanne by day (3.5): trees float over lower ground at the Jura's tunnel mouths, so the journey isn't iconic until that line reaches 4; its morning across the Po plain is plain; into Venice, faint lines cross the lagoon",
         "fixed since round 44: the lagoon is water now, Venice ahead across it in the morning sun (world-on-device's 59af8cfd); arrival at Venezia Santa Lucia onto a paved platform",
         "hero: the lagoon viaduct into Santa Lucia (OSM's \"linea ponte vecchio\"), crossed at about 08:18, after sunrise in December and May; golden simplon-lagoon-viaduct",
         "page: its published page carries the ride picture at its hero (facts.json picture.sight \"linea ponte vecchio\"), the train crossing the lagoon, checked 17 December; the sight's name is the map's railway name, lower-case, not the bridge's",
