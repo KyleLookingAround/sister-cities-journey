@@ -1,11 +1,11 @@
-// The passenger's walk inside their car (Walk the train, docs/decisions/ADR-2026-12-18-walk-the-train.md, slice 1, "your
-// own car"): from a seat or a place they stand, out to the aisle, along it and through the vestibule, into any free seat
-// or to a place to stand. Pure: the same unit, car and places give the same walk, in a test and on the page. Keys are
+// The passenger's walk inside their train (Walk the train, docs/decisions/ADR-2026-12-18-walk-the-train.md, slices 1 and
+// 2): from a seat or a place they stand, out to the aisle, along it, through the vestibules and the gangways between the
+// cars of their unit, into any free seat or to a place to stand. Pure: the same unit, car and places give the same walk, in a test and on the page. Keys are
 // in the train's frame as the journey's boarding and alighting walks are (src/sim/journey.ts): u along the train from
 // its middle, v across (left negative), h the eye above the floor, yaw from the way the train runs (positive turning
 // left), at the same paces; t in seconds from the walk's start. The places come from the unit's own data (its doors,
 // aisle, seats and cab), never from a particular train.
-import { EYE_SEAT, EYE_STAND, cabOf, carMiddle, seatsOf, type Seat, type UnitSpec } from './units.ts';
+import { EYE_SEAT, EYE_STAND, cabOf, carMiddle, seatsOf, unitOfCar, type Seat, type UnitSpec } from './units.ts';
 
 const WALK = 1.3;                    // m/s along the aisle: the journey's pace
 const SIDLE = 0.6;                   // of it, between the seats and the aisle
@@ -47,30 +47,32 @@ export function freeSeats(unit: UnitSpec, car: number, taken: ReadonlySet<number
   return seatsOf(unit, car).map((_, i) => i).filter(i => !taken.has(i));
 }
 
-/** The walk from one place to another in the same car, or null where it can't be walked yet: another car (slice 2, the
- *  gangways), or a double-deck unit (its stairs between the vestibule and the decks: slice 5). */
+/** The walk from one place to another in the same unit: along the aisle, through the gangways between its cars, or null
+ *  where it can't be walked: into another unit (coupled units have cabs between them, no way through), or on a
+ *  double-deck unit (its stairs between the vestibule and the decks: slice 5). */
 export function carWalk(unit: UnitSpec, from: Place, to: Place): InKey[] | null {
-  const car = carOf(from);
-  if (carOf(to) !== car || unit.stairs.length || unit.decks > 1) return null;
-  const sm = carMiddle(unit, car), aisle = unit.aisleV, [lo, hi] = aisleSpan(unit, car), keys: InKey[] = [];
-  const clamp = (u: number) => Math.max(lo, Math.min(hi, u));
+  const ca = carOf(from), cb = carOf(to);
+  if (unitOfCar(unit, ca) !== unitOfCar(unit, cb) || unit.stairs.length || unit.decks > 1) return null;
+  const sa = carMiddle(unit, ca), sb = carMiddle(unit, cb), aisle = unit.aisleV, keys: InKey[] = [];
+  const clampIn = (car: number, u: number) => { const [lo, hi] = aisleSpan(unit, car); return Math.max(lo, Math.min(hi, u)); };
   let t = 0;
-  const key = (u: number, v: number, h: number, yaw: number, walking: boolean, seated = false) => keys.push({ t, u: u + sm, v, h, yaw, walking, seated });
+  // (keys in the train's frame: u from the train's middle)
+  const key = (u: number, v: number, h: number, yaw: number, walking: boolean, seated = false) => keys.push({ t, u, v, h, yaw, walking, seated });
   // out of the seat to the aisle, or from where they stand
   let u: number, v: number;
   if ('seat' in from) {
     const s = from.seat, toAisle = yawTo(0, aisle - s.v);
-    key(s.u + 0.12 * s.facing, s.v * (s.byWindow ? 0.86 : 1), EYE_SEAT, s.facing > 0 ? 0 : Math.PI, false, true);
-    t += STAND; key(s.u, s.v * 0.96, EYE_STAND, toAisle, true);
-    t += Math.abs(s.v * 0.96 - aisle) / (WALK * SIDLE); key(s.u, aisle, EYE_STAND, toAisle, true);
-    u = s.u; v = aisle;
+    key(s.u + sa + 0.12 * s.facing, s.v * (s.byWindow ? 0.86 : 1), EYE_SEAT, s.facing > 0 ? 0 : Math.PI, false, true);
+    t += STAND; key(s.u + sa, s.v * 0.96, EYE_STAND, toAisle, true);
+    t += Math.abs(s.v * 0.96 - aisle) / (WALK * SIDLE); key(s.u + sa, aisle, EYE_STAND, toAisle, true);
+    u = s.u + sa; v = aisle;
   } else {
-    u = clamp(from.u); v = from.v;
+    u = clampIn(ca, from.u) + sa; v = from.v;
     key(u, v, EYE_STAND, yawTo(0, aisle - v), false);
     if (Math.abs(v - aisle) > 0.05) { t += Math.abs(v - aisle) / WALK; key(u, aisle, EYE_STAND, yawTo(0, aisle - v), true); v = aisle; }
   }
-  // along the aisle to the row or the spot
-  const goal = clamp('seat' in to ? to.seat.u : to.u), dir = goal >= u ? 0 : Math.PI;
+  // along the aisle to the row or the spot, through the gangways of the cars between
+  const goal = clampIn(cb, 'seat' in to ? to.seat.u : to.u) + sb, dir = goal >= u ? 0 : Math.PI;
   if (Math.abs(goal - u) > 0.05) {
     t += TURN; key(u, aisle, EYE_STAND, dir, true);
     t += Math.abs(goal - u) / WALK; key(goal, aisle, EYE_STAND, dir, true);
@@ -80,7 +82,7 @@ export function carWalk(unit: UnitSpec, from: Place, to: Place): InKey[] | null 
     const s = to.seat, side = yawTo(0, s.v - aisle);
     t += TURN; key(goal, aisle, EYE_STAND, side, true);
     t += Math.abs(s.v * 0.96 - aisle) / (WALK * SIDLE); key(goal, s.v * 0.96, EYE_STAND, side, true);
-    t += SIT; key(s.u + 0.12 * s.facing, s.v * (s.byWindow ? 0.86 : 1), EYE_SEAT, s.facing > 0 ? 0 : Math.PI, false, true);
+    t += SIT; key(s.u + sb + 0.12 * s.facing, s.v * (s.byWindow ? 0.86 : 1), EYE_SEAT, s.facing > 0 ? 0 : Math.PI, false, true);
   } else if (Math.abs(to.v - aisle) > 0.05) {
     const side = yawTo(0, to.v - aisle);
     t += TURN; key(goal, aisle, EYE_STAND, side, true);

@@ -502,47 +502,60 @@ export class Journey {
     this.keys.push({ t, where, frame, u, v, h, yaw, walking, seated, fade });
   }
 
-  /** The door of the ride car nearest a seat, as u from the train's middle. */
-  // ---- Walk the train (docs/decisions/ADR-2026-12-18-walk-the-train.md): moving in their own car ----
-  /** Their moves in the train: when, and to which seat or spot of their car (u from the car's middle, v across). */
+  // ---- Walk the train (docs/decisions/ADR-2026-12-18-walk-the-train.md): moving in their train ----
+  /** Their moves in the train: when, and to which seat or spot (each knows its car; u from the car's middle, v across). */
   private moves: { t: number; to: Place }[] = [];
   /** Counts the changes to their moves, so a view that follows them (the guard, the papers) knows to look again. */
   revision = 0;
-  /** The seat they're in at t (the last they sat in, while they walk or stand): the one they boarded to (`seat`), or
-   *  the last they moved to. Every caller that wants the present asks with its own t (the page's T). */
-  seatAt(t: number): number {
-    let s = this.seat;
-    for (const m of this.moves) if (m.t <= t && 'seat' in m.to) s = this.seats.indexOf(m.to.seat);
+  private carSeats = new Map<number, Seat[]>();
+  /** The seats of car k (seatsOf, kept): the boarding car's are `seats`. */
+  seatsIn(k: number): Seat[] {
+    if (k === this.car) return this.seats;
+    let s = this.carSeats.get(k); if (!s) { s = seatsOf(this.unit, k); this.carSeats.set(k, s); }
     return s;
   }
-  /** The seat they're sitting in at t (its index), or null while they walk or stand: the boarding seat until the
-   *  first move, then each move's seat once its walk is over. */
-  seatedIn(t: number): number | null {
+  /** The places to stand in car k (src/sim/inside.ts standSpots: each with its id). */
+  spotsIn(k: number): Spot[] { return standSpots(this.unit, k); }
+  /** The seat they're in at t (the last they sat in, while they walk or stand): the one they boarded to, or the last
+   *  they moved to. Every caller that wants the present asks with its own t (the page's T). */
+  seatHere(t: number): Seat {
+    let s = this.seats[this.seat]!;
+    for (const m of this.moves) if (m.t <= t && 'seat' in m.to) s = m.to.seat;
+    return s;
+  }
+  /** That seat's index in its car's list (seatsIn(seatHere(t).car)). */
+  seatAt(t: number): number { const s = this.seatHere(t); return this.seatsIn(s.car).indexOf(s); }
+  /** The car they're in at t: where their last move took them (from when they set off), else the one they boarded. */
+  carAt(t: number): number { const p = this.placeAt(t); return 'seat' in p ? p.seat.car : p.car; }
+  /** The seat they're sitting in at t, or null while they walk or stand: the boarding seat until the first move, then
+   *  each move's seat once its walk is over. */
+  seatedIn(t: number): { car: number; seat: number } | null {
     let last: { t: number; to: Place } | undefined;
     for (const m of this.moves) if (m.t <= t) last = m;
-    if (!last) return this.seat;
+    if (!last) return { car: this.car, seat: this.seat };
     if (t < last.t + this.walkLength(last) || !('seat' in last.to)) return null;
-    return this.seats.indexOf(last.to.seat);
+    const st = last.to.seat; return { car: st.car, seat: this.seatsIn(st.car).indexOf(st) };
   }
-  /** Their moves, for the save: each a time and a seat's index, or a spot. */
-  get moved(): Move[] { return this.moves.map(m => ({ t: m.t, ...('seat' in m.to ? { seat: this.seats.indexOf(m.to.seat) } : { spot: m.to.id }) })); }
-  /** Where they are in their car once the moves before t are over: a seat, or a spot. */
+  /** Their moves, for the save: each a time, a car, and a seat's index in it or a spot's id. */
+  get moved(): Move[] {
+    return this.moves.map(m => 'seat' in m.to ? { t: m.t, car: m.to.seat.car, seat: this.seatsIn(m.to.seat.car).indexOf(m.to.seat) } : { t: m.t, car: m.to.car, spot: m.to.id });
+  }
+  /** Where they are in their train once the moves before t are over: a seat, or a spot. */
   placeAt(t: number): Place {
     let p: Place = { seat: this.seats[this.seat]! };
     for (const m of this.moves) if (m.t <= t) p = m.to;
     return p;
   }
-  /** The seats of their car free from t to the end of the ride: nobody holds them from then on (the crowd, planned with
-   *  the passenger's first seat kept for them, never comes to one), and not the one they're in. */
-  freeAt(t: number): number[] {
+  /** The seats of car k (the one they're in at t, unless asked) free from t to the end of the ride: nobody holds them
+   *  from then on (the crowd, planned with the passenger's first seat kept for them, never comes to one), and not the
+   *  one they're in. */
+  freeAt(t: number, k = this.carAt(t)): number[] {
     // (the seat they boarded to among them once they've left it: the crowd never takes it)
     const here = this.placeAt(t), held = new Set<number>();
-    if ('seat' in here) held.add(this.seats.indexOf(here.seat));
-    for (const tr of this.passengers.trips) if (tr.car === this.car && tr.seat >= 0 && tr.holdTo > t) held.add(tr.seat);
-    return freeSeats(this.unit, this.car, held);
+    if ('seat' in here && here.seat.car === k) held.add(this.seatsIn(k).indexOf(here.seat));
+    for (const tr of this.passengers.trips) if (tr.car === k && tr.seat >= 0 && tr.holdTo > t) held.add(tr.seat);
+    return freeSeats(this.unit, k, held);
   }
-  /** The places to stand in their car (src/sim/inside.ts standSpots: each with its id). */
-  get spots(): Spot[] { return standSpots(this.unit, this.car); }
   /** Whether they can set off at t: seated on the way (after boarding, a little before standing at the end), not
    *  already walking. */
   canMove(t: number): boolean {
@@ -553,16 +566,20 @@ export class Journey {
     const i = this.moves.indexOf(m), from = i > 0 ? this.moves[i - 1]!.to : { seat: this.seats[this.seat]! };
     return carWalk(this.unit, from, m.to)?.at(-1)?.t ?? 0;
   }
-  /** Walk at t to a free seat (its index) or a spot to stand in their car (its id, `spots`); false where they
-   *  can't: not seated on the way, the seat taken, the walk not over before they stand at the end. A move earlier than
-   *  the last (after going back in time) replaces those after it. */
-  moveTo(t: number, to: { seat: number } | { spot: number }): boolean {
+  /** Walk at t to a free seat (its index in its car) or a spot to stand (its id, `spotsIn`), in the car they're in or
+   *  another of their unit (`car`; the one they're in at t if not given); false where they can't: not seated on the
+   *  way, the seat taken, another unit (no way through), the walk not over before they stand at the end. A move
+   *  earlier than the last (after going back in time) replaces those after it. */
+  moveTo(t: number, to: ({ seat: number } | { spot: number }) & { car?: number }): boolean {
     const kept = this.moves.filter(m => m.t < t), was = this.moves;
     this.moves = kept;
     const ok = (() => {
       if (!this.canMove(t)) return false;
-      const place: Place | undefined = 'seat' in to ? (this.seats[to.seat] ? { seat: this.seats[to.seat]! } : undefined) : this.spots[to.spot];
-      if (!place || ('seat' in to && !this.freeAt(t).includes(to.seat))) return false;
+      const k = to.car ?? this.carAt(t);
+      if (k < 0 || k >= this.unit.cars) return false;
+      const seats = this.seatsIn(k);
+      const place: Place | undefined = 'seat' in to ? (seats[to.seat] ? { seat: seats[to.seat]! } : undefined) : this.spotsIn(k)[to.spot];
+      if (!place || ('seat' in to && !this.freeAt(t, k).includes(to.seat))) return false;
       const walk = carWalk(this.unit, this.placeAt(t), place);
       if (!walk || t + walk.at(-1)!.t > this.tStand - 2) return false;
       this.moves.push({ t, to: place });
@@ -585,11 +602,12 @@ export class Journey {
     this.tArrived = this.alightWalk(this.stops[this.stops.length - 1]!, from);
   }
 
-  private doorFor(seat: Seat): number { return this.doorAt(seat.u); }
-  /** The door nearest a place along their car (u from the car's middle), from the train's middle. */
-  private doorAt(u: number): number {
+  private doorFor(seat: Seat): number { return this.doorAt(seat.u, seat.car); }
+  /** The door nearest a place along car k (u from the car's middle; the boarding car's if not given), from the train's
+   *  middle. */
+  private doorAt(u: number, k = this.car): number {
     const d = this.unit.doors.reduce((a, b) => (Math.abs(b - u) < Math.abs(a - u) ? b : a));
-    return d + carMiddle(this.unit, this.car);
+    return d + carMiddle(this.unit, k);
   }
   /** Where the passenger waits for the train on frame f: back from the edge, a little past their door. */
   private waitSpot(f: PlatformFrame, seat: Seat): { u: number; v: number } { return { u: this.doorFor(seat) + 3.2, v: sgn(f.side) * (EDGE + onPf(f.depth, 2.4)) }; }
@@ -691,7 +709,8 @@ export class Journey {
 
   /** From standing up at the last stop (or from where they stand) to walking clear on its platform: when they've arrived. */
   private alightWalk(st: Stop, from: Place): number {
-    const i = this.stops.length - 1, side = sgn(st.side), out = yawTo(0, side), sm = carMiddle(this.unit, this.car);
+    const k = 'seat' in from ? from.seat.car : from.car;
+    const i = this.stops.length - 1, side = sgn(st.side), out = yawTo(0, side), sm = carMiddle(this.unit, k);
     const aisle = this.unit.aisleV;
     let t = this.tStand, su: number;
     if ('seat' in from) {
@@ -705,7 +724,7 @@ export class Journey {
       this.key(t, 'train', i, su, from.v, EYE_STAND, toAisle, false);
       if (Math.abs(from.v - aisle) > 0.05) { t += Math.abs(from.v - aisle) / WALK; this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true); }
     }
-    const door = this.doorAt(su - sm);
+    const door = this.doorAt(su - sm, k);
     const dir = door >= su ? 0 : Math.PI, vest = this.unit.entry - this.unit.floor, stair = this.stairFor(door - sm);
     t += 0.5; this.key(t, 'train', i, su, aisle, EYE_STAND, dir, true);
     if (stair) {
@@ -1045,7 +1064,7 @@ export function blankSnapshot(): Snapshot {
 }
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 /** A move in the train, as saved: when, and to a seat (its index in their car) or a spot. */
-export type Move = { t: number } & ({ seat: number } | { spot: number });
+export type Move = { t: number; car: number } & ({ seat: number } | { spot: number });
 export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number; /** whether it began with the walk in */ walkIn?: boolean; /** their moves in the train (Walk the train) */ moves?: Move[] }

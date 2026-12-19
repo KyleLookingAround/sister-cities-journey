@@ -28,9 +28,17 @@ for (const u of UNITS) test(`${u.name}: from an aisle seat on the left to a wind
   assert.deepEqual(carWalk(u, { seat: from }, { seat: to }), keys, 'the same walk every time');
 });
 
-test('no walk to another car (slice 2), none on a double-deck unit (its stairs: slice 5)', () => {
+test('through the gangways to another car of the unit, never into another unit; none on a double-deck unit (its stairs: slice 5)', () => {
   const u = UNITS[0]!, a = seatsOf(u, 1)[0]!, b = seatsOf(u, 2)[0]!;
-  assert.equal(carWalk(u, { seat: a }, { seat: b }), null);
+  const w = carWalk(u, { seat: a }, { seat: b })!;
+  assert.ok(w, 'from car 1 to car 2 of one unit');
+  const along = w.filter(k => k.h === EYE_STAND).map(k => k.u);
+  assert.ok(Math.min(...along) <= a.u + carMiddle(u, 1) + 0.01 && Math.max(...along) >= b.u + carMiddle(u, 2) - 0.01, 'along the train from the one to the other');
+  assert.ok(w.at(-1)!.seated && Math.abs(w.at(-1)!.u - (b.u + carMiddle(u, 2) + 0.12 * b.facing)) < 1e-6, 'and sat in the other car\'s seat');
+  const pair = unitFor({ unit: 'Class 195', cars: 4, kind: 'stopping', operator: 'Northern', lang: 'en-GB' } as Parameters<typeof unitFor>[0]);
+  assert.deepEqual(pair.units, [2, 2]);
+  assert.ok(carWalk(pair, { seat: seatsOf(pair, 0)[0]! }, { seat: seatsOf(pair, 1)[0]! }), 'inside one 195');
+  assert.equal(carWalk(pair, { seat: seatsOf(pair, 1)[0]! }, { seat: seatsOf(pair, 2)[0]! }), null, 'not from one 195 to the other');
   const dd = unitFor({ operator: 'SBB', unit: 'KISS', cars: 4, lang: 'de-CH' } as Parameters<typeof unitFor>[0]);
   if (dd.decks > 1) assert.equal(carWalk(dd, { seat: seatsOf(dd, 1)[0]! }, { seat: seatsOf(dd, 1)[1]! }), null);
 });

@@ -126,7 +126,7 @@ export function buildAboard(d: AboardDeps) {
     started(): void { started = true; },
     stopped(): void { started = false; vf.close(); },
     /** Each frame, after the eyes are placed: the viewfinder's zoom, the guard, and what's being looked at. */
-    frame(T: number, snap: Snapshot, real: number, car: THREE.Object3D | null): void {
+    frame(T: number, snap: Snapshot, real: number, carGroup: (k: number) => THREE.Object3D | null): void {
       lastT = T; snapNow = snap;
       if (vf.isOpen() && zoom !== 1) { d.camera.fov = d.camera.fov / zoom; d.camera.updateProjectionMatrix(); }
       if (!j) return;
@@ -137,6 +137,7 @@ export function buildAboard(d: AboardDeps) {
         if (!plan && guard) { guard.dispose(); guard = null; }
       }
       if (plan && guard) {
+        const car = carGroup(plan.car);
         if (car && guard.group.parent !== car) car.add(guard.group);
         guardAt(plan, T, shownAt, pose);
         guard.update(pose, j.unit.floor, real);

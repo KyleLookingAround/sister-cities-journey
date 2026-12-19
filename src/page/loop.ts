@@ -155,22 +155,24 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // views keep the daylight and the hillside the train has gone into
     const tn = tunnelsFor(pg.j);
     // (on a platform underground, a metro's station hall: its own light, and the world above hidden)
-    const sHere = pg.snap.pax.where === 'train' ? pg.snap.s + (tv.cars[pg.j.car]?.mid ?? 0) : pg.j.frames[pg.snap.pax.frame]?.at ?? pg.snap.s, inHall = tn.inHall(sHere);
+    // (the car they're in: where they walk along the train takes them, Walk the train)
+    const inCar = pg.snap.pax.where === 'train' ? Math.max(0, Math.min(pg.j.unit.cars - 1, Math.round(pg.snap.pax.u / pg.j.unit.car + (pg.j.unit.cars - 1) / 2))) : pg.j.car;
+    const sHere = pg.snap.pax.where === 'train' ? pg.snap.s + (tv.cars[inCar]?.mid ?? 0) : pg.j.frames[pg.snap.pax.frame]?.at ?? pg.snap.s, inHall = tn.inHall(sHere);
     const dark = pg.snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - pg.outside.blend);
     // the eyes: a natural look for each place, kept where the player leaves it
-    const p = pg.snap.pax, seat = pg.j.seats[pg.j.seatAt(pg.T)]!;
+    const p = pg.snap.pax, seat = pg.j.seatHere(pg.T);
     const placeName = p.where === 'world' || (pg.stepI === 0 && pg.T < pg.j.tReady - 0.8) || pg.snap.phase === 'boarding' || pg.snap.phase === 'alighting' ? 'walk' : pg.snap.phase === 'seated' ? 'seated' : pg.snap.phase === 'arrived' ? 'arrived' : 'platform';
     const side = pg.j.frames[p.frame]?.side === 'right' ? 1 : -1;
     const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;
     // (in the best seat, the front row of the leading car, UnitSpec.best: straight ahead, through the windscreen)
     let frontU = -Infinity; if (pg.j.frontKept >= 0) for (const q of pg.j.seats) frontU = Math.max(frontU, q.u);
-    const best = seated && pg.j.frontKept === pg.j.car && seat.facing > 0 && seat.u > frontU - 0.5;
+    const best = seated && pg.j.frontKept === seat.car && seat.facing > 0 && seat.u > frontU - 0.5;
     const restYaw = placeName === 'platform' ? side * 70 * DEG : best ? 0 : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
     const restPitch = placeName === 'platform' ? -2 * DEG : best ? -3 * DEG : seated ? -6 * DEG : -4 * DEG;
     // window and ahead, for double-tap and the HUD: the window is the track from the platform, the glass when seated
     pg.rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
     if (!pg.started) { idle += real; if (pg.rig.moves === 0) pg.rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
-    const car = tv.cars[pg.j.car]!;
+    const car = tv.cars[inCar]!;
     if (p.where === 'world') pg.walkDeckFor(pg.j);
     pg.rig.update(p, pg.j.frames, car.group, car.mid, pg.j.unit.floor, p.where === 'world' ? pg.walkInGround(pg.j) : pg.ground, pg.snap.v, real);
     // the player's own figure, where the eyes are, for the outside view (never in first person)
@@ -189,7 +191,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
       else { outsideAt.copy(pg.camera.position); outsideAt.y -= 0.5; pg.outside.apply(pg.camera, outsideAt, pg.rig.forward.x, pg.rig.forward.z, false, pg.ground, real, pg.clearance); }
     }
     if (pose) { pg.camera.position.set(pose[0]!, pose[1]!, pose[2]!); pg.camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
-    pg.aboard.frame(pg.T, pg.snap, real, car.group);
+    pg.aboard.frame(pg.T, pg.snap, real, k => tv.cars[k]?.group ?? null);
     pg.followPapers(pg.T);
     // the Daily journey ridden far enough (on its last train, three quarters of the way, src/sim/daily.ts): a day of the streak
     if (pg.onDaily && pg.started && !pg.dailyNoted && pg.lastStep() && riddenEnough(pg.T, pg.j.tSeated, pg.j.tArrived)) {

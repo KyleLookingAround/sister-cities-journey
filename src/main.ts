@@ -366,7 +366,7 @@ const openReport = (from?: Sheet): void => openReportOf(page, from);
 if (resumable) {
   choose(resumable.run); if (resumable.step) enterStep(resumable.step);
   // their moves in the train (Walk the train), made again where they were
-  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { spot: m.spot });
+  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { car: m.car, seat: m.seat } : { car: m.car, spot: m.spot });
   T = Math.max(0, Math.min(resumable.t, trips.trip.steps[trips.stepI]!.end)); start.setResume(T > 1 || trips.stepI > 0); nextSay = trips.j.announcements.findIndex(a => a.t > T); legs.skipped(T);
 } else choose(undefined);
 refreshStart();
