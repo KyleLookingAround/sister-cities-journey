@@ -105,6 +105,8 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 
 - **Go to what you saw, `planTo`** (the coordinator, 18 December): a sight's ways in one search, each station within an hour's walk an end with its walk as the last step; 131 ms at most over 100 sights round Great Britain's skeleton (68 planned, 30 too far, 2 no train). The onward stream builds the card on it; the descriptions files (slice 3) are next.
 
+- **Trains that double back** (area-review via the coordinator, 18 December): Gare de Lyon to Lausanne at noon changed at Lyon Part-Dieu onto Lyria's "Culoz to Nice-Ville" for Genève in 33 minutes (the real lines take 82 and 89, condensed). Its relation lists several routes' stops as one, its body 2,427 km. 66 of the skeleton's 12,520 trains double back (32 French, 14 Japanese); the page no longer runs them and the next build skips them (`skipped.back`). A plain speed guard wouldn't have caught it (111 km in a straight line in 33 minutes, while a condensed TGV runs Paris to Lyon at 497 km/h by the same measure), so the guard is on the calls' shape.
+
 ## Suggestions
 
 - A pick-up-only and set-down-only flag for calls, for sleepers and international trains that don't carry local passengers.

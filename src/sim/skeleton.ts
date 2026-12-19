@@ -254,6 +254,20 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   return net;
 }
 
+/** Whether a train's calls double back: one comes back within 5 km of an earlier call after the train has been more than
+ *  60 km from it in between (Lyria's "Culoz to Nice-Ville", whose map relation lists the stops of several routes as one:
+ *  Lyon Part-Dieu to Genève, then back past Lyon to Marseille and Nice). Nobody rides such a train, so it isn't run; a
+ *  loop line never goes that far from where it comes back to. */
+export const BACK = { near: 5, far: 60 };
+export function doublesBack(at: LatLon[]): boolean {
+  const km = (a: LatLon, b: LatLon): number => Math.hypot((b.lat - a.lat) * 111.32, (b.lon - a.lon) * 111.32 * Math.cos(a.lat * Math.PI / 180));
+  for (let i = 0; i < at.length - 2; i++) {
+    let far = 0;
+    for (let j = i + 1; j < at.length; j++) { const d = km(at[i]!, at[j]!); if (far > BACK.far && d < BACK.near) return true; far = Math.max(far, d); }
+  }
+  return false;
+}
+
 /** Through trains waiting for a line beyond their own (a skeleton pattern's `then` onto a country not yet folded in). */
 const WAITING = new WeakMap<NetworkDef, { idx: SkeletonIndexDef; p: SkeletonPatternDef; stations: string[] | null }[]>();
 
@@ -305,6 +319,8 @@ function foldPattern(net: NetworkDef, idx: SkeletonIndexDef, p: SkeletonPatternD
   const lang = p.lang ?? (cc ? idx.countries[cc]?.lang : undefined) ?? net.operators[operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
   const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep, only]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}), ...(only ? { only: only === 1 ? 'pick-up' as const : 'set-down' as const } : {}) }));
   if (calls.some(c => !net.places[c.place])) return false;
+  // (a train whose calls double back, from a relation listing two routes' stops as one, isn't run: tools/build-network.mjs)
+  if (doublesBack(calls.map(c => net.places[c.place]!))) return true;
   const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
   const announcements: AnnouncementDef[] = T ? [
     { when: { board: true }, lang, text: fill(T.board, { op: operator, to: p.headsign, calls: listOf(names, T.and) }) },
