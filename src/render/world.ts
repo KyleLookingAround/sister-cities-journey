@@ -92,8 +92,9 @@ const START_BASE = 12000;   // m round the start: the base's chunks loaded befor
 const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round each point ahead, and those the camera must have (the line's sections build within 3.2 km)
 /** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
 const RAIL_PAD = 300;
-/** m the camera moves between two looks that counts as a jump (a step, a chosen moment), not a ride. */
-const JUMP = 300;
+/** m the camera moves between two looks that counts as a jump (a step, a chosen moment), not a ride: more than the
+ *  fastest ride covers in a slow look (16 times on a phone at a frame a second is under 1.5 km). */
+const JUMP = 3000;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
 /** ms before a base chunk given up after its tries is asked for again. */
 const GIVEN_UP_RETRY = 60000;
