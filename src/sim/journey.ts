@@ -506,12 +506,23 @@ export class Journey {
   // ---- Walk the train (docs/decisions/ADR-2026-12-18-walk-the-train.md): moving in their own car ----
   /** Their moves in the train: when, and to which seat or spot of their car (u from the car's middle, v across). */
   private moves: { t: number; to: Place }[] = [];
+  /** Counts the changes to their moves, so a view that follows them (the guard, the papers) knows to look again. */
+  revision = 0;
   /** The seat they're in at t (the last they sat in, while they walk or stand): the one they boarded to (`seat`), or
    *  the last they moved to. Every caller that wants the present asks with its own t (the page's T). */
   seatAt(t: number): number {
     let s = this.seat;
     for (const m of this.moves) if (m.t <= t && 'seat' in m.to) s = this.seats.indexOf(m.to.seat);
     return s;
+  }
+  /** The seat they're sitting in at t (its index), or null while they walk or stand: the boarding seat until the
+   *  first move, then each move's seat once its walk is over. */
+  seatedIn(t: number): number | null {
+    let last: { t: number; to: Place } | undefined;
+    for (const m of this.moves) if (m.t <= t) last = m;
+    if (!last) return this.seat;
+    if (t < last.t + this.walkLength(last) || !('seat' in last.to)) return null;
+    return this.seats.indexOf(last.to.seat);
   }
   /** Their moves, for the save: each a time and a seat's index, or a spot. */
   get moved(): Move[] { return this.moves.map(m => ({ t: m.t, ...('seat' in m.to ? { seat: this.seats.indexOf(m.to.seat) } : { spot: m.to.id }) })); }
@@ -558,6 +569,7 @@ export class Journey {
       return true;
     })();
     if (!ok) { this.moves = was; return false; }
+    this.revision++;
     this.ride();
     return true;
   }

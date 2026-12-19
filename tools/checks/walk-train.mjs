@@ -5,8 +5,9 @@
 // the aisle and Sit puts them in the nearest free seat. The tap is a real touch on the canvas where the seat is drawn (window.__journey.seatOnScreen), not a
 // call; what follows is read from the journey (seated, its seat, where they are) and from the camera (beside the right
 // side's glass, facing out of it), and the view from the window is kept in build/check/ for the eye. Seeded: the same
-// seed gives the same crowd, the same free seats and the same walk.
-// Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/journey.ts src/render/view/camera.ts src/ui/hud.ts src/page/hud-words.ts
+// seed gives the same crowd, the same free seats and the same walk. And the guard comes to the seat they sit in now:
+// planned again from the move, beside the new seat, not the one they boarded to.
+// Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/journey.ts src/sim/guard.ts src/ui/aboard.ts src/page/carriage.ts src/render/view/camera.ts src/ui/hud.ts src/page/hud-words.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, out, slow = 1 }) {
@@ -67,6 +68,17 @@ export default async function ({ open, ok, out, slow = 1 }) {
     await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise(r => requestAnimationFrame(r)); });
     await page.screenshot({ path: join(out, 'walk-train-aisle.png') });
     ok('walk-train: up and walking, inside the car', walking.pax.walking && !walking.pax.seated && walking.pax.where === 'train' && walking.pax.h > 1.5 && Math.abs(walking.pax.v) < 1.3, JSON.stringify(walking.pax));
+    // the guard (src/sim/guard.ts): planned again from the move, they come down the aisle to the seat the passenger
+    // sits in now, not the one they boarded to, and stand in the aisle beside it to ask (read from the page's guard, its
+    // pose a few frames after jumping to when they're there)
+    const guard = await page.evaluate(async ({ m, first }) => {
+      const j = window.__journey, frames = async () => { for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); };
+      await frames(); const p = j.aboard.plan; if (!p) return { none: true };
+      j.jumpTo(p.tReach + 2); await frames();
+      return { tReach: p.tReach, moveEnd: m.t, uRow: p.uRow, pose: j.aboard.guardPose(), now: j.seatNow(), first };
+    }, { m: moved[0], first });
+    ok('walk-train: the guard comes to the seat they sit in now', !guard.none && guard.pose.phase === 'asking' && guard.pose.visible && guard.now.i === pick.i
+      && Math.abs(guard.pose.u - guard.now.u) < 1 && Math.abs(guard.pose.u - guard.first.u) > 1.5, JSON.stringify(guard));
     // on over the viaduct (the walk takes seconds; the timeline is the journey's, so jumped to, not waited for)
     // (the train's middle halfway along the viaduct: its chainage from the line's named features, the time from it)
     await page.evaluate(() => {
