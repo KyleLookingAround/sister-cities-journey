@@ -525,7 +525,8 @@ export class Journey {
   }
   /** That seat's index in its car's list (seatsIn(seatHere(t).car)). */
   seatAt(t: number): number { const s = this.seatHere(t); return this.seatsIn(s.car).indexOf(s); }
-  /** The car they're in at t: where their last move took them (from when they set off), else the one they boarded. */
+  /** The car they're headed for at t: where their last move takes them, from the moment they set off (not where they
+   *  are on the way: what's drawn follows where they stand, units.ts carUnder), else the one they boarded. */
   carAt(t: number): number { const p = this.placeAt(t); return 'seat' in p ? p.seat.car : p.car; }
   /** The seat they're sitting in at t, or null while they walk or stand: the boarding seat until the first move, then
    *  each move's seat once its walk is over. */
@@ -576,7 +577,7 @@ export class Journey {
     const ok = (() => {
       if (!this.canMove(t)) return false;
       const k = to.car ?? this.carAt(t);
-      if (k < 0 || k >= this.unit.cars) return false;
+      if (!Number.isInteger(k) || k < 0 || k >= this.unit.cars) return false;
       const seats = this.seatsIn(k);
       const place: Place | undefined = 'seat' in to ? (seats[to.seat] ? { seat: seats[to.seat]! } : undefined) : this.spotsIn(k)[to.spot];
       if (!place || ('seat' in to && !this.freeAt(t, k).includes(to.seat))) return false;

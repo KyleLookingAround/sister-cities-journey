@@ -539,6 +539,12 @@ export function cabOf(spec: UnitSpec, k: number): -1 | 0 | 1 {
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
+/** The car whose middle is nearest u along the train (from its middle): the car someone standing at u is in. */
+export function carUnder(spec: UnitSpec, u: number): number {
+  let best = 0;
+  for (let k = 1; k < spec.cars; k++) if (Math.abs(carMiddle(spec, k) - u) < Math.abs(carMiddle(spec, best) - u)) best = k;
+  return best;
+}
 
 /** The colour token a model's material paints in a livery: a token of the livery the model was built in (its operator's
  *  `<operator>-body`, `-lower`, `-band`, `-door` or `-seat`) taken as that part of this livery, so one file draws every

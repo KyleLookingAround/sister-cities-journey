@@ -6,7 +6,7 @@
 // entry is reused: nothing is allocated in the loop. Nothing here changes the journey.
 import type { Journey, Pax, Snapshot } from '../../sim/journey.ts';
 import type { CrowdEntry, Look } from '../../sim/crowd.ts';
-import { carMiddle } from '../../sim/units.ts';
+import { carMiddle, carUnder } from '../../sim/units.ts';
 import { avatarOf, type AvatarLook } from '../../sim/avatar.ts';
 
 export class Avatar {
@@ -34,7 +34,7 @@ export class Avatar {
     const e = this.entry, p: Pax = snap.pax, here = j.seatHere(snap.t), seat = j.seatAt(snap.t), st = j.passengers.seats[here.car]?.[seat];
     const seated = p.seated && snap.phase === 'seated' && !!st;
     // (the car they're in: their seat's, or where they've walked to along the train)
-    const walked = Math.max(0, Math.min(j.unit.cars - 1, Math.round(p.u / j.unit.car + (j.unit.cars - 1) / 2)));
+    const walked = carUnder(j.unit, p.u);
     e.where = 'train'; e.frame = 0; e.car = seated ? here.car : walked; e.covered = true; e.y = undefined;
     if (!this.live) { this.live = true; e.sit = seated ? 1 : 0; }
     e.sit += ((seated ? 1 : 0) - e.sit) * Math.min(1, real * 5);

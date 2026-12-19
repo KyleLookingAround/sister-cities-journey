@@ -28,6 +28,7 @@ import type { CrowdUpdate } from '../render/people/crowd.ts';
 import type { Hearing } from '../render/sound/sound.ts';
 import type { Together } from '../together.ts';
 import type { Page } from './page.ts';
+import { carUnder } from '../sim/units.ts';
 
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
 /** A sleeper's journey: its service pattern sells no short hops (minRide, src/sim/types.ts). */
@@ -156,7 +157,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     const tn = tunnelsFor(pg.j);
     // (on a platform underground, a metro's station hall: its own light, and the world above hidden)
     // (the car they're in: where they walk along the train takes them, Walk the train)
-    const inCar = pg.snap.pax.where === 'train' ? Math.max(0, Math.min(pg.j.unit.cars - 1, Math.round(pg.snap.pax.u / pg.j.unit.car + (pg.j.unit.cars - 1) / 2))) : pg.j.car;
+    const inCar = pg.snap.pax.where === 'train' ? carUnder(pg.j.unit, pg.snap.pax.u) : pg.j.car;
     const sHere = pg.snap.pax.where === 'train' ? pg.snap.s + (tv.cars[inCar]?.mid ?? 0) : pg.j.frames[pg.snap.pax.frame]?.at ?? pg.snap.s, inHall = tn.inHall(sHere);
     const dark = pg.snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - pg.outside.blend);
     // the eyes: a natural look for each place, kept where the player leaves it
