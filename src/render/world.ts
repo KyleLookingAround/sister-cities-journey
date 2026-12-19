@@ -47,6 +47,8 @@ export interface World {
   bareAt(x: number, z: number): boolean;
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
+  /** The world squares drawn now (for the checks). */
+  drawn(): string[];
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
   stats(): { tiles: number; drawCalls: number; pending: number; waiting?: Record<string, number>; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
@@ -90,6 +92,9 @@ const START_BASE = 12000;   // m round the start: the base's chunks loaded befor
 const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round each point ahead, and those the camera must have (the line's sections build within 3.2 km)
 /** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
 const RAIL_PAD = 300;
+/** m the camera moves between two looks that counts as a jump (a step, a chosen moment), not a ride: more than the
+ *  fastest ride covers in a slow look (16 times on a phone at a frame a second is under 1.5 km). */
+const JUMP = 3000;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
 /** ms before a base chunk given up after its tries is asked for again. */
 const GIVEN_UP_RETRY = 60000;
@@ -433,14 +438,15 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   /** Whether the base and its rail level are in over a box (every streamed base chunk under it, asked for if not, and a
    *  skeleton line's rule-made stretches): what a fine tile is carved against and a section stands on. */
-  const baseIn = (x0: number, z0: number, x1: number, z1: number): boolean => {
+  const baseIn = (x0: number, z0: number, x1: number, z1: number, failedIn = true): boolean => {
     let all = true;
     streamed.forEach((set, rank) => {
       const b = BASES.get(set)!, S = b.size;
       for (const k of Object.keys(b.chunks)) {
         const [i, j] = k.split('_').map(Number) as [number, number];
         if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
-        addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
+        // (a chunk that couldn't be had counts as in, at once: what waits on it goes on without it, never held)
+        addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && !(failedIn && gaveUp.has(`${set}|${k}`))) all = false;
       }
     });
     return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
@@ -448,8 +454,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   /** BASE_WAIT looks at most (BASE_LOOK ms apart) for the rail under a fine tile before it's carved anyway (a chunk given
    *  up on; the rail's coming later still carves it again: onRail). */
   const BASE_WAIT = 60, BASE_LOOK = 150;
-  const railUnder = async (key: string): Promise<void> => {
-    const [i, j] = key.split('_').map(Number) as [number, number], S = heights.fineSize;
+  const railUnder = async (key: string, S = heights.fineSize): Promise<void> => {
+    const [i, j] = key.split('_').map(Number) as [number, number];
     for (let n = 0; n < BASE_WAIT && !dead && !baseIn(i * S, j * S, (i + 1) * S, (j + 1) * S); n++) await new Promise(r => setTimeout(r, BASE_LOOK));   // cosmetic: when, not what
   };
 
@@ -509,7 +515,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
+      // (and the base under the whole square: its buildings stand on the ground they're placed on, so placed on the far
+      // tiles before the blocks there came, the Hope Valley's farms on the hill stood under the ground that came after,
+      // one run in three, 19 December)
+      p = Promise.all([...under.map(loadFine), railUnder(key, SQUARE)]).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
         if (dead || !squares.has(key)) return;
         if (t === null) { squares.delete(key); noSquare.add(key); return; }
         // (once the start is in, a square's buildings go up in the look, a few milliseconds a look: they still count as
@@ -580,7 +589,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // (the ground built a little at a time, a share of the frame a look, nearest first: after a jump or a step's world it was
     // every block and fine tile in one frame, seconds on a phone, 14 December; what's left counts as pending, and the next
     // frame looks again)
-    const still = Math.hypot(cam.x - lookedAt.x, cam.z - lookedAt.z) <= STILL; lookedAt.x = cam.x; lookedAt.z = cam.z;
+    const moved = Math.hypot(cam.x - lookedAt.x, cam.z - lookedAt.z), still = moved <= STILL, jumped = moved > JUMP; lookedAt.x = cam.x; lookedAt.z = cam.z;
     const budget = still ? Math.max(LOOK_STILL, frameMs * LOOK_SHARE) : Math.min(LOOK_MAX, Math.max(LOOK_MIN, frameMs * LOOK_SHARE));
     const until = performance.now() + budget, force = starved.map(n => still || n >= FORCED);
     const ground = terrain.update(cam.x, cam.z, until, force[0]!);
@@ -612,7 +621,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const sqWant: [string, number][] = [];
     for (const key of squareKeys) {
       const [i, j] = key.split('_').map(Number) as [number, number], d = boxDist(fx, fz, i * SQUARE, j * SQUARE, SQUARE);
-      if (d < R.squareLoad) sqWant.push([key, d]); else if (d > R.squareDrop && squares.has(key)) dropSquare(key);
+      // (riding, a square stays till it's past squareDrop, so it doesn't flicker at the edge; after a jump, those past
+      // squareLoad go, in or on their way: which squares are drawn then depends on where the camera is, not on which came
+      // in before it jumped (19 December: the Hope Valley's far farms in hope-valley-seat one run and not the next))
+      if (d < R.squareLoad) sqWant.push([key, d]); else if ((d > R.squareDrop || jumped) && squares.has(key)) dropSquare(key);
     }
     sqWant.sort((a, b) => a[1] - b[1]);
     // (the nearest few still to come asked ahead: their map's and Overture's tiles on their way while the slots are busy)
@@ -637,7 +649,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const wanted = new Set(sqWant.map(([k]) => k));
     waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
     waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
-    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting + recarve.size + reblock.size + recarving;
+    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting + recarve.size + reblock.size + recarving + buildings.nearDue;
     // (and behind while the ground or a square near the camera is still to come: the pace eases down till they're in)
     const camNear = (k: string, size: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * size, j * size, size) < NEAR_HOLD; };
     nearShort = fineWant.some(([k]) => !heights.fine.has(k) && camNear(k, F)) || sqWant.some(([k]) => !buildings.has(k) && !noSquare.has(k) && camNear(k, SQUARE));
@@ -688,7 +700,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     behind: () => held || nearShort,
     bareAt(x, z) { const b = bare.get(`${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`); return b ? bareIn(b, x, z) : heights.seaAt(x, z); },
     railIn(x0, z0, x1, z1) {
-      let all = baseIn(x0, z0, x1, z1);
+      let all = baseIn(x0, z0, x1, z1, false);
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
       // and the built world squares under it in, within the squares' reach (asked for if not; a rule-made square, tier 0's,
@@ -708,6 +720,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       }
       return all;
     },
+    drawn: () => squareKeys.filter(k => buildings.has(k)).sort(),
     addTracks(pieces) {
       const f = heights.formation; if (!f || dead) return;
       f.addPieces(pieces);

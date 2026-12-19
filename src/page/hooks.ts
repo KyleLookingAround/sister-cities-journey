@@ -132,6 +132,8 @@ export function installHooks(pg: Page): void {
     /** The player's own figure and whether it was drawn (for the checks). */
     avatar: () => ({ drawn: !!pg.people?.me && pg.people.group.visible, where: pg.avatar.entry.where, u: pg.avatar.entry.u, v: pg.avatar.entry.v, y: pg.avatar.entry.y ?? null, sit: pg.avatar.entry.sit, seat: pg.avatar.entry.seat, cam: pg.camera.position.toArray(), h: pg.onRail() ? pg.snap.pax.h : pg.legs.pax.h, count: pg.people?.drawn ?? 0 }),
     /** The tunnel round the train (src/render/line/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
+    /** The world squares drawn now (src/render/world.ts; tools/checks/order.mjs). */
+    squares: (): string[] => pg.world?.drawn() ?? [],
     tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.car]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
     /** The passenger's train's model built in Blender, once it's in (src/render/traffic/unit-model.ts), else null. */
     /** Each car's plainer seats' vertex count (built after the first frame, a few at a time: TrainView.farSeats). */

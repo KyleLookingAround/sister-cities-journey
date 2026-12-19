@@ -41,6 +41,16 @@ import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/pie
 import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
+/** A building mesh's place in the draw order, from its square and chunk (1 to 1000): where two squares' walls stand in
+ *  the same place (a building on both their files), the one drawn last wins the tie at the same depth; by the order the
+ *  squares came in, Piccadilly's concourse glass showed a blue wall behind it one run and a maroon one the next (19
+ *  December). Fixed by where, never by when. */
+function drawOrder(key: string, x: number, z: number): number {
+  let h = Math.imul(Math.round(x), 73856093) ^ Math.imul(Math.round(z), 19349663);
+  for (let k = 0; k < key.length; k++) h = Math.imul(h ^ key.charCodeAt(k), 16777619);
+  return 1 + ((h >>> 0) % 1000);
+}
+
 export { corners, decodeWorld, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
 
@@ -205,6 +215,9 @@ export class BuildingsLayer {
    *  src/render/landmark-shapes.ts): given before any square comes in. */
   skipAlso(points: { x: number; z: number }[]): void { for (const p of points) this.skip.push([p.x, p.z]); }
   has(key: string): boolean { return this.squares.has(key); }
+  /** The chunks within the near reach still to be drawn in full at the last look (src/render/world.ts counts them as
+   *  pending: a picture taken before had a station's wall behind its glass in its far colours one run and its own the next). */
+  nearDue = 0;
   get loaded(): number { return this.squares.size; }
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
@@ -393,17 +406,17 @@ export class BuildingsLayer {
    * `budget` chunks or cells built a call, and none past `until` but the first, and that only when `force` (this part
    * has waited long enough, src/render/world.ts FORCED). How many it built. */
   near(x: number, z: number, reach: number, budget = 2, until = Infinity, force = true): number {
-    let built = 0;
+    let built = 0; this.nearDue = 0;
     for (const sq of this.squares.values()) for (const c of sq.chunks) {
       const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7;
       if (d < reach && !c.full) {
-        if (built >= budget || ((built > 0 || !force) && performance.now() > until)) continue;
+        if (built >= budget || ((built > 0 || !force) && performance.now() > until)) { this.nearDue++; continue; }
         built++;
         c.full = [];
         if (c.list.length || c.chimneys.length) c.full.push(this.mesh(c.list, 'full', 'buildings', c.chimneys));
         if (!this.low) { const hg = this.hedgeMesh(c.hedges); if (hg) c.full.push(hg); }
         const bd = this.boundsMesh(c.bounds, this.low ? c.hedges : [], c.vines); if (bd) c.full.push(bd);
-        for (const m of c.full) this.group.add(m);
+        for (const m of c.full) { m.renderOrder = drawOrder(sq.key, c.x, c.z); this.group.add(m); }
       } else if (d > reach + 250 && c.full) { for (const m of c.full) this.dispose(m); c.full = null; }
       // the trees in full: each cell in or out by its distance, on High its crowns roundest within TREE_FINE (a little
       // slack either way, so a cell doesn't flicker between); the chunk's near trees made again when that changes
@@ -447,7 +460,7 @@ export class BuildingsLayer {
     const geo = geos.length === 1 ? geos[0]!.clone() : mergeGeometries(geos);
     if (!geo) return;
     geo.computeBoundingSphere();
-    const m = new THREE.Mesh(geo, this.material); m.name = 'buildings-far'; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    const m = new THREE.Mesh(geo, this.material); m.name = 'buildings-far'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = drawOrder(sq.key, 0, 0);
     this.group.add(m); sq.farBuildings = m;
   }
   /** The far trees' meshes, one set a FAR_GROUP of squares, made again for the groups a square of changed in. */

@@ -185,7 +185,8 @@ export default async function ({ open, ok, side, url }) {
         await page.evaluate(() => window.__view?.ready).catch(() => {});
         const r = await page.evaluate(async () => {
           const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -60);
-          await new Promise(res => setTimeout(res, 2500));
+          // (the world round the new place in: nothing pending three looks running, counted rather than timed)
+          for (let calm = 0, k = 0; calm < 3 && k < 240; k++) { await new Promise(res => setTimeout(res, 500)); const w = window.__view?.stats?.()?.world; calm = w && w.tiles > 0 && !w.pending ? calm + 1 : 0; }
           // the broadleaves' crowns near the line: their mean colour's green over red
           let g = 0, rr = 0, n = 0; const scene = window.__view.scene?.();
           (scene ?? { traverse() {} }).traverse(o => { if (o.isInstancedMesh && (o.name === 'trees' || o.name === 'trees-far') && o.instanceColor) { const a = o.instanceColor.array; for (let k = 0; k < a.length; k += 3) { rr += a[k]; g += a[k + 1]; n++; } } });
