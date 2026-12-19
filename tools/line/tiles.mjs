@@ -8,7 +8,8 @@
 // key is used in memory and never printed or written.
 //    node tools/line/tiles.mjs manifest <line>      the manifest, with the url if the line was uploaded
 //    node tools/line/tiles.mjs upload <line>        create the bucket if need be, upload, write the manifest
-//    node tools/line/tiles.mjs put-world <line>     a rebuild's world squares over the hosted ones, in place
+//    node tools/line/tiles.mjs put-world <line> [--skip-later]   a rebuild's world squares over the hosted ones, in place
+//                                                   (--skip-later: not those marked lidarLater)
 //    node tools/line/tiles.mjs sizes                what every line's tiles weigh, against the free plan's 1 GB
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -89,7 +90,10 @@ else if (cmd === 'upload' && line) {
   // behind; the manifest's sizes moved by the difference
   const manFile = join(root, 'src/data/regions', line, 'tiles.json'), man = JSON.parse(readFileSync(manFile, 'utf8')), folder = man.worldDir ?? 'world';
   if (!man.url?.startsWith(PUBLIC)) throw new Error(`${line}: its squares aren't in ${BUCKET} (${man.url})`);
-  const dir = join(root, 'data/tiles', line, 'world'), keys = readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => f.slice(0, -4)).sort();
+  // (--skip-later: not the squares built by rule while the EA LIDAR refused, lidarLater in their head, whose hosted
+  // copies were built with it: they stay as they are until they're built again with it)
+  const dir = join(root, 'data/tiles', line, 'world'), later = process.argv.includes('--skip-later');
+  const keys = readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => f.slice(0, -4)).filter(k => !later || !readFileSync(join(dir, `${k}.txt`), 'utf8').slice(0, 400).includes('"lidarLater"')).sort();
   const listed = new Set(man.world ?? []), stray = keys.filter(k => !listed.has(k));
   if (stray.length) throw new Error(`${line}: ${stray.length} squares the manifest doesn't list (${stray.slice(0, 5).join(' ')}): not put`);
   const key = serviceKey(); let n = 0, failed = 0, dBytes = 0, dGz = 0;
