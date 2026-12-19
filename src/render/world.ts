@@ -431,21 +431,70 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 
+  /** Whether the base and its rail level are in over a box (every streamed base chunk under it, asked for if not, and a
+   *  skeleton line's rule-made stretches): what a fine tile is carved against and a section stands on. */
+  const baseIn = (x0: number, z0: number, x1: number, z1: number): boolean => {
+    let all = true;
+    streamed.forEach((set, rank) => {
+      const b = BASES.get(set)!, S = b.size;
+      for (const k of Object.keys(b.chunks)) {
+        const [i, j] = k.split('_').map(Number) as [number, number];
+        if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
+        addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
+      }
+    });
+    return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
+  };
+  /** BASE_WAIT looks at most (BASE_LOOK ms apart) for the rail under a fine tile before it's carved anyway (a chunk given
+   *  up on; the rail's coming later still carves it again: onRail). */
+  const BASE_WAIT = 60, BASE_LOOK = 150;
+  const railUnder = async (key: string): Promise<void> => {
+    const [i, j] = key.split('_').map(Number) as [number, number], S = heights.fineSize;
+    for (let n = 0; n < BASE_WAIT && !dead && !baseIn(i * S, j * S, (i + 1) * S, (j + 1) * S); n++) await new Promise(r => setTimeout(r, BASE_LOOK));   // cosmetic: when, not what
+  };
+
   // ---- fine ground ----
-  const fineData = new Map<string, Promise<boolean>>();
+  const fineData = new Map<string, Promise<boolean>>(), fineGone = new Set<string>();   // (gone: none to be had, never waited for)
   /** A fine tile's samples, fetched once (true once they're in). */
   const loadFine = (key: string): Promise<boolean> => {
     let p = fineData.get(key);
     if (!p) {
       const load = fineUrls.get(key);
-      p = load ? load().then(t => { if (dead) return false; if (t === null || !fineData.has(key)) { fineData.delete(key); return false; } heights.addFine(key, t); return true; }) : Promise.resolve(false);
+      // (carved only once the rail beside it is in: carved against a rail level not in yet, the ground kept a bank a metre
+      // deep beside the Hope Valley's track when its squares or tiles came late, 19 December)
+      p = load ? load().then(async t => { if (dead) return false; if (t === null || !fineData.has(key)) { if (t === null) fineGone.add(key); fineData.delete(key); return false; } await railUnder(key); if (dead || !fineData.has(key)) return false; heights.addFine(key, t); return true; }, () => { fineGone.add(key); fineData.delete(key); return false; }) : Promise.resolve(false);
       fineData.set(key, p);
     }
     return p;
   };
   const fineStep = new Map<string, number>();
   /** Fine tiles to carve again, the tracks under them streamed in after them (addTracks). */
-  const recarve = new Set<string>(), reblock = new Set<string>(); let recarveTimer: ReturnType<typeof setTimeout> | null = null;
+  const recarve = new Set<string>(), reblock = new Set<string>(); let recarveTimer: ReturnType<typeof setTimeout> | null = null, recarving = 0;
+  /** The fine tiles and blocks already in, carved before something they're carved against came (tracks streamed after
+   *  their ground, or the rail level beside them in a later base chunk): carved again, their fine samples again from
+   *  the loader (the browser's cache has them). Gathered a moment (they come in many small batches); counted in
+   *  pending, so nothing reads as settled while a carve is due (19 December: with the squares or the fine tiles late,
+   *  a tile carved against a rail level not in yet kept a bank a metre deep beside the Hope Valley's track). */
+  const carveAgain = (fine: Iterable<string>, blocks: Iterable<string>): void => {
+    for (const key of fine) if (heights.fine.has(key)) recarve.add(key);
+    for (const key of blocks) if (heights.near.has(key)) reblock.add(key);
+    if ((recarve.size || reblock.size) && !recarveTimer) recarveTimer = setTimeout(() => {   // cosmetic: when, not what
+      recarveTimer = null; const keys = [...recarve]; recarve.clear();
+      if (!dead) terrain.redrawBlocks(reblock); reblock.clear();
+      for (const key of keys) {
+        const load = fineUrls.get(key); if (!load) continue;
+        recarving++;
+        void load().then(t => { if (dead || t === null || !heights.fine.has(key)) return; heights.addFine(key, t); if (fineStep.has(key)) terrain.showFine(key, fineStep.get(key), true); }).catch(() => {}).finally(() => { recarving--; });
+      }
+    }, 400);
+  };
+  // the rail level beside a fine tile or block in after it was carved (a later base chunk's rail): carved again
+  heights.onRail = (x0, z0, x1, z1) => {
+    const S = heights.fineSize, B = heights.nearSize, R = 60, fine: string[] = [], blocks: string[] = [];
+    for (const key of heights.fine.keys()) { const [i, j] = key.split('_').map(Number) as [number, number]; if ((i + 1) * S >= x0 - R && i * S <= x1 + R && (j + 1) * S >= z0 - R && j * S <= z1 + R) fine.push(key); }
+    for (const key of heights.near.keys()) { const [i, j] = key.split(',').map(Number) as [number, number]; if ((i + 1) * B >= x0 - R && i * B <= x1 + R && (j + 1) * B >= z0 - R && j * B <= z1 + R) blocks.push(key); }
+    carveAgain(fine, blocks);
+  };
   const dropFine = (key: string) => { terrain.hideFine(key); fineStep.delete(key); heights.dropFine(key); fineData.delete(key); };
 
   // ---- squares ----
@@ -588,7 +637,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const wanted = new Set(sqWant.map(([k]) => k));
     waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
     waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
-    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting;
+    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting + recarve.size + reblock.size + recarving;
     // (and behind while the ground or a square near the camera is still to come: the pace eases down till they're in)
     const camNear = (k: string, size: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * size, j * size, size) < NEAR_HOLD; };
     nearShort = fineWant.some(([k]) => !heights.fine.has(k) && camNear(k, F)) || sqWant.some(([k]) => !buildings.has(k) && !noSquare.has(k) && camNear(k, SQUARE));
@@ -639,15 +688,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     behind: () => held || nearShort,
     bareAt(x, z) { const b = bare.get(`${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`); return b ? bareIn(b, x, z) : heights.seaAt(x, z); },
     railIn(x0, z0, x1, z1) {
-      let all = true;
-      streamed.forEach((set, rank) => {
-        const b = BASES.get(set)!, S = b.size;
-        for (const k of Object.keys(b.chunks)) {
-          const [i, j] = k.split('_').map(Number) as [number, number];
-          if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
-          addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
-        }
-      });
+      let all = baseIn(x0, z0, x1, z1);
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
       // and the built world squares under it in, within the squares' reach (asked for if not; a rule-made square, tier 0's,
@@ -657,7 +698,15 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         const k = `${i}_${j}`; if (!worldUrls.has(k) || ruleMade.has(k) || bare.has(k) || noSquare.has(k) || boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE) > R.squareLoad) continue;   // (beyond the squares' reach they'd be dropped as soon as made)
         void loadSquare(k); urgent.add(k); all = false;
       }
-      return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
+      // and the fine tiles under it that will be drawn (within their reach of the camera): a section is built once on
+      // the ground it reads, so built on the blocks before its fine tile came, a platform's or a retaining wall's foot
+      // stood on the coarser ground and stayed there (19 December, the Hope Valley with its fine tiles late)
+      const FS = heights.fineSize;
+      for (let i = Math.floor((x0 - RAIL_PAD) / FS); i <= Math.floor((x1 + RAIL_PAD) / FS); i++) for (let j = Math.floor((z0 - RAIL_PAD) / FS); j <= Math.floor((z1 + RAIL_PAD) / FS); j++) {
+        const k = `${i}_${j}`; if (heights.fine.has(k) || !fineUrls.has(k) || fineGone.has(k) || boxDist(cam.x, cam.z, i * FS, j * FS, FS) >= R.fineShow) continue;
+        void loadFine(k); all = false;
+      }
+      return all;
     },
     addTracks(pieces) {
       const f = heights.formation; if (!f || dead) return;
@@ -673,17 +722,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
           for (let q = 0; q <= n; q++) { const x = a.x + (b.x - a.x) * q / n, z = a.z + (b.z - a.z) * q / n; for (const dx of [-R, R]) for (const dz of [-R, R]) { again.add(`${Math.floor((x + dx) / S)}_${Math.floor((z + dz) / S)}`); blocks.add(`${Math.floor((x + dx) / B)},${Math.floor((z + dz) / B)}`); } }
         }
       }
-      // (gathered a moment: the tracks stream in many small batches)
-      for (const key of again) if (heights.fine.has(key)) recarve.add(key);
-      for (const key of blocks) if (heights.near.has(key)) reblock.add(key);
-      if ((recarve.size || reblock.size) && !recarveTimer) recarveTimer = setTimeout(() => {   // cosmetic: when, not what
-        recarveTimer = null; const keys = [...recarve]; recarve.clear();
-        if (!dead) terrain.redrawBlocks(reblock); reblock.clear();
-        for (const key of keys) {
-          const load = fineUrls.get(key); if (!load) continue;
-          void load().then(t => { if (dead || t === null || !heights.fine.has(key)) return; heights.addFine(key, t); if (fineStep.has(key)) terrain.showFine(key, fineStep.get(key), true); }).catch(() => {});
-        }
-      }, 400);
+      carveAgain(again, blocks);
     },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
