@@ -70,7 +70,7 @@ Older, not checked again since:
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
 - Ground cut wrong beside the track when a tile host is slow (Hope Valley near Edale: a bare earth bank from the seat, the far farms missing); the run still reports settled, so it varies between runs (round 53): world-on-device.
-- Platform track and edges built in a different place from run to run (Victoria platform 9, Paddington platform 15: the track and the coping about a metre over, roof and people the same; Stockport's concourse glass blue or brown), with the camera in the same place facing the same way (round 53): world-on-device, the same family as Hope Valley's ground.
+- Views that flipped between runs (Victoria and Paddington platforms: the camera looking idly round before the start; Stockport's concourse glass: two walls z-fighting; Hope Valley's farms: buildings placed before their base) (round 53): world-on-device, fixes in 2e5afc89, fb39dad0, 2341620e, to retake.
 
 ## Suggestions
 
