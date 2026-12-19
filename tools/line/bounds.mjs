@@ -10,6 +10,8 @@
 //                                                                    from where it's hosted; with --upload put back in
 //                                                                    the folder its manifest serves (worldDir, left as
 //                                                                    it is) in Supabase Storage
+//    ... --local                                                     only the squares a rebuild wrote to data/tiles/<line>/
+//                                                                    world/, in place there (nothing hosted read)
 //    ... --gates                                                     only the gates and stiles (G lines) made again,
 //                                                                    every other line kept as it is
 //    node tools/line/bounds.mjs --all [--upload]                     every line in data/lines/, and the bundled sets
@@ -141,6 +143,12 @@ async function runLine(line, upload) {
   if (!man.world?.length) { console.log(`${line}: no world squares`); return; }
   mkdirSync(dir, { recursive: true });
   const after = new Map();
+  // --local: only the squares a rebuild has written here (tools/osm-to-world.mjs --rebuild), in place; nothing hosted read
+  if (LOCAL) {
+    const keys = man.world.filter(k => existsSync(join(dir, `${k}.txt`)));
+    await runSet(line, rec.region, keys, async k => readFileSync(join(dir, `${k}.txt`), 'utf8'), (k, t) => writeFileSync(join(dir, `${k}.txt`), t));
+    console.log(`${line}: ${keys.length} squares in data/tiles/${line}/world/ made again in place`); return;
+  }
   const read = async key => {
     // (a copy here only when not uploading: what's hosted may be newer, another stream's lines with it)
     const f = join(dir, `${key}.txt`); if (!upload && existsSync(f)) return readFileSync(f, 'utf8');
@@ -178,7 +186,7 @@ async function runBundled() {
   }
 }
 
-const upload = args.includes('--upload'), GATES_ONLY = args.includes('--gates');
+const upload = args.includes('--upload'), GATES_ONLY = args.includes('--gates'), LOCAL = args.includes('--local');
 let lines = opts('--line');
 if (args.includes('--all')) lines = readdirSync(join(root, 'data/lines')).filter(f => f.endsWith('.json') && !f.startsWith('_')).map(f => f.slice(0, -5));
 if (!lines.length && !args.includes('--bundled') && !args.includes('--all')) { console.error('usage: node tools/line/bounds.mjs --line <id> [--upload] | --all [--upload] | --bundled'); process.exit(1); }

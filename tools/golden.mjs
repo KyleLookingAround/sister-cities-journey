@@ -27,7 +27,8 @@
 // references no view names any more. --quick renders only the views marked quick (about a third). --jobs: pages at once.
 // --twice renders every view a second time on fresh pages (into twice/) and compares the two shots: any that differ beyond
 // noise, or were taken from another place, are unstable, never accepted, and make the exit code 1.
-// Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, GOLDEN_OUT writes elsewhere.
+// --local-tiles serves a hosted set's world squares from data/tiles/<set>/world/ where they're built (a rebuild not yet
+// uploaded), and says which views had any. Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, GOLDEN_OUT writes elsewhere.
 import { chromium } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -115,6 +116,14 @@ async function renderAll(dir, results) {
       // only the view: no HUD, panels, cards or captions
       addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'body > :not(canvas) { visibility: hidden !important; }'; document.head.append(s); });
     }, cfg);
+    // --local-tiles: a hosted set's world squares from data/tiles/<set>/world/ where one is built there (a rebuild before
+    // its upload: render with and without to see it), the squares served so listed
+    const served = new Set();
+    if (has('local-tiles')) await ctx.route(/\/window-seat-tiles\/([^/]+)\/world[^/]*\/(-?\d+_-?\d+)\.txt$/, (route, req) => {
+      const [, set, key] = req.url().match(/\/window-seat-tiles\/([^/]+)\/world[^/]*\/(-?\d+_-?\d+)\.txt$/), f = join(root, 'data/tiles', set, 'world', key + '.txt');
+      if (!existsSync(f)) return route.continue();
+      served.add(`${set}/${key}`); return route.fulfill({ body: readFileSync(f), contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' } });
+    });
     const page = await ctx.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const opened = Date.now();
@@ -191,6 +200,7 @@ async function renderAll(dir, results) {
         // where the shot was taken from: the train, the moment and the camera, kept with the reference to tell a moved shot from a changed look
         const cam = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [c.x, c.y, c.z].map(n => Math.round(n * 10) / 10) : null; });
         await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
+        if (served.size) console.log(`  ${v.id}: ${served.size} local squares so far (${[...new Set([...served].map(k => k.split('/')[0]))].join(', ')})`);
         results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0), run: placed.run, at: Math.round(placed.t * 10) / 10, cam });
         writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam }) + '\n');
         console.log(`  ${v.id}: t ${Math.round(placed.t)} of ${Math.round(placed.duration)}${placed.found ? '' : ' (moment not found)'}${settled ? '' : ' (not settled)'}, ${((Date.now() - v0) / 1000).toFixed(0)} s`);

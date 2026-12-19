@@ -5,14 +5,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plan, routeFor, sleepersFrom } from '../src/sim/network.ts';
-import { platformRef, shapeOf } from '../src/sim/seat.ts';
+import { platformRef, seatOnPlatforms, shapeOf } from '../src/sim/seat.ts';
 import { platformFit, platformNamed } from '../src/sim/platform.ts';
 import { dressStations } from '../src/sim/tier0.ts';
 import { EDGE } from '../src/sim/units.ts';
 import { Track } from '../src/sim/route.ts';
 import { toLatLon } from '../src/sim/geo.ts';
 import { partsOf, routeOf, skeletonNet } from './skeleton-net.ts';
-import type { PlatformDef, RouteDef } from '../src/sim/types.ts';
+import type { PlaceFileDef, PlatformDef, RailLegDef, RouteDef } from '../src/sim/types.ts';
 
 // (metres as [lat, lon] round 0, 0 for the made-up platforms: 1e-5 degrees about a metre)
 const m = (x: number, y: number): [number, number] => [y * 1e-5, x * 1e-5], xy = (q: [number, number]): [number, number] => [q[1] * 1e5, q[0] * 1e5];
@@ -91,3 +91,18 @@ test('a track already beside its platform stays where the map has it: Cork Kent\
   // (the shed is spanned along the running track inside it: src/render/line/stations.ts, trackRun, 40 m at least)
   assert.ok(run >= 70, `${Math.round(run)} m of track under the shed`);
 });
+
+test('a track 4.3 m off a platform mapped as one wide area is eased to the edge beside it, not to half the area\'s width', () => {
+  // (Zug's "5;6": one outline round two platforms, 90 m across; the track along its south edge 4.3 m off it was taken 46 m
+  // out, half its shape's width from its middle, and stood 51 m from it)
+  // (its edge beside the track mapped with many points, so its shape's middle is near that edge and its half-width
+  // the far edge's)
+  const near: [number, number][] = []; for (let x = 200; x >= -200; x -= 10) near.push(m(x, 89));
+  const pl = { id: 'p', name: 'P', lat: 0, lon: 0, region: 'x', lang: 'de-CH', platforms: [{ id: '5;6', outline: [m(-200, -1), m(200, -1), ...near] }] } as unknown as PlaceFileDef;
+  const track: [number, number][] = []; for (let x = -800; x <= 800; x += 20) track.push(m(x, 89 + 4.3));
+  const leg = { track, calls: [{ place: 'p', at: 800 }] } as unknown as RailLegDef;
+  seatOnPlatforms(leg, { p: pl }, { lat: 0, lon: 0 });
+  const y = xy(leg.track[40]!)[1];
+  assert.ok(Math.abs(y - 89 - EDGE) < 0.5, `the track ${(y - 89).toFixed(1)} m from the edge, wanted ${EDGE}`);
+});
+

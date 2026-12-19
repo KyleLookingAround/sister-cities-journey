@@ -2,8 +2,10 @@
 // meshopt, loaded by three's own GLTFLoader and MeshoptDecoder (no runtime dependency) and put into the passenger's
 // train in place of the procedural body, car by car, keeping everything the train does: its materials (the weather's
 // glass and paint), where each car is placed, the doors opening on the platform side, the insides drawn only near, the
-// seats in full only in the car the camera is in or beside. Behind a switch: the unit's spec names its model
-// (UnitSpec.model) and the page asks with ?model=1, so today's train stays the default while the owner judges the trial.
+// seats in full only in the car the camera is in or beside. The unit's spec names its model (UnitSpec.model); the
+// models in DEFAULT_MODELS are what every player sees (the owner, 18 December 2026, Q41), the procedural train standing in
+// while one loads and for any unit with none; ?model=0 forces the procedural train, ?model=1 also draws a model still on
+// trial (the sleeper's berth).
 //
 // The file's nodes (tools/models/class-323.py): cab-* and mid-* for a driving car (its cab at +x; the rear one turned
 // round) and a middle car, pan-* for a middle car with a pantograph where the unit draws those apart (UnitSpec.pans),
@@ -18,9 +20,17 @@ import { seatsOf, type UnitSpec } from '../../sim/units.ts';
 
 const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
 
-/** Whether the page asks for the units built in Blender (?model=1), for a unit that has one. */
-export const wantsModel = (spec: UnitSpec): boolean =>
-  !!spec.model && typeof location !== 'undefined' && new URLSearchParams(location.search).get('model') === '1';
+/** The units built in Blender every player sees (the owner, 18 December 2026, on Q41: "Yes, switch on and build more"),
+ *  each added once it passes the phone budget and the checks; a model not among them is still on trial (?model=1). */
+export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385', 'class-350', 'class-730', 'class-220']);
+
+/** Whether to draw a unit's Blender model: one of DEFAULT_MODELS, unless the page asks ?model=0 (the procedural train,
+ *  for comparison and checks); with ?model=1, any unit's model, those on trial too. */
+export const wantsModel = (spec: UnitSpec): boolean => {
+  if (!spec.model) return false;
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('model') : null;
+  return q === '0' ? false : q === '1' ? true : DEFAULT_MODELS.has(spec.model);
+};
 
 interface Parts { [name: string]: THREE.BufferGeometry }
 const loaded = new Map<string, Promise<{ near: Parts; far: Parts }>>();
@@ -33,7 +43,7 @@ function bake(nx: number, ny: number, nz: number, y: number, top: number): numbe
 
 /** Every mesh under a node merged into one geometry in the node's frame: float positions, normals, uvs, and colours
  *  from the materials' token names. */
-function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
+function merged(root: THREE.Object3D, name: string, tok: (n: string) => string): THREE.BufferGeometry {
   const node = root.getObjectByName(name); if (!node) throw new Error(`unit model: no ${name}`);
   const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [];
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
@@ -41,7 +51,7 @@ function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
     const mesh = o as THREE.Mesh; if (!mesh.isMesh) return;
     m.multiplyMatrices(inv, mesh.matrixWorld); nm.getNormalMatrix(m);
     const g = mesh.geometry, pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), uv = g.getAttribute('uv');
-    const mat = mesh.material as THREE.MeshStandardMaterial, c = mapColor(mat.name, '#' + mat.color.getHexString()), base = P.length / 3;
+    const mat = mesh.material as THREE.MeshStandardMaterial, c = mapColor(tok(mat.name), '#' + mat.color.getHexString()), base = P.length / 3;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(m); P.push(v.x, v.y, v.z);
       if (nrm) { v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
@@ -56,9 +66,14 @@ function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
   out.setIndex(I); out.computeBoundingSphere(); return out;
 }
 
-/** The model's parts, near and far, loaded once a page. */
-function load(model: string): Promise<{ near: Parts; far: Parts }> {
-  let p = loaded.get(model);
+/** The livery's part a material's token paints (the build's own operator's colours, as `<operator>-body`), so a model
+ *  built in one operator's colours draws in another's: the IETs of five operators from one file, East Midlands' 158s. */
+const ROLE = /-(body|lower|band|door|seat)$/;
+
+/** The model's parts, near and far, in a livery, loaded once a page for each. */
+function load(model: string, livery: UnitSpec['livery']): Promise<{ near: Parts; far: Parts }> {
+  const key = `${model}|${livery.body}`, tok = (n: string): string => { const m = ROLE.exec(n); return m ? livery[m[1] as 'body' | 'lower' | 'band' | 'door' | 'seat'] : n; };
+  let p = loaded.get(key);
   if (!p) {
     p = (async () => {
       const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
@@ -67,7 +82,7 @@ function load(model: string): Promise<{ near: Parts; far: Parts }> {
       const read = async (file: string): Promise<Parts> => {
         const gltf = await loader.loadAsync(`${base}models/${file}`), root = gltf.scene; root.updateMatrixWorld(true);
         const parts: Parts = {};
-        root.traverse(o => { if (o.name && /^(cab|mid|pan|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name); });
+        root.traverse(o => { if (o.name && /^(cab|mid|pan|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name, tok); });
         // the loader's own geometry and materials are copied out; let them go
         root.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); } });
         return parts;
@@ -75,7 +90,7 @@ function load(model: string): Promise<{ near: Parts; far: Parts }> {
       const [near, far] = await Promise.all([read(`${model}.glb`), read(`${model}-far.glb`)]);
       return { near, far };
     })();
-    loaded.set(model, p);
+    loaded.set(key, p);
   }
   return p;
 }
@@ -100,13 +115,19 @@ function join(items: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[], shade?: (n
   out.setIndex(I); out.computeBoundingSphere(); return out;
 }
 
-/** Put the unit's Blender model into the train, once it's loaded; true when it's in. The procedural train shows
- *  meanwhile, and stays if the files don't load. */
-export async function useModel(train: TrainView): Promise<boolean> {
-  const spec = train.spec; if (!spec.model) return false;
-  let parts: { near: Parts; far: Parts };
-  try { parts = await load(spec.model); } catch (e) { console.warn('unit model:', e); return false; }
-  if (!train.group.parent) return false;   // replaced while it loaded
+/** A model's parts, near and far, once loaded. */
+export type ModelParts = { near: Parts; far: Parts };
+
+/** The unit's model files, loaded (once a page), or null where they won't load: the procedural train stays. */
+export async function loadModel(spec: UnitSpec): Promise<ModelParts | null> {
+  if (!spec.model) return null;
+  try { return await load(spec.model, spec.livery); } catch (e) { console.warn('unit model:', e); return null; }
+}
+
+/** Put a loaded model into the train in place of its procedural body; true when it's in. The page does it where the
+ *  swap can't be seen (src/page/trip.ts). */
+export function applyModel(train: TrainView, parts: ModelParts): boolean {
+  const spec = train.spec; if (!spec.model || !train.group.parent) return false;   // (replaced while it loaded)
   const { near, far } = parts, mine: THREE.BufferGeometry[] = [], I = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI);
   const warm = mapColor('cabin-warm', '#fff1dc'), w = (warm.r + warm.g + warm.b) / 3;
   const keep = <T extends THREE.BufferGeometry>(g: T): T => { mine.push(g); return g; };
@@ -149,6 +170,8 @@ export async function useModel(train: TrainView): Promise<boolean> {
     // the door leaves and their panes: the same instances, opened by the train as before
     car.leaves.geometry = leaf; car.panes.geometry = pane;
   }
+  // (the procedural train's far seats aren't wanted now: the model's own are instanced, so their building stops)
+  train.dropFarSeats();
   train.group.addEventListener('removed', () => { for (const g of mine) g.dispose(); });
   train.group.userData.model = spec.model;
   return true;

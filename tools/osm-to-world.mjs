@@ -12,6 +12,9 @@
 //    node tools/osm-to-world.mjs --place piccadilly --radius 1500   (every square a place's circle touches)
 //    node tools/osm-to-world.mjs --square 3_-41 [--square ...]
 //    node tools/osm-to-world.mjs --all        (writes again every square already in src/data/world/)
+//    add --rebuild (with --line) to build again exactly the squares the line's set hosts, under today's rules
+//    (--needs lidar|other: only those that read the EA LIDAR, or only the rest; --pace <s>: the LIDAR one request at a
+//    time, that many seconds apart; --dry: list the squares and stop)
 //    add --fresh to fetch again what's in data/raw/
 //    add --extract <file.osm.pbf> (once for each, a line across regions) to read OSM from bulk extracts instead of the
 //    API (tools/osm-extract.mjs, osmium-tool): cut a file a square into data/raw/osm-<region>-extract/, so a long line's
@@ -63,7 +66,7 @@ register();
 const RULES_T = await import('../src/world/build/rules.ts');
 // what a building is, its storeys and its roof by rule: the page's rule too (src/world/build/buildings.ts)
 const BUILD = await import('../src/world/build/buildings.ts');
-const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts'), HEDGES = await import('../src/world/build/hedges.ts'), SQUARE = await import('../src/world/build/square.ts');
+const GEO = await import('../src/world/build/geometry.ts'), FMT = await import('../src/world/build/format.ts'), PIECES = await import('../src/world/build/pieces.ts'), DESCRIBE = await import('../src/world/build/describe.ts'), COVER = await import('../src/world/build/cover.ts'), HEDGES = await import('../src/world/build/hedges.ts'), SQUARE = await import('../src/world/build/square.ts'), CANOPY_RULE = await import('../src/render/canopy-rule.ts');
 const { buildStyleAt } = await import('../src/sim/packs.ts');
 import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -232,10 +235,18 @@ const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Mat
   for (const q of opts('--square')) squares.add(q);
   if (args.includes('--all')) for (const f of readdirSync(outDir)) if (f.endsWith('.txt')) squares.add(f.replace('.txt', ''));
 }
-for (const k of skipSquares) squares.delete(k);
+// --rebuild (with --line): exactly the squares the line's set hosts (its tiles.json's world), under today's rules, none
+// skipped for another set's having them (docs/streams/world-on-device.md, One world builder, step 6)
+if (args.includes('--rebuild') && lineId) {
+  const man = join(root, 'src/data/regions', lineId, 'tiles.json');
+  const only = new Set(opts('--square')); squares.clear(); for (const k of JSON.parse(readFileSync(man, 'utf8')).world ?? []) if (!only.size || only.has(k)) squares.add(k);   // (--square: only those of them)
+  // --needs lidar|other: only the squares that read the EA LIDAR, or only the rest (to build what can be while it waits)
+  const needs = opts('--needs')[0]; if (needs) for (const k of [...squares]) if ((lidarOn && lidarSquare(k)) !== (needs === 'lidar')) squares.delete(k);
+} else for (const k of skipSquares) squares.delete(k);
 if (!squares.size && lineId) { console.log('every square is already in the region'); process.exit(0); }
 if (!squares.size) { console.error('usage: node tools/osm-to-world.mjs (--corridor <m> [--route <id>] [--extend <m>] | --place <id> [--radius <m>] | --square <i_j> | --all)... [--fresh]'); process.exit(1); }
 console.log(`squares: ${[...squares].sort().join(' ')}`);
+if (args.includes('--dry')) { console.log(`${squares.size} squares (--dry: none built)`); process.exit(0); }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fetching
@@ -281,13 +292,13 @@ async function osmSquare(key) {
   return out;
 }
 /** A raster chunk (500 m every 1 m, rows from the north) of the DSM or DTM, cached; NaN in a void. */
-const chunks = new Map();
+const chunks = new Map(), pace = +(opts('--pace')[0] ?? 0); let wcsAsked = 0;
 async function chunk(kind, e0, n0) {
   const key = `${kind}${e0},${n0}`; if (chunks.has(key)) return chunks.get(key);
   const rel = `${kind === 'dsm' ? 'dsm' : kind === 'lst' ? 'dsm-last' : 'dtm'}/fine-${e0}-${n0}.f32`;
   // (data/raw/, else the shared raw store, else the WCS: tools/rawstore.mjs)
   const b = await rawGet(rel, async () => {
-    const [url, cov] = WCS[kind];
+    const [url, cov] = WCS[kind]; wcsAsked++;
     const text = await get(`${url}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=${cov}&subset=E(${e0},${e0 + CHUNK})&subset=N(${n0},${n0 + CHUNK})&format=text/plain&scalesize=i(${CHUNK}),j(${CHUNK})`, 'text');
     const at = text.indexOf('Band 0:'); if (at < 0) throw new Error('no band in the answer: ' + text.slice(0, 200));
     const vals = text.slice(at + 7).trim().split(/\s+/).map(Number);
@@ -305,7 +316,9 @@ async function loadRasters(key) {
     const [E, N] = gameToBNG(x, z); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N);
   }
   const jobs = []; for (let e = Math.floor(e0 / CHUNK) * CHUNK; e < e1; e += CHUNK) for (let n = Math.floor(n0 / CHUNK) * CHUNK; n < n1; n += CHUNK) for (const k of ['dsm', 'dtm', 'lst']) jobs.push([k, e, n]);
-  // two at a time: the WCS takes about two seconds a chunk whatever its size, and asks for a slower rate beyond that
+  // two at a time: the WCS takes about two seconds a chunk whatever its size, and asks for a slower rate beyond that;
+  // --pace <s>: one at a time, that many seconds apart (gentle, for a big rebuild after the EA has said 429)
+  if (pace) { for (const [k, e, n] of jobs) { const was = wcsAsked; await chunk(k, e, n); if (wcsAsked > was) await sleep(pace * 1000); } return; }
   for (let q = 0; q < jobs.length; q += 2) await Promise.all(jobs.slice(q, q + 2).map(([k, e, n]) => chunk(k, e, n)));
 }
 /** The DSM or DTM at a game point (nearest sample): NaN where there's none. */
@@ -446,7 +459,7 @@ function setSquare(key) {
 /** Trees from OSM where there's no LIDAR to find them: its single trees (natural=tree, at their height if tagged), its
  *  tree rows every 8 m, and its woods and orchards as clumps on a jittered 14 m grid (parks sparser), clear of the
  *  buildings; heights and spreads by a hash, from memory of typical ones. */
-function osmTrees(key, els, osm) {
+function osmTrees(key, els, osm) {   // OSM's own trees: single trees and tree rows (the rest by rule, canopyRule)
   const [i, j] = key.split('_').map(Number), x0 = i * SQ, z0 = j * SQ, out = [];
   const nodes = new Map(), ways = new Map(); for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
   const inSq = (x, z) => x >= x0 && x < x0 + SQ && z >= z0 && z < z0 + SQ;
@@ -459,22 +472,6 @@ function osmTrees(key, els, osm) {
     if (e.type === 'way' && t.natural === 'tree_row') {
       const pts = e.nodes.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon));
       for (let k = 1; k < pts.length; k++) { const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L = Math.hypot(bx - ax, bz - az); for (let q = 0; q < L; q += 8) add(ax + (bx - ax) * q / L, az + (bz - az) * q / L, 9 + hash(e.id + q, 7) * 5, 3); }
-    }
-  }
-  const woods = [];
-  const W = t => (t.landuse === 'forest' || t.natural === 'wood') ? 14 : t.landuse === 'orchard' ? 10 : ['park', 'garden'].includes(t.leisure) ? 30 : t.natural === 'scrub' ? 18 : 0;
-  for (const e of els) {
-    const t = e.tags; if (!t || !W(t)) continue;
-    const rings = e.type === 'way' ? [e.nodes] : e.type === 'relation' && t.type === 'multipolygon' ? e.members.filter(m => m.type === 'way' && m.role === 'outer' && ways.has(m.ref)).map(m => ways.get(m.ref).nodes) : [];
-    for (const ids of rings) { const ring = ids.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon)); if (ring.length >= 4) woods.push({ ring, step: W(t), scrub: t.natural === 'scrub', orchard: t.landuse === 'orchard' }); }
-  }
-  for (const w of woods) {
-    let a = Infinity, c = -Infinity, d = Infinity, e = -Infinity; for (const [x, z] of w.ring) { a = Math.min(a, x); c = Math.max(c, x); d = Math.min(d, z); e = Math.max(e, z); }
-    a = Math.max(a, x0); c = Math.min(c, x0 + SQ); d = Math.max(d, z0); e = Math.min(e, z0 + SQ);
-    for (let x = Math.floor(a / w.step) * w.step; x < c; x += w.step) for (let z = Math.floor(d / w.step) * w.step; z < e; z += w.step) {
-      const k = Math.round(x * 7.3 + z * 13.1), jx = x + (hash(k, 1) - 0.5) * w.step * 0.8, jz = z + (hash(k, 2) - 0.5) * w.step * 0.8;
-      if (!inside(jx, jz, w.ring)) continue;
-      add(jx, jz, w.scrub ? 3 + hash(k, 3) * 2 : w.orchard ? 4 + hash(k, 3) * 2 : 10 + hash(k, 3) * 9, w.scrub ? 2 : w.orchard ? 2.5 : w.step * (0.32 + hash(k, 4) * 0.12));
     }
   }
   return out.filter(t => t.h >= 3).slice(0, 4000);
@@ -680,7 +677,7 @@ for (const key of [...squares].sort()) {
   // (the open sea, where the map has no tile, or --canopy none)
   const grid = lidarSq || !canopyOn ? null : await canopyGrid({ x0: Number(key.split('_')[0]) * SQ - MARGIN, z0: Number(key.split('_')[1]) * SQ - MARGIN, n: SQ + 2 * MARGIN, toLatLon, cache: join(root, 'data/raw/canopy'), squareCache: canopyCache, name: key });
   const fromCanopy = !!grid;
-  let trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : fromCanopy ? null : osmTrees(key, els, osm);
+  let trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : fromCanopy ? null : osmTrees(key, els, osm), byRuleTrees = !lidarSq && !fromCanopy;
   if (++made % 10 === 0) process.stdout.write(` ${made}/${squares.size} `);
   const style = styleFor(key);
   const described = raw.map(b => { const d = describe(b, style); if (b.lidar) d.flags |= 8; return d; });
@@ -689,6 +686,15 @@ for (const key of [...squares].sort()) {
   const cov = cover(key, els);
   const { pieces, stood, green } = SQUARE.buildingPieces(described, [...allGardens.values()], cov.streets, style);
   if (fromCanopy) { const [ci, cj] = key.split('_').map(Number); trees = canopyTrees(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), ci, cj); canopyUsed++; }
+  // no survey and no canopy map: the map's woods, scrub, parks, orchards and gardens by the page's one rule
+  // (src/render/canopy-rule.ts, as tier 0 grows them), beside OSM's own trees, never in a building
+  if (byRuleTrees) {
+    const [ci, cj] = key.split('_').map(Number), boxes = raw.map(b => { let a = Infinity, c = -Infinity, d = Infinity, e = -Infinity; for (const [x, z] of b.ring) { a = Math.min(a, x); c = Math.max(c, x); d = Math.min(d, z); e = Math.max(e, z); } return { a, c, d, e, ring: b.ring }; });
+    const free = (x, z) => !boxes.some(b => x > b.a - 2 && x < b.c + 2 && z > b.d - 2 && z < b.e + 2 && inside(x, z, b.ring));
+    const ruled = CANOPY_RULE.canopyRule({ x0: ci * SQ, z0: cj * SQ, size: SQ, cover: cov.areas.map(a => ({ cls: a.cls, w: 0, pts: Float32Array.from(a.ring.flat()) })), pieces: pieces.map(p => ({ x: p.rect.x, z: p.rect.z, d: p.rect.d, yaw: p.rect.yaw, kind: p.kind })), clear: () => Infinity, style: { ...(style.fields ?? {}), ...(pack === 'GB' ? { hedges: 0 } : {}) } }).trees;   // (Britain's hedges and their trees are the tool's own, by rule: hedges, hedgerowTrees)
+    for (let k = 0; k < ruled.length; k += 4) if (free(ruled[k], ruled[k + 1])) trees.push({ x: ruled[k], z: ruled[k + 1], h: ruled[k + 2], r: ruled[k + 3] });
+    trees = trees.filter(t => t.h >= 3).slice(0, 4000);
+  }
   const chimneys = chimneysOf(key, els);
   const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
