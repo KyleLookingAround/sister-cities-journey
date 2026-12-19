@@ -452,8 +452,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   /** BASE_WAIT looks at most (BASE_LOOK ms apart) for the rail under a fine tile before it's carved anyway (a chunk given
    *  up on; the rail's coming later still carves it again: onRail). */
   const BASE_WAIT = 60, BASE_LOOK = 150;
-  const railUnder = async (key: string): Promise<void> => {
-    const [i, j] = key.split('_').map(Number) as [number, number], S = heights.fineSize;
+  const railUnder = async (key: string, S = heights.fineSize): Promise<void> => {
+    const [i, j] = key.split('_').map(Number) as [number, number];
     for (let n = 0; n < BASE_WAIT && !dead && !baseIn(i * S, j * S, (i + 1) * S, (j + 1) * S); n++) await new Promise(r => setTimeout(r, BASE_LOOK));   // cosmetic: when, not what
   };
 
@@ -513,7 +513,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
+      // (and the base under the whole square: its buildings stand on the ground they're placed on, so placed on the far
+      // tiles before the blocks there came, the Hope Valley's farms on the hill stood under the ground that came after,
+      // one run in three, 19 December)
+      p = Promise.all([...under.map(loadFine), railUnder(key, SQUARE)]).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
         if (dead || !squares.has(key)) return;
         if (t === null) { squares.delete(key); noSquare.add(key); return; }
         // (once the start is in, a square's buildings go up in the look, a few milliseconds a look: they still count as
