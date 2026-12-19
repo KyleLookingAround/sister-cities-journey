@@ -491,6 +491,15 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
 
+/** The colour token a model's material paints in a livery: a token of the livery the model was built in (its operator's
+ *  `<operator>-body`, `-lower`, `-band`, `-door` or `-seat`) taken as that part of this livery, so one file draws every
+ *  operator's trains of the class in their own colours (the IETs of five operators, East Midlands' 158s); any other
+ *  token (glass, the roof, the cabin's) as it is. */
+export function liveryToken(name: string, livery: UnitSpec['livery']): string {
+  const m = /-(body|lower|band|door|seat)$/.exec(name);
+  return m ? livery[m[1] as 'body' | 'lower' | 'band' | 'door' | 'seat'] : name;
+}
+
 /** The seats of car k, in a fixed order: rows as the spec lists them, then across. A driving car loses those in its cab. */
 export function seatsOf(spec: UnitSpec, k: number): Seat[] {
   const out: Seat[] = [], front = k === spec.cars - 1, rear = k === 0, lim = spec.car / 2 - spec.cab;
