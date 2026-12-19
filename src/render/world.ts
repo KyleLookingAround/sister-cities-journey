@@ -438,14 +438,15 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   /** Whether the base and its rail level are in over a box (every streamed base chunk under it, asked for if not, and a
    *  skeleton line's rule-made stretches): what a fine tile is carved against and a section stands on. */
-  const baseIn = (x0: number, z0: number, x1: number, z1: number): boolean => {
+  const baseIn = (x0: number, z0: number, x1: number, z1: number, failedIn = true): boolean => {
     let all = true;
     streamed.forEach((set, rank) => {
       const b = BASES.get(set)!, S = b.size;
       for (const k of Object.keys(b.chunks)) {
         const [i, j] = k.split('_').map(Number) as [number, number];
         if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
-        addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
+        // (a chunk that couldn't be had counts as in, at once: what waits on it goes on without it, never held)
+        addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && !(failedIn && gaveUp.has(`${set}|${k}`))) all = false;
       }
     });
     return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
@@ -699,7 +700,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     behind: () => held || nearShort,
     bareAt(x, z) { const b = bare.get(`${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`); return b ? bareIn(b, x, z) : heights.seaAt(x, z); },
     railIn(x0, z0, x1, z1) {
-      let all = baseIn(x0, z0, x1, z1);
+      let all = baseIn(x0, z0, x1, z1, false);
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
       // and the built world squares under it in, within the squares' reach (asked for if not; a rule-made square, tier 0's,
