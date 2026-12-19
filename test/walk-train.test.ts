@@ -121,3 +121,19 @@ test('walk the train, slice 2: no way through from one unit to the other', () =>
   assert.equal(carWalk(u, { seat: a }, { seat: b }), null);
   assert.ok(carWalk(u, { seat: seatsOf(u, 3)[0]! }, { seat: a }));
 });
+
+test('walk the train: at the rear cab door, the guard comes from the car\'s other end, behind them', () => {
+  let looked = 0;
+  for (let seed = 1; seed <= 30 && looked < 2; seed++) {
+    const j = new Journey(route, seed, { run: 'avanti-euston' }), p0 = planGuard(j);
+    if (!p0) continue;
+    const rear = j.spotsIn(0).find(s => s.end === -1)!;
+    if (!j.moveTo(j.tSeated + 2, { car: 0, spot: rear.id })) continue;
+    const p = planGuard(j);
+    if (!p || p.car !== 0) continue;
+    assert.equal(p.dir, -1, `${seed}: walking towards the rear`);
+    assert.ok(p.keys[0]!.u > 0, `${seed}: in from the front end of the car (u ${p.keys[0]!.u.toFixed(1)})`);
+    looked++;
+  }
+  assert.ok(looked >= 1, 'a journey to look at');
+});

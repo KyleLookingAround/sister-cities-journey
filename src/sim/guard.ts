@@ -53,7 +53,9 @@ export function planGuard(j: Journey): GuardPlan | null {
   const late = rand(g), stopsR = rand(g), stopR = [rand(g), rand(g)], pauseR = [rand(g), rand(g)];
   const t0 = Math.max(after.dep, j.tSeated) + 25 + late * 70, half = j.unit.car / 2;
   // from the end the passenger faces (in the seat they're in as the guard comes in), so they're seen coming
-  const facing = j.seatHere(t0).facing, dir: 1 | -1 = facing > 0 ? -1 : 1, car = j.carAt(t0);
+  // (standing at a cab door at an end of the train, Walk the train: from the car's other end, behind them)
+  const facing = j.seatHere(t0).facing, here0 = j.placeAt(t0), end = 'seat' in here0 ? undefined : here0.end;
+  const dir: 1 | -1 = end ?? (facing > 0 ? -1 : 1), car = j.carAt(t0);
   const uStart = -dir * (half - 1.2), uExit = dir * (half - 0.6);
   /** Where the guard stands to ask a passenger at a place: in the aisle by their seat, turned to it; or a step short
    *  of where they stand, turned to them. */
