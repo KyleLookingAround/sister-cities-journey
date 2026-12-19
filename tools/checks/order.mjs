@@ -1,0 +1,54 @@
+// The ground doesn't depend on the order the tiles come in. The Hope Valley at Edale (hazel-grove to sheffield, the
+// golden view hope-valley-seat's moment) loaded three times: as the tiles come, with the world squares held back 4 s,
+// and with the fine tiles held back 4 s. Each time, once the world is settled (nothing pending three looks running:
+// counted, never timed), the ground on a grid round the train is the same as the first time's. With the squares or the
+// fine tiles late, a fine tile was once carved against a rail level not in yet, and nothing carved it again: a bank a
+// metre deep beside the track, 19 December (area-review). A fine tile is now carved only once the rail beside it is
+// in, and one carved before more rail came is carved again, counted in the world's pending (src/render/world.ts).
+// Covers: src/render/world.ts src/render/terrain.ts
+const HOLD = 4000, ALONG = [-120, -60, -30, 0, 30, 60, 120], ACROSS = [-40, -25, -15, -8, -4, 4, 8, 15, 25, 40];
+
+export default async function ({ open, ok, slow = 1 }) {
+  const grounds = {};
+  for (const [name, late] of [['on time', null], ['squares late', /\/world[^/]*\/-?\d+_-?\d+\.txt/], ['fine tiles late', /\/terrain\/fine\//], ['rail late', /\/assets\/terrain-[-\d]+_[-\d]+-[\w-]+\.json/]]) {
+    const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1 });
+    try {
+      // (on Low, as the golden views and phones draw it: the fine tiles' and the squares' reaches are Low's)
+      await ctx.addInitScript(() => { try { const k = 'twin-towns-prefs-v1', p = JSON.parse(localStorage.getItem(k) || '{}') || {}; localStorage.setItem(k, JSON.stringify({ ...p, quality: 'low' })); } catch { /* the defaults */ } });
+      // (held back, then on to the run's own tile cache: a route added later is asked first)
+      if (late) await ctx.route(late, async r => { await new Promise(res => setTimeout(res, HOLD)); await r.fallback(); });
+      // (the journey as the golden views open it: from the start, not after another's page)
+      await ctx.addInitScript(() => { window.__from = 'hazel-grove'; window.__to = 'sheffield'; window.__when = 'midday'; window.__weather = 'clear'; });
+      await page.goto(page.url().split('?')[0]);
+      await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 * slow });
+      await page.evaluate(() => window.__view.ready);
+      const at = await page.evaluate(() => {
+        const j = window.__journey; j.begin(false); j.pause(true);
+        const e = j.events().find(x => x.id === 'call:edale') ?? j.events().find(x => x.id === 'pass:edale');
+        if (!e) return null; j.jumpTo(e.t + 70); return e.t + 70;
+      });
+      ok(`order (${name}): Edale is on the journey`, at !== null, String(at));
+      if (at === null) continue;
+      // settled: nothing pending (the fine tiles, the squares, a carve due) and no section waiting, three looks running
+      await page.evaluate(() => { window.__calm = 0; });
+      await page.waitForFunction(() => {
+        const w = window.__view?.stats?.()?.world, calm = !!w && w.tiles > 0 && !w.pending && !(window.__lineWaiting > 0);
+        window.__calm = calm ? window.__calm + 1 : 0; return window.__calm >= 3;
+      }, null, { timeout: 300000 * slow, polling: 1000 });
+      grounds[name] = await page.evaluate(([along, across]) => {
+        const s0 = window.__journey.snapshot().s;
+        return along.flatMap(a => across.map(c => window.__view.groundAt(s0 + a, c).ground));
+      }, [ALONG, ACROSS]);
+      ok(`order (${name}): the ground round the train is in`, grounds[name].every(g => g !== null), `${grounds[name].filter(g => g === null).length} points not in`);
+      ok(`order (${name}): no errors`, !errs.length, errs.slice(0, 2).join(' | '));
+    } finally { await ctx.close(); }
+  }
+  const first = grounds['on time'];
+  for (const name of ['squares late', 'fine tiles late', 'rail late']) {
+    const g = grounds[name]; if (!first || !g) continue;
+    const d = g.map((y, k) => (y === null || first[k] === null ? Infinity : Math.abs(y - first[k])));
+    const worst = Math.max(...d), at = d.indexOf(worst);
+    ok(`order (${name}): the ground round the train is the same as with the tiles on time`, worst < 0.05,
+      `worst ${worst.toFixed(2)} m at ${ALONG[Math.floor(at / ACROSS.length)]} m along, ${ACROSS[at % ACROSS.length]} m across`);
+  }
+}
