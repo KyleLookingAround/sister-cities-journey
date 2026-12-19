@@ -86,3 +86,13 @@ test("the passenger's tram's hold: its stage red for the wait, the other green, 
   delete sig.holds;
   assert.ok(green(sig, 0, s0));
 });
+
+test("a junction whose own square carries none of the map's lights has them by rule, though other squares carry some", () => {
+  const a = way(14, [-200, 0, 200, 0]), b = way(12, [0, -200, 0, 200]);
+  // (some square far off carries a light; this junction's square doesn't carry the map's lights at all)
+  const far = Float32Array.from([5000, 5000]);
+  assert.ok(junctionStops([a, b], far, undefined, undefined, () => true).get(a)![0][0]!.sig);
+  // and where its square does carry them (none here), none by rule
+  const mapped = junctionStops([a, b], far, undefined, undefined, () => false);
+  assert.ok([...mapped.values()].every(l => l.every(lane => lane.every(st => !st.sig))));
+});

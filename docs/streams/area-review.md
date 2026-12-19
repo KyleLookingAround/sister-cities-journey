@@ -32,7 +32,7 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-- (18 December) The Nightjet's Galleria La Fornace: since the chainage fix (d9626e29), the headwall's wing walls float beside the mouth as dark slabs, in the golden view nightjet-la-fornace (held) and the page picture. Presumably the mouth moved along the line and its cut didn't. For world-on-device. After 95109ad1 (18 December): the headwall stands at the mouth, but two dark slabs still float beside it.
+
 
 
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
