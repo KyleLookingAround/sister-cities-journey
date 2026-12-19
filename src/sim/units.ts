@@ -375,6 +375,11 @@ function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   if (rule.shape === 'double-deck' || rule.shape === 'duplex' || rule.shape === 'kiss') return null;
   const cls = rule.country === 'gb' ? Number((/class (\d{3})/i.exec(service.unit ?? '') ?? [])[1] ?? 0) : 0, cars = Math.max(1, service.cars || 0);
   if (/mark 5 sleeper/i.test(service.unit ?? '')) return mk5Sleeper(cars);
+  if (/r[ée]giolis/i.test(service.unit ?? '') && (rule.kind === 'regional' || rule.kind === 'stopping')) {
+    // four cars or six, a pair of either: the pantograph on a middle car of each, from memory
+    const n = cars || 4;
+    return { ...enlarge(thirds('regiolis', service.unit ?? 'Régiolis', n, 18.6, [-1.05, -0.58, 0.58, 1.05], 0, 'civity', 'A stand-in for an Alstom Régiolis (Coradia Polyvalent): 2+2, doors a third of the way along, from memory.', 'alternate')), model: 'regiolis', pans: n >= 8 ? [1, n / 2 + 1] : n >= 6 ? [2] : n >= 3 ? [1] : [] };
+  }
   if (cls === 390 && rule.kind === 'intercity')
   {
     const n = cars || 9;
