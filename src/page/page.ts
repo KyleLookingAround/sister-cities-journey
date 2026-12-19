@@ -89,6 +89,8 @@ export interface Page {
   readonly rig: EyeRig;
   readonly outside: OutsideRig;
   readonly info: HudInfo;
+  /** Walk the train: why a walk asked for can't be made, said on the HUD till `until` (performance.now(), ms). */
+  walkSaid: { text: string; until: number } | null;
   readonly aboard: ReturnType<typeof buildAboard>;
   /** The papers on the seats following where the passenger sits (src/page/carriage.ts). */
   followPapers(T: number): void;

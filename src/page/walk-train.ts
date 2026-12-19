@@ -52,7 +52,7 @@ export function walkTrain(pg: Page): void {
       // a place to stand: the floor there (a seat, when as near, wins)
       for (const s of j.spotsIn(k)) { const dd = onScreen(s.u, 0.05, s.v); if (dd !== null && dd < bd - 6 - (k === here ? 0 : 8)) { bd = dd; best = { car: k, spot: s.id }; } }
     }
-    if (best) j.moveTo(pg.T, best);
+    if (best) go(pg, best);
   }
 }
 
@@ -63,10 +63,10 @@ export function standOrSit(pg: Page): void {
   const here = j.placeAt(pg.T), at = 'seat' in here ? here.seat : here, k = j.carAt(pg.T), seats = j.seatsIn(k);
   if ('seat' in here) {
     const aisle = j.spotsIn(k).filter(s => Math.abs(s.v - j.unit.aisleV) < 1e-6).sort((a, b) => Math.abs(a.u - at.u) - Math.abs(b.u - at.u))[0];
-    if (aisle) j.moveTo(pg.T, { car: k, spot: aisle.id });
+    if (aisle) go(pg, { car: k, spot: aisle.id });
   } else {
     const seat = j.freeAt(pg.T, k).sort((a, b) => Math.hypot(seats[a]!.u - at.u, seats[a]!.v - at.v) - Math.hypot(seats[b]!.u - at.u, seats[b]!.v - at.v))[0];
-    if (seat !== undefined) j.moveTo(pg.T, { car: k, seat });
+    if (seat !== undefined) go(pg, { car: k, seat });
   }
 }
 
@@ -76,12 +76,20 @@ export function walkToCar(pg: Page, k: number): void {
   const j = pg.j;
   if (!pg.onRail() || pg.snap.pax.where !== 'train' || !j.canMove(pg.T) || k === j.carAt(pg.T)) return;
   const mid = j.spotsIn(k).filter(s => !s.end && Math.abs(s.v - j.unit.aisleV) < 1e-6).sort((a, b) => Math.abs(a.u) - Math.abs(b.u))[0];
-  if (mid) j.moveTo(pg.T, { car: k, spot: mid.id });
+  if (mid) go(pg, { car: k, spot: mid.id });
 }
 /** The strip's ends: walk to the cab door's window at the rear (-1) or the front (1) of the train. */
 export function walkToEnd(pg: Page, e: -1 | 1): void {
   const j = pg.j;
   if (!pg.onRail() || pg.snap.pax.where !== 'train' || !j.canMove(pg.T)) return;
   const k = e < 0 ? 0 : j.unit.cars - 1, spot = j.spotsIn(k).find(s => s.end === e);
-  if (spot) j.moveTo(pg.T, { car: k, spot: spot.id });
+  if (spot) go(pg, { car: k, spot: spot.id });
+}
+
+/** Walk there now, or say on the HUD why not: the walk wouldn't be over before they stand for the end of the ride, or
+ *  it would cross from one unit to another (no way through). */
+function go(pg: Page, to: ({ seat: number } | { spot: number }) & { car: number }): void {
+  if (pg.j.moveTo(pg.T, to)) return;
+  const across = unitOfCar(pg.j.unit, to.car) !== unitOfCar(pg.j.unit, pg.j.carAt(pg.T));
+  pg.walkSaid = { text: across ? 'No way through to the other unit' : 'Not enough time to walk there before you get off', until: performance.now() + 2600 };
 }

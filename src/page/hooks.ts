@@ -55,6 +55,8 @@ export function installHooks(pg: Page): void {
     /** The train's coupled units, cars in each from the rear (src/sim/units.ts unitsOf). */
     formation: () => unitsOf(pg.j.unit),
     seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seatHere(pg.T) }),
+    /** Where they are now, from the one source (Journey.placeAt): the car, and the seat's index in it or the spot's id. */
+    placeNow: () => { const p = pg.j.placeAt(pg.T); return 'seat' in p ? { car: p.seat.car, seat: pg.j.seatsIn(p.seat.car).indexOf(p.seat) } : { car: p.car, spot: p.id }; },
     /** Their moves so far; where seat i of a car (theirs if not given) is on the canvas (CSS px), for a check to tap it. */
     moved: () => pg.j.moved,
     seatOnScreen: (i: number, k = pg.j.carAt(pg.T)) => { const s = pg.j.seatsIn(k)[i]; return s ? placeOnScreen(pg, k, s.u, 0.5, s.v) : null; },
