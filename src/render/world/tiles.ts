@@ -39,6 +39,9 @@ export interface OtherBridge { kind: string; w: number; layer: number; pts: Floa
 /** A waterway mapped as a line (W lines): r river, c canal, s stream, d drain or ditch; its width and line. */
 export interface Waterway { kind: string; w: number; pts: Float32Array }
 export interface Gate { kind: string; x: number; z: number; yaw: number }
+/** A railway tunnel's mouth: where its line goes into the ground, the way out of it (a unit vector), and the bores'
+ *  offsets across it (lo..hi, m to the right of the way out: two bores side by side are one headwall). */
+export interface Portal { x: number; z: number; dx: number; dz: number; lo: number; hi: number }
 export interface WorldSquare {
   head: Record<string, unknown>; pieces: Piece[];
   trees: Float32Array;      // x, z, height, spread each
@@ -59,6 +62,9 @@ export interface WorldSquare {
   /** The traffic lights on its streets (an S line: OSM's highway=traffic_signals and crossing=traffic_signals nodes on
    *  them, tools/line/streets.mjs): x, z each. */
   signals?: Float32Array;
+  /** The mouths of the map's railway tunnels (tier 0's squares, src/render/tier0/osm.ts): headwalls by rule
+   *  (src/render/world/portals.ts). */
+  portals?: Portal[];
 }
 
 /** A square's header, buildings, trees, chimneys, cover and hedges from its text. */

@@ -10,7 +10,7 @@
 import { toXZ } from '../../sim/geo.ts';
 import type { LatLon } from '../../sim/types.ts';
 import type { BuildStyle } from '../../sim/packs.ts';
-import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
+import type { Cover, Kind, Piece, Portal, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 import { describeBuilding, NO_SURVEY } from '../../world/build/describe.ts';
@@ -33,7 +33,44 @@ const RIVER: Record<string, number> = { river: 14, canal: 9, stream: 3, drain: 2
  *  near a building), for the rule-made fields not to lie over the map's. */
 /** A square from the map: its buildings, cover and streets, its roads on bridges (each piece with its middle in the square,
  *  src/render/world/bridges.ts draws them), whether a point is mapped, and how many buildings. */
-export interface RealSquare { pieces: Piece[]; cover: Cover[]; bridges: { w: number; layer: number; pts: Float32Array }[]; mapped(x: number, z: number): boolean; buildings: number }
+export interface RealSquare { pieces: Piece[]; cover: Cover[]; bridges: { w: number; layer: number; pts: Float32Array }[]; mapped(x: number, z: number): boolean; buildings: number;
+  /** The mouths of the map's railway tunnels in it (mouths): where to draw a headwall (src/render/world/portals.ts). */
+  portals: Portal[] }
+/** A tunnel this short (m, both its ends in the tile) has no headwalls: a covered way or a road over the line (as the
+ *  line's own, src/render/line/tunnels.ts's BORE_MIN). */
+const BORE_MIN = 80;
+/** m: an open railway's end this near a tunnel's is where the line goes in; tunnels' mouths this near are one portal
+ *  (a double-track line's two bores, or the same mouth from two tiles' buffers). */
+const MEETS = 3, TWIN = 9;
+
+/** The mouths among a square's railway lines (x, z pairs, whether each end is in its tile proper rather than cut at
+ *  the tile's buffer): a tunnel's end where an open railway's line ends (not a join inside the hill), facing out. */
+export function mouths(tunnels: { pts: number[]; ends: [boolean, boolean] }[], open: number[][]): Portal[] {
+  const ends: [number, number][] = [];
+  for (const l of open) if (l.length >= 4) ends.push([l[0]!, l[1]!], [l[l.length - 2]!, l[l.length - 1]!]);
+  const out: Portal[] = [];
+  for (const t of tunnels) {
+    const p = t.pts, n = p.length / 2; if (n < 2) continue;
+    let L = 0; for (let k = 1; k < n; k++) L += Math.hypot(p[k * 2]! - p[k * 2 - 2]!, p[k * 2 + 1]! - p[k * 2 - 1]!);
+    // (whole in the tile and short: a road over the tracks the map calls a tunnel, a station's throat under a street)
+    if (t.ends[0] && t.ends[1] && L < BORE_MIN) continue;
+    const at = [0, n - 1].map((i, e) => {
+      if (!t.ends[e]) return null;
+      const x = p[i * 2]!, z = p[i * 2 + 1]!; if (!ends.some(([ex, ez]) => Math.hypot(ex - x, ez - z) < MEETS)) return null;
+      const j = e === 0 ? 1 : n - 2, dx = x - p[j * 2]!, dz = z - p[j * 2 + 1]!, d = Math.hypot(dx, dz) || 1;
+      return { x, z, dx: dx / d, dz: dz / d, lo: 0, hi: 0 };
+    });
+    for (const m of at) {
+      if (!m) continue;
+      // (beside another mouth facing the same way: the one headwall, wide enough for both)
+      const twin = out.find(o => Math.hypot(o.x - m.x, o.z - m.z) < TWIN && o.dx * m.dx + o.dz * m.dz > 0.8);
+      if (!twin) { out.push(m); continue; }
+      const u = (m.x - twin.x) * -twin.dz + (m.z - twin.z) * twin.dx;
+      twin.lo = Math.max(-6, Math.min(twin.lo, u)); twin.hi = Math.min(6, Math.max(twin.hi, u));
+    }
+  }
+  return out;
+}
 
 const tileX = (lon: number) => (lon + 180) / 360 * 2 ** Z;
 const tileY = (lat: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** Z; };
@@ -88,6 +125,7 @@ export class OsmSource {
     if (got.some(t => !t)) return null;
     this.counts.squares++;
     const pieces: Piece[] = [], described: Described[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [], bridges: RealSquare['bridges'] = [];
+    const tunnels: { pts: number[]; ends: [boolean, boolean] }[] = [], openRail: number[][] = [];
     const inSq = (x: number, z: number) => x >= X0 && x < X0 + S && z >= Z0 && z < Z0 + S;
     const style = this.styleAt(X0 + S / 2, Z0 + S / 2);
     got.forEach((layers, n) => {
@@ -121,6 +159,17 @@ export class OsmSource {
             }
           } else if (f.type === 2 && (layer.name === 'transportation' || layer.name === 'waterway')) {
             const t = f.tags, cls = String(t.class ?? '');
+            // a railway (not drawn: the line draws its own), for its tunnels' mouths (mouths), each end marked whether
+            // it's in the tile proper or where the tile's buffer cut it
+            if (layer.name === 'transportation' && cls === 'rail') {
+              const inTile = (px: number, py: number) => px > 0 && py > 0 && px < E && py < E;
+              for (const l of f.geom) {
+                const pts: number[] = []; for (let k = 0; k + 1 < l.length; k += 2) { const q = xz(l[k]!, l[k + 1]!); pts.push(q.x, q.z); }
+                if (t.brunnel === 'tunnel') tunnels.push({ pts, ends: [inTile(l[0]!, l[1]!), inTile(l[l.length - 2]!, l[l.length - 1]!)] });
+                else openRail.push(pts);
+              }
+              continue;
+            }
             if (t.brunnel === 'tunnel') continue;
             const w = layer.name === 'transportation' ? STREET[cls] : RIVER[cls]; if (!w) continue;
             if (t.brunnel === 'bridge') {
@@ -174,7 +223,8 @@ export class OsmSource {
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const k of grid.get((Math.floor(x / 50) + a) * 100003 + Math.floor(z / 50) + b) ?? []) if (Math.hypot(centres[k]! - x, centres[k + 1]! - z) < 70) return true;
       return areas.some(c => inRing(x, z, c.pts));
     };
-    return { pieces, cover: cover.map(({ a: _a, ...c }) => c), bridges, mapped, buildings: pieces.length };
+    const portals = mouths(tunnels, openRail).filter(m => inSq(m.x, m.z));
+    return { pieces, cover: cover.map(({ a: _a, ...c }) => c), bridges, mapped, buildings: pieces.length, portals };
   }
 }
 

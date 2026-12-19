@@ -39,6 +39,7 @@ import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
+import { drawPortal } from './world/portals.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 /** A building mesh's place in the draw order, from its square and chunk (1 to 1000): where two squares' walls stand in
@@ -57,6 +58,8 @@ export type { Cover, Hedge, Piece, WorldSquare };
 const CHUNK = 500, CELL = CHUNK / 2;
 const TREE_REACH = { high: 220, low: 220 };   // m from the camera: trees drawn in full, by cell
 const TREE_FINE = 100;    // m: on High the near crowns are rounder within this
+/** m: a tunnel's mouth this near the line is its own (src/render/line/tunnels.ts draws it). */
+const PORTAL_OWN = 6;
 const RAIL_CLEAR = 8;     // m: nothing stands within this of the line (one track's middle; the others lie within it)
 const TREE_CLEAR = 5;     // m: no trunk stands within this of the line
 const CROWN_CLEAR = 3.4;  // m: no crown reaches within this of the line (the train's half width and a little); a wider crown is trimmed to fit
@@ -218,6 +221,8 @@ export class BuildingsLayer {
   /** The chunks within the near reach still to be drawn in full at the last look (src/render/world.ts counts them as
    *  pending: a picture taken before had a station's wall behind its glass in its far colours one run and its own the next). */
   nearDue = 0;
+  /** How many of the map's tunnel mouths have headwalls (src/render/world/portals.ts), for the checks. */
+  portalsDrawn = 0;
   get loaded(): number { return this.squares.size; }
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
@@ -329,7 +334,7 @@ export class BuildingsLayer {
    *  (no draw call of its own): each in its region's style, none over the railway (the line draws its own overbridges). */
   private bridgeMesh(sq: WorldSquare, key: string): THREE.BufferGeometry | null {
     const piers = (sq.coast ?? []).filter(c => c.kind === 'p' || c.kind === 'q');
-    if (!sq.bridges?.length && !sq.others?.length && !piers.length) return null;
+    if (!sq.bridges?.length && !sq.others?.length && !piers.length && !sq.portals?.length) return null;
     const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
     // the piers this square owns: each square it touches knows it, and the first of those the line has (by key) draws it,
     // so a pier reaching out into a square the line hasn't got (North Pier's sea end) is still drawn from the shore's
@@ -339,6 +344,8 @@ export class BuildingsLayer {
     }
     for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip, 'road', this.onRoads);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
+    // the map's railway tunnels' mouths (not the line's own: it draws them, src/render/line/tunnels.ts)
+    for (const p of sq.portals ?? []) if (h.rail.distance(p.x, p.z) > PORTAL_OWN && drawPortal(b, p, (x, z) => h.heightAt(x, z), this.styleAt?.(p.x, p.z).bridges?.rail) > 0) this.portalsDrawn++;
     return b.empty ? null : b.geometry();
   }
   /** A square's level crossings by rule (a skeleton line's map streets where they cross the track, src/render/junctions.ts):

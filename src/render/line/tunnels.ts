@@ -35,6 +35,23 @@ const WING = 4.5, HILL_IN = 12, HEAD_MIN = 2.8, HEAD_MAX = 16, COPING = 0.45, MO
 const FACE_IN = 60, FLOOR = 1.5;
 /** The headwalls' colours where the tokens aren't read (--map-bridge-*, src/ui/styles/tokens.css). */
 const HEAD_FALLBACK: Record<string, string> = { stone: '#9a9384', brick: '#7e4636', concrete: '#a3a199' };
+/** A headwall's face (as the line's mouths on a line drawn by rule and tier 0's map tunnels, src/render/world/portals.ts,
+ *  draw it): (across, up) points from the track's centre and the triangles between them, round a bore over tracks lo..hi
+ *  up to T over the rail, WING wider each side; its outline's points first (left foot, left top, right top, right foot),
+ *  then the bore's (profile). With the half-width and top for its coping. */
+export function headwallFace(lo: number, hi: number, T: number): { pts: [number, number][]; tris: number[]; L: number; R: number } {
+  const prof = profile(lo, hi), m = prof.length, L = lo - HALF - WING, R = hi + HALF + WING;
+  const pts: [number, number][] = [[L, FOOT], [L, T], [R, T], [R, FOOT], ...prof], tris: number[] = [], i = (j: number) => 4 + j;
+  tris.push(0, i(0), i(1), 0, i(1), 1);
+  for (let j = 1; j < m - 2; j++) tris.push(1, i(j), i(j + 1));
+  tris.push(1, i(m - 2), 2);
+  tris.push(i(m - 2), i(m - 1), 3, i(m - 2), 3, 2);
+  return { pts, tris, L, R };
+}
+/** How high a headwall stands over the rail for the hill `hill` m over it HILL_IN m in (NaN: not known). */
+export const headTop = (hill: number): number => Math.max(CROWN + HEAD_MIN, Math.min(HEAD_MAX, Number.isFinite(hill) ? hill + 0.5 : 0));
+export { HILL_IN, COPING, CROWN, HEAD_FALLBACK };
+
 /** The bore's cross-section as (across, up) from the track's centre: a horseshoe, wall to wall over the crown, for a
  *  bore spanning offsets lo..hi (left negative). */
 function profile(lo: number, hi: number): [number, number][] {
@@ -106,18 +123,15 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     if (end - a > 4) pieces.push({ from: a, to: end, mouths: [open0, true] });
   }
   /** A mouth's headwall (a line drawn by rule): its face round the bore's outline (prof) up to the hill, and a coping. */
-  const headwall = (s: number, out: -1 | 1, lo: number, hi: number, prof: [number, number][]): void => {
-    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), nx = p.dx * out, nz = p.dz * out, m = prof.length;
+  const headwall = (s: number, out: -1 | 1, lo: number, hi: number): void => {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), nx = p.dx * out, nz = p.dz * out;
     const q = P.at(Math.max(0, Math.min(P.length, s - out * HILL_IN))), hill = ctx.ground.heightAt(q.x, q.z) - ctx.railY(q.x, q.z);
-    const T = Math.max(CROWN + HEAD_MIN, Math.min(HEAD_MAX, Number.isFinite(hill) ? hill + 0.5 : 0)), L = lo - HALF - WING, R = hi + HALF + WING;
+    const T = headTop(hill), face = headwallFace(lo, hi, T), L = face.L, R = face.R;
     const style = ctx.styleAt?.(p.x, p.z).bridges?.rail, kind = lineSpeed(ctx.leg, s) >= MODERN || (style !== 'stone' && style !== 'brick') ? 'concrete' : style;
     const b = headAt(p.x, p.z, kind);
     const at = (u: number, h: number): number => b.v(p.x + rx * u, y + h, p.z + rz * u, nx, 0, nz, u / 4, h / 4);
-    const outer = [at(L, FOOT), at(L, T), at(R, T), at(R, FOOT)], inner = prof.map(([u, h]) => at(u, h));
-    b.quad(outer[0]!, inner[0]!, inner[1]!, outer[1]!);
-    for (let j = 1; j < m - 2; j++) b.tri(outer[1]!, inner[j]!, inner[j + 1]!);
-    b.tri(outer[1]!, inner[m - 2]!, outer[2]!);
-    b.quad(inner[m - 2]!, inner[m - 1]!, outer[3]!, outer[2]!);
+    const ids = face.pts.map(([u, h]) => at(u, h));
+    for (let k = 0; k < face.tris.length; k += 3) b.tri(ids[face.tris[k]!]!, ids[face.tris[k + 1]!]!, ids[face.tris[k + 2]!]!);
     // the coping along its top, a little proud of the face (in the wall's own mesh: one draw a chunk)
     b.box(p.x + rx * (L + R) / 2 + nx * 0.2, y + T + COPING / 2, p.z + rz * (L + R) / 2 + nz * 0.2, rx, rz, R - L + 0.6, COPING, 1.0);
     portals++;
@@ -158,7 +172,7 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     for (const [s, out, open] of [[s0, -1, f.mouths[0]], [s1, 1, f.mouths[1]]] as const) {
       // (where the bore meets a station's hall the same face is its end wall)
       const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), nx = p.dx * out, nz = p.dz * out;
-      if (ruled && open) { headwall(s, out, lo, hi, prof); continue; }
+      if (ruled && open) { headwall(s, out, lo, hi); continue; }
       const L = lo - HALF - PORTAL, R = hi + HALF + PORTAL, T = CROWN + PORTAL_TOP;
       const at = (u: number, h: number): number => b.v(p.x + rx * u, y + h, p.z + rz * u, nx, 0, nz);
       const outer = [at(L, FOOT), at(L, T), at(R, T), at(R, FOOT)];
