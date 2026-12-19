@@ -8,7 +8,8 @@
 // stadiums, piers, peaks, churches and the rest in KINDS), in the country, with at least that kind's number of
 // Wikipedia articles (its sitelinks: how widely it's known, which the tap also weighs it by); and every landmark the
 // built lines know (by the QID in its note), whatever its kind. A file: { langs, items: { Q…: [sitelinks, desc, …] } },
-// a description per language in `langs` order ('' where Wikidata has none). It asks the Query Service one query at a
+// a description per language in `langs` order ('' where Wikidata has none). The country is the one with the ISO code,
+// or a part of it (the Netherlands, Q55, is a part of the Kingdom of the Netherlands, which has the code NL). It asks the Query Service one query at a
 // time with a pause, under a plain User-Agent with no personal details, waiting when the service asks it to; a
 // country already written is kept unless --refresh. --measure only prints each file's bytes and the total.
 import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
@@ -63,14 +64,14 @@ for (const cc of countries) {
   } };
   for (const [cls, [name, least]] of Object.entries(KINDS)) {
     const before = Object.keys(items).length;
-    take(await ask(`SELECT ?i ?s ?d WHERE { ?c wdt:P297 "${cc}" . ?i wdt:P17 ?c ; wdt:P31/wdt:P279* wd:${cls} ; wikibase:sitelinks ?s . FILTER(?s >= ${least})
+    take(await ask(`SELECT ?i ?s ?d WHERE { ?c wdt:P297 "${cc}" . ?k wdt:P361* ?c . ?i wdt:P17 ?k ; wdt:P31/wdt:P279* wd:${cls} ; wikibase:sitelinks ?s . FILTER(?s >= ${least})
       OPTIONAL { ?i schema:description ?d FILTER(LANG(?d) IN (${inLangs})) } }`));
     counts[name] = Object.keys(items).length - before; await wait(PAUSE);
   }
   // the built lines' landmarks in this country, whatever their kind
   const mine = [...known].filter(q => !items[q]);
   for (let i = 0; i < mine.length; i += 200) {
-    take(await ask(`SELECT ?i ?s ?d WHERE { VALUES ?i { ${mine.slice(i, i + 200).map(q => `wd:${q}`).join(' ')} } ?c wdt:P297 "${cc}" . ?i wdt:P17 ?c ; wikibase:sitelinks ?s .
+    take(await ask(`SELECT ?i ?s ?d WHERE { VALUES ?i { ${mine.slice(i, i + 200).map(q => `wd:${q}`).join(' ')} } ?c wdt:P297 "${cc}" . ?k wdt:P361* ?c . ?i wdt:P17 ?k ; wikibase:sitelinks ?s .
       OPTIONAL { ?i schema:description ?d FILTER(LANG(?d) IN (${inLangs})) } }`)); await wait(PAUSE);
   }
   // (an item with no description in any of the languages has nothing to say)
