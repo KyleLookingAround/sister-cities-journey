@@ -644,7 +644,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const wanted = new Set(sqWant.map(([k]) => k));
     waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
     waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
-    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting + recarve.size + reblock.size + recarving;
+    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting + recarve.size + reblock.size + recarving + buildings.nearDue;
     // (and behind while the ground or a square near the camera is still to come: the pace eases down till they're in)
     const camNear = (k: string, size: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * size, j * size, size) < NEAR_HOLD; };
     nearShort = fineWant.some(([k]) => !heights.fine.has(k) && camNear(k, F)) || sqWant.some(([k]) => !buildings.has(k) && !noSquare.has(k) && camNear(k, SQUARE));
