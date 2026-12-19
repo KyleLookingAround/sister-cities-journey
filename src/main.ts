@@ -70,6 +70,7 @@ import type { Sheet } from './ui/sheet.ts';
 import { watchErrors } from './app/vitals.ts';
 import type { Page } from './page/page.ts';
 import { installHooks } from './page/hooks.ts';
+import { walkTrain } from './page/walk-train.ts';
 import { seamsOf } from './page/seams.ts';
 import { openReport as openReportOf } from './page/report.ts';
 import { walkInFloor } from './page/walk-in.ts';
@@ -361,6 +362,8 @@ const openReport = (from?: Sheet): void => openReportOf(page, from);
 // ---- resuming, starting, skipping ----
 if (resumable) {
   choose(resumable.run); if (resumable.step) enterStep(resumable.step);
+  // their moves in the train (Walk the train), made again where they were
+  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { u: m.u, v: m.v });
   T = Math.max(0, Math.min(resumable.t, trips.trip.steps[trips.stepI]!.end)); start.setResume(T > 1 || trips.stepI > 0); nextSay = trips.j.announcements.findIndex(a => a.t > T); legs.skipped(T);
 } else choose(undefined);
 refreshStart();
@@ -392,7 +395,7 @@ function skipSays(): void {
   nextSay = trips.j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = trips.j.announcements.length;
   nextDay = trips.sayDay.findIndex(a => a.clock > trips.j.start + T); if (nextDay < 0 || trips.stepI > 0) nextDay = trips.sayDay.length;
 }
-function persist(): void { if (started && !together && !moment) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: trips.plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: trips.stepI, walkIn } satisfies JourneySave); }
+function persist(): void { if (started && !together && !moment) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: trips.plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: trips.stepI, walkIn, moves: trips.j?.moved ?? [] } satisfies JourneySave); }
 
 // ---- the HUD's words ----
 const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
@@ -408,6 +411,8 @@ addEventListener('resize', () => parts.resize());
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => parts.resize()).observe(canvas);
 
 installHooks(page);
+// Walk the train: a tap on a free seat or the aisle of the passenger's car walks them there (src/page/walk-train.ts)
+walkTrain(page);
 
 // a moment reopened from a report's link: the same train, step and time, looking the same way, held if it asks
 if (moment) {

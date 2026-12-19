@@ -15,6 +15,7 @@ import { crossingsInScene } from '../render/line/junctions.ts';
 import { lineInventory, lineOwners } from '../render/line/line.ts';
 import { GROUND } from '../render/land.ts';
 import { mapColor } from '../render/palette.ts';
+import { placeOnScreen } from './walk-train.ts';
 import type { Page } from './page.ts';
 
 const DEG = Math.PI / 180;
@@ -43,6 +44,14 @@ export function installHooks(pg: Page): void {
     get started() { return pg.started; },
     get t() { return pg.T; }, get phase() { return pg.snap.phase; }, get seed() { return pg.seed; }, get run() { return pg.plan.state.id; }, get rate() { return pg.clock.rate; },
     get duration() { return pg.j.tArrived; }, get alteration() { return pg.j.alteration; }, get unit() { return pg.j.unit.name; }, get operator() { return pg.j.leg.service.operator; },
+    /** Walk the train (src/sim/journey.ts moveTo): walk now to a free seat of their car (its index) or a spot (u from the
+     *  car's middle, v across); the seats free now; where they are now. */
+    moveTo: (to: { seat: number } | { u: number; v: number }) => pg.j.moveTo(pg.T, to),
+    freeSeats: () => pg.j.freeAt(pg.T).map(i => ({ i, ...pg.j.seats[i]! })),
+    seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seats[pg.j.seatAt(pg.T)]! }),
+    /** Their moves so far; where seat i of their car is on the canvas (CSS px), for a check to tap it. */
+    moved: () => pg.j.moved,
+    seatOnScreen: (i: number) => { const s = pg.j.seats[i]; return s ? placeOnScreen(pg, s.u, 0.5, s.v) : null; },
     /** The walk in through the station (src/sim/walkin.ts): where from and how, when it reaches the platform and when they stand there. */
     walkIn: () => (pg.j.walkIn ? { from: pg.j.walkIn.from, by: pg.j.walkIn.by, kinds: pg.j.walkIn.kinds, length: pg.j.walkIn.walk?.length ?? 0, tPlatform: pg.j.tPlatform, tReady: pg.j.tReady, platform: pg.j.walkTarget } : null),
     snapshot: () => ({ ...pg.snap, pax: { ...pg.snap.pax } }),

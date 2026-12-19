@@ -108,6 +108,7 @@ export interface RunState {
 // (where the passenger is, Pax, is the walk's type, src/sim/walk.ts: re-exported here for the views)
 export type { Pax } from './walk.ts';
 import type { Pax } from './walk.ts';
+import { carWalk, type Place } from './inside.ts';
 
 interface Key extends Pax { t: number }
 
@@ -228,14 +229,16 @@ export class Journey {
   /** Everyone else: their trips and what they do (src/sim/crowd.ts). */
   readonly passengers: Crowd;
   /** The car the passenger rides, its seats, the passenger's seat and the side it's on. */
-  readonly car: number; readonly seats: Seat[]; readonly seat: number; readonly seatSide: Side;
+  readonly car: number; readonly seats: Seat[]; readonly seatSide: Side;
+  /** The seat they took on boarding (the seat they're in now: `seat`, after any moves in the train). */
+  private readonly seat0: number;
   /** The car whose front row the crowd leaves to the passenger (the best seat, UnitSpec.best), else -1. */
   readonly frontKept: number;
   /** A platform alteration at the first station: the platform it was shown on, the one it leaves from, when it's
    *  announced, and when the passenger's walk there ends; or null. */
   readonly alteration: { from: string; to: string; t: number; walked: number } | null = null;
   /** When the train is first in sight, the passenger sits, stands at the end, and has arrived. */
-  readonly tSeen: number; readonly tSeated: number; readonly tStand: number; readonly tArrived: number;
+  readonly tSeen: number; readonly tSeated: number; readonly tStand: number; tArrived: number;
   /** Seconds after midnight at t = 0. */
   readonly start: number;
   /** The timeline: chainage and speed at tSeen + i * DT. */
@@ -394,7 +397,7 @@ export class Journey {
     if (avoid.size) this.passengers.addExternal([...avoid].map((seat, k) => ({ id: PLAYER_IDS + k, from: 0, to: this.stops.length - 1, car: this.car, seat })));
     const taken = (i: number) => avoid.has(i) || this.passengers.takenOnArrival(this.car, i);
     const by = opts.near !== undefined && ours(opts.nearOn) ? this.seats[opts.near] : undefined;
-    this.seat = by ? nearestSeat(this.seats, by, i => taken(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, taken));
+    this.seat0 = by ? nearestSeat(this.seats, by, i => taken(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, taken));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
     const opposite = this.seats.findIndex(s => s !== mySeat && s.facing === -mySeat.facing && s.v === mySeat.v && Math.abs(s.u - mySeat.u) < 1.6 && (s.u - mySeat.u) * mySeat.facing > 0);
@@ -408,10 +411,10 @@ export class Journey {
       walked = this.alterWalk(shownFrame, mySeat, reached, go);
       this.alteration = { from: this.frames[shownFrame]!.platform ?? '', to: first.platform ?? '', t: this.tPlatform + ALTER_SAY, walked };
     }
-    this.passengers.setPlayer({ car: this.car, seat: this.seat, opposite, door: this.doorFor(mySeat), alterGo: altered ? go : null });
+    this.passengers.setPlayer({ car: this.car, seat: this.seat0, opposite, door: this.doorFor(mySeat), alterGo: altered ? go : null });
     this.tSeated = this.boardWalk(first, mySeat, walked || reached);
     this.tStand = last.doorsOpen + 2;
-    this.tArrived = this.alightWalk(last, mySeat);
+    this.tArrived = this.alightWalk(last, { seat: mySeat });
 
     this.makeEvents();
     this.makeAnnouncements();
@@ -497,8 +500,81 @@ export class Journey {
   }
 
   /** The door of the ride car nearest a seat, as u from the train's middle. */
-  private doorFor(seat: Seat): number {
-    const d = this.unit.doors.reduce((a, b) => (Math.abs(b - seat.u) < Math.abs(a - seat.u) ? b : a));
+  // ---- Walk the train (docs/decisions/ADR-2026-12-18-walk-the-train.md): moving in their own car ----
+  /** Their moves in the train: when, and to which seat or spot of their car (u from the car's middle, v across). */
+  private moves: { t: number; to: Place }[] = [];
+  private tNow = 0;
+  /** The seat they're in at t (the last they sat in, while they walk or stand): the one they boarded to, or the last
+   *  they moved to. */
+  seatAt(t: number): number {
+    let s = this.seat0;
+    for (const m of this.moves) if (m.t <= t && 'seat' in m.to) s = this.seats.indexOf(m.to.seat);
+    return s;
+  }
+  /** The seat they're in at the journey's present: the page's snapshot's moment (`at` with its own `out`). */
+  get seat(): number { return this.seatAt(this.tNow); }
+  /** Their moves, for the save: each a time and a seat's index, or a spot. */
+  get moved(): Move[] { return this.moves.map(m => ({ t: m.t, ...('seat' in m.to ? { seat: this.seats.indexOf(m.to.seat) } : { u: m.to.u, v: m.to.v }) })); }
+  /** Where they are in their car once the moves before t are over: a seat, or a spot. */
+  placeAt(t: number): Place {
+    let p: Place = { seat: this.seats[this.seat0]! };
+    for (const m of this.moves) if (m.t <= t) p = m.to;
+    return p;
+  }
+  /** The seats of their car free from t to the end of the ride: nobody holds them from then on (the crowd, planned with
+   *  the passenger's first seat kept for them, never comes to one), and not the one they're in. */
+  freeAt(t: number): number[] {
+    const here = this.placeAt(t), mine = 'seat' in here ? this.seats.indexOf(here.seat) : -1, held = new Set<number>();
+    for (const tr of this.passengers.trips) if (tr.car === this.car && tr.seat >= 0 && tr.holdTo > t) held.add(tr.seat);
+    const out: number[] = [];
+    this.seats.forEach((_, i) => { if (i !== mine && i !== this.seat0 && !held.has(i)) out.push(i); });
+    return out;
+  }
+  /** Whether they can set off at t: seated on the way (after boarding, a little before standing at the end), not
+   *  already walking. */
+  canMove(t: number): boolean {
+    const last = this.moves[this.moves.length - 1];
+    return t >= this.tSeated && t < this.tStand - 20 && (!last || t >= last.t + this.walkLength(last));
+  }
+  private walkLength(m: { t: number; to: Place }): number {
+    const i = this.moves.indexOf(m), from = i > 0 ? this.moves[i - 1]!.to : { seat: this.seats[this.seat0]! };
+    return carWalk(this.unit, from, m.to)?.at(-1)?.t ?? 0;
+  }
+  /** Walk at t to a free seat (its index) or a spot in their car (u from the car's middle, v across); false where they
+   *  can't: not seated on the way, the seat taken, the walk not over before they stand at the end. A move earlier than
+   *  the last (after going back in time) replaces those after it. */
+  moveTo(t: number, to: { seat: number } | { u: number; v: number }): boolean {
+    const kept = this.moves.filter(m => m.t < t), was = this.moves;
+    this.moves = kept;
+    const ok = (() => {
+      if (!this.canMove(t)) return false;
+      const place: Place = 'seat' in to ? { seat: this.seats[to.seat]! } : { car: this.car, u: to.u, v: to.v };
+      if ('seat' in to && (!place || !('seat' in place) || !place.seat || (!this.freeAt(t).includes(to.seat) && to.seat !== this.seat0))) return false;
+      const walk = carWalk(this.unit, this.placeAt(t), place);
+      if (!walk || t + walk.at(-1)!.t > this.tStand - 2) return false;
+      this.moves.push({ t, to: place });
+      return true;
+    })();
+    if (!ok) { this.moves = was; return false; }
+    this.ride();
+    return true;
+  }
+  /** Lay the ride's keys again: the boarding walk's as they were, each move's walk, and the alighting from wherever they
+   *  end up. */
+  private ride(): void {
+    this.keys = this.keys.filter(k => k.t <= this.tSeated);
+    let from: Place = { seat: this.seats[this.seat0]! };
+    for (const m of this.moves) {
+      for (const k of carWalk(this.unit, from, m.to)!) this.key(m.t + k.t, 'train', 0, k.u, k.v, k.h, k.yaw, k.walking, k.seated);
+      from = m.to;
+    }
+    this.tArrived = this.alightWalk(this.stops[this.stops.length - 1]!, from);
+  }
+
+  private doorFor(seat: Seat): number { return this.doorAt(seat.u); }
+  /** The door nearest a place along their car (u from the car's middle), from the train's middle. */
+  private doorAt(u: number): number {
+    const d = this.unit.doors.reduce((a, b) => (Math.abs(b - u) < Math.abs(a - u) ? b : a));
     return d + carMiddle(this.unit, this.car);
   }
   /** Where the passenger waits for the train on frame f: back from the edge, a little past their door. */
@@ -599,15 +675,23 @@ export class Journey {
     return t;
   }
 
-  /** From standing up at the last stop to walking clear on its platform: when they've arrived. */
-  private alightWalk(st: Stop, seat: Seat): number {
+  /** From standing up at the last stop (or from where they stand) to walking clear on its platform: when they've arrived. */
+  private alightWalk(st: Stop, from: Place): number {
     const i = this.stops.length - 1, side = sgn(st.side), out = yawTo(0, side), sm = carMiddle(this.unit, this.car);
-    const door = this.doorFor(seat), aisle = this.unit.aisleV, su = seat.u + sm;
-    let t = this.tStand;
-    this.key(t, 'train', i, su + 0.12 * seat.facing, seat.v * (seat.byWindow ? 0.86 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
-    const toAisle = yawTo(0, aisle - seat.v);
-    t += 1.2; this.key(t, 'train', i, su, seat.v * 0.96, EYE_STAND, toAisle, true);
-    t += Math.abs(seat.v - aisle) / (WALK * 0.6); this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true);
+    const aisle = this.unit.aisleV;
+    let t = this.tStand, su: number;
+    if ('seat' in from) {
+      const seat = from.seat, toAisle = yawTo(0, aisle - seat.v); su = seat.u + sm;
+      this.key(t, 'train', i, su + 0.12 * seat.facing, seat.v * (seat.byWindow ? 0.86 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
+      t += 1.2; this.key(t, 'train', i, su, seat.v * 0.96, EYE_STAND, toAisle, true);
+      t += Math.abs(seat.v - aisle) / (WALK * 0.6); this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true);
+    } else {
+      // standing already (Walk the train): from their spot to the aisle
+      su = from.u + sm; const toAisle = yawTo(0, aisle - from.v);
+      this.key(t, 'train', i, su, from.v, EYE_STAND, toAisle, false);
+      if (Math.abs(from.v - aisle) > 0.05) { t += Math.abs(from.v - aisle) / WALK; this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true); }
+    }
+    const door = this.doorAt(su - sm);
     const dir = door >= su ? 0 : Math.PI, vest = this.unit.entry - this.unit.floor, stair = this.stairFor(door - sm);
     t += 0.5; this.key(t, 'train', i, su, aisle, EYE_STAND, dir, true);
     if (stair) {
@@ -878,7 +962,9 @@ export class Journey {
   private tr = { s: 0, v: 0, a: 0 };
 
   /** The journey at t, into out (reused, so the loop allocates nothing). */
-  at(t: number, out: Snapshot = blankSnapshot()): Snapshot {
+  at(t: number, out?: Snapshot): Snapshot {
+    // (the page's own snapshot, passed in, is the journey's present: `seat` follows it; a look at another moment doesn't)
+    if (out) this.tNow = t; else out = blankSnapshot();
     const tr = this.train(t, this.tr), first = this.stops[0]!;
     out.t = t; out.clock = this.start + t; out.s = tr.s; out.v = tr.v; out.a = tr.a; out.visible = t >= this.tSeen;
     out.phase = t < this.tSeen ? 'waiting' : t < first.doorsOpen + 1.5 ? 'arriving' : t < this.tSeated ? 'boarding'
@@ -947,5 +1033,7 @@ export function blankSnapshot(): Snapshot {
 }
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
-export const SAVE_VERSION = 4;
-export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number; /** whether it began with the walk in */ walkIn?: boolean }
+export const SAVE_VERSION = 5;
+/** A move in the train, as saved: when, and to a seat (its index in their car) or a spot. */
+export type Move = { t: number } & ({ seat: number } | { u: number; v: number });
+export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number; /** whether it began with the walk in */ walkIn?: boolean; /** their moves in the train (Walk the train) */ moves?: Move[] }
