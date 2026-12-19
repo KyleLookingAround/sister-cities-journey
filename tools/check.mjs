@@ -230,9 +230,10 @@ const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [], slowed = [];
 // A second try is stopped before the job is (CHECK_DEADLINE, epoch ms, set by CI's shard job from its own limit; none by
 // hand), with DEADLINE_SPARE for the results and the summary: a retried roads part once ran a shard past its 75 minutes,
 // so the job was cancelled and nothing it had found was reported (18 December). And it isn't begun at all with less time
-// left than twice the unit's usual minutes on this machine (unitMinutes, stretched by SLOW): measured against its
-// stop-at limit instead, a stream part with 35 minutes left wasn't given a try it takes 7 in.
-const DEADLINE = Number(process.env.CHECK_DEADLINE) || Infinity, DEADLINE_SPARE = 3 * 60000;
+// left than its usual minutes on this machine and a fifth again (unitMinutes, stretched by SLOW, RETRY_ROOM): measured
+// against its stop-at limit, a stream part with 35 minutes left wasn't given a try it takes 7 in; against twice its
+// usual, a roads part with 39 left wasn't given one it takes 24 in (19 December).
+const DEADLINE = Number(process.env.CHECK_DEADLINE) || Infinity, DEADLINE_SPARE = 3 * 60000, RETRY_ROOM = 1.2;
 async function attempt(u, g, k, n, until = Infinity) {
   running = g; part = [k, n];
   // (limits: slow past soft, stopped at hard, tools/check-plan.mjs). A stopped group's page goes on in the background:
@@ -252,8 +253,8 @@ for (const u of all) if (wanted(u)) {
   const t0 = Date.now(); let from = results.length, tries = 1;
   let done = await attempt(u, g, k, n);
   let failedFirst = results.slice(from).filter(r => !r.pass);
-  const left = DEADLINE - Date.now() - DEADLINE_SPARE, need = 2 * unitMinutes(u) * SLOW * 60000;
-  if (failedFirst.length && RETRY && need > left) console.log(`-- ${u}: ${failedFirst.length} failed; no second try, too little of the job's time left (${(left / 60000).toFixed(1)} min, a try usually takes ${(need / 120000).toFixed(1)})`);
+  const left = DEADLINE - Date.now() - DEADLINE_SPARE, need = RETRY_ROOM * unitMinutes(u) * SLOW * 60000;
+  if (failedFirst.length && RETRY && need > left) console.log(`-- ${u}: ${failedFirst.length} failed; no second try, too little of the job's time left (${(left / 60000).toFixed(1)} min, a try usually takes ${(need / RETRY_ROOM / 60000).toFixed(1)})`);
   else if (failedFirst.length && RETRY) {
     console.log(`-- ${u}: ${failedFirst.length} failed; running it once more`);
     results.splice(from);
