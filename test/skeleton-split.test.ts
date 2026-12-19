@@ -27,6 +27,13 @@ test('the skeleton split folds, country by country, into the same network as the
   const sk = (n: NetworkDef) => Object.fromEntries(Object.entries(n.places).map(([id, p]) => [id, [p.name, p.lat, p.lon, p.region, p.area ?? '']]));
   assert.deepEqual(sk(net), sk(whole));
   assert.equal(indexOf(page, idsOf(idx)[123]!), 123);
+  // (each station's part of the network and whether it's only passed, which come with its country's stations, and
+  // the operators, which come with its country's lines)
+  const parts = (x: SkeletonIndexDef) => (x.parts ?? []).map(p => [...new Set(p)].sort());
+  assert.deepEqual(parts(page), parts(idx));
+  assert.deepEqual([...new Set(page.passed)].sort(), [...new Set(idx.passed)].sort());
+  const ops = new Set(Object.values(files<{ operators?: Record<string, unknown> }>('lines')).flatMap(l => Object.keys(l.operators ?? {})));
+  for (const p of Object.values(files<{ patterns: { operator: string }[] }>('lines')).flatMap(l => l.patterns)) assert.ok(ops.has(p.operator) || !idx.operators[p.operator], p.operator);
 });
 
 test('every skeleton station is in a where file under its own country', { skip: !have }, () => {

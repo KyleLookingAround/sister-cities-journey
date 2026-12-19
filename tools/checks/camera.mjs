@@ -47,12 +47,18 @@ export default async function ({ open, ok, side }) {
         const b = (await get('look')).yaw;
         await till('!e.gliding()');
         ok('camera: a flick glides on after release and then stops', gl && Math.abs(b - a) > 0.5 && !(await get('gliding')), `${a.toFixed(1)} ${b.toFixed(1)} gliding ${gl}`);
-        // the seat's limits hold, however hard the drag
-        for (let k = 0; k < 6; k++) { await move(300, 400, 1200, 400, 6, 8); await page.mouse.up(); }
+        // the seat's limits hold, however hard the drag: the drags made inside the page, all at once, as the flick is (a
+        // real mouse's 70 events each waited on the software-rendered page, 12 minutes of the runner's 24, 18 December;
+        // the first drag above keeps the real mouse's path covered)
+        const drags = (x0, y0, x1, y1, times) => page.evaluate(([x0, y0, x1, y1, times]) => {
+          const c = document.querySelector('canvas'), P = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: x, clientY: y, bubbles: true, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
+          for (let k = 0; k < times; k++) { P('pointerdown', x0, y0); for (let i = 1; i <= 6; i++) P('pointermove', x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6); P('pointerup', x1, y1); }
+        }, [x0, y0, x1, y1, times]);
+        await drags(300, 400, 1200, 400, 6);
         await till('!e.gliding()'); await fr(400);
         const lim = await get('limits'), yl = (await get('look')).yaw;
         ok('camera: the turn stops at the seat\'s limits', yl <= lim.yawMax + 0.5 && yl >= lim.yawMin - 0.5 && lim.yawMax < 160 && lim.yawMin > -160, `${yl.toFixed(1)} in ${lim.yawMin.toFixed(0)}..${lim.yawMax.toFixed(0)}`);
-        for (let k = 0; k < 4; k++) { await move(600, 100, 600, 700, 6, 8); await page.mouse.up(); }
+        await drags(600, 100, 600, 700, 4);
         await till('!e.gliding()'); await fr(400);
         const pl = await get('limits'), pp = (await get('look')).pitch;
         ok('camera: looking up and down stops at the limits', pp <= pl.pitchMax + 0.5 && pp >= pl.pitchMin - 0.5, `${pp.toFixed(1)} in ${pl.pitchMin.toFixed(0)}..${pl.pitchMax.toFixed(0)}`);

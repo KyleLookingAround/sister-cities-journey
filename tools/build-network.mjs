@@ -51,7 +51,7 @@ import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-m
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
-const { encodeLine, decodeLine, metres, translit, ukrainian } = await import('../src/sim/skeleton.ts');
+const { encodeLine, decodeLine, metres, translit, ukrainian, doublesBack } = await import('../src/sim/skeleton.ts');
 /** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
 const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
@@ -423,6 +423,42 @@ function railGraph() {
   return RAIL;
 }
 /** The rail graph's node nearest a point within `r` m (the grid's cells are a fiftieth of a degree), or null. */
+/** The middles of the countries' mapped platforms (OSM's railway=platform, cut with the rail: platforms.geojsonseq),
+ *  in cells, for the platform nearest a station. */
+let PLATS = null;
+function platformNear(lat, lon, r = 400, within = null) {
+  if (!PLATS) {
+    PLATS = new Map();
+    for (const cc of CCS) {
+      const f = join(raw, 'skeleton', cc.toLowerCase(), 'platforms.geojsonseq'); if (!existsSync(f)) continue;
+      for (const l of readFileSync(f, 'utf8').split('\n')) {
+        if (!l.includes('"railway":"platform"')) continue;
+        const g = JSON.parse(l.replace(/^\x1e/, '')).geometry, ring = g.type === 'LineString' ? g.coordinates : g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0][0] : null;
+        if (!ring?.length) continue;
+        // (each vertex filed with its platform's middle: a platform is near a point by its outline, and is gone to by its middle)
+        const c = [ring.reduce((a, q) => a + q[1], 0) / ring.length, ring.reduce((a, q) => a + q[0], 0) / ring.length];
+        for (const [lo, la] of ring) { const key = `${Math.floor(la * 50)},${Math.floor(lo * 50)}`; (PLATS.get(key) ?? PLATS.set(key, []).get(key)).push([la, lo, c]); }
+      }
+    }
+  }
+  const i0 = Math.floor(lat * 50), j0 = Math.floor(lon * 50); let b = null, bd = r;
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const [la, lo, c] of PLATS.get(`${i},${j}`) ?? []) { if (within && dist(within.at, c) > within.r) continue; const d = dist([lat, lon], [la, lo]); if (d < bd) { bd = d; b = c; } }
+  return b;
+}
+/** Where a relation's track ends more than 30 m from its end station's nearest mapped platform (its ways stop before the
+ *  station's tracks: St Valentin's 368 m short, Summerau's 107 m): the way through the railway between the track's end and
+ *  the track nearest that platform's middle, no more than 1.5 km, from there to the end (`toStation` false) or from the
+ *  end to there; else null (no platform mapped, or none found nearer). */
+function runOn(station, end, toStation = false, tail = [end]) {
+  // (not where the track already passes within 30 m of any of the station's mapped platforms' outlines: one beside its
+  // own is home, and one running on past it would turn back; else to the middle of the platform nearest the track's end
+  // of those round the station)
+  if (tail.some(q => platformNear(q[0], q[1], 30, { at: station, r: 500 }))) return null;
+  const pf = platformNear(end[0], end[1], 600, { at: station, r: 500 }); if (!pf) return null;
+  const a = railNear(pf[0], pf[1], 40), b = railNear(end[0], end[1], 30); if (!a || !b || a === b) return null;
+  const G = railGraph(); if (dist(G.pos.get(a), pf) >= dist(end, pf)) return null;
+  return toStation ? shortest(G, b, a, 1500) : shortest(G, a, b, 1500);
+}
 function railNear(lat, lon, r = 400) {
   const G = railGraph(), i0 = Math.floor(lat * 50), j0 = Math.floor(lon * 50); let b = null, bd = r;
   for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const n of G.cells.get(`${i},${j}`) ?? []) { const d = dist([lat, lon], G.pos.get(n)); if (d < bd) { bd = d; b = n; } }
@@ -558,11 +594,11 @@ const SLEEPER_UNIT = { unit: 'Sleeper coaches', cars: 12 };
 const SLEEPER_MIN_RIDE = 120;
 const intervalOf = t => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 10 && n <= 120 ? n : null; };
 
-const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
+const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0, back: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
 const unitsFrom = {}, kindsNamed = {}, KIND_OF = JSON.parse(readFileSync(join(root, 'src/data/network/kinds.json'), 'utf8')).relations;
-let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0;
+let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0, ranOn = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
   const t = rel.tags ?? {};
@@ -615,7 +651,25 @@ for (const rel of rels2) {
       if (rp) { for (const [node, way] of rp.slice(1)) { track.push(G.pos.get(node)); wayAt.push(way); } bridged++; if (n && dist(G.pos.get(b), to) > 1) { track.push(to); wayAt.push(null); } }
       else { gaps++; track.push(to); wayAt.push(null); }
     }
+    // (and one whose ways end short of its last station's platforms: on through the railway to beside them)
+    const tail = []; for (let i = track.length - 1, d = 0; i >= 0 && d < 300; i--) { tail.push(track[i]); if (i) d += dist(track[i], track[i - 1]); }
+    const run = k === stops.length - 1 && n ? runOn([s.lat, s.lon], track[track.length - 1], true, tail) : null;
+    if (run) { const G = railGraph(); for (const [node, way] of run.slice(1)) { track.push(G.pos.get(node)); wayAt.push(way); } ranOn++; }
     stopIdx.push(track.length - 1); s._n = n;
+  }
+  // (a relation whose ways start short of its first station's platforms: the railway from beside them to its ways, the
+  // other stops' places along it moved on by what's put before them)
+  {
+    const s = stops[0], head = []; for (let i = 0, d = 0; i < track.length && d < 300; i++) { head.push(track[i]); if (i + 1 < track.length) d += dist(track[i], track[i + 1]); }
+    const run = s._n ? runOn([s.lat, s.lon], track[0], false, head) : null;
+    if (run) {
+      const G = railGraph(), pts = run.map(([node]) => G.pos.get(node)), ws = [null, ...run.slice(1).map(([, way]) => way)];
+      // (the run ends on the track's first point: that one is kept as it was, with the way into it)
+      pts.pop(); const wIn = ws.pop();
+      track.unshift(...pts); wayAt.unshift(...ws); wayAt[pts.length] = wIn;
+      for (let k = 1; k < stopIdx.length; k++) stopIdx[k] += pts.length;
+      ranOn++;
+    }
   }
   for (const s of stops) delete s._n;
   // drop repeated points
@@ -637,6 +691,8 @@ for (const rel of rels2) {
   const stIds = all.map(x => x.s.id);
   if (new Set(stIds).size !== stIds.length) { skipped.track++; continue; }
   if (withinBuilt(stops.map(s => s.id))) { skipped.built++; continue; }
+  // (a relation listing several routes' stops as one doubles back: Lyria's "Culoz to Nice-Ville"; the sim's rule, src/sim/skeleton.ts)
+  if (doublesBack(stops)) { skipped.back++; continue; }
   // what's along it, from the ways
   const tag = i => ways.get(W[i])?.tags ?? {};
   const spd = W.map((w, i) => i ? mph(tag(i).maxspeed) : null), ele = W.map((w, i) => i ? wired(tag(i)) : null);
@@ -725,7 +781,7 @@ for (const rel of rels2) {
 }
 console.log(`kinds named in src/data/network/kinds.json: ${Object.entries(kindsNamed).sort().map(([cc, n]) => `${cc} ${n}`).join(', ') || 'none'}`);
 console.log(`units by where they come from: ${Object.entries(unitsFrom).sort().map(([cc, n]) => `${cc} ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('; ')}`);
-console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries`);
+console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries; ${ranOn} line ends run on through the railway to beside their station's platform`);
 
 // a train OSM names no operator for (a line's relation): the commonest operator of the trains calling at its stations
 for (const p of patterns.filter(x => x.operator === 'National Rail')) {

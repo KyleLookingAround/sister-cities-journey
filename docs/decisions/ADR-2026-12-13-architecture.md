@@ -94,6 +94,12 @@ beyond the approved list (ajv, madge).
     traffic (from `src/render/`, 15 December).
   - `src/render/art/` (artwork): the culture packs' decals join the painted art they place (`decals.ts`, from
     `src/render/`, 15 December).
+  - `src/render/world/` (junctions; `bounds.ts` canopy's): the world's squares' parts. The ground's cover is its own
+    system there (`cover.ts`, `GroundCover`, from `BuildingsLayer` in `src/render/buildings.ts`, 18 December): the
+    texture layers the terrain mixes in, which square holds which, and their painting on the page or in a worker; it
+    reads the squares through a `CoverSource` (in or not, the land, the heights, the style, footprints and hedges), and
+    `BuildingsLayer` keeps only `cover.paint` as a square comes in, `cover.near` as the train moves, and `dispose`. The
+    buildings, the trees and the boundaries are next, each its own module beside it.
   - Each system's shape and budget: `src/render/system.ts` (architecture). `RenderSystem` (start, update, tidy up) for a
     system to take as it's next worked on; `SYSTEMS` names them and the scene's top-level groups each draws; the loop
     times each one's part of the frame (`SystemClock`, begin and end where it already calls it) and
@@ -115,11 +121,17 @@ beyond the approved list (ajv, madge).
   object each for the weather, the crowd, the sound and riding with others, the canvas sized by a ResizeObserver
   rather than read every frame, and the HUD's fade written only when it changes.
 - **The resolution governor** (`src/app/governor.ts`, pure, `test/governor.test.ts`): asked once a second while the
-  journey runs, it steps the pixel ratio 2 → 1.5 → 1.25 → 1 after 8 s below 40 frames a second, waits 4 s after each
-  step, never goes up again in a visit, and is blind while paused, under a sheet or just after the calm frames. Only
-  the pixel ratio changes (not shadows: turning them off hitches once). Off in an automated browser (the checks, the
+  journey runs, it judges by the frames' own times (`frameSpread` in `src/app/vitals.ts`: the median and the worst 5%
+  over the last 4 s), never the user agent: slow is a median over 25 ms (under 40 frames a second) or a worst 5% over
+  50 ms (the stutter a median hides). After 8 s of slow it steps the pixel ratio 2 → 1.5 → 1.25 → 1, waits 4 s after
+  each step, never goes up again in a visit, and is blind while paused, under a sheet or just after the calm frames.
+  Only the pixel ratio changes (not shadows: turning them off hitches once). Drawing the far tier less far first was
+  tried and measured (18 December): at 62% of its distance it saved 2 to 5% of the draw calls and 1 to 2% of the
+  triangles at Stockport and on the Nightjet's morning, the world being a kilometre or two deep, and the frames came
+  out slower, the slow windows spent on it rather than on the pixels. Off in an automated browser (the checks, the
   golden views and the line strips are unchanged) unless `window.__governor = true`; `window.__governor = false` turns
-  it off anywhere.
+  it off anywhere. `node tools/longtasks.mjs --governor on` measures it on a throttled phone, and
+  `window.__view.governed()` says where it stands.
 
 ### 3 (step 1). Background workers (`src/workers/`)
 

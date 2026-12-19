@@ -9,9 +9,9 @@ import { boardStatus } from '../sim/day.ts';
 import { riddenEnough, streakOf } from '../sim/daily.ts';
 import { toLatLon } from '../sim/geo.ts';
 import { buildStyleAt } from '../sim/packs.ts';
-import type { Rate } from '../app/clock.ts';
+import { RateHold, type Rate } from '../app/clock.ts';
 import { PACKS } from '../app/packs.ts';
-import { beat, fps } from '../app/vitals.ts';
+import { beat, frameSpread } from '../app/vitals.ts';
 import { Governor } from '../app/governor.ts';
 import { pixelCap, wantsShadows } from '../app/prefs.ts';
 import { SURFACE } from '../render/scene.ts';
@@ -78,7 +78,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
    *  the current speed and rate; when the train outruns it (what the ground round the camera needs isn't in yet) the
    *  fast-forward drops to real time, with a word on the HUD, until it is, and goes back to the rate chosen. Never a
    *  loading screen once the journey has started. */
-  let heldRate: Rate | null = null, holdAcc = 0;
+  const hold = new RateHold(); let holdAcc = 0;
   function holdForWorld(): void {
     if (!pg.world || ++holdAcc % 15) return;   // a few times a second is enough
     pg.world.setAhead(Math.max(4000, (pg.snap.v || 30) * Math.max(pg.clock.rate, pg.clock.ran) * 90));
@@ -86,9 +86,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // the night's pace eases down to what the world keeps up with and back (src/app/clock.ts), never cut in a frame: the
     // squares behind, or a section of the line within sight still to build (window.__lineWaiting, src/page/line.ts)
     pg.clock.worldBehind = behind || ((window as { __lineWaiting?: number }).__lineWaiting ?? 0) > 0;
-    if (pg.clock.pace && pg.clock.rate === 1) return;
-    if (behind && pg.clock.rate > 1 && !heldRate) { heldRate = pg.clock.rate; pg.clock.rate = 1; pg.tick(); }
-    else if (!behind && heldRate) { if (pg.clock.rate === 1) pg.clock.rate = heldRate; heldRate = null; pg.tick(); }
+    // (the chosen rate held at real time while the world catches up, and given back after; left alone while the
+    // night's pace governs, src/app/clock.ts)
+    if (hold.update(pg.clock, behind, pg.T)) pg.tick();
   }
   /** Under a sheet during the ride the view is behind the panels: about 20 frames a second is enough there (a
    *  phone's battery and heat). Timed by the real clock, and never while a tool holds or steps the page's clock
@@ -110,7 +110,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     calmAt = t; return false;
   }
   /** The resolution governor (src/app/governor.ts), asked once a second while the journey runs: fewer pixels on a phone
-   *  that can't keep up. Off for the tools (an automated browser, unless window.__governor is true; or
+   *  that can't keep up, judged by its frame times. Off for the tools (an automated browser, unless window.__governor is true; or
    *  window.__governor = false), and blind while paused, under a sheet, and for a few seconds after the calm frames
    *  (they'd read as slow). */
   let paceFor: Journey | null = null, nightPace: Pace | null = null;
@@ -121,7 +121,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     govAcc += real; if (govAcc < 1) return; govAcc = 0;
     governor ??= new Governor(pixelCap(pg.prefs), window.devicePixelRatio || 1);
     const now = performance.now(), blind = pg.clock.paused || sheetsOpen() || now - calmLast < 4500;
-    const r = governor.update(now, blind ? null : fps());
+    const r = governor.update(now, blind ? null : frameSpread());
     if (r !== null) pg.parts.setQuality({ quality: pg.prefs.quality, shadows: wantsShadows(pg.prefs), pixelCap: r });
   }
   function frame(now: number): void {
@@ -321,5 +321,5 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; pg.tick(); }
     saveAcc += real; if (saveAcc > 3) { saveAcc = 0; pg.persist(); }
   }
-  return { frame, get heldRate() { return heldRate; }, get tunnels() { return tunnels; }, get drawn() { return drawn; }, get overShown() { return overShown; }, get pose() { return pose; }, set pose(v) { pose = v; } };
+  return { frame, get heldRate() { return hold.held; }, get tunnels() { return tunnels; }, get drawn() { return drawn; }, get overShown() { return overShown; }, get pose() { return pose; }, set pose(v) { pose = v; } };
 }

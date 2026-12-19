@@ -56,11 +56,13 @@ export function installHooks(pg: Page): void {
     walkIn: () => (pg.j.walkIn ? { from: pg.j.walkIn.from, by: pg.j.walkIn.by, kinds: pg.j.walkIn.kinds, length: pg.j.walkIn.walk?.length ?? 0, tPlatform: pg.j.tPlatform, tReady: pg.j.tReady, platform: pg.j.walkTarget } : null),
     snapshot: () => ({ ...pg.snap, pax: { ...pg.snap.pax } }),
     /** The night's pace (src/sim/pace.ts, applied by src/app/clock.ts), for the checks: its rate now, the rate the last
-     *  frame ran at, whether it's easing back to real time, and the next moment at or after `from` it speeds up. */
+     *  frame ran at, whether it's easing back to real time, whether the world is behind and how fast it lets the pace run (the cap), whether the pace governs (the chosen rate
+     *  kept but not run),
+     *  and the next moment at or after `from` it speeds up. */
     night: (from = pg.T) => {
       const p = pg.clock.pace; if (!p) return null;
       let ramp: number | null = null; for (let t = Math.max(0, from); t < p.end; t += 5) if (p.rate(t) > 1) { ramp = t; break; }
-      return { rate: p.rate(pg.T), ran: pg.clock.ran, dropping: pg.clock.dropping, peak: p.peak, end: p.end, ramp };
+      return { rate: p.rate(pg.T), ran: pg.clock.ran, dropping: pg.clock.dropping, behind: pg.clock.worldBehind, cap: pg.clock.capNow, pacing: pg.clock.pacing(pg.T), peak: p.peak, end: p.end, ramp };
     },
     events: () => pg.j.events.map(e => ({ ...e })),
     runs: () => pg.plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, pg.j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),
@@ -194,6 +196,8 @@ export function installHooks(pg: Page): void {
     },
     /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
     poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { setPose(at && look ? [...at, ...look] : null); },
+    /** What the resolution governor has left drawn (src/app/governor.ts): the pixels per CSS pixel. */
+    governed: () => ({ ratio: pg.parts.renderer.getPixelRatio() }),
     /** Whether the fixed camera's heights are all from the rail's own profile (true with no fixed camera): a tool
      *  waits for it before a shot. */
     poseKnown: () => poseKnown,

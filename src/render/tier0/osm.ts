@@ -14,6 +14,8 @@ import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
 import { OFM_Z, ofmTile } from './ofm.ts';
 import { describeBuilding, NO_SURVEY } from '../../world/build/describe.ts';
+import { buildingPieces } from '../../world/build/square.ts';
+import type { Described } from '../../world/build/pieces.ts';
 import { coverOrder, OMT_LANDCOVER as LANDCOVER, OMT_LANDUSE as LANDUSE, STREET_OMT as STREET } from '../../world/build/rules.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
@@ -85,7 +87,7 @@ export class OsmSource {
     if (got.some(t => !t)) { await new Promise(r => setTimeout(r, AGAIN_MS)); got = await Promise.all(want.map(([x, y]) => this.tile(x, y))); }   // cosmetic: when to ask again
     if (got.some(t => !t)) return null;
     this.counts.squares++;
-    const pieces: Piece[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [], bridges: RealSquare['bridges'] = [];
+    const pieces: Piece[] = [], described: Described[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [], bridges: RealSquare['bridges'] = [];
     const inSq = (x: number, z: number) => x >= X0 && x < X0 + S && z >= Z0 && z < Z0 + S;
     const style = this.styleAt(X0 + S / 2, Z0 + S / 2);
     got.forEach((layers, n) => {
@@ -102,8 +104,8 @@ export class OsmSource {
               let cx = 0, cy = 0, m = 0; for (let k = 0; k + 3 < r.length; k += 2) { cx += r[k]!; cy += r[k + 1]!; m++; }
               cx /= m; cy /= m; if (cx < 0 || cy < 0 || cx >= E || cy >= E) continue;
               const pts = ring(r), c = xz(cx, cy); if (pts.length < 6 || !inSq(c.x, c.z)) continue;
-              const p = building(pts, Number(f.tags.render_height ?? 0), Number(f.tags.render_min_height ?? 0), style, Math.floor(c.x * 7 + c.z * 13));
-              if (p) { pieces.push(p); centres.push(p.x, p.z); }
+              const d = describeOnPage(pts, Number(f.tags.render_height ?? 0), Number(f.tags.render_min_height ?? 0), style, Math.floor(c.x * 7 + c.z * 13));
+              if (d) described.push(d);
             }
           } else if (f.type === 3) {
             const t = f.tags, cls = String(t.class ?? ''), sub = String(t.subclass ?? '');
@@ -158,6 +160,10 @@ export class OsmSource {
         }
       }
     });
+    // the passes over the square's buildings, as the hosted squares' (src/world/build/square.ts: wings, one standing on
+    // another, the rows' kinds and their fronts towards the streets; the map's tiles have no nodes, so no row is joined)
+    const streets = cover.filter(c => c.cls === 'r').map(c => { const pts: [number, number][] = []; for (let k = 0; k + 1 < c.pts.length; k += 2) pts.push([c.pts[k]!, c.pts[k + 1]!]); return { w: c.w, pts }; });
+    for (const d of buildingPieces(described, [], streets, style).pieces) { const p = pieceOf(d); pieces.push(p); centres.push(p.x, p.z); }
     // big areas first, so a park's pond draws over the park, water over the wetland across it; streets last
     cover.sort(coverOrder);
     const areas = cover.filter(c => c.cls !== 'r' && c.cls !== 'f');
@@ -178,18 +184,27 @@ export class OsmSource {
  *  the map's height (h, and its base `lift`) else the style pack's storeys; a rectangle where it fills four fifths of one,
  *  its outline otherwise, as the squares' lines are written. */
 export function building(pts: number[], h: number, lift: number, style: BuildStyle, seed: number, tags: Record<string, string | undefined> = {}): Piece | null {
+  const d = describeOnPage(pts, h, lift, style, seed, tags); return d ? pieceOf(d) : null;
+}
+/** A building from its outline described by the shared rule (building's first half; the passes go between). */
+export function describeOnPage(pts: number[], h: number, lift: number, style: BuildStyle, seed: number, tags: Record<string, string | undefined> = {}): Described | null {
   const ring: [number, number][] = []; for (let k = 0; k + 1 < pts.length; k += 2) ring.push([pts[k]!, pts[k + 1]!]);
   if (Math.abs(ringArea([...pts, pts[0]!, pts[1]!])) < 12) return null;
   // (a height the map gives: OpenMapTiles' 5 m on the ground is its default, not a height; a base above the ground a part's)
   const given = h > 0 && !(h === 5 && lift === 0);
   const t = { ...tags, building: tags.building ?? 'yes', ...(given && !tags.height ? { height: String(h) } : {}), ...(lift > 0 ? { min_height: String(lift) } : {}) };
   // the one rule the hosted squares are built by (src/world/build/describe.ts), with no survey
-  const d = describeBuilding({ id: seed, ring, nodes: [], tags: t, ...(lift > 0 ? { part: true } : {}) }, style, NO_SURVEY);
-  const base = { h: d.h, wall: d.wall, top: d.top, flags: d.flags, kind: d.kind as Kind, lift: d.lift, rise: d.rise, front: 0 as const };
-  // a rectangle where it nearly is one (as the squares' R lines are written, src/world/build/format.ts), else its outline
+  return describeBuilding({ id: seed, ring, nodes: [], tags: t, ...(lift > 0 ? { part: true } : {}) }, style, NO_SURVEY);
+}
+/** A described building as the page draws it: a rectangle where it fills four fifths of one (as the squares' R lines
+ *  are written, src/world/build/format.ts), else its outline, flat-roofed; its front towards the street from the passes'
+ *  flags (16 the rectangle's +d side, 32 its -d side, as decodeWorld reads them). */
+export function pieceOf(d: Described): Piece {
+  const base = { h: d.h, wall: d.wall, top: d.top, flags: d.flags, kind: d.kind as Kind, lift: d.lift, rise: d.rise, front: (d.flags & 16 ? 1 : d.flags & 32 ? -1 : 0) as Piece['front'] };
   if (d.fill >= 0.8) return { x: d.rect.x, z: d.rect.z, w: d.rect.w, d: d.rect.d, yaw: d.rect.yaw, roof: d.roof as Roof, ...base, ring: null };
+  const pts = d.ring.flat();
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]!); x1 = Math.max(x1, pts[k]!); z0 = Math.min(z0, pts[k + 1]!); z1 = Math.max(z1, pts[k + 1]!); }
-  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, yaw: 0, roof: 'f', ...base, rise: 0, ring: Float32Array.from(pts) };
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, yaw: 0, roof: 'f', ...base, rise: 0, front: 0, ring: Float32Array.from(pts) };
 }
 
 /** A ring of x, z pairs clipped to a square (Sutherland-Hodgman). */

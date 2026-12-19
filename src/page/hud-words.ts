@@ -63,6 +63,8 @@ export function hudWords(pg: Page, d: HudWordsDeps): { tick(): void } {
     pg.info.skip = pg.aboard.skipStop(pg.T, d.stepSkip(pg.T))?.name ?? null;
     pg.info.toast = pg.started && pg.rig.moves === 0 && pg.T < 25 && !pg.snap.caption ? 'Drag to look round' : '';
     if (d.heldRate && !pg.info.notice) pg.info.notice = 'Loading the scenery ahead · back to ' + d.heldRate + '× soon';
+    // (the night's pace held back by the world: said, rather than the chip showing a speed it isn't running at)
+    else if (pg.clock.pacing(pg.T) && pg.clock.worldBehind && pg.clock.pace!.rate(pg.T) > pg.clock.ran + 0.5 && !pg.info.notice) pg.info.notice = 'Loading the scenery ahead · the night speeds up again soon';
     pg.info.rate = pg.clock.rate; pg.info.board = onPlatform || !!d.onward.at; pg.info.boardOpen = d.showBoard || !!d.onward.at;
     // Walk the train: on board on the way, standing or sitting, and whether they can go now (src/page/walk-train.ts)
     pg.info.stand = pg.snap.pax.where === 'train' && pg.snap.phase === 'seated' ? { up: !pg.snap.pax.seated, can: pg.j.canMove(pg.T) } : null;

@@ -87,6 +87,10 @@ export class Pace {
   advance(t: number, realDt: number): number { return this.timeOf(this.realOf(t) + realDt); }
   /** The next window of real time at or after t (what the chip names: "real time again at Crewe"), or null. */
   next(t: number): PaceWindow | null { return this.windows.find(w => w.from >= t && w.rate === 1) ?? null; }
+  /** The journey time the night's pace first runs faster than real (its first fast piece), and the time after which
+   *  it never does again (its dawn): between them the pace governs the clock (src/app/clock.ts pacing). */
+  get from(): number { const k = this.r.findIndex(r => r > 1.001); return k < 0 ? this.end : this.t[k]!; }
+  get over(): number { for (let k = this.r.length - 1; k >= 0; k--) if (this.r[k]! > 1.001) return k + 1 < this.t.length ? this.t[k + 1]! : this.end; return 0; }
   /** The fastest the night runs (for the checks). */
   get peak(): number { return this.r.length ? Math.max(...this.r) : 1; }
 }

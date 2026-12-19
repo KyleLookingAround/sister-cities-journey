@@ -8,6 +8,7 @@
 // key is used in memory and never printed or written.
 //    node tools/line/tiles.mjs manifest <line>      the manifest, with the url if the line was uploaded
 //    node tools/line/tiles.mjs upload <line>        create the bucket if need be, upload, write the manifest
+//    node tools/line/tiles.mjs put-world <line>     a rebuild's world squares over the hosted ones, in place
 //    node tools/line/tiles.mjs sizes                what every line's tiles weigh, against the free plan's 1 GB
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -82,6 +83,32 @@ else if (cmd === 'upload' && line) {
   const probe = t.files[0] && await fetch(`${PUBLIC}/${t.files[0].path}`);
   if (probe && !probe.ok) throw new Error(`the public URL answered ${probe.status}`);
   writeManifest(line, `${PUBLIC}/${line}`);
+} else if (cmd === 'put-world' && line) {
+  // a rebuild's world squares (data/tiles/<line>/world/, tools/osm-to-world.mjs --rebuild) written over the ones the
+  // manifest serves, in place (its worldDir); only squares the manifest already lists, so nothing new and nothing left
+  // behind; the manifest's sizes moved by the difference
+  const manFile = join(root, 'src/data/regions', line, 'tiles.json'), man = JSON.parse(readFileSync(manFile, 'utf8')), folder = man.worldDir ?? 'world';
+  if (!man.url?.startsWith(PUBLIC)) throw new Error(`${line}: its squares aren't in ${BUCKET} (${man.url})`);
+  const dir = join(root, 'data/tiles', line, 'world'), keys = readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => f.slice(0, -4)).sort();
+  const listed = new Set(man.world ?? []), stray = keys.filter(k => !listed.has(k));
+  if (stray.length) throw new Error(`${line}: ${stray.length} squares the manifest doesn't list (${stray.slice(0, 5).join(' ')}): not put`);
+  const key = serviceKey(); let n = 0, failed = 0, dBytes = 0, dGz = 0;
+  for (const k of keys) {
+    const path = `${line}/${folder}/${k}.txt`, now = readFileSync(join(dir, `${k}.txt`)), was = await fetch(`${PUBLIC}/${path}`);
+    if (!was.ok) throw new Error(`${path}: hosted answered ${was.status}, not put (in place only)`);
+    const old = Buffer.from(await was.arrayBuffer());
+    for (let tries = 0; ; tries++) {
+      const r = await storage(key, 'PUT', `/object/${BUCKET}/${path}`, now, { 'content-type': 'text/plain', 'x-upsert': 'true', 'cache-control': 'max-age=604800' });
+      if (r.ok) { dBytes += now.length - old.length; dGz += gzipSync(now).length - gzipSync(old).length; break; }
+      if (tries >= 3) { failed++; console.log(`  ${path}: ${r.status} ${r.text.slice(0, 120)}`); break; }
+      await new Promise(res => setTimeout(res, 1500 * (tries + 1)));
+    }
+    if (++n % 25 === 0) process.stdout.write(`${n}/${keys.length} `);
+  }
+  man.bytes += dBytes; man.gzip += dGz; writeFileSync(manFile, JSON.stringify(man) + '\n');
+  const rec = recOf(line); rec.sizes = { ...(rec.sizes ?? {}), bytes: man.bytes, gzip: man.gzip }; writeRec(line, rec);
+  console.log(`\n${line}: put ${n - failed} of ${keys.length} squares in place in ${BUCKET}/${line}/${folder}/ (${dBytes >= 0 ? '+' : ''}${(dBytes / 1048576).toFixed(2)} MB, ${dGz >= 0 ? '+' : ''}${(dGz / 1048576).toFixed(2)} MB gzipped)`);
+  if (failed) process.exit(1);
 } else if (cmd === 'sizes') {
   let all = 0, gz = 0;
   for (const f of existsSync(join(root, 'data/lines')) ? readdirSync(join(root, 'data/lines')) : []) {
@@ -91,4 +118,4 @@ else if (cmd === 'upload' && line) {
     all += s.bytes; gz += s.gzip;
   }
   console.log(`in all ${(all / 1048576).toFixed(2)} MB hosted (${(gz / 1048576).toFixed(2)} MB gzipped) of the free plan's 1 GB of storage`);
-} else { console.error('usage: node tools/line/tiles.mjs manifest <line> | upload <line> | sizes'); process.exit(1); }
+} else { console.error('usage: node tools/line/tiles.mjs manifest <line> | upload <line> | put-world <line> | sizes'); process.exit(1); }
