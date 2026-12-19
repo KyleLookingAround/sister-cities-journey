@@ -134,7 +134,7 @@ export function buildAboard(d: AboardDeps) {
       if (plan && guard) {
         if (car && guard.group.parent !== car) car.add(guard.group);
         guardAt(plan, T, shownAt, pose);
-        guard.update(pose, j.unit.floor, real);
+        guard.update(pose, j.unit.floor, real, d.camera.position);
         if (started && pose.phase === 'asking' && !asked && T - plan.tReach < 8) {
           asked = true;
           if (d.rate() > 1) d.setRate(1);
