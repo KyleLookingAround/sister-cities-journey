@@ -61,6 +61,11 @@ export default async function ({ open, ok, out, slow = 1 }) {
     await page.touchscreen.tap(pick.at.x, pick.at.y);
     const moved = await page.evaluate(() => window.__journey.moved());
     ok('walk-train: a tap on it sets them walking there', moved.length === 1 && moved[0].seat === pick.i, JSON.stringify(moved));
+    // a few seconds in: up and walking, standing in the aisle inside the car (the view kept for the eye)
+    const walking = await page.evaluate(m => { const j = window.__journey; j.jumpTo(m.t + 4); return { pax: j.snapshot().pax }; }, moved[0]);
+    await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise(r => requestAnimationFrame(r)); });
+    await page.screenshot({ path: join(out, 'walk-train-aisle.png') });
+    ok('walk-train: up and walking, inside the car', walking.pax.walking && !walking.pax.seated && walking.pax.where === 'train' && walking.pax.h > 1.5 && Math.abs(walking.pax.v) < 1.3, JSON.stringify(walking.pax));
     // on over the viaduct (the walk takes seconds; the timeline is the journey's, so jumped to, not waited for)
     // (the train's middle halfway along the viaduct: its chainage from the line's named features, the time from it)
     await page.evaluate(() => {
