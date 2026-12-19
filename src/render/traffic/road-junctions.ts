@@ -2,7 +2,7 @@
 // places two or more of them cross or one ends on another (not where a street only goes on as the next piece of the
 // same road), what controls each, and the stop lines that puts in each lane coming to it.
 //   - signals: where the map has traffic lights (a square's S points, within 15 m of the junction), or, where the
-//     squares carry no signals at all (a skeleton line's map tiles), by rule where two main roads (a secondary road
+//     junction's own square carries none of the map's (a skeleton line's map tiles, squares built before they did), by rule where two main roads (a secondary road
 //     up to a trunk road, 12 to 16 m; not a motorway) cross. Two stages a cycle, the main road's axis first and longer; 3 s all red between.
 //     Lights the map has away from any junction are a pedestrian crossing's: red for the street a short while a cycle.
 //     And every junction a tram line runs through has lights (the tram's own, by rule), mapped or not, as has every
@@ -75,9 +75,10 @@ function dirAt(w: JWay, s: number): [number, number] {
 const along = (a: [number, number], b: [number, number]) => Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.9;
 
 /** Every stop line by the junctions of `ways` (and the lights in `signals`: x, z each; null where the squares carry
- *  none, so the lights are by rule): for each way, its lanes' stops (way 0 the way its points run, 1 back), nearest the
+ *  none, so the lights are by rule; `byRule`, where a junction's own square doesn't carry the map's lights, when only
+ *  some do): for each way, its lanes' stops (way 0 the way its points run, 1 back), nearest the
  *  lane's start first. */
-export function junctionStops(ways: JWay[], signals: Float32Array | null, trams: Float32Array = new Float32Array(0), tramLights: Float32Array = new Float32Array(0)): Map<JWay, [JStop[], JStop[]]> {
+export function junctionStops(ways: JWay[], signals: Float32Array | null, trams: Float32Array = new Float32Array(0), tramLights: Float32Array = new Float32Array(0), byRule: (x: number, z: number) => boolean = () => !signals): Map<JWay, [JStop[], JStop[]]> {
   // (a tram line's points, by 20 m square, for the lights at the junctions it runs through)
   const tgrid = new Map<number, number[]>();
   for (let k = 0; k < trams.length; k += 2) { const c = Math.floor(trams[k]! / 20) * 100003 + Math.floor(trams[k + 1]! / 20); (tgrid.get(c) ?? tgrid.set(c, []).get(c)!).push(trams[k]!, trams[k + 1]!); }
@@ -150,11 +151,11 @@ export function junctionStops(ways: JWay[], signals: Float32Array | null, trams:
     if (at.every(o => along(o.d, top.d))) continue;
     // (and two ways meeting end to end, nothing else there, are a road going on round a bend)
     if (at.length === 2 && at.every(o => o.s < 3 || o.s > o.w.L - 3)) continue;
-    // its lights: the map's within 15 m, else by rule where the squares carry none and two main roads cross
+    // its lights: the map's within 15 m, else by rule where its square carries none of the map's and two main roads cross
     let sig: Sig | null = null;
     for (let k = 0; k < used.length; k++) if (Math.hypot(sigs[k * 2]! - node.x, sigs[k * 2 + 1]! - node.z) < 15) { used[k] = 1; sig ??= lights(node.x, node.z, false); }
     const main = (o: { w: JWay }) => o.w.w >= 11.5 && o.w.w < 20;
-    if (!signals && at.filter(main).some(o => at.some(p => main(p) && !along(o.d, p.d)))) sig = lights(node.x, node.z, false);
+    if (byRule(node.x, node.z) && at.filter(main).some(o => at.some(p => main(p) && !along(o.d, p.d)))) sig = lights(node.x, node.z, false);
     // and wherever a tram line runs through it (a tram in the street has its own lights at every junction it crosses)
     if (!sig && tgrid.size && onTram(node.x, node.z)) sig = lights(node.x, node.z, false);
     // and where a tram line's leg has its lights (the street's lights its trams wait at, within 15 m)
