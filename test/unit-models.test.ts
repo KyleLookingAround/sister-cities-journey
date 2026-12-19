@@ -31,6 +31,8 @@ const built = [
   { operator: 'West Midlands Railway', unit: 'Class 730 Aventra', cars: 5, kind: 'regional', model: 'class-730' },
   { operator: 'CrossCountry', unit: 'Class 220 Voyager', cars: 4, kind: 'intercity', model: 'class-220' },
   { operator: 'CrossCountry', unit: 'Class 221 Super Voyager', cars: 5, kind: 'intercity', model: 'class-220' },
+  { operator: 'TER Occitanie', unit: 'Régiolis (Coradia Polyvalent)', cars: 4, kind: 'regional', lang: 'fr-FR', model: 'regiolis' },
+  { operator: 'TER Occitanie', unit: 'Régiolis (Coradia Polyvalent)', cars: 6, kind: 'regional', lang: 'fr-FR', model: 'regiolis' },
   { operator: 'RhB', unit: 'Stadler Capricorn', cars: 4, model: 'rhb-capricorn' },
   { operator: 'Eurostar', unit: 'Class 374 e320', cars: 16, kind: 'high-speed', model: 'eurostar-e320' },
   { operator: 'Eurostar', unit: 'Class 374 e320', cars: 8, kind: 'high-speed', model: 'eurostar-e320' },
