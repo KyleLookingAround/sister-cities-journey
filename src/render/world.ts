@@ -47,6 +47,8 @@ export interface World {
   bareAt(x: number, z: number): boolean;
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
+  /** The world squares drawn now (for the checks). */
+  drawn(): string[];
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
   stats(): { tiles: number; drawCalls: number; pending: number; waiting?: Record<string, number>; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
@@ -90,6 +92,8 @@ const START_BASE = 12000;   // m round the start: the base's chunks loaded befor
 const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round each point ahead, and those the camera must have (the line's sections build within 3.2 km)
 /** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
 const RAIL_PAD = 300;
+/** m the camera moves between two looks that counts as a jump (a step, a chosen moment), not a ride. */
+const JUMP = 300;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
 /** ms before a base chunk given up after its tries is asked for again. */
 const GIVEN_UP_RETRY = 60000;
@@ -580,7 +584,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // (the ground built a little at a time, a share of the frame a look, nearest first: after a jump or a step's world it was
     // every block and fine tile in one frame, seconds on a phone, 14 December; what's left counts as pending, and the next
     // frame looks again)
-    const still = Math.hypot(cam.x - lookedAt.x, cam.z - lookedAt.z) <= STILL; lookedAt.x = cam.x; lookedAt.z = cam.z;
+    const moved = Math.hypot(cam.x - lookedAt.x, cam.z - lookedAt.z), still = moved <= STILL, jumped = moved > JUMP; lookedAt.x = cam.x; lookedAt.z = cam.z;
     const budget = still ? Math.max(LOOK_STILL, frameMs * LOOK_SHARE) : Math.min(LOOK_MAX, Math.max(LOOK_MIN, frameMs * LOOK_SHARE));
     const until = performance.now() + budget, force = starved.map(n => still || n >= FORCED);
     const ground = terrain.update(cam.x, cam.z, until, force[0]!);
@@ -612,7 +616,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const sqWant: [string, number][] = [];
     for (const key of squareKeys) {
       const [i, j] = key.split('_').map(Number) as [number, number], d = boxDist(fx, fz, i * SQUARE, j * SQUARE, SQUARE);
-      if (d < R.squareLoad) sqWant.push([key, d]); else if (d > R.squareDrop && squares.has(key)) dropSquare(key);
+      // (riding, a square stays till it's past squareDrop, so it doesn't flicker at the edge; after a jump, those past
+      // squareLoad go, in or on their way: which squares are drawn then depends on where the camera is, not on which came
+      // in before it jumped (19 December: the Hope Valley's far farms in hope-valley-seat one run and not the next))
+      if (d < R.squareLoad) sqWant.push([key, d]); else if ((d > R.squareDrop || jumped) && squares.has(key)) dropSquare(key);
     }
     sqWant.sort((a, b) => a[1] - b[1]);
     // (the nearest few still to come asked ahead: their map's and Overture's tiles on their way while the slots are busy)
@@ -708,6 +715,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       }
       return all;
     },
+    drawn: () => squareKeys.filter(k => buildings.has(k)).sort(),
     addTracks(pieces) {
       const f = heights.formation; if (!f || dead) return;
       f.addPieces(pieces);
