@@ -22,7 +22,7 @@ const FAR = 90;   // m: a car further from the camera than this draws its shell 
 
 /** The units built in Blender every player sees (the owner, 18 December 2026, on Q41: "Yes, switch on and build more"),
  *  each added once it passes the phone budget and the checks; a model not among them is still on trial (?model=1). */
-export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385', 'class-350']);
+export const DEFAULT_MODELS: ReadonlySet<string> = new Set(['class-323', 'class-390', 'rhb-capricorn', 'eurostar-e320', 'class-150', 'class-158', 'class-377', 'class-156', 'class-195', 'class-331', 'class-802', 'class-385', 'class-350', 'class-730', 'class-220']);
 
 /** Whether to draw a unit's Blender model: one of DEFAULT_MODELS, unless the page asks ?model=0 (the procedural train,
  *  for comparison and checks); with ?model=1, any unit's model, those on trial too. */
@@ -43,7 +43,7 @@ function bake(nx: number, ny: number, nz: number, y: number, top: number): numbe
 
 /** Every mesh under a node merged into one geometry in the node's frame: float positions, normals, uvs, and colours
  *  from the materials' token names. */
-function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
+function merged(root: THREE.Object3D, name: string, tok: (n: string) => string): THREE.BufferGeometry {
   const node = root.getObjectByName(name); if (!node) throw new Error(`unit model: no ${name}`);
   const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [];
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
@@ -51,7 +51,7 @@ function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
     const mesh = o as THREE.Mesh; if (!mesh.isMesh) return;
     m.multiplyMatrices(inv, mesh.matrixWorld); nm.getNormalMatrix(m);
     const g = mesh.geometry, pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), uv = g.getAttribute('uv');
-    const mat = mesh.material as THREE.MeshStandardMaterial, c = mapColor(mat.name, '#' + mat.color.getHexString()), base = P.length / 3;
+    const mat = mesh.material as THREE.MeshStandardMaterial, c = mapColor(tok(mat.name), '#' + mat.color.getHexString()), base = P.length / 3;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(m); P.push(v.x, v.y, v.z);
       if (nrm) { v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
@@ -66,9 +66,14 @@ function merged(root: THREE.Object3D, name: string): THREE.BufferGeometry {
   out.setIndex(I); out.computeBoundingSphere(); return out;
 }
 
-/** The model's parts, near and far, loaded once a page. */
-function load(model: string): Promise<{ near: Parts; far: Parts }> {
-  let p = loaded.get(model);
+/** The livery's part a material's token paints (the build's own operator's colours, as `<operator>-body`), so a model
+ *  built in one operator's colours draws in another's: the IETs of five operators from one file, East Midlands' 158s. */
+const ROLE = /-(body|lower|band|door|seat)$/;
+
+/** The model's parts, near and far, in a livery, loaded once a page for each. */
+function load(model: string, livery: UnitSpec['livery']): Promise<{ near: Parts; far: Parts }> {
+  const key = `${model}|${livery.body}`, tok = (n: string): string => { const m = ROLE.exec(n); return m ? livery[m[1] as 'body' | 'lower' | 'band' | 'door' | 'seat'] : n; };
+  let p = loaded.get(key);
   if (!p) {
     p = (async () => {
       const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
@@ -77,7 +82,7 @@ function load(model: string): Promise<{ near: Parts; far: Parts }> {
       const read = async (file: string): Promise<Parts> => {
         const gltf = await loader.loadAsync(`${base}models/${file}`), root = gltf.scene; root.updateMatrixWorld(true);
         const parts: Parts = {};
-        root.traverse(o => { if (o.name && /^(cab|mid|pan|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name); });
+        root.traverse(o => { if (o.name && /^(cab|mid|pan|door)-[a-z]+$|^(seat|table)$/.test(o.name) && !parts[o.name]) parts[o.name] = merged(root, o.name, tok); });
         // the loader's own geometry and materials are copied out; let them go
         root.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); } });
         return parts;
@@ -85,7 +90,7 @@ function load(model: string): Promise<{ near: Parts; far: Parts }> {
       const [near, far] = await Promise.all([read(`${model}.glb`), read(`${model}-far.glb`)]);
       return { near, far };
     })();
-    loaded.set(model, p);
+    loaded.set(key, p);
   }
   return p;
 }
@@ -116,7 +121,7 @@ export type ModelParts = { near: Parts; far: Parts };
 /** The unit's model files, loaded (once a page), or null where they won't load: the procedural train stays. */
 export async function loadModel(spec: UnitSpec): Promise<ModelParts | null> {
   if (!spec.model) return null;
-  try { return await load(spec.model); } catch (e) { console.warn('unit model:', e); return null; }
+  try { return await load(spec.model, spec.livery); } catch (e) { console.warn('unit model:', e); return null; }
 }
 
 /** Put a loaded model into the train in place of its procedural body; true when it's in. The page does it where the
