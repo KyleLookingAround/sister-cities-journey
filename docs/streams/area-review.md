@@ -69,6 +69,7 @@ Older, not checked again since:
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
+- Ground cut wrong beside the track when a tile host is slow (Hope Valley near Edale: a bare earth bank from the seat, the far farms missing); the run still reports settled, so it varies between runs (round 53): world-on-device.
 
 ## Suggestions
 
