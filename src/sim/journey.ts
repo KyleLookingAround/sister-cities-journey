@@ -230,15 +230,18 @@ export class Journey {
   readonly passengers: Crowd;
   /** The car the passenger rides, its seats, the passenger's seat and the side it's on. */
   readonly car: number; readonly seats: Seat[]; readonly seatSide: Side;
-  /** The seat they took on boarding (the seat they're in now: `seat`, after any moves in the train). */
-  private readonly seat0: number;
+  /** The seat they took on boarding (the one they're in at t, after any moves in the train: `seatAt`). */
+  readonly seat: number;
   /** The car whose front row the crowd leaves to the passenger (the best seat, UnitSpec.best), else -1. */
   readonly frontKept: number;
   /** A platform alteration at the first station: the platform it was shown on, the one it leaves from, when it's
    *  announced, and when the passenger's walk there ends; or null. */
   readonly alteration: { from: string; to: string; t: number; walked: number } | null = null;
   /** When the train is first in sight, the passenger sits, stands at the end, and has arrived. */
-  readonly tSeen: number; readonly tSeated: number; readonly tStand: number; tArrived: number;
+  readonly tSeen: number; readonly tSeated: number; readonly tStand: number;
+  /** (not readonly: a move in the train lays the walk off again from where they end up, seconds either way; what was
+   *  built from it once, the night's pace's end and the timeline's length, keeps the first) */
+  tArrived: number;
   /** Seconds after midnight at t = 0. */
   readonly start: number;
   /** The timeline: chainage and speed at tSeen + i * DT. */
@@ -397,7 +400,7 @@ export class Journey {
     if (avoid.size) this.passengers.addExternal([...avoid].map((seat, k) => ({ id: PLAYER_IDS + k, from: 0, to: this.stops.length - 1, car: this.car, seat })));
     const taken = (i: number) => avoid.has(i) || this.passengers.takenOnArrival(this.car, i);
     const by = opts.near !== undefined && ours(opts.nearOn) ? this.seats[opts.near] : undefined;
-    this.seat0 = by ? nearestSeat(this.seats, by, i => taken(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, taken));
+    this.seat = by ? nearestSeat(this.seats, by, i => taken(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, taken));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
     const opposite = this.seats.findIndex(s => s !== mySeat && s.facing === -mySeat.facing && s.v === mySeat.v && Math.abs(s.u - mySeat.u) < 1.6 && (s.u - mySeat.u) * mySeat.facing > 0);
@@ -411,7 +414,7 @@ export class Journey {
       walked = this.alterWalk(shownFrame, mySeat, reached, go);
       this.alteration = { from: this.frames[shownFrame]!.platform ?? '', to: first.platform ?? '', t: this.tPlatform + ALTER_SAY, walked };
     }
-    this.passengers.setPlayer({ car: this.car, seat: this.seat0, opposite, door: this.doorFor(mySeat), alterGo: altered ? go : null });
+    this.passengers.setPlayer({ car: this.car, seat: this.seat, opposite, door: this.doorFor(mySeat), alterGo: altered ? go : null });
     this.tSeated = this.boardWalk(first, mySeat, walked || reached);
     this.tStand = last.doorsOpen + 2;
     this.tArrived = this.alightWalk(last, { seat: mySeat });
@@ -503,28 +506,26 @@ export class Journey {
   // ---- Walk the train (docs/decisions/ADR-2026-12-18-walk-the-train.md): moving in their own car ----
   /** Their moves in the train: when, and to which seat or spot of their car (u from the car's middle, v across). */
   private moves: { t: number; to: Place }[] = [];
-  private tNow = 0;
-  /** The seat they're in at t (the last they sat in, while they walk or stand): the one they boarded to, or the last
-   *  they moved to. */
+  /** The seat they're in at t (the last they sat in, while they walk or stand): the one they boarded to (`seat`), or
+   *  the last they moved to. Every caller that wants the present asks with its own t (the page's T). */
   seatAt(t: number): number {
-    let s = this.seat0;
+    let s = this.seat;
     for (const m of this.moves) if (m.t <= t && 'seat' in m.to) s = this.seats.indexOf(m.to.seat);
     return s;
   }
-  /** The seat they're in at the journey's present: the page's snapshot's moment (`at` with its own `out`). */
-  get seat(): number { return this.seatAt(this.tNow); }
   /** Their moves, for the save: each a time and a seat's index, or a spot. */
   get moved(): Move[] { return this.moves.map(m => ({ t: m.t, ...('seat' in m.to ? { seat: this.seats.indexOf(m.to.seat) } : { spot: m.to.id }) })); }
   /** Where they are in their car once the moves before t are over: a seat, or a spot. */
   placeAt(t: number): Place {
-    let p: Place = { seat: this.seats[this.seat0]! };
+    let p: Place = { seat: this.seats[this.seat]! };
     for (const m of this.moves) if (m.t <= t) p = m.to;
     return p;
   }
   /** The seats of their car free from t to the end of the ride: nobody holds them from then on (the crowd, planned with
    *  the passenger's first seat kept for them, never comes to one), and not the one they're in. */
   freeAt(t: number): number[] {
-    const here = this.placeAt(t), held = new Set<number>([this.seat0]);
+    // (the seat they boarded to among them once they've left it: the crowd never takes it)
+    const here = this.placeAt(t), held = new Set<number>();
     if ('seat' in here) held.add(this.seats.indexOf(here.seat));
     for (const tr of this.passengers.trips) if (tr.car === this.car && tr.seat >= 0 && tr.holdTo > t) held.add(tr.seat);
     return freeSeats(this.unit, this.car, held);
@@ -538,7 +539,7 @@ export class Journey {
     return t >= this.tSeated && t < this.tStand - 20 && (!last || t >= last.t + this.walkLength(last));
   }
   private walkLength(m: { t: number; to: Place }): number {
-    const i = this.moves.indexOf(m), from = i > 0 ? this.moves[i - 1]!.to : { seat: this.seats[this.seat0]! };
+    const i = this.moves.indexOf(m), from = i > 0 ? this.moves[i - 1]!.to : { seat: this.seats[this.seat]! };
     return carWalk(this.unit, from, m.to)?.at(-1)?.t ?? 0;
   }
   /** Walk at t to a free seat (its index) or a spot to stand in their car (its id, `spots`); false where they
@@ -550,7 +551,7 @@ export class Journey {
     const ok = (() => {
       if (!this.canMove(t)) return false;
       const place: Place | undefined = 'seat' in to ? (this.seats[to.seat] ? { seat: this.seats[to.seat]! } : undefined) : this.spots[to.spot];
-      if (!place || ('seat' in to && !this.freeAt(t).includes(to.seat) && to.seat !== this.seat0)) return false;
+      if (!place || ('seat' in to && !this.freeAt(t).includes(to.seat))) return false;
       const walk = carWalk(this.unit, this.placeAt(t), place);
       if (!walk || t + walk.at(-1)!.t > this.tStand - 2) return false;
       this.moves.push({ t, to: place });
@@ -564,7 +565,7 @@ export class Journey {
    *  end up. */
   private ride(): void {
     this.keys = this.keys.filter(k => k.t <= this.tSeated);
-    let from: Place = { seat: this.seats[this.seat0]! };
+    let from: Place = { seat: this.seats[this.seat]! };
     for (const m of this.moves) {
       for (const k of carWalk(this.unit, from, m.to)!) this.key(m.t + k.t, 'train', 0, k.u, k.v, k.h, k.yaw, k.walking, k.seated);
       from = m.to;
@@ -963,9 +964,7 @@ export class Journey {
   private tr = { s: 0, v: 0, a: 0 };
 
   /** The journey at t, into out (reused, so the loop allocates nothing). */
-  at(t: number, out?: Snapshot): Snapshot {
-    // (the page's own snapshot, passed in, is the journey's present: `seat` follows it; a look at another moment doesn't)
-    if (out) this.tNow = t; else out = blankSnapshot();
+  at(t: number, out: Snapshot = blankSnapshot()): Snapshot {
     const tr = this.train(t, this.tr), first = this.stops[0]!;
     out.t = t; out.clock = this.start + t; out.s = tr.s; out.v = tr.v; out.a = tr.a; out.visible = t >= this.tSeen;
     out.phase = t < this.tSeen ? 'waiting' : t < first.doorsOpen + 1.5 ? 'arriving' : t < this.tSeated ? 'boarding'

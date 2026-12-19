@@ -158,7 +158,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     const sHere = pg.snap.pax.where === 'train' ? pg.snap.s + (tv.cars[pg.j.car]?.mid ?? 0) : pg.j.frames[pg.snap.pax.frame]?.at ?? pg.snap.s, inHall = tn.inHall(sHere);
     const dark = pg.snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - pg.outside.blend);
     // the eyes: a natural look for each place, kept where the player leaves it
-    const p = pg.snap.pax, seat = pg.j.seats[pg.j.seat]!;
+    const p = pg.snap.pax, seat = pg.j.seats[pg.j.seatAt(pg.T)]!;
     const placeName = p.where === 'world' || (pg.stepI === 0 && pg.T < pg.j.tReady - 0.8) || pg.snap.phase === 'boarding' || pg.snap.phase === 'alighting' ? 'walk' : pg.snap.phase === 'seated' ? 'seated' : pg.snap.phase === 'arrived' ? 'arrived' : 'platform';
     const side = pg.j.frames[p.frame]?.side === 'right' ? 1 : -1;
     const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;

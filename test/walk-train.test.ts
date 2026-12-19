@@ -22,7 +22,7 @@ test('walk the train: from an aisle seat on the left to a free window on the rig
   assert.equal(j.seatAt(t - 1), seat0, 'their first seat before the move');
   assert.ok(mid.pax.walking && !mid.pax.seated, 'up and walking');
   assert.equal(j.seatAt(t + 60), to, 'the new seat after it');
-  j.at(t + 60, blankSnapshot()); assert.equal(j.seat, to, 'and the present seat once the page is there');
+  assert.equal(j.seat, seat0, 'and `seat` stays the one they boarded to: no present hidden in the journey');
   assert.ok(after.pax.seated && after.pax.v > j.unit.aisleV && after.pax.where === 'train', 'sat on the right');
   const end = j.at(j.tArrived + 1);
   assert.equal(end.phase, 'arrived'); assert.equal(end.pax.where, 'platform', 'and off at the end from the new seat');
@@ -53,4 +53,14 @@ test('walk the train: going back and moving earlier replaces the later moves; th
   const k = fresh();
   for (const m of j.moved) assert.ok(k.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { spot: m.spot }));
   for (let s = 0; s < j.tArrived; s += 11) assert.deepEqual(k.at(s, blankSnapshot()).pax, j.at(s, blankSnapshot()).pax);
+});
+
+test('walk the train: once they have left it, the seat they boarded to is free to go back to', () => {
+  const j = fresh(), seat0 = j.seat, t = j.tSeated + 30, to = rightWindow(j, t);
+  assert.ok(!j.freeAt(t).includes(seat0), 'not while they sit in it');
+  assert.ok(j.moveTo(t, { seat: to }));
+  const back = t + 40;
+  assert.ok(j.freeAt(back).includes(seat0), 'free once they have left');
+  assert.ok(j.moveTo(back, { seat: seat0 }));
+  assert.equal(j.seatAt(back + 30), seat0);
 });
