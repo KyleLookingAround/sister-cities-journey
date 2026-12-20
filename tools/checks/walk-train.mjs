@@ -9,8 +9,9 @@
 // planned again from the move, beside the new seat, not the one they boarded to.
 // Then slice 2, through the train: on a Pendolino, from coach F to the rear cab door's window by the formation strip
 // (within half a metre of the model's own door),
-// through the gangways; and on two coupled 385s, the join on the strip and no way across it.
-// Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/journey.ts src/sim/guard.ts src/ui/aboard.ts src/page/carriage.ts src/render/view/camera.ts src/ui/hud.ts src/page/hud-words.ts src/render/traffic/unit-model.ts
+// through the gangways; and on two coupled 385s, the join on the strip and no way across it. And on the Caledonian Sleeper
+// at Crewe at night, Stand takes them out of the berth by its room's door into the corridor, looking out of its glass at the platform.
+// Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/units.ts src/render/traffic/train.ts src/sim/journey.ts src/sim/guard.ts src/ui/aboard.ts src/page/carriage.ts src/render/view/camera.ts src/ui/hud.ts src/page/hud-words.ts src/render/traffic/unit-model.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, out, side, slow = 1 }) {
@@ -183,6 +184,48 @@ export default async function ({ open, ok, out, side, slow = 1 }) {
       });
       ok('walk-train: two units, the join shown, the other unit\'s coaches not to be walked to', r.units.length === 2 && r.joins === 1 && r.otherOff && r.refused === true, JSON.stringify(r));
       ok('walk-train: no errors on the coupled units', !errs.length, errs.slice(0, 2).join(' | '));
+    } finally { await ctx.close(); }
+  }, async () => {
+    // and on a sleeper at night: the Caledonian from London Euston (23:00) at Crewe, its platform on the corridor's
+    // side; from the berth, Stand takes them out of the room by its door into the corridor, and from there they look
+    // out of the corridor's glass at the platform they stand at (the view kept for the eye)
+    const { ctx, page, errs } = await open({ width: 844, height: 390 }, { seed: 1, touch: true });
+    try {
+      await ctx.addInitScript(k => { localStorage.setItem(k, JSON.stringify({ hintSeen: true, autoHide: false })); window.__weather = 'clear'; }, 'twin-towns-prefs-v1');
+      await page.goto(`${page.url().split('?')[0]}?from=london-euston&to=fort-william&at=23:00`);
+      await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 * slow });
+      await page.evaluate(() => window.__view.ready);
+      const run = await page.evaluate(() => { const j = window.__journey; const r = j.runs().find(x => /caledonian/.test(x.id) && !x.cancelled); if (r) j.choose(r.id); return r?.id ?? null; });
+      ok('walk-train: the Caledonian Sleeper from Euston', !!run, String(run));
+      if (!run) return;
+      const call = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:crewe', 20); return { stop: j.stops().find(s => s.id === 'crewe'), seat: j.seatNow(), unit: j.unit }; });
+      ok('walk-train: in a berth at Crewe, its platform on the corridor\'s side', !!call.stop && call.seat.v > 0 && call.stop.side === 'left', JSON.stringify(call));
+      await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise(r => requestAnimationFrame(r)); });
+      await page.locator('button[data-stand]').click();
+      const up = await page.evaluate(() => { const j = window.__journey, m = j.moved(), last = m[m.length - 1]; j.jumpTo(last.t + 10); return { last, pax: j.snapshot().pax, place: j.placeNow() }; });
+      ok('walk-train: Stand takes them out of the berth into the corridor', 'spot' in up.last && !up.pax.seated && !up.pax.walking && up.pax.v < -0.7 && up.pax.v > -1.2, JSON.stringify(up));
+      // facing the platform's side (the look is from the way they face: positive left), then the rooms' wall behind
+      // them: how busy the middle of the view is (the spread of its brightness) tells the glass and the platform past it
+      // from a wall
+      const calm = () => page.evaluate(async () => { let c = 0; for (let i = 0; i < 240 && c < 3; i++) { await new Promise(r => setTimeout(r, 500)); c = (window.__view.stats().world?.pending ?? 0) === 0 ? c + 1 : 0; } });
+      const busy = shot => page.evaluate(async b64 => {
+        const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + b64; });
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(Math.round(img.width * 0.35), Math.round(img.height * 0.3), Math.round(img.width * 0.3), Math.round(img.height * 0.4)).data;
+        let a = 0, a2 = 0; const n = d.length / 4;
+        for (let q = 0; q < d.length; q += 4) { const y = 0.2126 * d[q] + 0.7152 * d[q + 1] + 0.0722 * d[q + 2]; a += y; a2 += y * y; }
+        return Math.round(Math.sqrt(Math.max(0, a2 / n - (a / n) ** 2)) * 10) / 10;
+      }, shot.toString('base64'));
+      const lookAcross = dir => page.evaluate(d => { const j = window.__journey, p = j.snapshot().pax; j.look((d * Math.PI / 2 - p.yaw) * 180 / Math.PI, -4); }, dir);
+      await lookAcross(1); await calm();
+      const night = await page.evaluate(() => { const j = window.__journey, s = j.snapshot(), st = j.stops()[s.at]; return { stop: st?.id ?? null, v: s.v, doorSide: s.doorSide, hour: Math.floor((s.clock % 86400) / 3600), pax: s.pax }; });
+      const out1 = await page.screenshot({ path: join(out, 'walk-train-sleeper-corridor.png') });
+      await lookAcross(-1); await calm();
+      const wall = await page.screenshot();
+      const seen = { out: await busy(out1), wall: await busy(wall) };
+      ok('walk-train: at night, in the corridor at Crewe, the train stood at the platform', night.stop === 'crewe' && night.v === 0 && night.doorSide === 'left' && (night.hour < 5 || night.hour >= 22), JSON.stringify(night));
+      ok('walk-train: out of the corridor\'s glass to the platform, not a wall', seen.out > 12 && seen.out > 2 * seen.wall, JSON.stringify(seen));
+      ok('walk-train: no errors on the sleeper', !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   });
 }

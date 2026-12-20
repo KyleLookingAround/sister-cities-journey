@@ -80,7 +80,7 @@ export function installHooks(pg: Page): void {
     },
     events: () => pg.j.events.map(e => ({ ...e })),
     runs: () => pg.plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, pg.j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),
-    stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
+    stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform, side: s.side })),
     begin: (withSound = false) => pg.begin(withSound),
     choose: (id: string) => { pg.choose(id); pg.refreshStart(); },
     skip: pg.skip, jumpTo: (t: number) => { pg.jumpTo(t); if (pg.onRail()) pg.j.at(pg.T, pg.snap); pg.tick(); },
