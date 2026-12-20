@@ -78,6 +78,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **Sunbeams**: with the sun low (from just under the horizon to about 12 degrees up), broad shafts of light and shadow
+  fan out from it, about 22 with gaps between and a finer flicker, drifting slowly; strongest through broken cloud, faint
+  in a clear sky's haze, none under a full deck (`RAYS_GLSL`, src/render/materials.ts, `SURFACE.rays`). Drawn in the sky
+  and in the haze over the land alike, so they run on down over far hills.
 - **The moon**: where it really is and how much of it is lit (`moonVector`, src/sim/sun.ts, a low-precision orbit good to
   about a degree), a disc the sun's size lit on the side towards the sun (`--map-moon-disc`), pale by day, gone behind
   cloud; up and full, it washes out the faint stars as a town's glow does. The night's key light stays the soft cool
