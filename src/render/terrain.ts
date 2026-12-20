@@ -251,6 +251,14 @@ const BORE_HALF = 7, BORE_KEEP = 8;  // (and a bridge-fed mouth's face, raised t
  *  cliff along them), within CHANNEL_OUT m of it; it runs CHANNEL_ALONG times the span up and down the river from
  *  the crossing (at least CHANNEL_MIN m, at most CHANNEL_MAX), its floor rising out of the ground over the last half. */
 const CHANNEL_SLOPE = 1.1, CHANNEL_END = 2, CHANNEL_OUT = 90, CHANNEL_ALONG = 2, CHANNEL_MIN = 120, CHANNEL_MAX = 400;
+/** Retaining walls where two of the line's formations stack (a spiral's, a loop's, a stacked approach's: the Albula's
+ *  Toua at Albula Viaduct III): the runs' open track sampled every WALL_STEP m (not in tunnels or on bridges); where
+ *  another stretch lies to one side (within WALL_ALONG m along), within WALL_REACH m and WALL_MIN m or more higher, so steep over the gap
+ *  between their formations that the lower's cut face (CUT_SLOPE) can't meet the upper's (a coarse model's only), a wall stands at
+ *  the upper formation's edge, along the lower track (WALL_EDGE m in from the upper track, at least WALL_CLEAR from the lower), its top the
+ *  upper formation's and its foot the lower's, battered back WALL_BATTER a metre; the ground is the lower's floor in
+ *  front of it and the upper's level behind it (20 December: a 20 m sheer trench in bare rock by Albula Viaduct III). */
+export const WALL_STEP = 4, WALL_ALONG = 10, WALL_REACH = 40, WALL_MIN = 3, WALL_EDGE = 4.5, WALL_CLEAR = 3, WALL_BATTER = 0.1, WALL_CELL = 32;
 /** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
  *  as far as CUT_REACH m from the track. */
 const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
@@ -283,6 +291,16 @@ export class Formation {
   /** Per bore segment, 1 where it's within MOUTH_BRIDGE m of a mouth a bridge runs into: there the hill stays over it
    *  whatever cuts (the formation's end too), so the bridge meets a face, not a notch. */
   private bfirm: number[] = [];
+  /** The runs' open track for the retaining walls: per sample x, z, its direction dx, dz, the track's number and its
+   *  chainage (wx), and per WALL_CELL cell which; each sample's wall (wallOf, null for none) worked out when first asked,
+   *  once its rail is in, and forgotten when more rail comes (refresh). */
+  private wx: number[] = [];
+  private wcell = new Map<number, number[]>();
+  private wmemo = new Map<number, Float64Array | null>();
+  private wnear = new Map<number, Float64Array[]>();
+  private wtracks = 0;
+  private seglv: number[] = [];
+  private scratch = new Float64Array(512);
   /** The water on squares made by rule (tier 0's, from the map: lakes, rivers' areas and their strips, addWater): each
    *  outline, its box, its shore sampled every SHORE_STEP m with the base's ground there (worked out again as more of the
    *  base comes in: rewater), and those samples in SHORE_BIN cells; and per FCELL cell, which outlines cover it. */
@@ -306,6 +324,7 @@ export class Formation {
       else keep.push(p[q]!, p[q + 1]!, p[q + 2]!, p[q + 3]!);
     }
     this.pending = keep;
+    this.wmemo.clear(); this.wnear.clear(); this.seglv.length = 0;
   }
   /** A bridge's height over what it crosses: OSM's where the data gives it, else a viaduct's by the shared rule
    *  (viaductDrop, src/world/build/rules.ts: on a coarse model only, over water or named). A leg drawn by rule (a
@@ -363,6 +382,16 @@ export class Formation {
           for (let i = Math.floor((Math.min(a.x, b.x) - BORE_HALF) / FCELL); i <= Math.floor((Math.max(a.x, b.x) + BORE_HALF) / FCELL); i++) for (let j = Math.floor((Math.min(a.z, b.z) - BORE_HALF) / FCELL); j <= Math.floor((Math.max(a.z, b.z) + BORE_HALF) / FCELL); j++) {
             const k = (i + 50000) * 100000 + (j + 50000), l = this.bcells.get(k); if (l) l.push(id); else this.bcells.set(k, [id]);
           }
+        }
+      }
+      // its open track for the retaining walls (not in a tunnel, nor on a bridge or viaduct, nor within 5 m of either)
+      for (const [ti, id] of runIds(leg).entries()) {
+        const r = runOf(leg, id); if (runIds(leg).slice(0, ti).some(o2 => runOf(leg, o2).track === r.track)) continue;
+        const tr = new Track(r.track, o), off = (r.features ?? []).filter(f => f.kind === 'tunnel' || f.kind === 'viaduct' || f.kind === 'bridge'), tn = this.wtracks++;
+        for (let s0 = 0; s0 <= tr.length; s0 += WALL_STEP) {
+          if (off.some(f => s0 > f.from - 5 && s0 < f.to + 5)) continue;
+          const q = tr.at(s0), id2 = this.wx.length / 6; this.wx.push(q.x, q.z, q.dx, q.dz, tn, s0);
+          const key = (Math.floor(q.x / WALL_CELL) + 50000) * 100000 + (Math.floor(q.z / WALL_CELL) + 50000); const l = this.wcell.get(key); if (l) l.push(id2); else this.wcell.set(key, [id2]);
         }
       }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
@@ -444,6 +473,53 @@ export class Formation {
       for (let k = 0; k < ring.length; k += 2) { x0 = Math.min(x0, ring[k]!); x1 = Math.max(x1, ring[k]!); z0 = Math.min(z0, ring[k + 1]!); z1 = Math.max(z1, ring[k + 1]!); }
       this.mark(x0 - PLAT_OUT, z0 - PLAT_OUT, x1 + PLAT_OUT, z1 + PLAT_OUT, id);
     }
+  }
+  /** A sample's retaining wall on one side (side 1 its left, -1 its right, as it runs): a point on the wall's top line,
+   *  its top and foot heights, the way it faces (to the lower track) nx, nz, how far the lower track is in front of it
+   *  and the upper behind it; null for none. Along the lower track, beside it towards the upper formation, whatever the
+   *  angle the upper runs at (Albula Viaduct III's crosses over the Toua's mouth). */
+  private wallOf(id: number, side: 1 | -1): Float64Array | null {
+    const mk = id * 2 + (side > 0 ? 1 : 0), got = this.wmemo.get(mk); if (got !== undefined) return got;
+    const W = this.wx, ax = W[id * 6]!, az = W[id * 6 + 1]!, adx = W[id * 6 + 2]!, adz = W[id * 6 + 3]!, at = W[id * 6 + 4]!, as = W[id * 6 + 5]!;
+    const lx = -adz * side, lz = adx * side;
+    let out: Float64Array | null = null;
+    if (this.coarse && this.rail.distance(ax, az) < 3) {
+      const la = this.rail.level(ax, az), ci = Math.floor(ax / WALL_CELL), cj = Math.floor(az / WALL_CELL);
+      let best = Infinity, lb = 0;
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const k of this.wcell.get((i + 50000) * 100000 + (j + 50000)) ?? []) {
+        if (W[k * 6 + 4] === at && Math.abs(W[k * 6 + 5]! - as) < 80) continue;
+        const x = W[k * 6]! - ax, z = W[k * 6 + 1]! - az, q = x * lx + z * lz, u = Math.abs(x * adx + z * adz);
+        if (q < 0 || q > WALL_REACH || u > WALL_ALONG || q >= best) continue;
+        if (this.rail.distance(W[k * 6]!, W[k * 6 + 1]!) >= 3) continue;
+        const l = this.rail.level(W[k * 6]!, W[k * 6 + 1]!), dl = l - la;
+        if (dl < WALL_MIN || dl <= Math.max(0, q - 2 * FORM_IN) * CUT_SLOPE) continue;
+        best = q; lb = l;
+      }
+      if (best < Infinity) {
+        const e = Math.max(WALL_CLEAR, best - WALL_EDGE);
+        out = Float64Array.of(ax + lx * e, az + lz * e, lb - 0.3, la - FORM_DEPTH - 0.3, -lx, -lz, e, Math.max(0, best - e));
+      }
+    }
+    this.wmemo.set(mk, out); return out;
+  }
+  /** The retaining walls (WALL_STEP) whose first end is in the box: each a pair of ends (wallOf's, the second's after
+   *  the first's 8 numbers), joined where neighbouring samples of a track both have one. */
+  wallsIn(x0: number, z0: number, x1: number, z1: number): Float64Array[] {
+    const out: Float64Array[] = [], W = this.wx;
+    for (let i = Math.floor(x0 / WALL_CELL); i <= Math.floor(x1 / WALL_CELL); i++) for (let j = Math.floor(z0 / WALL_CELL); j <= Math.floor(z1 / WALL_CELL); j++) for (const k of this.wcell.get((i + 50000) * 100000 + (j + 50000)) ?? []) for (const side of [1, -1] as const) {
+      const a = this.wallOf(k, side); if (!a || a[0]! < x0 || a[0]! >= x1 || a[1]! < z0 || a[1]! >= z1) continue;
+      const n = k + 1; if (n * 6 >= W.length || W[n * 6 + 4] !== W[k * 6 + 4] || Math.abs(W[n * 6 + 5]! - W[k * 6 + 5]! - WALL_STEP) > 0.5) continue;
+      const b = this.wallOf(n, side); if (!b) continue;
+      const p = new Float64Array(16); p.set(a, 0); p.set(b, 8); out.push(p);
+    }
+    return out;
+  }
+  /** The walls near (x, z), for cut (each cell's, from the cells round it, once). */
+  private wallsNear(x: number, z: number): Float64Array[] {
+    const ci = Math.floor(x / WALL_CELL), cj = Math.floor(z / WALL_CELL), key = (ci + 50000) * 100000 + (cj + 50000);
+    let l = this.wnear.get(key);
+    if (!l) { l = this.wallsIn((ci - 1) * WALL_CELL, (cj - 1) * WALL_CELL, (ci + 2) * WALL_CELL, (cj + 2) * WALL_CELL); this.wnear.set(key, l); }
+    return l;
   }
   private mark(x0: number, z0: number, x1: number, z1: number, id: number): void {
     for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) {
@@ -577,6 +653,15 @@ export class Formation {
       }
       if (keep > v) v = keep;
     }
+    // a retaining wall's ground: the lower formation's floor in front of it (under its battered face too), the upper's
+    // level behind it, up to the upper track
+    if (this.wx.length) for (const p of this.wallsNear(x, z)) {
+      const ax = p[0]!, az = p[1]!, ex = p[8]! - ax, ez = p[9]! - az, l2 = ex * ex + ez * ez || 1e-9, t = ((x - ax) * ex + (z - az) * ez) / l2;
+      if (t < 0 || t > 1) continue;
+      const lerp = (i: number) => p[i]! + (p[i + 8]! - p[i]!) * t, nx = lerp(4), nz = lerp(5), sd = (x - ax - ex * t) * nx + (z - az - ez * t) * nz;
+      if (sd >= -0.3 && sd <= lerp(6) - FORM_IN) v = Math.min(v, lerp(3) + 0.3);
+      else if (sd < -0.3 && sd > -lerp(7)) v = Math.max(v, lerp(2) - 0.3);
+    }
     const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
     // back to the ground (as cut) by CROSS_REACH, and over CROSS_EDGE beyond the road's sides
@@ -604,13 +689,17 @@ export class Formation {
   }
   private carve(key: number, x: number, z: number, y: number): number {
     const l = this.cells.get(key); if (!l) return y;
-    let d = Infinity;
+    // each segment's distance (its formation's edge FORM_IN out) and its own rail's level there (segLevel), to tell a
+    // stack (two of the line's formations at levels WALL_MIN or more apart: a spiral's, a loop's) from the usual
+    let d = Infinity, lo = Infinity, hi = -Infinity, n = 0;
+    const S = this.scratch;
     for (const id of l) {
       if (id === CROSS_MARK) continue;
+      let e: number, lv: number;
       if (id >= 0) {
         const s = this.segs, ax = s[id * 4]!, az = s[id * 4 + 1]!, ex = s[id * 4 + 2]! - ax, ez = s[id * 4 + 3]! - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
-        d = Math.min(d, Math.hypot(ax + ex * t - x, az + ez * t - z) - FORM_IN);
+        e = Math.hypot(ax + ex * t - x, az + ez * t - z) - FORM_IN; lv = this.segLevel(id, t);
       } else {
         const r = this.polys[-1 - id]!; let inside = false, m = Infinity;
         for (let a = 0, b = r.length - 2; a < r.length; b = a, a += 2) {
@@ -620,8 +709,23 @@ export class Formation {
           m = Math.min(m, Math.hypot(ax + ex * t - x, az + ez * t - z));
         }
         // a platform's own edge eases out over PLAT_OUT, scaled to the tracks' easing
-        d = Math.min(d, inside ? -1 : m * (FORM_OUT - FORM_IN) / PLAT_OUT);
+        e = inside ? -1 : m * (FORM_OUT - FORM_IN) / PLAT_OUT; lv = NaN;
       }
+      d = Math.min(d, e);
+      if (e < (this.coarse ? CUT_REACH - FORM_IN : FORM_OUT - FORM_IN) && lv === lv && n < 256) { lo = Math.min(lo, lv); hi = Math.max(hi, lv); S[n * 2] = e; S[n * 2 + 1] = lv; n++; }
+    }
+    if (hi - lo >= WALL_MIN) {
+      // a stack: inside a formation, its floor (the lowest where two overlap: the lower track kept clear); between them the
+      // lowest of their faces, each from its own floor (by the nearest rail's level alone, the upper's cut the lower's
+      // face short: a 20 m sheer trench by Albula Viaduct III, 20 December); where a face can't meet the upper formation
+      // a retaining wall stands (wallOf)
+      let flat = Infinity, face = Infinity;
+      for (let k = 0; k < n; k++) {
+        const e = S[k * 2]!, floor = S[k * 2 + 1]! - FORM_DEPTH;
+        if (e <= 0) flat = Math.min(flat, floor);
+        else face = Math.min(face, this.coarse ? floor + e * Math.max(CUT_SLOPE, (y - floor) / (CUT_REACH - FORM_IN)) : floor + (y - floor) * smooth(e / (FORM_OUT - FORM_IN)));
+      }
+      return Math.min(y, flat < Infinity ? flat : face);
     }
     if (this.coarse) {
       // a coarse model: the cut's face no steeper than CUT_SLOPE from the formation's edge, out as far as it takes to meet
@@ -636,6 +740,14 @@ export class Formation {
     if (y <= floor) return y;
     const t = Math.max(0, d) / (FORM_OUT - FORM_IN), e = t * t * (3 - 2 * t);
     return floor + (y - floor) * e;
+  }
+  /** A segment's own rail level at t along it (from its ends', once each, forgotten when more rail comes: refresh). */
+  private segLevel(id: number, t: number): number {
+    const L = this.seglv, s = this.segs;
+    if (L.length < s.length / 2) L.push(...new Array<number>(s.length / 2 - L.length).fill(NaN));
+    let a = L[id * 2]!, b = L[id * 2 + 1]!;
+    if (a !== a) { a = L[id * 2] = this.rail.level(s[id * 4]!, s[id * 4 + 1]!); b = L[id * 2 + 1] = this.rail.level(s[id * 4 + 2]!, s[id * 4 + 3]!); }
+    return a + (b - a) * t;
   }
 }
 
