@@ -32,7 +32,7 @@
   /* the named landmarks drawn by shape (src/render/landmark-shapes.ts) */
   --map-lm-stone:#ddd6c6; --map-lm-sandstone:#9b5a46; --map-lm-brick:#7c4332; --map-lm-mill:#8a4a35; --map-lm-slate:#50565c; --map-lm-copper:#7fa595; --map-lm-terracotta:#c07a55; --map-lm-glass:#7f97a8; --map-lm-clock-face:#efeadb; --map-lm-clock-glow:#ffe9b0; --map-lm-floodlight:#ffd9a0; --map-concourse-roof:#5d6268;
   --map-trunk:#56473b; --map-branch:#4e443d;
-  --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;
+  --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-wood-shade:#1f3324; --map-cover-wood-crown:#4d6e3f; --map-cover-scrub:#5c7142;
   --map-cover-water:#3c5464; --map-cover-yard:#827f77; --map-cover-car:#6c6b67; --map-cover-bare:#6b6c56; --map-cover-allot:#557940;
   --map-cover-street:#555552; --map-cover-pave:#8a877f; --map-cover-bank:#3c4a33; --map-cover-shore:#5a5444; --map-water-shallow:#5f7e78; --map-foam:#e6ecec; --map-cover-marking:#d8d6cc;
   --map-cover-sand:#c2b28a; --map-cover-seawall:#a39c8c; --map-cover-rock:#77705f; --map-scree:#8a8576; --map-haze-blue:#8ea5c2;
