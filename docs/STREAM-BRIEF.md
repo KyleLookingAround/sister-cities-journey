@@ -11,6 +11,15 @@ The goal is anywhere to anywhere, covering as much of the world as quickly as po
 - Design for **tiers**: it must look plausible with only OpenStreetMap and a global elevation model, and better where richer data exists.
 - Think about **cost at scale**: data size per kilometre, tile hosting limits, generation time per country, the number of hand checks a new country would need.
 
+## Real places, judged against photos
+
+From 20 December 2026 (the owner: "yes switch to that plan, but I still want new features too"), what a view is judged against is the real place, not our last render. A view is good when someone shown our frame beside a photograph of the place recognises it. The photo check (`tools/photocheck.mjs`, docs/REVIEW-TOOLS.md) puts real photographs beside each view: Geograph in Britain and Ireland, Panoramax and open aerial photographs elsewhere.
+
+- **The measure:** four showcase journeys pass the photo check: Stockport–Piccadilly, Exeter–Plymouth along the Dawlish sea wall, the West Highland line over Rannoch Moor, and the Albula. Every fix is still a rule that works everywhere (Scale first). These four are where it is measured.
+- **The realism lane:** world-on-device (terrain, coasts, structures), art-direction (land cover, geology, materials, trees) and area-review (the photo check, and ratings against it).
+- **The feature lane:** one stream builds new features from the top of the roadmap. A feature that shows the world meets the same bar: it is looked at beside real photographs before it is called done.
+- Expect the ratings to fall at first. The Iconic list holds only what passes against the real place.
+
 ## Performance always
 
 Phone first. Instancing, distance limits, no per-frame allocations, thinner on Low quality, and `node tools/check.mjs perf perf-desktop` (the phone and the desktop) must keep passing. Anything that adds life or detail must say what it costs in draw calls and triangles.
