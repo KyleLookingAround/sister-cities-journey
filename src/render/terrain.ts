@@ -744,7 +744,7 @@ export class Formation {
   /** A segment's own rail level at t along it (from its ends', once each, forgotten when more rail comes: refresh). */
   private segLevel(id: number, t: number): number {
     const L = this.seglv, s = this.segs;
-    if (L.length < s.length / 2) L.push(...new Array<number>(s.length / 2 - L.length).fill(NaN));
+    while (L.length < s.length / 2) L.push(NaN);  // (one at a time: a long line's segments, spread, overflowed the stack)
     let a = L[id * 2]!, b = L[id * 2 + 1]!;
     if (a !== a) { a = L[id * 2] = this.rail.level(s[id * 4]!, s[id * 4 + 1]!); b = L[id * 2 + 1] = this.rail.level(s[id * 4 + 2]!, s[id * 4 + 3]!); }
     return a + (b - a) * t;
