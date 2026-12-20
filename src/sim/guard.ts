@@ -27,8 +27,8 @@ export interface GuardPlan {
   uRow: number; v: number; dir: 1 | -1; uExit: number;
   /** The way they face at the row, to the passenger's seat (GuardPose's yaw). */
   rowYaw: number;
-  /** The call they come through after. */
-  after: string;
+  /** The call they come through after, and the car they come through (the passenger's as they come in). */
+  after: string; car: number;
 }
 
 export interface GuardPose {
@@ -53,7 +53,9 @@ export function planGuard(j: Journey): GuardPlan | null {
   const late = rand(g), stopsR = rand(g), stopR = [rand(g), rand(g)], pauseR = [rand(g), rand(g)];
   const t0 = Math.max(after.dep, j.tSeated) + 25 + late * 70, half = j.unit.car / 2;
   // from the end the passenger faces (in the seat they're in as the guard comes in), so they're seen coming
-  const facing = j.seats[j.seatAt(t0)]!.facing, dir: 1 | -1 = facing > 0 ? -1 : 1;
+  // (standing at a cab door at an end of the train, Walk the train: from the car's other end, behind them)
+  const facing = j.seatHere(t0).facing, here0 = j.placeAt(t0), end = 'seat' in here0 ? undefined : here0.end;
+  const dir: 1 | -1 = end ?? (facing > 0 ? -1 : 1), car = j.carAt(t0);
   const uStart = -dir * (half - 1.2), uExit = dir * (half - 0.6);
   /** Where the guard stands to ask a passenger at a place: in the aisle by their seat, turned to it; or a step short
    *  of where they stand, turned to them. */
@@ -80,15 +82,17 @@ export function planGuard(j: Journey): GuardPlan | null {
   let tReach = t, askFor = ASK_FOR;
   const out = Math.abs(uExit - row.uRow) / WALK;
   if (!comes || tReach + ASK_FOR + CHECK + out > j.tStand - SPARE) return null;
-  // the passenger's moves once the guard is in the car: on the way, they turn for where the passenger's going (from
-  // where they are then); at the row, the passenger getting up sends them on
+  // the passenger's moves once the guard is in the car: on the way, they turn for where the passenger's going in the
+  // car (from where they are then), and carry on through if the passenger goes to another; at the row, the passenger
+  // getting up sends them on
   for (const m of j.moved) {
     if (m.t <= t0) continue;
     if (m.t < tReach) {
       const at = poseU(keys, m.t);
       while (keys.length && keys[keys.length - 1]!.t > m.t) keys.pop();
       keys.push({ t: m.t, u: at, pause: false });
-      row = rowOf('seat' in m ? { seat: j.seats[m.seat]! } : j.spots[m.spot]!);
+      if (m.car !== car) { row = { uRow: at, v: row.v, rowYaw: row.rowYaw }; tReach = m.t; askFor = 0; keys.push({ t: m.t, u: at, pause: true }); break; }
+      row = rowOf('seat' in m ? { seat: j.seatsIn(m.car)[m.seat]! } : j.spotsIn(m.car)[m.spot]!);
       tReach = m.t + Math.abs(row.uRow - at) / WALK; keys.push({ t: tReach, u: row.uRow, pause: true });
     } else if (m.t < tReach + askFor) { askFor = m.t - tReach; break; } else break;
   }
@@ -97,7 +101,7 @@ export function planGuard(j: Journey): GuardPlan | null {
     title: northern ? 'conductor' : 'train manager', operator: svc.operator, lang: svc.lang,
     ask: /avanti/i.test(svc.operator) ? `Any tickets from ${from}, please?` : `Tickets from ${from}, please.`,
     thanks: /avanti/i.test(svc.operator) ? 'Lovely, thank you.' : 'Thanks very much.',
-    keys, tEnter: keys[0]!.t, tReach, askFor, uRow: row.uRow, v: row.v, dir, uExit, rowYaw: row.rowYaw, after: after.name,
+    keys, tEnter: keys[0]!.t, tReach, askFor, uRow: row.uRow, v: row.v, dir, uExit, rowYaw: row.rowYaw, after: after.name, car,
   };
 }
 

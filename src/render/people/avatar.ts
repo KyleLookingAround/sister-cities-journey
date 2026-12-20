@@ -6,7 +6,7 @@
 // entry is reused: nothing is allocated in the loop. Nothing here changes the journey.
 import type { Journey, Pax, Snapshot } from '../../sim/journey.ts';
 import type { CrowdEntry, Look } from '../../sim/crowd.ts';
-import { carMiddle } from '../../sim/units.ts';
+import { carMiddle, carUnder } from '../../sim/units.ts';
 import { avatarOf, type AvatarLook } from '../../sim/avatar.ts';
 
 export class Avatar {
@@ -31,15 +31,17 @@ export class Avatar {
   /** On the train: seated in their seat (sitting down and getting up over a moment), or standing where the eyes are.
    *  `pax` is the journey's passenger; the car's middle is the train's own (the crowd takes `car.mid` off e.u). */
   onTrain(j: Journey, snap: Snapshot, real: number): void {
-    const e = this.entry, p: Pax = snap.pax, seat = j.seatAt(snap.t), st = j.passengers.seats[j.car]?.[seat];
+    const e = this.entry, p: Pax = snap.pax, here = j.seatHere(snap.t), seat = j.seatAt(snap.t), st = j.passengers.seats[here.car]?.[seat];
     const seated = p.seated && snap.phase === 'seated' && !!st;
-    e.where = 'train'; e.frame = 0; e.car = j.car; e.covered = true; e.y = undefined;
+    // (the car they're in: their seat's, or where they've walked to along the train)
+    const walked = carUnder(j.unit, p.u);
+    e.where = 'train'; e.frame = 0; e.car = seated ? here.car : walked; e.covered = true; e.y = undefined;
     if (!this.live) { this.live = true; e.sit = seated ? 1 : 0; }
     e.sit += ((seated ? 1 : 0) - e.sit) * Math.min(1, real * 5);
     if (e.sit > 0.995) e.sit = 1; else if (e.sit < 0.005) e.sit = 0;
     if (st && (seated || e.sit > 0)) {
       // from the seat, as the crowd's own passengers sit and rise
-      e.seat = seat; e.u = carMiddle(j.unit, j.car) + st.u; e.v = st.v; e.yaw = st.facing > 0 ? 0 : Math.PI;
+      e.seat = seat; e.u = carMiddle(j.unit, here.car) + st.u; e.v = st.v; e.yaw = st.facing > 0 ? 0 : Math.PI;
       e.phase = e.sit >= 1 ? 'seated' : seated ? 'sitting' : 'rising';
       e.walking = false; e.carry = false;
     } else {

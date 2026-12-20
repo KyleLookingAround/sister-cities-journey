@@ -66,7 +66,7 @@
   /* the ride: the sky, the train, its interior */
   --map-sky-zenith:#3f7fd6; --map-sky-horizon:#e4e6e0; --map-sky-glow:#ffd9a0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
   --map-cloud:#ffffff; --map-cloud-shade:#c9d2dc; --map-hemi-sky:#cad8ec; --map-hemi-ground:#7a6f58;
-  --map-train-roof:#5d636c; --map-roof-gear:#8e949c; --map-pantograph:#2c3036; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
+  --map-train-roof:#5d636c; --map-roof-gear:#8e949c; --map-pantograph:#2c3036; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b; --map-cab-inside:#16181c;
   --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20; --map-gangway-fold:#2e3036;
   /* operators' liveries (src/data/countries/liveries.json), from memory */
   --map-scotrail-body:#1d2f6f; --map-scotrail-lower:#16245a; --map-scotrail-band:#f2f4f7; --map-scotrail-door:#1d2f6f;

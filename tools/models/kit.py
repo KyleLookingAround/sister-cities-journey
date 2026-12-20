@@ -227,8 +227,35 @@ def cases(shell, under, depth_scale, hw, spans_):
         shell.box(x0, x1, under - d, under, -hw + 0.28, hw - 0.28, 'underframe')
         shell.box(x0 + 0.08, x1 - 0.08, under - d * 0.7, under - 0.06, -hw + 0.26, hw - 0.26, 'bogie')
 
+META = {}   # what the page and the sim read of the model beyond its parts (tools/models/build.mjs: src/data/models.json)
+
+def cab_door(inside, glass, x, fl, top, iw, car, depth=0.8, wall=None):
+    """The cab's back wall at a driving car's front, its saloon face at x (the cab at +x), by rule for every unit: a
+    door in it with a window at eye height, glazed, and beyond it the cab, lined dark (cab-inside) DEPTH m deep, a
+    closed box inside the nose, so the window shows a cab and never the shell's own inside. Returns the door's frame,
+    built as the part cab-door, by which the page finds where the door is; and notes, for the sim, how far the wall
+    stands in from the car's end (META cabWall: Walk the train's end spot stands in front of it). IW the inside's
+    half-width at TOP; WALL, where given, draws the wall's pieces as the unit's own walls across the car are drawn."""
+    t, dw, w0, w1 = 0.06, 0.5, fl + 0.9, fl + 1.8
+    a, b = x, x + t
+    wall = wall or (lambda part, *box: part.box(*box))   # (a unit's own, where its sides lean in: clipped to them)
+    wall(inside, a, b, fl, top, -iw, -dw, 'cabin-wall'); wall(inside, a, b, fl, top, dw, iw, 'cabin-wall')
+    wall(inside, a, b, fl + 2.0, top, -dw, dw, 'cabin-wall')
+    frame = Part()
+    frame.box(a - 0.01, b - 0.01, fl, w0, -dw, dw, 'cabin-trim'); frame.box(a - 0.01, b - 0.01, w1, fl + 2.0, -dw, dw, 'cabin-trim')
+    for z0, z1 in ((-dw, -dw + 0.08), (dw - 0.08, dw)): frame.box(a - 0.01, b - 0.01, w0, w1, z0, z1, 'cabin-trim')
+    glass.box(a + 0.02, b - 0.02, w0, w1, -dw + 0.08, dw - 0.08, 'glass')
+    # the cab beyond: floor, roof, sides and front, each a slab, dark
+    c0, c1, cw = b, b + depth, iw - 0.25
+    inside.box(c0, c1, fl - 0.02, fl, -cw, cw, 'cab-inside'); inside.box(c0, c1, fl + 2.0, fl + 2.02, -cw, cw, 'cab-inside')
+    for s in (-1, 1): inside.box(c0, c1, fl, fl + 2.0, *(sorted([s * cw, s * (cw - 0.02)])), 'cab-inside')
+    inside.box(c1 - 0.02, c1, fl, fl + 2.0, -cw, cw, 'cab-inside')
+    META['cabWall'] = round(car / 2 - x, 3)
+    return frame
+
 def export(model, out, note):
-    """Every part to one glTF, its note on each; prints the triangles each part has."""
+    """Every part to one glTF, its note on each; prints the triangles each part has; the model's META beside it."""
+    if META: json.dump(META, open(os.path.splitext(out)[0] + '.meta.json', 'w'))
     for o in model: o['note'] = note
     bpy.ops.object.select_all(action='DESELECT')
     for o in model: o.select_set(True)

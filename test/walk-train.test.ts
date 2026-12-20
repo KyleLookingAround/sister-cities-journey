@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { Journey, blankSnapshot } from '../src/sim/journey.ts';
 import { stockport } from './net.ts';
 import { planGuard, guardAt, type GuardPose } from '../src/sim/guard.ts';
+import { carMiddle, seatsOf } from '../src/sim/units.ts';
+import { carWalk } from '../src/sim/inside.ts';
 
 const route = stockport();
 const fresh = () => new Journey(route, 1, { seat: { side: 'left', aisle: true, facing: 'forward', table: false } });
@@ -48,7 +50,7 @@ test('walk the train: not before seated, not while walking, not into a held seat
 test('walk the train: going back and moving earlier replaces the later moves; the moves saved make the same ride', () => {
   const j = fresh(), t = j.tSeated + 30, to = rightWindow(j, t);
   j.moveTo(t + 60, { seat: to });
-  assert.ok(j.moveTo(t, { spot: j.spots.findIndex(s => Math.abs(s.v - j.unit.aisleV) < 1e-6) }), 'to stand in the aisle, earlier');
+  assert.ok(j.moveTo(t, { spot: j.spotsIn(j.car).findIndex(s => Math.abs(s.v - j.unit.aisleV) < 1e-6) }), 'to stand in the aisle, earlier');
   assert.equal(j.moved.length, 1, 'the later move is gone');
   assert.ok(!j.at(t + 90).pax.seated, 'standing');
   const k = fresh();
@@ -89,8 +91,49 @@ test('walk the train: the guard comes to where they sit now, turns for where the
     }
     // up while asked: the guard moves on then
     const a = mk(), up = p0.tReach + 5;
-    if (a.moveTo(up, { spot: a.spots[0]!.id })) { assert.equal(planGuard(a)!.askFor, 5, `${seed}: moves on when they get up`); left++; }
+    if (a.moveTo(up, { spot: a.spotsIn(a.car)[0]!.id })) { assert.equal(planGuard(a)!.askFor, 5, `${seed}: moves on when they get up`); left++; }
     checked++;
   }
   assert.ok(checked >= 1 && turned >= 1 && left >= 1, `journeys to look at (${checked}, turned ${turned}, left ${left})`);
+});
+
+test('walk the train, slice 2: through the gangways to another car of the unit, and the save keeps the car', () => {
+  const j = new Journey(route, 1, { run: 'avanti-euston' }), t = j.tSeated + 20, back = 0;
+  assert.ok(j.unit.cars >= 9 && !j.unit.units, 'a Pendolino, one unit');
+  const to = j.freeAt(t, back)[0]!;
+  assert.ok(j.moveTo(t, { car: back, seat: to }), 'to a seat in the rear car');
+  assert.equal(j.carAt(t + 1), back, 'in the rear car from setting off');
+  const far = j.at(t + 400).pax;
+  assert.ok(far.seated, 'sat down at the end of it');
+  assert.ok(Math.abs(far.u - (j.seatsIn(back)[to]!.u + carMiddle(j.unit, back))) < 0.2, 'in that seat');
+  assert.deepEqual(j.moved, [{ t, car: back, seat: to }]);
+  const k = new Journey(route, 1, { run: 'avanti-euston' });
+  for (const m of j.moved) k.moveTo(m.t, m);
+  assert.deepEqual(k.at(t + 400).pax, j.at(t + 400).pax, 'the save makes the same ride');
+  const end = j.at(j.tArrived + 1);
+  assert.equal(end.pax.where, 'platform', 'and off at the end by a door of that car');
+});
+
+test('walk the train, slice 2: no way through from one unit to the other', () => {
+  const j = new Journey(route, 1, { run: 'avanti-euston' }), u = { ...j.unit, units: [5, j.unit.cars - 5] };
+  // (the same journey on a train of two units: the walk is the inside's, src/sim/inside.ts)
+  const a = seatsOf(u, 4)[0]!, b = seatsOf(u, 5)[0]!;
+  assert.equal(carWalk(u, { seat: a }, { seat: b }), null);
+  assert.ok(carWalk(u, { seat: seatsOf(u, 3)[0]! }, { seat: a }));
+});
+
+test('walk the train: at the rear cab door, the guard comes from the car\'s other end, behind them', () => {
+  let looked = 0;
+  for (let seed = 1; seed <= 30 && looked < 2; seed++) {
+    const j = new Journey(route, seed, { run: 'avanti-euston' }), p0 = planGuard(j);
+    if (!p0) continue;
+    const rear = j.spotsIn(0).find(s => s.end === -1)!;
+    if (!j.moveTo(j.tSeated + 2, { car: 0, spot: rear.id })) continue;
+    const p = planGuard(j);
+    if (!p || p.car !== 0) continue;
+    assert.equal(p.dir, -1, `${seed}: walking towards the rear`);
+    assert.ok(p.keys[0]!.u > 0, `${seed}: in from the front end of the car (u ${p.keys[0]!.u.toFixed(1)})`);
+    looked++;
+  }
+  assert.ok(looked >= 1, 'a journey to look at');
 });

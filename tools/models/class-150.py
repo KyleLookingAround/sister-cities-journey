@@ -204,7 +204,8 @@ def car(prefix, cab, pan):
         ex = ia if e < 0 else ib; w0, w1 = (ex - 0.06, ex) if e < 0 else (ex, ex + 0.06)
         ze, wt = lin(CANT_IN), CANT_IN + 0.2
         if cab and e > 0:
-            inside.box(w0, w1, FL, wt, -lin(wt), lin(wt), 'cabin-wall'); continue
+            # the cab's back wall, its door's window looking into the cab (kit.cab_door)
+            door = kit.cab_door(inside, glass, w0, FL, wt, lin(wt), L); continue
         inside.box(w0, w1, FL, wt, -ze, -0.5, 'cabin-wall'); inside.box(w0, w1, FL, wt, 0.5, ze, 'cabin-wall'); inside.box(w0, w1, FL + 2.0, wt, -0.5, 0.5, 'cabin-wall')
         inside.box(w0, w1, FL, FL + 2.0, -0.5, -0.44, 'cabin-rubber'); inside.box(w0, w1, FL, FL + 2.0, 0.44, 0.5, 'cabin-rubber')
         inside.box(w0, w1, FL, FL + 1.1, -0.44, 0.44, 'cabin-trim'); inside.box(w0, w1, FL + 1.75, FL + 2.0, -0.44, 0.44, 'cabin-trim')
@@ -215,6 +216,7 @@ def car(prefix, cab, pan):
             for z in (-IW + 0.32, IW - 0.32): inside.box(x - 0.02, x + 0.02, ENT, CANT - 0.05, z - 0.02, z + 0.02, 'cabin-pole')
     if cab: nose(shell, inside, lights, head, tail, xb, cab_wall)
     parts = dict(shell=shell, inside=inside, glass=glass, lights=lights)
+    if cab: parts['door'] = door
     if cab: parts.update(head=head, tail=tail)
     return [p.build(f'{prefix}-{n}') for n, p in parts.items()]
 
@@ -296,8 +298,6 @@ def nose(shell, inside, lights, head, tail, xb, cab_wall):
     shell.face(plough[::-1], 'bogie')
     shell.box(tip - 0.4, tip + 0.05, 0.6, 0.76, -0.13, 0.13, 'bogie')
     shell.box(tip + 0.05, tip + 0.13, 0.55, 0.8, -0.15, 0.15, 'underframe')
-    # the cab's back wall, inside
-    inside.box(cab_wall - 0.03, cab_wall + 0.03, FL, CANT_IN + 0.2, -lin(CANT_IN + 0.2), lin(CANT_IN + 0.2), 'cabin-wall')
 
 def door():
     """One leaf of a bodyside door, centred on its middle: a panel with a window, bent to the body's lean (the right

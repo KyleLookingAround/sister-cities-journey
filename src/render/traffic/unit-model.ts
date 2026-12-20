@@ -150,8 +150,19 @@ export function applyModel(train: TrainView, parts: ModelParts): boolean {
       tables.push({ g: near['table']!, m: new THREE.Matrix4().makeTranslation(c, spec.floor, (za + zb) / 2).multiply(new THREE.Matrix4().makeScale(1, 1, zb - za)) });
     }
     const shade = (n: THREE.Vector3, p: THREE.Vector3) => bake(n.x, n.y, n.z, p.y - spec.floor, spec.ceiling) * w;
-    byName('inside').geometry = keep(join([{ g: part(near, 'inside')!, m }, ...tables], shade));
+    // the cab's back wall's door (its window into the cab: tools/models/kit.py cab_door), and where it stands along the
+    // car, its saloon face, for the check that the sim's end spot is in front of it (cabIn, src/sim/units.ts)
+    const door = cab ? part(near, 'door') : undefined;
+    byName('inside').geometry = keep(join([{ g: part(near, 'inside')!, m }, ...(door ? [{ g: door, m }] : []), ...tables], shade));
+    if (door) { door.computeBoundingBox(); car.group.userData.cabDoor = cab * door.boundingBox!.min.x; } else delete car.group.userData.cabDoor;
     byName('glass').geometry = keep(join([{ g: part(near, 'glass')!, m }]));
+    // the windscreen, dark from outside and seen through from inside (Train.openCab): the model's own where it has one;
+    // else the procedural train's goes, the model's shell drawing it
+    const scr = part(near, 'screen');
+    if (scr && cab) {
+      if (!car.screen) { car.screen = new THREE.Mesh(scr, shell.material); car.screen.name = 'windscreen'; car.group.add(car.screen); }
+      car.screen.geometry = keep(join([{ g: scr, m }]));
+    } else if (car.screen) { car.group.remove(car.screen); car.screen = null; }
     const lamp = cab === 1 ? part(near, 'head') : cab === -1 ? part(near, 'tail') : undefined;
     byName('head-lamps').geometry = keep(join([{ g: part(near, 'lights')!, m }, ...(lamp ? [{ g: lamp, m }] : [])]));
     // the seats, one instanced draw each, from the sim's own seat list; the far file's for the plainer ones

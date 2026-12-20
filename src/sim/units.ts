@@ -8,6 +8,7 @@
 import type { ServiceDef, ServiceKind } from './types.ts';
 import LIVERIES from '../data/countries/liveries.json';
 import TRAINS from '../data/countries/trains.json';
+import MODELS from '../data/models.json';
 
 export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet' | 'tram';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
@@ -28,6 +29,9 @@ export interface UnitSpec {
   doors: number[]; doorW: number; doorH: number; leaves: 1 | 2;
   /** The cab's length at a driving car's outer end, m (no seats there). */
   cab: number;
+  /** Where the unit's model has its cab's back wall, m in from a driving car's end, where it isn't at `cab`
+   *  (src/data/models.json, written as the model is built: tools/models/build.mjs). */
+  cabWall?: number;
   /** The seat people race for, by rule (src/data/countries/trains.json, best): 'front', the front row of the leading
    *  car (a bus's top deck, a ferry's saloon, a tram's behind the driver, a driverless metro's at the front window);
    *  and whether the cab is seen through (a tram's glass partition and windscreen, a driverless metro's empty front). */
@@ -384,6 +388,8 @@ const UNIT_CARS: Record<string, number[]> = {
 function modelOf(service: ServiceIn, rule: TrainRule): UnitSpec | null {
   const spec = modelBody(service, rule);
   if (spec) { const u = formation(spec.cars, UNIT_CARS[spec.id]); if (u.length > 1) spec.units = u; }
+  const wall = spec?.model ? (MODELS as Record<string, { cabWall?: number }>)[spec.model]?.cabWall : undefined;
+  if (spec && wall !== undefined) spec.cabWall = wall;
   return spec;
 }
 /** The models' bodies, by class number, when the rule's kind is theirs. */
@@ -524,6 +530,10 @@ export function unitOfCar(spec: UnitSpec, k: number): number {
   for (const n of unitsOf(spec)) { if (k < at + n) return i; at += n; i++; }
   return i - 1;
 }
+/** How far in from a driving car's end its cab's back wall stands, m: the model's own where it's drawn as itself, else
+ *  where the cab ends. */
+export function cabIn(spec: UnitSpec): number { return spec.cabWall ?? spec.cab; }
+
 /** Car k's cab: -1 at its rear end (the first car of a unit), 1 at its front (the last; a one-car train's too), 0 none. */
 export function cabOf(spec: UnitSpec, k: number): -1 | 0 | 1 {
   if (spec.cars === 1) return 1;
@@ -539,6 +549,12 @@ export function cabOf(spec: UnitSpec, k: number): -1 | 0 | 1 {
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
+/** The car whose middle is nearest u along the train (from its middle): the car someone standing at u is in. */
+export function carUnder(spec: UnitSpec, u: number): number {
+  let best = 0;
+  for (let k = 1; k < spec.cars; k++) if (Math.abs(carMiddle(spec, k) - u) < Math.abs(carMiddle(spec, best) - u)) best = k;
+  return best;
+}
 
 /** The colour token a model's material paints in a livery: a token of the livery the model was built in (its operator's
  *  `<operator>-body`, `-lower`, `-band`, `-door` or `-seat`) taken as that part of this livery, so one file draws every
