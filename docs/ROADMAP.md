@@ -560,6 +560,8 @@ Not used: real published timetables (the owner, 8 December: "not the real timeta
 
 ## Inbox
 
+- *Suggested* (the owner's idea, 20 December): **cable cars**, every passenger aerialway in the map as a corridor of its own, ridden in first person from a train station, Bernina Diavolezza first (`docs/IDEAS.md`, Cable cars). Would join R12, or be a card of its own if the owner wants it sooner.
+
 *Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 and 8 December:
 
 - *Suggested*: **next train out from the platform** for R14: the arrival's "next trains from here" list becomes a wander, one train after another, the journal drawing the day.
