@@ -174,7 +174,7 @@ export function installHooks(pg: Page): void {
     lineInventory: () => pg.lineRoot ? lineInventory(pg.lineRoot) : null,
     lineOwners: (claim = false) => pg.lineRoot ? lineOwners(pg.lineRoot, claim) : null,
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
-    stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
+    stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, sky: { glowDue: pg.sky.glowDue }, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
     /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
     /** Each renderer system's budget: ms a frame, and its draw calls and triangles (src/render/system.ts). */
     systems: () => pg.systems.report(perfReport(pg.scene, pg.camera, pg.parts.sun.castShadow ? pg.parts.sun.shadow.camera : null)),
