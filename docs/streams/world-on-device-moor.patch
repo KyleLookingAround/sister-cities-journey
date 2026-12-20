@@ -1,0 +1,203 @@
+diff --git a/src/render/buildings.ts b/src/render/buildings.ts
+index 77cc5c6d..5796fc4e 100644
+--- a/src/render/buildings.ts
++++ b/src/render/buildings.ts
+@@ -42,6 +42,7 @@ import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/pie
+ import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
+ import { drawPortal } from './world/portals.ts';
+ import { drawWall } from './world/walls.ts';
++import { drawRocks, moorScatter } from './world/moor.ts';
+ import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
+ 
+ /** A building mesh's place in the draw order, from its square and chunk (1 to 1000): where two squares' walls stand in
+@@ -79,6 +80,8 @@ const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn
+ const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
+ const LOW_FULL = 420;       // m: on Low the chunks drawn in full (src/render/world.ts REACH.low.near), whose small trees are drawn
+ const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
++/** Frames at most a square waits for the ground's class before it's added without its moor's scatter. */
++const LAND_WAIT = 240;
+ const FAR_TRUNK = 1;       // m: a far tree whose crown stands this far clear of the ground or more has its trunk drawn
+ const FAR_TREES_ALL = 350; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
+ const CONIFER = 0.14;     // the share of trees that are conifers in the lowlands where no style pack says (neither the LIDAR nor the canopy map tells them apart)
+@@ -99,7 +102,7 @@ interface Chunk {
+ interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
+ /** A square: its chunks, its lamps, and its far trees (the list for the whole square, made again when its chunks'
+  *  cells or distance bands change: farKey says what it was made for; drawn with its FAR_GROUP's, farTreeGroups). */
+-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; walls: THREE.BufferGeometry | null; wallN: number; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
++interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; walls: THREE.BufferGeometry | null; wallN: number; rocks: THREE.BufferGeometry | null; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+ /** Squares a side whose far trees are one set of meshes (2 km across: a few draw calls for the far trees in view,
+  *  each set still small enough for the frustum to cull those behind). */
+ const FAR_GROUP = 2;
+@@ -232,6 +235,12 @@ export class BuildingsLayer {
+   portalsDrawn = 0;
+   /** How many stretches of retaining wall (src/render/world/walls.ts) are drawn, for the checks. */
+   wallsDrawn = 0;
++  /** The boulders drawn (src/render/world/moor.ts), for the stats. */
++  rocksDrawn = 0;
++  /** The ground's class at (x, z) where the map is silent (src/render/landcover.ts), and whether it's known yet there:
++   *  the moor's pools and boulders (moorScatter). None: no scatter. */
++  landClass: ((x: number, z: number) => number) | null = null;
++  landReady: ((x: number, z: number) => boolean) | null = null;
+   get loaded(): number { return this.squares.size; }
+ 
+   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
+@@ -325,7 +334,20 @@ export class BuildingsLayer {
+     // (in: shown from here on; a square dropped before this step never got this far, so it left nothing in the scene, and
+     // one another add finished first is let go)
+     if (this.squares.has(key)) { for (const c of chunks) c.far?.dispose(); for (const m of [...lamps, ...under]) this.dispose(m); return null; }
+-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), walls: null, wallN: 0, crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
++    // the moor's and the bog's pools and boulders where the map is silent (src/render/world/moor.ts), once the ground's
++    // class is in for the square (its tile fetched: a few frames at most)
++    const [mi, mj] = key.split('_').map(Number) as [number, number];
++    let rocks: THREE.BufferGeometry | null = null;
++    if (this.landClass) {
++      for (let n = 0; n < LAND_WAIT && this.landReady && !this.landReady((mi + 0.5) * SQUARE, (mj + 0.5) * SQUARE); n++) yield;
++      if (this.squares.has(key)) { for (const c of chunks) c.far?.dispose(); for (const m of [...lamps, ...under]) this.dispose(m); return null; }
++      const areas = sq.cover.filter(c => !c.w), landClass = this.landClass;
++      const mapped = (x: number, z: number): boolean => areas.some(c => inRing(c.pts as unknown as number[], x, z));
++      const m = moorScatter(mi, mj, SQUARE, { classAt: landClass, groundAt: (x, z) => this.groundAt(x, z), railDistance: (x, z) => this.h.rail.distance(x, z), mapped });
++      if (m.pools.length) sq.cover = [...sq.cover, ...m.pools];
++      rocks = drawRocks(m.rocks); this.rocksDrawn += m.rocks.length / 5;
++    }
++    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), walls: null, wallN: 0, rocks, crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
+     for (const m of lamps) this.group.add(m);
+     for (const m of under) this.group.add(m);
+     this.squares.set(key, square);
+@@ -395,7 +417,7 @@ export class BuildingsLayer {
+     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
+     for (const m of [...sq.lamps, ...sq.under]) this.dispose(m);
+     this.farDirty.add(farGroupOf(key));
+-    sq.bridges?.dispose(); sq.walls?.dispose(); this.wallsDrawn -= sq.wallN;
++    sq.bridges?.dispose(); sq.walls?.dispose(); this.wallsDrawn -= sq.wallN; if (sq.rocks) { this.rocksDrawn -= sq.rocks.getAttribute('position').count / 24; sq.rocks.dispose(); }
+     if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
+     if (sq.farBuildings) this.dispose(sq.farBuildings);
+     this.squares.delete(key);
+@@ -488,7 +510,7 @@ export class BuildingsLayer {
+     if (key === sq.farBKey) return;
+     sq.farBKey = key;
+     if (sq.farBuildings) this.dispose(sq.farBuildings);
+-    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : []), ...(sq.walls ? [sq.walls] : [])];
++    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : []), ...(sq.walls ? [sq.walls] : []), ...(sq.rocks ? [sq.rocks] : [])];
+     sq.farBuildings = null;
+     if (!geos.length) return;
+     const geo = geos.length === 1 ? geos[0]!.clone() : mergeGeometries(geos);
+diff --git a/src/render/world.ts b/src/render/world.ts
+index 60c7010d..3cf11b2e 100644
+--- a/src/render/world.ts
++++ b/src/render/world.ts
+@@ -7,6 +7,7 @@
+ //   the ground as drawn); both dropped once well behind. Their chunks are drawn in full within NEAR of the camera.
+ // - Once the start is in, every square's skyline is fetched in the background, nearest first, for the horizon.
+ // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
++import { landClassAt, landClassReady } from './landcover.ts';
+ import * as THREE from 'three';
+ import { shapedPoints } from './line/landmark-shapes.ts';
+ import type { RailLegDef, RouteDef } from '../sim/types.ts';
+@@ -429,6 +430,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
+   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, route.date);
+   // the trees on the ground as drawn, and set on it again as it changes (a fine tile in, out or at another step)
+   buildings.groundAt = (x, z) => terrain.drawnAt(x, z);
++  // the ground's class where the map is silent (CORINE, src/render/landcover.ts): the moor's pools and boulders
++  buildings.landClass = (x, z) => { const p = toLatLon(x, z, o); return landClassAt(p.lat, p.lon); };
++  buildings.landReady = (x, z) => { const p = toLatLon(x, z, o); return landClassReady(p.lat, p.lon); };
+   terrain.onDrawn = (x0, z0, x1, z1) => buildings.reground(x0, z0, x1, z1);
+   buildings.onRoads = route.legs.some(l => l.kind === 'rail' && (l.mode === 'bus' || l.mode === 'tram'));
+   buildings.skipAlso(route.legs.flatMap(l => (l.kind === 'rail' ? shapedPoints(l.features, (lat, lon) => toXZ(lat, lon, o)) : [])));
+@@ -778,7 +782,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
+       let drawCalls = 0;
+       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
+       walk(group);
+-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, walls: buildings.wallsDrawn, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts, portals: buildings.portalsDrawn } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
++      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, walls: buildings.wallsDrawn, rocks: buildings.rocksDrawn, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts, portals: buildings.portalsDrawn } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
+     },
+   };
+ }
+diff --git a/tmp/claude-0/moor.ts b/src/render/world/moor.ts
+new file mode 100644
+index 00000000..cad8a1e3
+--- /dev/null
++++ b/src/render/world/moor.ts
+@@ -0,0 +1,83 @@
++// What lies on open moor and bog where the map is silent, by rule from the ground's class (CORINE, src/render/landcover.ts):
++// bog pools (small dark waters on the flat of a bog, painted into the square's cover as water) and boulders (grey stones
++// scattered on moor, bog and sparse ground, merged into the square's far buildings: no draw call of their own). A
++// candidate every STEP m on a grid, moved by a hash of where it is (cosmetic, the same every time), kept off the line
++// and off anything the map has there (a mapped area, a building). Rannoch Moor, 20 December: an empty plane where the
++// real moor has lochans, peat channels and scattered boulders, OSM mapping only a handful of its waters.
++import * as THREE from 'three';
++import type { Cover } from './tiles.ts';
++import { Builder } from './builder.ts';
++import { mapColor } from '../palette.ts';
++
++/** m between candidates; m from the line nothing is put; the chance a candidate is a pool on bog, and a boulder on moor,
++ *  bog and sparse ground. */
++const STEP = 14, CLEAR = 18, POOL = 0.07, ROCK = { 1: 0.035, 2: 0.012, 4: 0.09 } as Record<number, number>;
++/** A pool's flat: the ground within its radius may rise or fall no more than this (m) for it to lie there. */
++const POOL_FLAT = 0.8;
++
++const hash = (x: number, z: number): number => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
++
++export interface MoorWhere {
++  /** The ground's class at (x, z) (LAND: 1 moor, 2 bog, 4 sparse; 0 none or not known). */
++  classAt(x: number, z: number): number;
++  groundAt(x: number, z: number): number;
++  /** m from the line ridden. */
++  railDistance(x: number, z: number): number;
++  /** Whether the map has something at (x, z): a mapped area or a building. */
++  mapped(x: number, z: number): boolean;
++}
++
++/** A square's bog pools (as cover areas, water) and boulders (x, y, z, size, yaw each), by rule. */
++export function moorScatter(i: number, j: number, size: number, w: MoorWhere): { pools: Cover[]; rocks: number[] } {
++  const pools: Cover[] = [], rocks: number[] = [];
++  for (let a = 0; a < size / STEP; a++) for (let b = 0; b < size / STEP; b++) {
++    const x = i * size + (a + hash(a + i * 97, b + j * 89)) * STEP, z = j * size + (b + hash(b + j * 61, a + i * 53)) * STEP;
++    const cls = w.classAt(x, z); if (cls !== 1 && cls !== 2 && cls !== 4) continue;
++    const roll = hash(x * 0.37, z * 0.71);
++    if (cls === 2 && roll < POOL) {
++      // a pool: an irregular oval 2 to 8 m across, on the flat
++      const r = 1 + hash(z, x) * 3 + (hash(x * 2.1, z) < 0.15 ? 4 : 0), y0 = w.groundAt(x, z);
++      if (w.railDistance(x, z) < CLEAR + r || w.mapped(x, z)) continue;
++      let flat = true;
++      for (let k = 0; k < 4 && flat; k++) { const t = k * Math.PI / 2; if (Math.abs(w.groundAt(x + Math.cos(t) * r, z + Math.sin(t) * r) - y0) > POOL_FLAT) flat = false; }
++      if (!flat) continue;
++      const n = 10, yaw = hash(x * 3.3, z * 1.7) * Math.PI, el = 0.55 + hash(z * 2.7, x) * 0.45, pts = new Float32Array(n * 2);
++      for (let k = 0; k < n; k++) {
++        const t = k / n * Math.PI * 2, rr = r * (0.8 + hash(x + k, z - k) * 0.35), u = Math.cos(t) * rr, v = Math.sin(t) * rr * el;
++        pts[k * 2] = x + u * Math.cos(yaw) - v * Math.sin(yaw); pts[k * 2 + 1] = z + u * Math.sin(yaw) + v * Math.cos(yaw);
++      }
++      pools.push({ cls: 'a', w: 0, pts });
++      continue;
++    }
++    if (roll < POOL + (ROCK[cls] ?? 0) && roll >= POOL) {
++      if (w.railDistance(x, z) < CLEAR || w.mapped(x, z)) continue;
++      // mostly knee-high, now and then a big erratic
++      const s = 0.35 + hash(z * 1.3, x * 0.7) * 0.8 + (hash(x * 5.1, z * 3.9) < 0.08 ? 1.2 : 0);
++      rocks.push(x, w.groundAt(x, z), z, s, hash(x, z * 2.3) * Math.PI * 2);
++    }
++  }
++  return { pools, rocks };
++}
++
++/** The boulders as one geometry (each a squat, irregular eight-faced stone, a third of it in the ground), or null. */
++export function drawRocks(rocks: number[]): THREE.BufferGeometry | null {
++  if (!rocks.length) return null;
++  const b = new Builder(), base = mapColor('cover-rock', '#77705f'), c = new THREE.Color(), n = new THREE.Vector3();
++  for (let k = 0; k < rocks.length; k += 5) {
++    const x = rocks[k]!, y = rocks[k + 1]!, z = rocks[k + 2]!, s = rocks[k + 3]!, yaw = rocks[k + 4]!;
++    c.copy(base).multiplyScalar(0.85 + hash(x * 0.9, z * 1.9) * 0.3);
++    const cy = Math.cos(yaw), sy = Math.sin(yaw), P = (u: number, h: number, v: number) => new THREE.Vector3(x + (u * cy - v * sy) * s, y + h * s, z + (u * sy + v * cy) * s);
++    const j = (q: number) => 0.8 + hash(x + q * 3.1, z - q * 1.7) * 0.45;
++    const top = P(0.1 * (hash(z, x) - 0.5), 0.75 * j(0), 0), bot = P(0, -0.35, 0);
++    const ring = [P(1.1 * j(1), 0.15, 0), P(0, 0.2, 0.9 * j(2)), P(-1.0 * j(3), 0.1, 0), P(0, 0.15, -0.85 * j(4))];
++    for (let q = 0; q < 4; q++) {
++      const a = ring[q]!, d = ring[(q + 1) % 4]!;
++      for (const [p0, p1, p2] of [[top, a, d], [bot, d, a]] as const) {
++        // (facing out of the stone: from its middle through the face's)
++        n.set((p0.x + p1.x + p2.x) / 3 - x, (p0.y + p1.y + p2.y) / 3 - (y + 0.15 * s), (p0.z + p1.z + p2.z) / 3 - z);
++        b.tri(b.v(p0.x, p0.y, p0.z, c), b.v(p1.x, p1.y, p1.z, c), b.v(p2.x, p2.y, p2.z, c), n.x, n.y, n.z);
++      }
++    }
++  }
++  return b.geometry();
++}

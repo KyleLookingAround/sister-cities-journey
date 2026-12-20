@@ -1,5 +1,29 @@
 # World on the device
 
+## State at the close, 20 December (for a fresh session)
+
+**Landed on the coordinator's branch today:** the Landwasser's slopes (7d1c078a); the Jura canopy floor, the retaining walls at the Albula's stacks, the sleeper at Preston the same in every load order, the night's town glow counted as pending, and trunks under the far trees (all in 3b0de815); the sizes of the 353 world squares rebuilt in place and uploaded with the owner's approval (dbaeacdc).
+
+**Pushed, not landed:** 3d1e832 on stream/tier0-scenery, its Check queued at the close (https://github.com/KyleLookingAround/sister-cities-journey/actions/runs/50663762015). It carries:
+- Weir Mill's roof (fddcd31): the mill landmark's hip was wound facing down. Stockport–Piccadilly's Iconic standing waits on this landing.
+- The Schmitten cutting's ledge (d06c229, its cost trimmed in 5c03346): a deep coarse cut's face runs straight to the hill at its reach, and its top is rounded inside the reach.
+- Dawlish's sea walls by rule, and the sea's mask kept off the fine ground above the sea's level (ae27afb).
+- Keeping a square's walls when the rail coming in leaves them the same (3d1e832): the sea walls had slowed tier 0's settle at Dawlish by a sixth.
+- The earlier runs on e534a9b (fetch: tier 0 over its 94 s) and 5c03346 (cancelled) are superseded. If 3d1e832 fails in fetch, it's the tier-0 settle budget: locally Dawlish's tier 0 now settles in about 21 s (22.5 s before today's changes), but CI's last green run was already at 92.5 of 94 s.
+
+**Not pushed:** the moor's bog pools and boulders by CORINE class, saved as `docs/streams/world-on-device-moor.patch` (src/render/world/moor.ts new; buildings.ts and world.ts wiring). It needs art-direction's src/render/landcover.ts landed, with `landClassReady` put back (art-direction removed it and `LAND` for knip; the code is in 99bd1029). Apply with `git apply`, then raise the densities: the first try put 251 boulders round the Rannoch view, too sparse and small to see.
+
+**Next jobs, in order (the coordinator's, from the founder):**
+1. Structure shapes by rule: arches against flat spans, bridge materials (stone or concrete where the real ones are, not brick everywhere), underbridges over streets. This includes slice-polish's queued viaduct job, now mine: pier width, arch springing, string course and parapet for brick viaducts (landmarks.ts, underLine; art-direction's proposal under Found in docs/streams/art-direction.md). Area-review's photo check (tools/photocheck.mjs, tools/photocheck.json) lists the misses: for example the Stockport Road bridge (a steel beam bridge in the photo; ours draws a brick side), Totnes' stone arch, and the Settle–Carlisle's stone bridges.
+2. Station buildings and platform furniture by rule (Heaton Chapel's building, Arisaig, Arrochar's island railings).
+3. Rannoch: the moor patch above, and Rannoch Viaduct visible. OSM maps only 5 lochans in the 2.6 × 2.2 km round the view.
+4. La Fornace (nightjet-la-fornace: a flat white ground with floating trees and a stray rock).
+5. Then the coordinator's earlier faults: gwml-paddington-shed's floating slabs; Dawlish's promenade painted grass and the beach starting a little way out.
+
+**Open questions:** where Europe's CORINE tiles are hosted (tens of MB; the coordinator's or the owner's call). The EA LIDAR still answers 429; 73 squares marked lidarLater wait for it (retry at most once an hour, no way round it).
+
+**For a fresh session:** the probe tool lives in tools/.probe/ (never committed); the golden views take `GOLDEN_OUT`; the Check verdict is `node tools/green.mjs <sha>`. Deletions in the tile bucket need the owner's word.
+
 ## Status
 
 Stage A of the decision record (`docs/decisions/ADR-2026-12-06-world-on-device.md`, proposed; stage A approved by the coordinator 6 December 2026): tier 0's streaming brought towards the gate. `src/render/tier0/**` is this stream's from 6 December (from artwork). Stage B onward (Mapterhorn) waits for the owner.
