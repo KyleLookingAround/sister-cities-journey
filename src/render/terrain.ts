@@ -228,6 +228,10 @@ const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 2
  *  SHORE_REACH m, raised SHORE_FALL for each metre away (19 December: by the Spean Viaduct the map's river was painted on a coarse model's terraces, its
  *  outline 10 to 15 m higher at one end of a square than the other, the water climbing the slope in steps). */
 const SHORE_STEP = 10, SHORE_BIN = 60, SHORE_REACH = 240, SHORE_FALL = 0.02;
+/** m below the water's level that a dip in the ground under it is filled to the level, and over which more that fill
+ *  fades out (deeper dips are left: a gorge's floor under a river mapped wider than the model's gorge). */
+const RAISE_FULL = 1, RAISE_FADE = 2;
+const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 /** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
  *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
@@ -495,9 +499,13 @@ export class Formation {
   cut(x: number, z: number, y: number): number {
     const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
     let v = this.carve(key, x, z, y);
-    // the water on a square made by rule: level, its shore's lowest round it (a cutting's floor below it stays)
+    // the water on a square made by rule: at its level (waterLevel) where the ground is higher, and a shallow dip filled
+    // up to it (a coarse model's terrace step: RAISE_FULL m filled, fading out by RAISE_FULL + RAISE_FADE), never a
+    // deep one (a river mapped wider than a coarse model's gorge has its shore up the gorge's walls: raised to that,
+    // its floor stood as a plateau over the Landwasser, hiding the viaduct)
     const wl = this.wcells.has(key) ? this.waterLevel(key, x, z) : NaN;
-    if (wl === wl) v = v < y ? Math.min(v, wl) : wl;
+    if (wl < v) v = wl;
+    else if (wl - v < RAISE_FULL + RAISE_FADE) { const d = wl - v; v += d <= RAISE_FULL ? d : RAISE_FULL * (1 - smooth((d - RAISE_FULL) / RAISE_FADE)); }
     // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
     // ends and `wide` m to each side; only ever lowers the ground
     const gl = this.gcells.get(key);

@@ -20,8 +20,8 @@ test('a river over terraces keeps one level, sloping gently, never climbing them
   let last = NaN, steepest = 0;
   for (let x = 20; x <= 580; x += 4) {
     const y = F.cut(x, 0, terraces(x));
-    // (no higher than the bank beside it, some 20 m off, and its 2 cm a metre)
-    assert.ok(y <= terraces(x) + 0.5, `at ${x} m the water (${y.toFixed(2)}) stands over its banks`);
+    // (a terrace's step filled, no more than a metre)
+    assert.ok(y <= terraces(x) + 1 + 1e-9, `at ${x} m the water (${y.toFixed(2)}) stands over the ground`);
     if (last === last) steepest = Math.max(steepest, Math.abs(y - last) / 4);
     last = y;
   }
@@ -36,6 +36,8 @@ test('the shores are read again as more of the base comes in', () => {
   F.baseAt = x => base(x);
   F.addWater([river]);
   assert.ok(Math.abs(F.cut(300, 0, 90) - 80.4) < 0.01, String(F.cut(300, 0, 90)));
+  // (a river bed well below its banks stays: the water is never raised more than a metre or so)
+  assert.equal(F.cut(300, 0, 70), 70);
   base = x => terraces(x);
   assert.deepEqual(F.rewater(0, 0, 100, 100), [0, -20, 600, 20]);
   assert.ok(F.cut(300, 0, 90) < 55, String(F.cut(300, 0, 90)));
