@@ -84,6 +84,7 @@ Older, not checked again since:
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
+- Two views still differing between runs with the same camera (Stockport's subway: the corridor's turn and floor joints; Reddish viaduct from the seat: the window frame against the view) (round 54): world-on-device.
 - Trees floating as crowns over lower ground at tunnel approaches (the Jura on Gare de Lyon–Lausanne: Champvans, les Souillets, Chevreuil, Moulin-Bois) (round 53): world-on-device and canopy.
 
 ## Suggestions
