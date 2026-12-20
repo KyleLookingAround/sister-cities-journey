@@ -99,7 +99,7 @@ interface Chunk {
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
 /** A square: its chunks, its lamps, and its far trees (the list for the whole square, made again when its chunks'
  *  cells or distance bands change: farKey says what it was made for; drawn with its FAR_GROUP's, farTreeGroups). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; walls: THREE.BufferGeometry | null; wallN: number; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; walls: THREE.BufferGeometry | null; wallN: number; wallSig?: number; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
 /** Squares a side whose far trees are one set of meshes (2 km across: a few draw calls for the far trees in view,
  *  each set still small enough for the frustum to cull those behind). */
 const FAR_GROUP = 2;
@@ -362,6 +362,11 @@ export class BuildingsLayer {
   private wallMesh(sq: Square): boolean {
     const [qi, qj] = sq.key.split('_').map(Number) as [number, number], walls = this.h.formation?.wallsIn(qi * SQUARE, qj * SQUARE, (qi + 1) * SQUARE, (qj + 1) * SQUARE) ?? [];
     if (!walls.length && !sq.walls) return false;
+    // (the same walls as drawn: nothing made again; each rail stretch coming in asked for every square near it, and the
+    // sea walls along a coast line made and merged them all again each time, 20 December)
+    let sig = walls.length; for (const w of walls) for (let k = 0; k < 16; k++) sig = (sig * 31 + Math.round(w[k]! * 100)) | 0;
+    if (sq.walls && sig === sq.wallSig) return false;
+    sq.wallSig = sig;
     sq.walls?.dispose(); sq.walls = null; this.wallsDrawn += walls.length - sq.wallN; sq.wallN = walls.length;
     if (walls.length) { const b = new Builder(); for (const w of walls) drawWall(b, w, this.styleAt?.(w[0]!, w[1]!).bridges?.rail); sq.walls = b.geometry(); }
     return true;
