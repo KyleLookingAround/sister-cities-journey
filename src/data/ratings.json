@@ -356,11 +356,11 @@
     "munchen-hauptbahnhof-roma-termini": {
       "score": 4,
       "pass": true,
-      "round": 47,
-      "date": "2026-12-17",
+      "round": 54,
+      "date": "2026-12-20",
       "why": [
         "the Nightjet's skeleton leg: ridden end to end at 16× in two halves, no errors, no blank tiles; Tauern and the Canal Valley at night, the Direttissima's cuttings and tunnels in the morning, arrival under Roma Termini's canopy",
-        "worst: the tunnel mouths south of Firenze drawn too faintly to see from beside the train",
+        "worst: nothing wrong seen since La Fornace's mouth was fixed (f4535638); the line's darker cut faces at tunnel mouths are rock shading, by design",
         "at most 194 calls and 0.62M triangles on a phone at 16 points along it; on time"
       ],
       "checks": {
@@ -950,10 +950,10 @@
     "munchen-hauptbahnhof>roma-termini": {
       "score": 4.5,
       "iconic": false,
-      "round": 52,
-      "date": "2026-12-19",
+      "round": 54,
+      "date": "2026-12-20",
       "why": [
-        "worst remaining: beside La Fornace's mouth the cutting's faces are drawn as rock (the crags shading, by design) and the other track's bore opens as a dark hole without a headwall; for iconic still: page (its live picture predates the fix), lights",
+        "worst remaining: nothing wrong seen at La Fornace (the dark notch beside its mouth is the cutting's rock face, crag-shaded, and the hollow before it a quarry in the height data); for iconic still: page (its live picture predates the fix), lights",
         "hero: Galleria La Fornace, its mouth now a masonry headwall with the hill above (world-on-device's 591c86a7), passed at about 07:18: in daylight on the game's May date, in twilight in deep winter; golden nightjet-la-fornace, alongside as it goes in",
         "fixed since round 43: Gleis 18 at München on the board, the train and the platform call; the start screen reads About 599 min · direct; the card says waking in Italy",
         "sound: German throughout, Austria welcomed before Salzburg, Italy in Italian and German, each stop in Italy said in both, Guten Morgen and Buongiorno after Firenze",
