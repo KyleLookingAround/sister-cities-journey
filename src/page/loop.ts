@@ -15,6 +15,7 @@ import { beat, frameSpread } from '../app/vitals.ts';
 import { Governor } from '../app/governor.ts';
 import { pixelCap, wantsShadows } from '../app/prefs.ts';
 import { SURFACE } from '../render/scene.ts';
+import { followLand } from '../render/landcover.ts';
 import { TunnelDark, hallsOf } from '../render/line/tunnels.ts';
 import { mapColor } from '../render/palette.ts';
 import { SHELL_LAYER, insideUnderpass } from '../render/line/underpass.ts';
@@ -70,6 +71,8 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // the moorland's height where the camera is (the style packs' `moor`), by 5 km square
     const mk = `${Math.round(at.lat * 20)}_${Math.round(at.lon * 20)}`;
     if (mk !== moorKey) { moorKey = mk; SURFACE.moor.value = buildStyleAt(PACKS, at).moor?.above ?? 1e5; }
+    // CORINE's classes round the camera for the ground's moor, bog and rock where the map is silent (src/render/landcover.ts)
+    followLand(pg.camera.position.x, pg.camera.position.z, (x, z) => toLatLon(x, z, pg.origin));
   }
   const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
   // (one argument each for what's told every frame, filled afresh: no object made per frame; nothing told keeps it)

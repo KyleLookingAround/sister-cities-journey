@@ -12,6 +12,13 @@
   "tags": [
     "north"
   ],
+  "build": {
+    "note": "Bridges in the North West's own stone (the Pennines', the Dales' and the fells'), Greater Manchester's in brick (its own pack).",
+    "bridges": {
+      "road": "stone",
+      "rail": "stone"
+    }
+  },
   "density": {
     "cutting": 0.36,
     "bridge": 0.75
