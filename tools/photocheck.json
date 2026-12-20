@@ -1,0 +1,1362 @@
+{
+  "journeys": [
+    {
+      "id": "stockport-piccadilly",
+      "name": "Stockport to Manchester Piccadilly",
+      "from": "stockport",
+      "to": "piccadilly",
+      "showcase": true,
+      "kind": "a town line on a brick viaduct",
+      "views": [
+        {
+          "id": "stockport-piccadilly-1",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 4525133",
+            "title": "SJ8989 : Northern Rail Class 156, 156483, platform 3a, Stockport railway station",
+            "by": "El Pollock",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/4525133",
+            "img": "https://s1.geograph.org.uk/geophotos/04/52/51/4525133_1b2f4f0e.jpg",
+            "at": [
+              53.40598680363082,
+              -2.1634662890599783
+            ],
+            "taken": "2015-06-13"
+          },
+          "camera": {
+            "from": [
+              53.405896,
+              -2.163466
+            ],
+            "bearing": 337,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the canopy, the fence and the track; but no platform under the camera and none of the red columns",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-2",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7850908",
+            "title": "SJ8990 : View across King Street West",
+            "by": "Gerald England",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7850908",
+            "img": "https://s0.geograph.org.uk/geophotos/07/85/09/7850908_31f36565.jpg",
+            "at": [
+              53.4090366579743,
+              -2.166186119713464
+            ],
+            "taken": "2024-06-20"
+          },
+          "camera": {
+            "from": [
+              53.409218,
+              -2.166939
+            ],
+            "bearing": 112,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Weir Mill stands roofless in front of the viaduct, which barely shows",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-3",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 3172351",
+            "title": "SJ8892 : Sprinter DMU at Heaton Chapel Station",
+            "by": "David Dixon",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/3172351",
+            "img": "https://s3.geograph.org.uk/geophotos/03/17/23/3172351_66296654.jpg",
+            "at": [
+              53.42555846895469,
+              -2.179341803647463
+            ],
+            "taken": "2012-10-06"
+          },
+          "camera": {
+            "from": [
+              53.426456,
+              -2.179946
+            ],
+            "bearing": 157,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "the real line is in a deep cutting under a brick road bridge; ours is an open grass bank",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-4",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7150847",
+            "title": "SJ8793 : Station South",
+            "by": "Gerald England",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7150847",
+            "img": "https://s3.geograph.org.uk/geophotos/07/15/08/7150847_2cf95415.jpg",
+            "at": [
+              53.4407355479899,
+              -2.1884386545607555
+            ],
+            "taken": "2022-04-16"
+          },
+          "camera": {
+            "from": [
+              53.440555,
+              -2.18859
+            ],
+            "bearing": 22,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Heaton Chapel's brick station building on the street is missing",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-5",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 3215597",
+            "title": "SJ8794 : Levenshulme Station",
+            "by": "David Dixon",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/3215597",
+            "img": "https://s1.geograph.org.uk/geophotos/03/21/55/3215597_820657d4.jpg",
+            "at": [
+              53.443962446292076,
+              -2.192668801962206
+            ],
+            "taken": "2012-11-07"
+          },
+          "camera": {
+            "from": [
+              53.444233,
+              -2.19297
+            ],
+            "bearing": 157,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "four tracks under gantries at Levenshulme; ours is a brick wall and grass",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-6",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7711434",
+            "title": "SJ8795 : Main line railway bridge over Stockport Road",
+            "by": "Kevin Waterhouse",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7711434",
+            "img": "https://s2.geograph.org.uk/geophotos/07/71/14/7711434_5f326bba.jpg",
+            "at": [
+              53.454112393632826,
+              -2.196630232157741
+            ],
+            "taken": "2024-02-16"
+          },
+          "camera": {
+            "from": [
+              53.453845,
+              -2.196177
+            ],
+            "bearing": 315,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a steel bridge over a street of shops; ours is a road on a bank with no bridge",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-7",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 3383532",
+            "title": "SJ8696 : Longsight railway station (site)",
+            "by": "Nigel Thompson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/3383532",
+            "img": "https://s0.geograph.org.uk/geophotos/03/38/35/3383532_42eebf85.jpg",
+            "at": [
+              53.464258330269,
+              -2.204208171956141
+            ],
+            "taken": "2011-08-20"
+          },
+          "camera": {
+            "from": [
+              53.464528,
+              -2.204057
+            ],
+            "bearing": 202,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the tracks and the wires are right; the warehouse and the scrub of the old platforms are missing",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-8",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 4066862",
+            "title": "SJ8597 : Manchester Piccadilly Railway Station",
+            "by": "David Dixon",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/4066862",
+            "img": "https://s2.geograph.org.uk/geophotos/04/06/68/4066862_168ac2c5.jpg",
+            "at": [
+              53.4765322321563,
+              -2.2270181947380943
+            ],
+            "taken": "2014-07-11"
+          },
+          "camera": {
+            "from": [
+              53.476244,
+              -2.226294
+            ],
+            "bearing": 315,
+            "precision": 1
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Piccadilly's platforms, wires and shed roof are right; the platform's canopy and lamps differ",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "stockport-piccadilly-9",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6318379",
+            "title": "SJ8990 : Downstream from Astley Street",
+            "by": "Gerald England",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6318379",
+            "img": "https://s3.geograph.org.uk/geophotos/06/31/83/6318379_cf95a882.jpg",
+            "at": [
+              53.40912890417931,
+              -2.165433826128458
+            ],
+            "taken": "2019-08-04"
+          },
+          "camera": {
+            "from": [
+              53.409219,
+              -2.16468
+            ],
+            "bearing": 270,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "arches over the Mersey among trees; but our arches are flatter and the brick too orange, and the steel parapet is missing",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "exeter-plymouth",
+      "name": "Exeter to Plymouth by Dawlish",
+      "from": "exeter-st-davids",
+      "to": "plymouth",
+      "showcase": true,
+      "kind": "a sea wall and red cliffs",
+      "views": [
+        {
+          "id": "exeter-plymouth-1",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5198653",
+            "title": "SX9587 : View from a Plymouth-Exeter train - site of Exminster railway station",
+            "by": "Nigel Thompson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5198653",
+            "img": "https://s1.geograph.org.uk/geophotos/05/19/86/5198653_d3f48ce1.jpg",
+            "at": [
+              50.6748471091845,
+              -3.482269029213375
+            ],
+            "taken": "2016-09-15"
+          },
+          "camera": {
+            "from": [
+              50.675565,
+              -3.482695
+            ],
+            "bearing": 157,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the track and lineside scrub; ours is open grass with boulders",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-2",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 1345847",
+            "title": "SX9777 : Dawlish Warren : Railway & First Great Western Train to Exmouth",
+            "by": "Lewis Clarke",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/1345847",
+            "img": "https://s3.geograph.org.uk/geophotos/01/34/58/1345847_69a672b5.jpg",
+            "at": [
+              50.5907363319015,
+              -3.4476411789490533
+            ],
+            "taken": "2009-06-01"
+          },
+          "camera": {
+            "from": [
+              50.590735,
+              -3.447641
+            ],
+            "bearing": 292,
+            "precision": 100
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the red cliff over the track; ours is bare orange where it's green with growth, and the sea wall's edge is missing",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-3",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6776025",
+            "title": "SX9473 : Teignmouth bound train at Sprey Point",
+            "by": "Richard Park",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6776025",
+            "img": "https://s1.geograph.org.uk/geophotos/06/77/60/6776025_2dfb2eb7.jpg",
+            "at": [
+              50.55303055236174,
+              -3.4857846982442977
+            ]
+          },
+          "camera": {
+            "from": [
+              50.552761,
+              -3.486068
+            ],
+            "bearing": 22,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Sprey Point: the sea wall walk, the sea and the cliff; ours has the cliff and track, the sea far off and no wall",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-4",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7302796",
+            "title": "SX8465 : Train at Wrigwell Bridge",
+            "by": "Derek Harper",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7302796",
+            "img": "https://s0.geograph.org.uk/geophotos/07/30/27/7302796_0808bd81.jpg",
+            "at": [
+              50.481272172183964,
+              -3.6263180673606006
+            ],
+            "taken": "2021-08-08"
+          },
+          "camera": {
+            "from": [
+              50.481092,
+              -3.626741
+            ],
+            "bearing": 45,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "the photographer is on Wrigwell bridge over a cutting; ours stands inside the bridge's brick",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-5",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5518397",
+            "title": "SX7960 : Railway bridge over Malt Mill, Totnes",
+            "by": "Derek Harper",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5518397",
+            "img": "https://s1.geograph.org.uk/geophotos/05/51/83/5518397_06dfa7be.jpg",
+            "at": [
+              50.43364562842151,
+              -3.692696946799892
+            ],
+            "taken": "2017-08-27"
+          },
+          "camera": {
+            "from": [
+              50.433736,
+              -3.692838
+            ],
+            "bearing": 135,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a stone arch over a lane at Totnes; ours is a brick span over grass",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-6",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 3446157",
+            "title": "SX9777 : South Devon Railway Sea Wall",
+            "by": "N Chadwick",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/3446157",
+            "img": "https://s1.geograph.org.uk/geophotos/03/44/61/3446157_d75444e9.jpg",
+            "at": [
+              50.58742406288785,
+              -3.454234777255419
+            ],
+            "taken": "2013-01-01"
+          },
+          "camera": {
+            "from": [
+              50.587245,
+              -3.454801
+            ],
+            "bearing": 67,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "the sea wall's promenade with the sea beside it; ours is the track with no wall and no sea beside",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-7",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 1116609",
+            "title": "SX9777 : Sea wall north of Dawlish",
+            "by": "N Chadwick",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/1116609",
+            "img": "https://s1.geograph.org.uk/geophotos/01/11/66/1116609_64632bc8.jpg",
+            "at": [
+              50.58642310561975,
+              -3.4551927626888777
+            ],
+            "taken": "2009-01-02"
+          },
+          "camera": {
+            "from": [
+              50.586423,
+              -3.453778
+            ],
+            "bearing": 225,
+            "precision": 100
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "the camera lands in the sea: the sea wall's place north of Dawlish is water in our world",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "exeter-plymouth-8",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5881327",
+            "title": "SX4955 : Railway bridge, Lipson Vale",
+            "by": "David Smith",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5881327",
+            "img": "https://s3.geograph.org.uk/geophotos/05/88/13/5881327_873a34a0.jpg",
+            "at": [
+              50.38240887759194,
+              -4.118909937357399
+            ],
+            "taken": "2018-06-24"
+          },
+          "camera": {
+            "from": [
+              50.382231,
+              -4.119333
+            ],
+            "bearing": 45,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a steel bridge over a road in Plymouth; ours is a grass bank",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-highland",
+      "name": "The West Highland over Rannoch",
+      "from": "glasgow-queen-street",
+      "to": "fort-william",
+      "showcase": true,
+      "kind": "lochs, moor and mountains",
+      "views": [
+        {
+          "id": "west-highland-1",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6953567",
+            "title": "NS5170 : Class 320 Multiple Unit Arriving at Drumry",
+            "by": "David Robinson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6953567",
+            "img": "https://s3.geograph.org.uk/geophotos/06/95/35/6953567_114f2aac.jpg",
+            "at": [
+              55.90477033975536,
+              -4.383675453360738
+            ],
+            "taken": "2021-07-01"
+          },
+          "camera": {
+            "from": [
+              55.904679,
+              -4.384637
+            ],
+            "bearing": 90,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Drumry's platform under the wires among trees; ours is an embankment by houses",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-2",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 3917995",
+            "title": "NS3081 : Craigendoran railway station, Argyll & Bute",
+            "by": "Nigel Thompson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/3917995",
+            "img": "https://s3.geograph.org.uk/geophotos/03/91/79/3917995_fc694d6f.jpg",
+            "at": [
+              55.99467944992509,
+              -4.712357849157691
+            ],
+            "taken": "2014-03-29"
+          },
+          "camera": {
+            "from": [
+              55.9945,
+              -4.711716
+            ],
+            "bearing": 292,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Craigendoran's foreshore and the Clyde read; but there's a lagoon inland of the shore and no pier",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-3",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6985049",
+            "title": "NN3104 : Arrochar and Tarbet railway station",
+            "by": "Andrew Abbott",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6985049",
+            "img": "https://s1.geograph.org.uk/geophotos/06/98/50/6985049_db2a7b5d.jpg",
+            "at": [
+              56.20294903549734,
+              -4.724148747623688
+            ],
+            "taken": "2021-10-07"
+          },
+          "camera": {
+            "from": [
+              56.203103,
+              -4.723374
+            ],
+            "bearing": 247,
+            "precision": 1
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Arrochar's platform, lamps and the hill; the island platform's railings and building are missing",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-4",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7088582",
+            "title": "NN3120 : Railway bridge beyond trees",
+            "by": "Trevor Littlewood",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7088582",
+            "img": "https://s2.geograph.org.uk/geophotos/07/08/85/7088582_83938b7c.jpg",
+            "at": [
+              56.34467243795414,
+              -4.7251852282750795
+            ],
+            "taken": "2022-02-01"
+          },
+          "camera": {
+            "from": [
+              56.342964,
+              -4.721943
+            ],
+            "bearing": 315,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a wooded glen of bare birches and bracken; ours is dark grass under broad trees",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-5",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 4551336",
+            "title": "NN3040 : West Highland Line near Bridge of Orchy",
+            "by": "Malc McDonald",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/4551336",
+            "img": "https://s0.geograph.org.uk/geophotos/04/55/13/4551336_d4cfa19e.jpg",
+            "at": [
+              56.52330578157324,
+              -4.763859879446411
+            ],
+            "taken": "2015-06-26"
+          },
+          "camera": {
+            "from": [
+              56.522408,
+              -4.76386
+            ],
+            "bearing": 22,
+            "precision": 100
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the line along a hillside; ours is bare green where it's heather, a fence and forestry",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-6",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7161327",
+            "title": "NN4258 : Train crossing Rannoch Viaduct",
+            "by": "Richard Webb",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7161327",
+            "img": "https://s3.geograph.org.uk/geophotos/07/16/13/7161327_4e7cdd19.jpg",
+            "at": [
+              56.68999639291066,
+              -4.576975943577409
+            ],
+            "taken": "2022-04-23"
+          },
+          "camera": {
+            "from": [
+              56.685685,
+              -4.580575
+            ],
+            "bearing": 22,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Rannoch Viaduct on brown moor under the mountains; ours is flat dark green with no viaduct in sight",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-7",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5849027",
+            "title": "NN3578 : Bridge across the West Highland Railway line at Fersit",
+            "by": "Graham Robson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5849027",
+            "img": "https://s3.geograph.org.uk/geophotos/05/84/90/5849027_1831c5e8.jpg",
+            "at": [
+              56.86568244163163,
+              -4.7050658152990605
+            ],
+            "taken": "2018-06-18"
+          },
+          "camera": {
+            "from": [
+              56.865682,
+              -4.705066
+            ],
+            "bearing": 112,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a bridge with a cottage and forestry; ours is a brick wall",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "west-highland-8",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6184460",
+            "title": "NN2081 : Railway bridge, over the Leanachan road",
+            "by": "Craig Wallace",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6184460",
+            "img": "https://s0.geograph.org.uk/geophotos/06/18/44/6184460_0c92caaf.jpg",
+            "at": [
+              56.88664754031326,
+              -4.942361442772647
+            ],
+            "taken": "2019-05-28"
+          },
+          "camera": {
+            "from": [
+              56.886649,
+              -4.942361
+            ],
+            "bearing": 157,
+            "precision": 100
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a bridge over a lane in woods; ours is open ground",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "control-manchester-viaducts",
+      "name": "Piccadilly to Oxford Road",
+      "from": "piccadilly",
+      "to": "oxford-road",
+      "controlOf": "stockport-piccadilly",
+      "kind": "brick viaducts through a town",
+      "views": [
+        {
+          "id": "control-manchester-viaducts-1",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 3548255",
+            "title": "SJ8597 : Approaching Manchester Piccadilly",
+            "by": "Gerald England",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/3548255",
+            "img": "https://s3.geograph.org.uk/geophotos/03/54/82/3548255_0a2a6a24.jpg",
+            "at": [
+              53.47465407650386,
+              -2.2223382754674654
+            ],
+            "taken": "2013-07-08"
+          },
+          "camera": {
+            "from": [
+              53.474742,
+              -2.221432
+            ],
+            "bearing": 270,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the tracks, the wires and gantries; the big signal gantries differ",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-manchester-viaducts-2",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 4066862",
+            "title": "SJ8597 : Manchester Piccadilly Railway Station",
+            "by": "David Dixon",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/4066862",
+            "img": "https://s2.geograph.org.uk/geophotos/04/06/68/4066862_168ac2c5.jpg",
+            "at": [
+              53.4765322321563,
+              -2.2270181947380943
+            ],
+            "taken": "2014-07-11"
+          },
+          "camera": {
+            "from": [
+              53.476244,
+              -2.226294
+            ],
+            "bearing": 315,
+            "precision": 1
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Piccadilly's platform and shed roof",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-manchester-viaducts-3",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7215768",
+            "title": "SJ8497 : Manchester: Princess Street",
+            "by": "Christopher Hilton",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7215768",
+            "img": "https://s0.geograph.org.uk/geophotos/07/21/57/7215768_b405c4ed.jpg",
+            "at": [
+              53.47417279195595,
+              -2.2374007629436603
+            ],
+            "taken": "2022-06-15"
+          },
+          "camera": {
+            "from": [
+              53.473635,
+              -2.236646
+            ],
+            "bearing": 315,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Princess Street's brick warehouses and the viaduct's arch; ours is modern blocks and grass",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-manchester-viaducts-4",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 8098591",
+            "title": "SJ8397 : Manchester Oxford Road railway station",
+            "by": "Nigel Thompson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/8098591",
+            "img": "https://s3.geograph.org.uk/geophotos/08/09/85/8098591_98fc1be0.jpg",
+            "at": [
+              53.47380380713589,
+              -2.242823235516778
+            ],
+            "taken": "2025-07-17"
+          },
+          "camera": {
+            "from": [
+              53.473804,
+              -2.243276
+            ],
+            "bearing": 112,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Oxford Road's platforms and the towers behind; the canopy is missing",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "control-mallaig-coast",
+      "name": "Fort William to Mallaig",
+      "from": "fort-william",
+      "to": "mallaig",
+      "controlOf": "exeter-plymouth",
+      "kind": "a line by the sea",
+      "views": [
+        {
+          "id": "control-mallaig-coast-1",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5420259",
+            "title": "NN1176 : Railway bridge, Banavie",
+            "by": "Richard Webb",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5420259",
+            "img": "https://s3.geograph.org.uk/geophotos/05/42/02/5420259_844ec241.jpg",
+            "at": [
+              56.84416042797312,
+              -5.09730011677413
+            ],
+            "taken": "2017-06-03"
+          },
+          "camera": {
+            "from": [
+              56.84389,
+              -5.097629
+            ],
+            "bearing": 22,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "the swing bridge over the canal at Banavie; ours is a concrete wall",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-mallaig-coast-2",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 2714384",
+            "title": "NM9181 : Glenfinnan Viaduct in the rain",
+            "by": "Phil Champion",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/2714384",
+            "img": "https://s0.geograph.org.uk/geophotos/02/71/43/2714384_3a234cff.jpg",
+            "at": [
+              56.875490906126466,
+              -5.428889127465781
+            ],
+            "taken": "2011-10-05"
+          },
+          "camera": {
+            "from": [
+              56.875489,
+              -5.428725
+            ],
+            "bearing": 315,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Glenfinnan Viaduct curving among the hills reads; but its arches are red brick where the real ones are grey concrete",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-mallaig-coast-3",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5393584",
+            "title": "NM7682 : Lochailort railway station, Highland",
+            "by": "Nigel Thompson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5393584",
+            "img": "https://s0.geograph.org.uk/geophotos/05/39/35/5393584_3c85aa05.jpg",
+            "at": [
+              56.88114256181764,
+              -5.663411639210934
+            ],
+            "taken": "2017-05-05"
+          },
+          "camera": {
+            "from": [
+              56.880692,
+              -5.663741
+            ],
+            "bearing": 22,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "Lochailort's single track in a glen; no platform in ours",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-mallaig-coast-4",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 5393603",
+            "title": "NM6686 : Arisaig railway station, Highland",
+            "by": "Nigel Thompson",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/5393603",
+            "img": "https://s3.geograph.org.uk/geophotos/05/39/36/5393603_5baa73a4.jpg",
+            "at": [
+              56.912889580288045,
+              -5.83960590149618
+            ],
+            "taken": "2017-05-05"
+          },
+          "camera": {
+            "from": [
+              56.913068,
+              -5.840593
+            ],
+            "bearing": 112,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Arisaig's platform and station building; ours is houses",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "control-settle-carlisle-moor",
+      "name": "Skipton to Carlisle",
+      "from": "skipton",
+      "to": "carlisle",
+      "controlOf": "west-highland",
+      "kind": "open moor",
+      "views": [
+        {
+          "id": "control-settle-carlisle-moor-1",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 7518204",
+            "title": "SD8457 : Infrastructure train crosses bridge over farm track west of Hellifield Station",
+            "by": "Luke Shaw",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/7518204",
+            "img": "https://s0.geograph.org.uk/geophotos/07/51/82/7518204_7d63e347.jpg",
+            "at": [
+              54.01318971321881,
+              -2.2354257774238437
+            ],
+            "taken": "2023-06-14"
+          },
+          "camera": {
+            "from": [
+              54.012797,
+              -2.235518
+            ],
+            "bearing": 22,
+            "precision": 1
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a stone bridge over a track with a train above; ours is a brick bridge in grass",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-settle-carlisle-moor-2",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 2425069",
+            "title": "SD7687 : Train at Dent Station",
+            "by": "Glen Denny",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/2425069",
+            "img": "https://s1.geograph.org.uk/geophotos/02/42/50/2425069_385a7a3a.jpg",
+            "at": [
+              54.28258702003799,
+              -2.3639837556641172
+            ]
+          },
+          "camera": {
+            "from": [
+              54.281687,
+              -2.363984
+            ],
+            "bearing": 337,
+            "precision": 100
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "taken from a train window at Dent; ours is open ground",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-settle-carlisle-moor-3",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6973171",
+            "title": "NY6917 : Ormside Hall Bridge",
+            "by": "Adrian Taylor",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6973171",
+            "img": "https://s3.geograph.org.uk/geophotos/06/97/31/6973171_121168b1.jpg",
+            "at": [
+              54.551730506553916,
+              -2.4686339239869675
+            ],
+            "taken": "2021-06-22"
+          },
+          "camera": {
+            "from": [
+              54.55173,
+              -2.468634
+            ],
+            "bearing": 90,
+            "precision": 1
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Ormside's stone arch under the line among trees; ours is a brick bridge over a cutting",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "control-settle-carlisle-moor-4",
+          "photo": {
+            "source": "Geograph",
+            "id": "geograph 6965291",
+            "title": "NY4751 : Bridge over Settle-Carlisle Railway near Duncowfold",
+            "by": "Roger Templeman",
+            "licence": "CC BY-SA 2.0",
+            "licenceUrl": "http://creativecommons.org/licenses/by-sa/2.0/",
+            "page": "https://www.geograph.org.uk/photo/6965291",
+            "img": "https://s3.geograph.org.uk/geophotos/06/96/52/6965291_b60a44ff.jpg",
+            "at": [
+              54.853061616084716,
+              -2.8117651694615295
+            ],
+            "taken": "2021-09-15"
+          },
+          "camera": {
+            "from": [
+              54.853509,
+              -2.812234
+            ],
+            "bearing": 157,
+            "precision": 10
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "a stone road bridge between walls; ours is open grass",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "albula",
+      "name": "The Albula",
+      "from": "thusis",
+      "to": "st-moritz",
+      "showcase": true,
+      "kind": "Alpine viaducts, spirals and tunnels",
+      "views": [
+        {
+          "id": "albula-1",
+          "photo": {
+            "source": "Panoramax",
+            "id": "panoramax d613aea5-2e77-4520-beaf-55aa9ddc409a",
+            "title": "taken 2024-09-26",
+            "by": "test2",
+            "licence": "CC-BY-SA-4.0",
+            "page": "https://api.panoramax.xyz/#focus=pic&pic=d613aea5-2e77-4520-beaf-55aa9ddc409a",
+            "img": "https://panoramax.multimodall.com/api/pictures/d613aea5-2e77-4520-beaf-55aa9ddc409a/thumb.jpg",
+            "at": [
+              46.697291667,
+              9.446288889
+            ],
+            "taken": "2024-09-26",
+            "azimuth": 25,
+            "pano": false,
+            "reach": 800
+          },
+          "camera": {
+            "from": [
+              46.697292,
+              9.446289
+            ],
+            "bearing": 25,
+            "precision": 5
+          },
+          "judged": {
+            "verdict": "partly",
+            "note": "the valley and its mountains read; the road is lined with trees in the photograph, open in ours",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "albula-2",
+          "photo": {
+            "source": "Panoramax",
+            "id": "panoramax 66e5d00f-e80e-42ac-9745-f101fe391130",
+            "title": "taken 2024-06-23",
+            "by": "test2",
+            "licence": "CC-BY-SA-4.0",
+            "page": "https://api.panoramax.xyz/#focus=pic&pic=66e5d00f-e80e-42ac-9745-f101fe391130",
+            "img": "https://panoramax.multimodall.com/api/pictures/66e5d00f-e80e-42ac-9745-f101fe391130/thumb.jpg",
+            "at": [
+              46.679247222,
+              9.536830556
+            ],
+            "taken": "2024-06-23",
+            "azimuth": 278,
+            "pano": false,
+            "reach": 800
+          },
+          "camera": {
+            "from": [
+              46.679247,
+              9.536831
+            ],
+            "bearing": 278,
+            "precision": 5
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "renders black: the camera is inside the hill or a tunnel",
+            "date": "2026-12-20"
+          }
+        },
+        {
+          "id": "albula-8",
+          "photo": {
+            "source": "Panoramax",
+            "id": "panoramax 6c438ddd-00c7-47b5-bfc7-2a5063a84efe",
+            "title": "taken 2026-09-12",
+            "by": "OneOSMUser",
+            "licence": "CC-BY-SA-4.0",
+            "page": "https://api.panoramax.xyz/#focus=pic&pic=6c438ddd-00c7-47b5-bfc7-2a5063a84efe",
+            "img": "https://images.panoramax.basi.re/derivates/6c/43/8d/dd/00c7-47b5-bfc7-2a5063a84efe/thumb.jpg",
+            "at": [
+              46.5326537,
+              9.869175675
+            ],
+            "taken": "2026-09-12",
+            "azimuth": 151,
+            "pano": false,
+            "reach": 800
+          },
+          "camera": {
+            "from": [
+              46.532654,
+              9.869176
+            ],
+            "bearing": 151,
+            "precision": 5
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "Bergün's stone street; ours is a red block on white ground",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "control-gastein",
+      "name": "The Gastein valley on the Nightjet",
+      "from": "munchen-hauptbahnhof",
+      "to": "roma-termini",
+      "controlOf": "albula",
+      "kind": "an Alpine valley line",
+      "views": [
+        {
+          "id": "control-gastein-3",
+          "photo": {
+            "source": "Panoramax",
+            "id": "panoramax 828b2c44-deb9-4b83-9518-f849453f4cca",
+            "title": "taken 2026-08-27",
+            "by": "geraldbaeck",
+            "licence": "CC-BY-SA-4.0",
+            "page": "https://api.panoramax.xyz/#focus=pic&pic=828b2c44-deb9-4b83-9518-f849453f4cca",
+            "img": "https://gastein.panoramax.at/derivatives/82/8b/2c/44/deb9-4b83-9518-f849453f4cca/thumb.jpg",
+            "at": [
+              47.1715809,
+              13.1058118
+            ],
+            "taken": "2026-08-27",
+            "azimuth": 127,
+            "pano": true,
+            "reach": 800
+          },
+          "camera": {
+            "from": [
+              47.171581,
+              13.105812
+            ],
+            "bearing": 277,
+            "precision": 5,
+            "pano": 127
+          },
+          "judged": {
+            "verdict": "not",
+            "note": "renders from under the ground (the hills drawn from below): a fault in the camera or the heights there",
+            "date": "2026-12-20"
+          }
+        }
+      ]
+    }
+  ]
+}

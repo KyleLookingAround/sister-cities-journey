@@ -2,12 +2,13 @@
   "note": "The ratings of lines and journeys (docs/DESIGN.md, Rating lines and journeys), by the area-review stream: a line listed (its journey pages in the sitemap) at 3 or more with every check passing; a journey iconic (shown in the Iconic tab, the search and as the Daily journey) when every line it rides scores 4 or more and its own rating is 4.5 or more with every check passing. The reasons for each are in docs/reviews/areas.md.",
   "lines": {
     "stockport-piccadilly": {
-      "score": 4,
+      "score": 3.5,
       "pass": true,
-      "round": 24,
-      "date": "2026-12-08",
+      "round": 57,
+      "date": "2026-12-20",
       "why": [
         "Stockport's canopies and Piccadilly's shed, the arrival at a platform, the 323 in Northern's colours",
+        "Weir Mill stands as roofless walls in front of the viaduct, filling the hero view from the seat (stk-viaduct-seat); against real photographs no view is yet recognisable (tools/photocheck.json, 0 of 9)",
         "the Heaton Chapel cutting's scrub fills the lower window for a stretch",
         "at most 207 calls and 0.92M triangles on a phone; on time"
       ],
@@ -445,11 +446,12 @@
   "regions": {},
   "journeys": {
     "stockport>piccadilly": {
-      "score": 4.5,
-      "iconic": true,
-      "round": 24,
-      "date": "2026-12-08",
+      "score": 4,
+      "iconic": false,
+      "round": 57,
+      "date": "2026-12-20",
       "why": [
+        "off the Iconic list on 20 December: its line is at 3.5, with Weir Mill roofless in the hero view, and no view yet recognisable against real photographs (the photo check); back when the line is at 4 and the views pass",
         "the viaduct from the seat and its hero views (stk-viaduct-seat, -side, -high); Stockport and Piccadilly built; day, dusk, night and rain views all right",
         "page: its published page carries the ride picture at its hero (facts.json picture.sight), checked 13 December",
         "sound: Northern's announcements in English, See it. Say it. Sorted., the change for Metrolink",
@@ -460,7 +462,7 @@
       ],
       "checks": {
         "why": true,
-        "hero": true,
+        "hero": false,
         "ends": true,
         "ridden": true,
         "lights": true,
