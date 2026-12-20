@@ -9,7 +9,7 @@
 // Drawn only: nothing here changes the journey.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { FILL, NIGHT, SELF_LIT, SELF_TINT, SURFACE, UNEXPOSE } from './scene.ts';
+import { AIR, FILL, NIGHT, SELF_LIT, SELF_TINT, SURFACE, UNEXPOSE } from './scene.ts';
 
 /** The scene's light, shared by every material that adopts the look (src/render/scene.ts sets it each frame). */
 export const LOOK = {
@@ -187,18 +187,21 @@ export function haloMaterial(): THREE.ShaderMaterial {
   if (haloMat) return haloMat;
   haloMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    uniforms: { uMap: { value: haloTexture() }, uColor: { value: mapColor('halo', '#ffc47e') }, uNight: NIGHT },
+    uniforms: { uMap: { value: haloTexture() }, uColor: { value: mapColor('halo', '#ffc47e') }, uNight: NIGHT, uAir: AIR },
     vertexShader: /* glsl */ `
-      varying vec2 vUv; varying float vA; uniform float uNight;
+      varying vec2 vUv; varying float vA; uniform float uNight; uniform vec3 uAir;
       void main(){
         vUv = uv;
         vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         float d = -c.z, size = instanceMatrix[0][0];
         // a halo grows less than its distance (so far lamps still twinkle) and fades out far off
-        float s = size * mix(0.55, 1.0, smoothstep(4.0, 40.0, d));
+        // in fog or rain the glow spreads wider and softer, and shows nearer
+        float s = size * mix(0.55, 1.0, smoothstep(4.0, 40.0, d)) * (1.0 + 1.3 * uAir.z);
         c.xy += position.xy * s;
         // gone close up, where you see the lantern itself rather than its glow in the air, and far off
-        vA = uNight * smoothstep(8.0, 30.0, d) * (1.0 - smoothstep(900.0, 2200.0, d));
+        // and is lost in fog as anything else is, so nothing shines through it from beyond what the fog allows
+        vA = uNight * smoothstep(mix(8.0, 2.0, uAir.z), mix(30.0, 10.0, uAir.z), d) * (1.0 - smoothstep(900.0, 2200.0, d))
+          * (1.0 - smoothstep(uAir.x, uAir.y, d)) * mix(1.0, 0.7, uAir.z);
         gl_Position = projectionMatrix * c;
       }`,
     fragmentShader: /* glsl */ `

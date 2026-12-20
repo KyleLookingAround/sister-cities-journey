@@ -81,7 +81,7 @@ export class Sky {
             float fb = (atan(d.x, -d.z) / 6.2831853 + 1.0) * ${GLOW_BINS}.0;
             int i0 = int(floor(fb)) % ${GLOW_BINS};
             float g = mix(uTown[i0], uTown[(i0 + 1) % ${GLOW_BINS}], fract(fb));
-            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(16.0, 5.0, uTownCloud)) * mix(0.2, 0.42, uTownCloud);
+            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(16.0, 5.0, uTownCloud)) * mix(0.11, 0.2, uTownCloud);
           }
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>

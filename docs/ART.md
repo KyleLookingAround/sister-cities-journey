@@ -78,6 +78,9 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **Lights in fog and rain**: the halos round lamps and the pools under street lamps are drawn without the scene's fog,
+  so they take the fog's reach themselves (`AIR`, src/render/scene.ts, set by the weather): nothing glows through fog
+  from beyond where the fog hides a wall, and in fog or rain a lamp's halo spreads wider, softer and shows nearer.
 - **Town glow**: after dark the sky glows low over the horizon towards each town, by how lit the land is that way out to
   60 km (NASA Black Marble, `src/render/townglow.ts`, 32 directions, worked out again every couple of km), its light
   falling off a little faster than its distance: a city's dome plain from 30 km, nothing over an empty moor; higher and
