@@ -38,8 +38,13 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
    night, a dark sky with stars away from towns, dusk to night to dawn).
 6. The dark world for the night trains (R26 step 3, 19 December): looked at the Caledonian and the Nightjet at night
    (golden views caledonian-crewe-night, -preston-night, -shap-night, nightjet-innsbruck-night). Lit windows, street
-   lamps and lit stations already show along them. Done: the windows thin out through the small hours by the clock.
-   Next: stars where the sky is dark; the town glow on the horizon; lights where tier-0 towns have none.
+   lamps and lit stations already show along them. Done: the windows thin out through the small hours by the clock; far
+   towns show points and patches of light rather than tan walls. The coordinator's four views each (open line, passing a
+   town, the platform at a night call, dawn): caledonian-shap-night, -wigan-night, -preston-night, -orchy-dawn;
+   nightjet-inn-night, -innsbruck-seat-night, -innsbruck-night, -orvieto-dawn. Stars built and held back (48ed171) until
+   the owner approves the Yale catalogue; the commit to restore is 86fdd85.
+   Next: the town glow on the horizon (Black Marble, approved); the stars dimmed by a town's glow and the moon; rain and
+   fog at night; the name boards at night calls.
 7. Then: water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
