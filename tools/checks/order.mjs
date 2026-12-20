@@ -1,4 +1,4 @@
-// The ground doesn't depend on the order the tiles come in (at Edale and at the Landwasser Viaduct, PLACES). The Hope Valley at Edale (hazel-grove to sheffield, the
+// The ground doesn't depend on the order the tiles come in (at Edale, the Landwasser Viaduct, and two of the Albula's stacks, PLACES). The Hope Valley at Edale (hazel-grove to sheffield, the
 // golden view hope-valley-seat's moment) loaded three times: as the tiles come, with the world squares held back 4 s,
 // and with the fine tiles held back 4 s. Each time, once the world is settled (nothing pending three looks running:
 // counted, never timed), the ground on a grid round the train is the same as the first time's. With the squares or the
@@ -9,7 +9,7 @@
 // And every tree within 2.5 km stands on the ground as drawn: a tree took the cutting's lip (heightAt) where the
 // coarse blocks, carved only at their vertices, lay lower, and hung up to 8.6 m in the air by the Jura's tunnels, 19
 // December (area-review); the trees now stand on the drawn ground and are set on it again as it changes.
-// Covers: src/render/world.ts src/render/terrain.ts src/render/buildings.ts src/page/hooks.ts
+// Covers: src/render/world.ts src/render/terrain.ts src/render/buildings.ts src/page/hooks.ts src/render/world/walls.ts
 const HOLD = 4000, ALONG = [-120, -60, -30, 0, 30, 60, 120], ACROSS = [-40, -25, -15, -8, -4, 4, 8, 15, 25, 40];
 
 // The places, each loaded in the four orders: the Hope Valley at Edale, and the Landwasser Viaduct (its gorge cut by a
@@ -17,12 +17,15 @@ const HOLD = 4000, ALONG = [-120, -60, -30, 0, 30, 60, 120], ACROSS = [-40, -25,
 const PLACES = [
   { id: 'Edale', from: 'hazel-grove', to: 'sheffield', at: j => (j.events().find(x => x.id === 'call:edale') ?? j.events().find(x => x.id === 'pass:edale'))?.t + 70 },
   { id: 'the Landwasser', from: 'thusis', to: 'st-moritz', at: j => j.events().find(e => e.kind === 'feature' && /landwasserviadukt/i.test(`${e.id} ${e.name ?? ''}`))?.t + 6 },
+  // two of the line's stacks (the Toua's mouth under Albula Viaduct III, the Zuondra's): retaining walls, the same each time
+  { id: 'Albula Viaduct III', from: 'thusis', to: 'st-moritz', walls: true, at: j => j.events().find(e => e.kind === 'feature' && /albulaviadukt-iii/i.test(e.id ?? ''))?.t + 2 },
+  { id: 'the Zuondra', from: 'thusis', to: 'st-moritz', walls: true, at: j => j.events().find(e => e.kind === 'feature' && /zuondra/i.test(`${e.id} ${e.name ?? ''}`))?.t - 3 },
 ];
 
 export default async function (env) { for (const place of PLACES) await one(env, place); }
 
 async function one({ open, ok, slow = 1 }, place) {
-  const grounds = {}, drawn = {}, P = place.id;
+  const grounds = {}, drawn = {}, walls = {}, P = place.id;
   for (const [name, late] of [['on time', null], ['squares late', /\/world[^/]*\/-?\d+_-?\d+\.txt/], ['fine tiles late', /\/terrain\/fine\//], ['rail late', /\/assets\/terrain-[-\d]+_[-\d]+-[\w-]+\.json/]]) {
     const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1 });
     try {
@@ -52,6 +55,8 @@ async function one({ open, ok, slow = 1 }, place) {
         return along.flatMap(a => across.map(c => window.__view.groundAt(s0 + a, c).ground));
       }, [ALONG, ACROSS]);
       drawn[name] = await page.evaluate(() => window.__view.squares());
+      walls[name] = await page.evaluate(() => window.__view.stats().world.walls ?? 0);
+      if (place.walls) ok(`order (${P}, ${name}): retaining walls where the line's formations stack`, walls[name] > 0, `${walls[name]} stretches`);
       // and every tree on the ground as drawn, whichever of the fine tiles and the blocks is drawn under it
       const trees = await page.evaluate(() => window.__view.treesOff(window.__journey.snapshot().s, 2500, 1));
       ok(`order (${P}, ${name}): every tree stands on the ground as drawn (none more than 1 m off it)`, trees.n > 100 && !trees.off.length,
@@ -70,5 +75,6 @@ async function one({ open, ok, slow = 1 }, place) {
     // and the same squares drawn: after the jump, those within reach of it, whichever came in first
     const a = drawn['on time'] ?? [], b = drawn[name] ?? [], only = [...a.filter(k => !b.includes(k)).map(k => '-' + k), ...b.filter(k => !a.includes(k)).map(k => '+' + k)];
     ok(`order (${P}, ${name}): the same squares drawn as with the tiles on time`, a.length > 0 && !only.length, `${b.length} squares${only.length ? ': ' + only.join(' ') : ''}`);
+    if (place.walls) ok(`order (${P}, ${name}): the same retaining walls as with the tiles on time`, walls[name] === walls['on time'], `${walls[name]} stretches, ${walls['on time']} on time`);
   }
 }

@@ -40,6 +40,7 @@ import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
 import { drawPortal } from './world/portals.ts';
+import { drawWall } from './world/walls.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 /** A building mesh's place in the draw order, from its square and chunk (1 to 1000): where two squares' walls stand in
@@ -96,7 +97,7 @@ interface Chunk {
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
 /** A square: its chunks, its lamps, and its far trees (the list for the whole square, made again when its chunks'
  *  cells or distance bands change: farKey says what it was made for; drawn with its FAR_GROUP's, farTreeGroups). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; walls: THREE.BufferGeometry | null; wallN: number; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
 /** Squares a side whose far trees are one set of meshes (2 km across: a few draw calls for the far trees in view,
  *  each set still small enough for the frustum to cull those behind). */
 const FAR_GROUP = 2;
@@ -225,6 +226,8 @@ export class BuildingsLayer {
   nearDue = 0;
   /** How many of the map's tunnel mouths have headwalls (src/render/world/portals.ts), for the checks. */
   portalsDrawn = 0;
+  /** How many stretches of retaining wall (src/render/world/walls.ts) are drawn, for the checks. */
+  wallsDrawn = 0;
   get loaded(): number { return this.squares.size; }
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
@@ -318,11 +321,11 @@ export class BuildingsLayer {
     // (in: shown from here on; a square dropped before this step never got this far, so it left nothing in the scene, and
     // one another add finished first is let go)
     if (this.squares.has(key)) { for (const c of chunks) c.far?.dispose(); for (const m of [...lamps, ...under]) this.dispose(m); return null; }
-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), walls: null, wallN: 0, crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     for (const m of lamps) this.group.add(m);
     for (const m of under) this.group.add(m);
     this.squares.set(key, square);
-    this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
+    this.wallMesh(square); this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
@@ -350,6 +353,24 @@ export class BuildingsLayer {
     for (const p of sq.portals ?? []) if (h.rail.distance(p.x, p.z) > PORTAL_OWN && drawPortal(b, p, (x, z) => h.heightAt(x, z), this.styleAt?.(p.x, p.z).bridges?.rail) > 0) this.portalsDrawn++;
     return b.empty ? null : b.geometry();
   }
+  /** A square's retaining walls where the line's formations stack (src/render/world/walls.ts), merged with its bridges
+   *  into its far buildings (no draw call of their own); made again when more rail comes (rewall). */
+  private wallMesh(sq: Square): boolean {
+    const [qi, qj] = sq.key.split('_').map(Number) as [number, number], walls = this.h.formation?.wallsIn(qi * SQUARE, qj * SQUARE, (qi + 1) * SQUARE, (qj + 1) * SQUARE) ?? [];
+    if (!walls.length && !sq.walls) return false;
+    sq.walls?.dispose(); sq.walls = null; this.wallsDrawn += walls.length - sq.wallN; sq.wallN = walls.length;
+    if (walls.length) { const b = new Builder(); for (const w of walls) drawWall(b, w, this.styleAt?.(w[0]!, w[1]!).bridges?.rail); sq.walls = b.geometry(); }
+    return true;
+  }
+  /** More rail came in, in the box: the walls of the squares there made again (their levels may be in now). */
+  rewall(x0: number, z0: number, x1: number, z1: number): void {
+    const R = 60;
+    for (const sq of this.squares.values()) {
+      const [qi, qj] = sq.key.split('_').map(Number) as [number, number];
+      if ((qi + 1) * SQUARE < x0 - R || qi * SQUARE > x1 + R || (qj + 1) * SQUARE < z0 - R || qj * SQUARE > z1 + R) continue;
+      if (this.wallMesh(sq)) { sq.farBKey = ''; this.farBuildings(sq); }
+    }
+  }
   /** A square's level crossings by rule (a skeleton line's map streets where they cross the track, src/render/junctions.ts):
    *  only where the rail is at the ground's level a little way off each side (else it's a bridge the map didn't mark). */
   private crossingKit(sq: WorldSquare): CrossingKit | null {
@@ -370,7 +391,7 @@ export class BuildingsLayer {
     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
     for (const m of [...sq.lamps, ...sq.under]) this.dispose(m);
     this.farDirty.add(farGroupOf(key));
-    sq.bridges?.dispose();
+    sq.bridges?.dispose(); sq.walls?.dispose(); this.wallsDrawn -= sq.wallN;
     if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
@@ -463,7 +484,7 @@ export class BuildingsLayer {
     if (key === sq.farBKey) return;
     sq.farBKey = key;
     if (sq.farBuildings) this.dispose(sq.farBuildings);
-    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : [])];
+    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : []), ...(sq.walls ? [sq.walls] : [])];
     sq.farBuildings = null;
     if (!geos.length) return;
     const geo = geos.length === 1 ? geos[0]!.clone() : mergeGeometries(geos);

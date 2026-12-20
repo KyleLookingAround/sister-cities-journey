@@ -507,6 +507,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     for (const key of heights.fine.keys()) { const [i, j] = key.split('_').map(Number) as [number, number]; if ((i + 1) * S >= x0 - R && i * S <= x1 + R && (j + 1) * S >= z0 - R && j * S <= z1 + R) fine.push(key); }
     for (const key of heights.near.keys()) { const [i, j] = key.split(',').map(Number) as [number, number]; if ((i + 1) * B >= x0 - R && i * B <= x1 + R && (j + 1) * B >= z0 - R && j * B <= z1 + R) blocks.push(key); }
     carveAgain(fine, blocks);
+    // (and the retaining walls where the line's formations stack: their levels are the rail's)
+    buildings.rewall(x0, z0, x1, z1);
   };
   const dropFine = (key: string) => { terrain.hideFine(key); fineStep.delete(key); heights.dropFine(key); fineData.delete(key); };
 
@@ -771,7 +773,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts, portals: buildings.portalsDrawn } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, walls: buildings.wallsDrawn, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts, portals: buildings.portalsDrawn } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
     },
   };
 }
