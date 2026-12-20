@@ -12,7 +12,10 @@ const GLOW_REACH = 60, STEP = 2;
 const BOX = { west: -11, east: 32, south: 34, north: 62 }, DEG = 0.05;
 
 let lights: { w: number; h: number; px: Uint8ClampedArray } | null = null;
-let asked = false;
+let asked = false, gone = false;
+
+/** Whether the map of the night's lights has come, or couldn't be had (nothing more to wait for). */
+export function lightsSettled(): boolean { return !!lights || gone; }
 
 /** Load the map of the night's lights (once; null until it's in). */
 export function nightLights(): boolean {
@@ -29,6 +32,7 @@ export function nightLights(): boolean {
     for (let i = 0; i < px.length; i++) px[i] = rgba[i * 4]!;
     lights = { w: img.width, h: img.height, px };
   };
+  img.onerror = () => { gone = true; };
   img.src = `${base}night/lights.png`;
   return false;
 }

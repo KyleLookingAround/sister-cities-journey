@@ -563,8 +563,8 @@
  "sizes": {
   "fine": 408,
   "world": 146,
-  "bytes": 6788466,
-  "gzip": 3310560
+  "bytes": 7012763,
+  "gzip": 3434084
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/oxford-road-preston"
 }

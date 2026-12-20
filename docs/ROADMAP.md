@@ -2,16 +2,14 @@
 
 What Window Seat is building, in priority order. The owner decides what moves up; everything marked *suggested* is a proposal. The order is the coordinator's proposal of 6 December 2026, reworked on the owner's ask of 7 December ("rework the roadmap. you can make the whole process better"). What's built is described in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`; ideas to pick from are in `docs/IDEAS.md`.
 
-## This week (12 December 2026)
+## This week (20 December 2026)
 
-- **Paused**: every stream stopped on 8 December when the week's usage ran out, and restarted on 12 December with three at once (ideas, area-review, canopy).
-
-- **Now**, in order (reordered 13 December): a beautiful world, not jagged (R24, art-direction), the architecture that makes it faster and stops the clashes (R25, architecture), what looks wrong fixed everywhere (R2, each area), and the world built on the device (R13, world-on-device). The default journey (R1) moved to Later on the owner's word. Next leads with the night trains (R26, the owner's choice on 15 December), then the release (R10).
-- **Just landed** (8 December, before the pause): Australia, the USA and Canada on the skeleton, with journeys over several days (R6); the detail pack of Overture buildings and a built line drawn from the open map on the device, as a local proof (R13); GHSL sizing tier-0 towns; recorded sound beds behind a setting, levelled to one loudness (R4); the pages' structured data, HTML and link checks, Lighthouse, AVIF and WebP pictures and Wikidata facts (R19); axe, the first-load weigh and weekly dependency updates in the Checks (R10); vineyards and orchards in rows, tree species from forest inventories, autumn cereal in thin rows; the tram's lights held red while it waits.
-- **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
-- **The owner's decisions** (8 December): the logbook (R20, with R14); themed journeys, neon nights among them, parked and reusable as data (R21); a growing, curated list of iconic journeys, each passing area-review's rating before it shows. 7 December: reports (R16), a better multiplayer mode (R17), start near me (R18), a page for every journey and station (R19), the name kept, a supporter slot, Mapterhorn in the build tools.
-- **Decided by the coordinator on the owner's say-so** ("the decisions waiting on me, you can make"): guests by link (option B, R17), the signing secret kept, old reports cleared after 30 days (R16), the passenger's own tram waiting at street lights, story mode (R9) left in Later, and "not now" on questions 20 to 23 and 32 to 36: all held exactly as before.
-- **Waiting on the owner**: the supporter address, the domain, (questions 38 and 39); a licence (question 28) before contributions open.
+- **The plan changed** (the owner, 20 December: "yes switch to that plan, but I still want new features too"): views are judged against the real place through the photo check, not our last render. Four showcase journeys are the measure (Stockport to Piccadilly, Exeter to Plymouth by Dawlish, the West Highland over Rannoch, the Albula); when they pass, the coordinator proposes the first shareable release. Two lanes: realism (world-on-device, art-direction, area-review) and one feature lane (cities). Expect ratings to fall at first.
+- **Now**: real places, judged against photos (R28, with R24 and R2 as its parts), the architecture (R25), the world on the device (R13) and, for the feature lane, Walk the train (R27). Next leads with the night trains (R26), then the release (R10).
+- **Just landed** (13 to 20 December): trains built in Blender drawn for everyone (twelve families so far); the night trains' pace, pick-up and set-down calls, morning calls and the dark world with stars, moon and town glow (R26); the start-up file split, data out of git and one world builder rebuilding the first lines (R25); go to what you saw planned and begun (R14); walking the train begun (R27).
+- **The owner's decisions this week**: night trains (15 December); the Blender trains switched on, the night trains' names, go to what you saw and walk the train (18 December); the photo-check plan, and Geograph, CORINE, geology maps and open aerial photos approved (20 December). Parked: On a real train. Not wanted: an MMO.
+- **Waiting on the owner**: the supporter address and the domain (questions 38 and 39); a licence (question 28) before contributions open; whether cable cars get a card of their own (Inbox).
+- **Rounds**: the ideas round runs every 12 hours (00:36 and 12:36 UTC) from 20 December.
 
 ## How this roadmap works
 
@@ -29,9 +27,19 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 ## Now
 
-In order of value; each card names the area that owns it. Reordered 13 December on the owner's word ("you can reorder the roadmap").
+In order of value; each card names the area that owns it. Reshaped 20 December around the photo-check plan: R24 and R2 count with R28 as one item; R27 is the feature lane's card.
 
-### R24. A beautiful world, not jagged
+### R28. Real places, judged against photos
+
+- **Why**: the owner, 20 December 2026 (relayed): "yes switch to that plan, but I still want new features too". A view is good when someone shown our frame beside a photograph of the place recognises it. Until now views were judged against our own last render; from now they're judged against the real place (`docs/STREAM-BRIEF.md`, Real places, judged against photos).
+- **Owner**: the realism lane: world-on-device (terrain, coasts, structures), art-direction (land cover, geology, materials, trees) and area-review (the photo check, and ratings against it). The coordinator proposes the release when the measure is met.
+- **The measure**: four showcase journeys pass the photo check (`tools/photocheck.mjs`, `docs/REVIEW-TOOLS.md`): Stockport to Piccadilly; Exeter to Plymouth along the Dawlish sea wall; the West Highland line over Rannoch Moor; the Albula. Every fix is a rule that works everywhere; these four are only where it's measured.
+- **Parts**: **R24, a beautiful world, not jagged**, and **R2, what looks wrong, fixed everywhere** (below), now judged against photographs rather than our last render.
+- **Tools**: Geograph photographs (references only), CORINE Land Cover, the British Geological Survey's geology maps, open aerial photographs (all approved 20 December, `docs/DATA.md`), with Panoramax and Wikimedia Commons as before.
+- **Expect**: ratings to fall at first; the Iconic list holds only what passes against the real place.
+- **Done when**: all four showcase journeys pass the photo check on a phone, and the coordinator has proposed the first shareable release to the owner (R10).
+
+### R24. A beautiful world, not jagged (part of R28)
 
 - **Why**: the owner, 13 December 2026 (relayed): "how do we make the world beautiful and not jagged", then "yes add them all". Placed in Now after R1 on the owner's word.
 - **Owner**: art-direction, with junctions for terrain and roads, and cities for trains.
@@ -56,6 +64,22 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 - **Done when**: each step's golden views show it before and after on the slice and a tier-0 line, within the perf budgets on a phone.
 - **Links**: `docs/ART.md`; `docs/IDEAS.md`, Better artwork and more colour; The world alive.
 
+### R2. What looks wrong, fixed everywhere (part of R28)
+
+- **Why**: faults found on one line usually come from one rule, so fixing the rule fixes every line.
+- **Owner**: each fault's area (`docs/OWNERS.md`); found by review-tools (golden views) and area-review (fifteen rounds).
+- **Status**: in progress.
+- **Next, by owner**:
+  - **junctions**: the Landwasser viaduct from alongside and the seat; Blackpool's North Pier view; buildings on piers; the old tile folders retired
+  - **cities**: big termini (Euston, Leeds, Paris Nord) as small halts; a terminus where trains reverse as one train (Leeds to Halifax, Glasgow to Mallaig)
+  - **trams**: the Blackpool tram's front seat facing a panel and the tram on ballast; Métro stations as grey boxes; Supertram's livery; Westminster Bridge
+  - **climate**: the white-out in the Albula's winter views
+  - **canopy**: nothing open. The slab after Edale was a mapped dry-stone wall, fixed by the area review. The "bare open country" was Low quality skipping hedges; hedges now draw on Low too (about 10k more phone triangles, 2 to 7 fewer draw calls). Hedgerow trees, gates and stiles are done (7 December); junctions is uploading the 43 hosted lines' squares.
+  - **skeleton-europe and cities**: bilingual names and Welsh announcements; the skeleton's zero-length last runs.
+- **Tools**: Panoramax for reference.
+- **Done when**: every open finding in `docs/streams/area-review.md` and `docs/streams/review-tools.md` is fixed or declined, and its golden view shows the fix.
+- *Suggested*: big junctions drawn at their real size at tier 0; the area review run automatically on every newly built line (line strips and golden views exist; the flagging is still to do); a check that every coastal line's sea is where OSM's coastline says; traffic lights and junctions for road traffic.
+
 ### R25. Architecture: faster on phones, fewer clashes, one world
 
 - **Why**: the owner approved the architecture review on 13 December 2026 (relayed): "go ahead with all". A start-up that loads less, work off the main thread, fewer edits colliding in shared files, data checked by schema, and one way of building the world's squares.
@@ -74,22 +98,6 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 - **Tools**: ajv, madge, the bundle size watch.
 - **Done when**: `src/main.ts` is a small start-up file; the schemas run in the rules; tiles decode in a worker; the first load is smaller by the bundle watch; the renderer's systems pass madge's boundary check; and the world's squares come from one builder, with the stale-square check in CI.
 
-### R2. What looks wrong, fixed everywhere
-
-- **Why**: faults found on one line usually come from one rule, so fixing the rule fixes every line.
-- **Owner**: each fault's area (`docs/OWNERS.md`); found by review-tools (golden views) and area-review (fifteen rounds).
-- **Status**: in progress.
-- **Next, by owner**:
-  - **junctions**: the Landwasser viaduct from alongside and the seat; Blackpool's North Pier view; buildings on piers; the old tile folders retired
-  - **cities**: big termini (Euston, Leeds, Paris Nord) as small halts; a terminus where trains reverse as one train (Leeds to Halifax, Glasgow to Mallaig)
-  - **trams**: the Blackpool tram's front seat facing a panel and the tram on ballast; Métro stations as grey boxes; Supertram's livery; Westminster Bridge
-  - **climate**: the white-out in the Albula's winter views
-  - **canopy**: nothing open. The slab after Edale was a mapped dry-stone wall, fixed by the area review. The "bare open country" was Low quality skipping hedges; hedges now draw on Low too (about 10k more phone triangles, 2 to 7 fewer draw calls). Hedgerow trees, gates and stiles are done (7 December); junctions is uploading the 43 hosted lines' squares.
-  - **skeleton-europe and cities**: bilingual names and Welsh announcements; the skeleton's zero-length last runs.
-- **Tools**: Panoramax for reference.
-- **Done when**: every open finding in `docs/streams/area-review.md` and `docs/streams/review-tools.md` is fixed or declined, and its golden view shows the fix.
-- *Suggested*: big junctions drawn at their real size at tier 0; the area review run automatically on every newly built line (line strips and golden views exist; the flagging is still to do); a check that every coastal line's sea is where OSM's coastline says; traffic lights and junctions for road traffic.
-
 ### R13. The world built on the device (brought forward from the large ideas)
 
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
@@ -107,15 +115,30 @@ In order of value; each card names the area that owns it. Reordered 13 December 
 - **Tools**: gltfpack, KTX2/Basis, the bundle size watch, Overture Maps, Planetiler, Copernicus GLO-30, GHSL.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
+### R27. Walk the train
+
+- **Why**: the owner, 18 December 2026 (relayed), choosing it from the coordinator's proposals: most of a journey is spent inside the train, yet the passenger sits in one seat throughout. Stand up, walk the moving train through its vestibules and gangways, and sit anywhere free; the side, and the view, change with it (`docs/decisions/ADR-2026-12-18-walk-the-train.md`).
+- **Owner**: cities, end to end (the coordinator, 19 December): the interiors, the families' data, the place in the train as state, the save and the controls, starting now its current trains (the 385 and the 350) are done; area-review for golden views inside and the sleepers' checks.
+- **Status**: agreed 18 December; begun 19 and 20 December: walks through the gangways, a cab-door window in every model, only the near cars' insides drawn, and a sleeper's corridor walked down its middle and through the rooms' doors (slice 4 begun). In Now from 20 December as the feature lane's card (cities). After its slice 3, Go to what you saw (R14) takes this place as the feature lane's card, built by cities, and R27's slices 4 and 5 follow (agreed with the coordinator, 20 December).
+- **Rules**: what a train has inside (classes, café, gangways, berths) lives with the unit family in the units registry, never in code, each from-memory part with a `note`; the passenger's car, distance along it and seated or standing are journey state, so `SAVE_VERSION` rises; movement by tap (a spot in the aisle, or a car on the formation strip); any free seat, first class included.
+- **Slices**:
+  1. **Your own car.** Stand, walk the aisle and the vestibule, sit in any free seat. Done when, on Stockport to Piccadilly, the passenger moves from an aisle seat on the left to a window on the right and sees the viaduct from there, in a seeded check, on a phone.
+  2. **Through the train.** Gangways, the formation strip, the cab door's window and the rear window. Done when, on a Pendolino, the passenger walks from coach F to the rear window, and on two coupled 195s can't cross between units.
+  3. **Places on board.** The café, first class, the quiet coach and the trolley, from the families' data. Done when the Pendolino's shop, an ICE's Bordbistro and a TGV's bar stand in the right cars in golden views.
+  4. **The night train.** The sleeper's corridor, the berth and the lounge or club car. Done when, on the Caledonian, the passenger walks from the berth to the club car and back and wakes to the Highlands from the corridor; it counts towards the sleepers' iconic checks (R26).
+  5. **Every train, by rule.** Layouts for every unit family: double-deckers' stairs, metros' open gangways and trams' low floors. Done when a check walks the length of one train of each family.
+- **Budgets**: the passenger's car and one either side drawn in detail, every interior part instanced (one draw per kind of part per car), the rest as lit windows; nothing allocated in the loop while walking; no extra map data; the phone's frame budget holds with a full 11-car Pendolino.
+- **Links**: docs/IDEAS.md (Walk the train; Walk through the train), R14, R24 step 5, R26.
+
 ## Next
 
-In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each. Full at six: R26, R10, R14, R27, R6, R4. Walk the train (R27) joined on 18 December and the Daily journey (R3) moved to Later to make room.
+In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one item each. R26, R10, R14, R6, R4: room for one. Walk the train (R27) moved into Now on 20 December as the feature lane's card.
 
 ### R26. Night trains across Europe
 
 - **Why**: the owner, 15 December 2026 (relayed), choosing from the coordinator's big ideas: "night trains". Earlier, on night routes: "I want them to really shine if we do add any". Falling asleep in one country and waking in another is the journey only a train gives, and the world has to be worth looking at in the dark for it to work.
 - **Owner**: the coordinator, with cities (the berth, in Blender), art-direction (the dark world), skeleton-europe (sleeper services and calls) and sound.
-- **Status**: agreed 15 December. In part already: sleepers run once a night in the skeleton (1 December). Step 2 built by architecture (16 December): a pace worked out from the plan (`src/sim/pace.ts`, pure), fast in the dark, real time for each call's approach, platform and pull away (90 seconds before, 30 after), slowed to 8× past lit towns, real time at borders and from civil dawn, eased so it never steps, so the sleeper from Euston to Fort William takes about 84 real minutes of its 499; a chip shows the night's pace, a tap or the setting "Pass the night quickly" keeps real time; checked frame by frame on the sleeper to Fort William. The same rule can later pace long day journeys. Step 4 in progress with architecture on ÖBB's Nightjet, München to Roma, in five pieces: so far a skeleton line's borders placed by rule, a welcome into Austria, Switzerland and Italy, each stop abroad said in its country's language too, and the morning call in the train's language, then the language of the country it wakes in (16 December). Real time is held over the morning call, and the Nightjet is checked in the page over the border and through its morning. Step 6 begun (16 December): the Caledonian Sleeper and the Nightjet to Roma are on the iconic list, each loaded at its evening clock, and they wait for their rating before they show; Paris–Venezia Night runs by the Simplon; every sleeper is timed to arrive after daybreak; When offers the Night train wherever a sleeper serves the journey; the Caledonian Sleeper has its own coaches and locomotives, not a stopping unit's. Step 3 under way (art-direction, 19 and 20 December): lit windows, street lamps and lit stations show along both sleepers, the windows thinning through the small hours, far towns as points and patches of light, and the town glow on the horizon from NASA Black Marble; four golden views each for the open line, a town passed, a night call and the dawn. The stars are built and held back, though the Yale Bright Star Catalogue is already approved (8 December, the Tools section), so they can be restored. Next: name boards at night calls, rain and fog at night, the stars dimmed by a town's glow overhead, and the moon. Rated by area-review (round 43, 17 December): the Nightjet to Roma 4, the Caledonian Sleeper 3.5 (re-rated 4 the same day: its Glasgow Queen Street call is real, pick-up only northbound and set-down only southbound), Paris–Venezia Night 3.5, none iconic yet. Round 44 (17 December): the Caledonian Sleeper 4.5 and the Nightjet 4.5, Paris–Venezia 4, still none iconic: the Caledonian's hero sight is the Spean Viaduct, now named with a golden view of the sleeper's morning; the Nightjet and Paris–Venezia have no hero yet, since the skeleton lacks structures south of Firenze and the Ponte della Libertà (skeleton-europe, by rule: relations' gaps now followed through the railway, their bridges and tunnels named in every language); the lights check waits for the dark world (step 3). Step 1 begun: cities' first Mk5 berth model, on trial behind `?model=1`. Rounds 46 and 47 (17 December): Paris–Venezia now crosses open water into Venice and has its hero, the lagoon viaduct, with a golden view of the sleeper's morning (still 4); its first two lines rated by day on 19 December, Genève–Milano 4 and Gare de Lyon–Lausanne 3.5 (trees floating over the ground cut at the Jura's tunnel mouths, and the Jura drawn as grass where it's mostly forest), so every check is met apart from the lights and that line; the Nightjet's hero is now Galleria La Fornace (18 December), once its mouth was given a headwall, pictured from alongside as the train goes in, and reading right since round 52 (19 December); the Caledonian's Spean Viaduct sits about 165 m past the real bridge from drift on long skeleton legs, so its picture waits on that fix. Every iconic journey now has a page (artwork), the sleepers' telling their night, kept unlisted until their lines are rated; their pictures are now taken from the canvas, so the heavier lines get theirs too. Being fixed before re-rating: the skeleton's platforms at München, Paris Gare de Lyon and Venezia, the start screen showing the quickest plan rather than the chosen sleeper and the sleepers' cards worded to hold in every season (both fixed, 17 December), and trains announced by operator, brand or line, never a timetable code (fixed). Its name, Paris–Venezia Night, stands (question 42, 18 December). Step 5 built by skeleton-europe (16 December): a call can be pick-up only or set-down only, the planner keeps to it, the boards and the train say so in the train's language, and the crowd follows (nobody off at the one, nobody on at the other).
+- **Status**: agreed 15 December. In part already: sleepers run once a night in the skeleton (1 December). Step 2 built by architecture (16 December): a pace worked out from the plan (`src/sim/pace.ts`, pure), fast in the dark, real time for each call's approach, platform and pull away (90 seconds before, 30 after), slowed to 8× past lit towns, real time at borders and from civil dawn, eased so it never steps, so the sleeper from Euston to Fort William takes about 84 real minutes of its 499; a chip shows the night's pace, a tap or the setting "Pass the night quickly" keeps real time; checked frame by frame on the sleeper to Fort William. The same rule can later pace long day journeys. Step 4 in progress with architecture on ÖBB's Nightjet, München to Roma, in five pieces: so far a skeleton line's borders placed by rule, a welcome into Austria, Switzerland and Italy, each stop abroad said in its country's language too, and the morning call in the train's language, then the language of the country it wakes in (16 December). Real time is held over the morning call, and the Nightjet is checked in the page over the border and through its morning. Step 6 begun (16 December): the Caledonian Sleeper and the Nightjet to Roma are on the iconic list, each loaded at its evening clock, and they wait for their rating before they show; Paris–Venezia Night runs by the Simplon; every sleeper is timed to arrive after daybreak; When offers the Night train wherever a sleeper serves the journey; the Caledonian Sleeper has its own coaches and locomotives, not a stopping unit's. Step 3 under way (art-direction, 19 and 20 December): lit windows, street lamps and lit stations show along both sleepers, the windows thinning through the small hours, far towns as points and patches of light, and the town glow on the horizon from NASA Black Marble; four golden views each for the open line, a town passed, a night call and the dawn. On 20 December the stars came back, washed out over towns; the moon rises, handing the key light to the sun without a step (a golden view from the berth); fog closes in on far lit windows and hides lamps' halos. The lights check's first look: 9 of 13 night views the same, with a doubt on how far fog reaches; the 16× whole-night rides of both sleepers are running for the full check. Next: name boards at night calls. Rated by area-review (round 43, 17 December): the Nightjet to Roma 4, the Caledonian Sleeper 3.5 (re-rated 4 the same day: its Glasgow Queen Street call is real, pick-up only northbound and set-down only southbound), Paris–Venezia Night 3.5, none iconic yet. Round 44 (17 December): the Caledonian Sleeper 4.5 and the Nightjet 4.5, Paris–Venezia 4, still none iconic: the Caledonian's hero sight is the Spean Viaduct, now named with a golden view of the sleeper's morning; the Nightjet and Paris–Venezia have no hero yet, since the skeleton lacks structures south of Firenze and the Ponte della Libertà (skeleton-europe, by rule: relations' gaps now followed through the railway, their bridges and tunnels named in every language); the lights check waits for the dark world (step 3). Step 1 begun: cities' first Mk5 berth model, on trial behind `?model=1`. Rounds 46 and 47 (17 December): Paris–Venezia now crosses open water into Venice and has its hero, the lagoon viaduct, with a golden view of the sleeper's morning (still 4); its first two lines rated by day on 19 December, Genève–Milano 4 and Gare de Lyon–Lausanne 3.5 (trees floating over the ground cut at the Jura's tunnel mouths, and the Jura drawn as grass where it's mostly forest), so every check is met apart from the lights and that line; the Nightjet's hero is now Galleria La Fornace (18 December), once its mouth was given a headwall, pictured from alongside as the train goes in, and reading right since round 52 (19 December); the Caledonian's Spean Viaduct sits about 165 m past the real bridge from drift on long skeleton legs, so its picture waits on that fix. Every iconic journey now has a page (artwork), the sleepers' telling their night, kept unlisted until their lines are rated; their pictures are now taken from the canvas, so the heavier lines get theirs too. Being fixed before re-rating: the skeleton's platforms at München, Paris Gare de Lyon and Venezia, the start screen showing the quickest plan rather than the chosen sleeper and the sleepers' cards worded to hold in every season (both fixed, 17 December), and trains announced by operator, brand or line, never a timetable code (fixed). Its name, Paris–Venezia Night, stands (question 42, 18 December). Step 5 built by skeleton-europe (16 December): a call can be pick-up only or set-down only, the planner keeps to it, the boards and the train say so in the train's language, and the crowd follows (nobody off at the one, nobody on at the other).
 - **Steps**:
   1. **The berth**: a first-person sleeper cabin and its window, on either side of the line, with a real carriage type per operator (the Caledonian Sleeper's, a Nightjet's). Cities' Blender work, first in its rotation when it starts.
   2. **The night condensed**: the hours between the last lit town and dawn pass quickly; the train slows to real time for lit stations, the border and the dawn. Seeded, and the view never skipped. The same pacing rule can later serve any long journey.
@@ -221,21 +244,6 @@ In order of value. R20 counts with R14, and R16, R18 and R19 with R10, as one it
 - **Tools**: Wikidata (station names), axe, Natural Earth, svgo, flag-icons.
 - **Done when**: after riding Stockport to Paris, the book opens on the phone and flips through a page of British and a page of French station stamps, with the border and its time, all from the device.
 - **Links**: `docs/IDEAS.md`, The logbook; Features, thought through (7. The travel journal); Journal, not score.
-
-### R27. Walk the train
-
-- **Why**: the owner, 18 December 2026 (relayed), choosing it from the coordinator's proposals: most of a journey is spent inside the train, yet the passenger sits in one seat throughout. Stand up, walk the moving train through its vestibules and gangways, and sit anywhere free; the side, and the view, change with it (`docs/decisions/ADR-2026-12-18-walk-the-train.md`).
-- **Owner**: cities, end to end (the coordinator, 19 December): the interiors, the families' data, the place in the train as state, the save and the controls, starting now its current trains (the 385 and the 350) are done; area-review for golden views inside and the sleepers' checks.
-- **Status**: agreed 18 December; not started. An item of its own in Next (the coordinator, 18 December), built beside R14's Go to what you saw.
-- **Rules**: what a train has inside (classes, café, gangways, berths) lives with the unit family in the units registry, never in code, each from-memory part with a `note`; the passenger's car, distance along it and seated or standing are journey state, so `SAVE_VERSION` rises; movement by tap (a spot in the aisle, or a car on the formation strip); any free seat, first class included.
-- **Slices**:
-  1. **Your own car.** Stand, walk the aisle and the vestibule, sit in any free seat. Done when, on Stockport to Piccadilly, the passenger moves from an aisle seat on the left to a window on the right and sees the viaduct from there, in a seeded check, on a phone.
-  2. **Through the train.** Gangways, the formation strip, the cab door's window and the rear window. Done when, on a Pendolino, the passenger walks from coach F to the rear window, and on two coupled 195s can't cross between units.
-  3. **Places on board.** The café, first class, the quiet coach and the trolley, from the families' data. Done when the Pendolino's shop, an ICE's Bordbistro and a TGV's bar stand in the right cars in golden views.
-  4. **The night train.** The sleeper's corridor, the berth and the lounge or club car. Done when, on the Caledonian, the passenger walks from the berth to the club car and back and wakes to the Highlands from the corridor; it counts towards the sleepers' iconic checks (R26).
-  5. **Every train, by rule.** Layouts for every unit family: double-deckers' stairs, metros' open gangways and trams' low floors. Done when a check walks the length of one train of each family.
-- **Budgets**: the passenger's car and one either side drawn in detail, every interior part instanced (one draw per kind of part per car), the rest as lit windows; nothing allocated in the loop while walking; no extra map data; the phone's frame budget holds with a full 11-car Pendolino.
-- **Links**: docs/IDEAS.md (Walk the train; Walk through the train), R14, R24 step 5, R26.
 
 ### R6. Europe, each country as its own
 
@@ -525,6 +533,7 @@ Approved by the owner on 8 December 2026 in three batches (the Owner's decisions
 | Planetiler | Vector tiles and PMTiles from OSM in minutes | world-on-device | R13 |
 | Copernicus GLO-30 | A second heights fallback | world-on-device | R13 |
 | GHSL (JRC, CC BY 4.0) | Built-up density and height: towns' character and crowds by rule | world-on-device | R6, R8, R13 |
+| Geograph (references only), CORINE Land Cover, BGS geology maps, open aerial photographs | Judging views against the real place; land cover, rock and colours by rule (approved 20 December) | area-review, art-direction, world-on-device | R28 |
 | NASA Black Marble | How lit each town is at night | world-on-device | R8, R26 |
 | OS OpenMap Local (OGL) | Britain's buildings where OSM lacks them | junctions | R7 |
 | PDAL | LIDAR point clouds to building heights | junctions | R7 |
@@ -559,6 +568,8 @@ Not used: real published timetables (the owner, 8 December: "not the real timeta
 - **Business-to-business ideas** (7 December): written up as thinking only (`docs/IDEAS.md`, Funding and marketing: Business-to-business ideas; Beyond the game: the three assets; The automation lens); nothing offered or put to anyone (questions 32 to 35).
 
 ## Inbox
+
+- *Suggested* (the owner's idea, 20 December): **cable cars**, every passenger aerialway in the map as a corridor of its own, ridden in first person from a train station, Bernina Diavolezza first (`docs/IDEAS.md`, Cable cars). Would join R12, or be a card of its own if the owner wants it sooner.
 
 *Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 and 8 December:
 
@@ -678,6 +689,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **Six iconic journeys suggested** (8 December, relayed): on the ideas stream's suggestions (the Mersey Ferry, the Bernina line, Lisbon to Porto, Zagreb to Split, Athens to Thessaloniki, the Tōkaidō past Mount Fuji): "I like those". Each is passed to area-review to add and rate before it shows.
 - **Go to what you saw** (18 December, relayed): the rest of R14 planned and agreed (`docs/decisions/ADR-2026-12-18-go-to-what-you-saw.md`), with three answers: mid-journey, get off where it's nearest; names only on tap, plus a setting for faint names over the biggest sights; walks of up to an hour, with skip, and beyond that "Not reachable yet".
 - **Walk the train** (18 December, relayed): agreed from the coordinator's proposals, with three answers: after cities' current trains, beside Go to what you saw; any free seat, first class included; tap where to go, plus a formation strip (R27).
+- **Real places, judged against photos** (20 December, relayed): "yes switch to that plan, but I still want new features too". Views judged against the real place through the photo check; four showcase journeys as the measure, then the coordinator proposes the first release; a realism lane and one feature lane (R28). Geograph, CORINE, geology maps and open aerial photos approved the same day (`docs/DATA.md`).
 - **Night trains' names** (18 December, relayed): "any name is fine if there's not a real life one already". Paris–Venezia Night stays. The rule for night trains' names: the real service's name wherever a real service runs (the Caledonian Sleeper, the Nightjet), and a name of our own only where no regular service runs today. (question 42, R26).
 - **Trains built in Blender, switched on** (18 December, relayed): "Yes, switch on and build more" (question 41, R24 step 5).
 - **Night trains** (15 December, relayed): "night trains", chosen from the coordinator's big ideas: night trains across Europe, next after the work in hand (R26).

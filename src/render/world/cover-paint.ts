@@ -21,6 +21,9 @@ type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const TOWN_STREETS = 6;
 /** m between the crowns painted on a wood's floor (its canopy as it reads from off it). */
 const WOOD_CROWN = 9;
+/** How much of a wood's floor is in the crowns' shade, and how strongly their lit tops show over it (20 December: at
+ *  0.75 and 0.55 the two averaged back to the wood's own colour, and the Jura's floor read no darker than before). */
+const WOOD_SHADE = 0.88, WOOD_LIT = 0.32;
 
 /** Paint a square's cover at P.px across onto g (cleared first; left with the identity transform). */
 export function paintCover(g: Ctx, P: CoverPlan): void {
@@ -62,9 +65,9 @@ export function paintCover(g: Ctx, P: CoverPlan): void {
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
       for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
       x0 = Math.max(x0, X - 20); z0 = Math.max(z0, Z - 20); x1 = Math.min(x1, X + SQUARE + 20); z1 = Math.min(z1, Z + SQUARE + 20);
-      g.globalAlpha = 0.75; g.fillStyle = P.colours.woodShade; g.fillRect(x0, z0, x1 - x0, z1 - z0); g.globalAlpha = 1;
+      g.globalAlpha = WOOD_SHADE; g.fillStyle = P.colours.woodShade; g.fillRect(x0, z0, x1 - x0, z1 - z0); g.globalAlpha = 1;
       if (WOOD_CROWN * k2 >= 4) {
-        g.fillStyle = P.colours.woodCrown; g.globalAlpha = 0.55; g.beginPath();
+        g.fillStyle = P.colours.woodCrown; g.globalAlpha = WOOD_LIT; g.beginPath();
         for (let x = Math.floor(x0 / WOOD_CROWN) * WOOD_CROWN; x < x1; x += WOOD_CROWN) for (let z = Math.floor(z0 / WOOD_CROWN) * WOOD_CROWN; z < z1; z += WOOD_CROWN) {
           const u = hash(Math.round(x), Math.round(z)), v = hash(Math.round(z) + 7, Math.round(x) + 3), cx = x + u * WOOD_CROWN, cz = z + v * WOOD_CROWN, r = WOOD_CROWN * (0.3 + 0.25 * hash(Math.round(cx), Math.round(cz)));
           g.moveTo(cx + r, cz); g.arc(cx, cz, r, 0, Math.PI * 2);

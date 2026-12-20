@@ -80,7 +80,7 @@ export function installHooks(pg: Page): void {
     },
     events: () => pg.j.events.map(e => ({ ...e })),
     runs: () => pg.plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, pg.j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),
-    stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
+    stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform, side: s.side })),
     begin: (withSound = false) => pg.begin(withSound),
     choose: (id: string) => { pg.choose(id); pg.refreshStart(); },
     skip: pg.skip, jumpTo: (t: number) => { pg.jumpTo(t); if (pg.onRail()) pg.j.at(pg.T, pg.snap); pg.tick(); },
@@ -200,7 +200,7 @@ export function installHooks(pg: Page): void {
     lineInventory: () => pg.lineRoot ? lineInventory(pg.lineRoot) : null,
     lineOwners: (claim = false) => pg.lineRoot ? lineOwners(pg.lineRoot, claim) : null,
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
-    stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
+    stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, sky: { glowDue: pg.sky.glowDue }, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
     /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
     /** Each renderer system's budget: ms a frame, and its draw calls and triangles (src/render/system.ts). */
     systems: () => pg.systems.report(perfReport(pg.scene, pg.camera, pg.parts.sun.castShadow ? pg.parts.sun.shadow.camera : null)),

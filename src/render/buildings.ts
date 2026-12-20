@@ -11,7 +11,8 @@
 //   one set of meshes a chunk, the roundest crowns on High only within TREE_FINE); further off one mesh a square for
 //   the chunks not in full, the buildings within LINE_NEAR of the line still with their real roofs (what's seen from
 //   the train), the rest as blocks, and one set of far trees a square: every tree within FAR_TREES_ALL (on Low only in
-//   the chunks in full), only the big ones beyond. Few draw calls, each frustum culled by its own bounds.
+//   the chunks in full), only the big ones beyond, with trunks under the crowns that stand clear of the ground (each gone
+//   with its crown). Few draw calls, each frustum culled by its own bounds.
 // - The skyline: every square, fetched in the background, gives its tall buildings as plain blocks, kept for the horizon
 //   (Manchester's towers seen from the line) while the square itself isn't in.
 // - The ground's cover is painted into texture layers the terrain's material mixes in (src/render/world/cover.ts).
@@ -40,6 +41,7 @@ import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
 import { drawPortal } from './world/portals.ts';
+import { drawWall } from './world/walls.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 /** A building mesh's place in the draw order, from its square and chunk (1 to 1000): where two squares' walls stand in
@@ -77,6 +79,7 @@ const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn 
 const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
 const LOW_FULL = 420;       // m: on Low the chunks drawn in full (src/render/world.ts REACH.low.near), whose small trees are drawn
 const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
+const FAR_TRUNK = 1;       // m: a far tree whose crown stands this far clear of the ground or more has its trunk drawn
 const FAR_TREES_ALL = 350; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const CONIFER = 0.14;     // the share of trees that are conifers in the lowlands where no style pack says (neither the LIDAR nor the canopy map tells them apart)
 /** The share of conifers by the ground's height above the datum, by rule everywhere: the region's lowland share (its
@@ -96,7 +99,7 @@ interface Chunk {
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
 /** A square: its chunks, its lamps, and its far trees (the list for the whole square, made again when its chunks'
  *  cells or distance bands change: farKey says what it was made for; drawn with its FAR_GROUP's, farTreeGroups). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; walls: THREE.BufferGeometry | null; wallN: number; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
 /** Squares a side whose far trees are one set of meshes (2 km across: a few draw calls for the far trees in view,
  *  each set still small enough for the frustum to cull those behind). */
 const FAR_GROUP = 2;
@@ -137,6 +140,8 @@ export class BuildingsLayer {
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 0), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
+  /** The far trees' trunks: the bark, each trunk dissolving out with its own crown (fadeTrunks). */
+  private barkFar = fadeTrunks(new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') }), this.fadeAll);
   /** The broadleaves' and pines' crowns: a clump of lobes (src/render/trees.ts), finer near on High, a few faces
    *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. Each costs what the
    *  single ball it replaced did: 80 faces near (four lobes of 20), 320 near on High, 16 far off (two of 8). */
@@ -225,6 +230,8 @@ export class BuildingsLayer {
   nearDue = 0;
   /** How many of the map's tunnel mouths have headwalls (src/render/world/portals.ts), for the checks. */
   portalsDrawn = 0;
+  /** How many stretches of retaining wall (src/render/world/walls.ts) are drawn, for the checks. */
+  wallsDrawn = 0;
   get loaded(): number { return this.squares.size; }
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
@@ -318,11 +325,11 @@ export class BuildingsLayer {
     // (in: shown from here on; a square dropped before this step never got this far, so it left nothing in the scene, and
     // one another add finished first is let go)
     if (this.squares.has(key)) { for (const c of chunks) c.far?.dispose(); for (const m of [...lamps, ...under]) this.dispose(m); return null; }
-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), walls: null, wallN: 0, crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     for (const m of lamps) this.group.add(m);
     for (const m of under) this.group.add(m);
     this.squares.set(key, square);
-    this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
+    this.wallMesh(square); this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
@@ -350,6 +357,24 @@ export class BuildingsLayer {
     for (const p of sq.portals ?? []) if (h.rail.distance(p.x, p.z) > PORTAL_OWN && drawPortal(b, p, (x, z) => h.heightAt(x, z), this.styleAt?.(p.x, p.z).bridges?.rail) > 0) this.portalsDrawn++;
     return b.empty ? null : b.geometry();
   }
+  /** A square's retaining walls where the line's formations stack (src/render/world/walls.ts), merged with its bridges
+   *  into its far buildings (no draw call of their own); made again when more rail comes (rewall). */
+  private wallMesh(sq: Square): boolean {
+    const [qi, qj] = sq.key.split('_').map(Number) as [number, number], walls = this.h.formation?.wallsIn(qi * SQUARE, qj * SQUARE, (qi + 1) * SQUARE, (qj + 1) * SQUARE) ?? [];
+    if (!walls.length && !sq.walls) return false;
+    sq.walls?.dispose(); sq.walls = null; this.wallsDrawn += walls.length - sq.wallN; sq.wallN = walls.length;
+    if (walls.length) { const b = new Builder(); for (const w of walls) drawWall(b, w, this.styleAt?.(w[0]!, w[1]!).bridges?.rail); sq.walls = b.geometry(); }
+    return true;
+  }
+  /** More rail came in, in the box: the walls of the squares there made again (their levels may be in now). */
+  rewall(x0: number, z0: number, x1: number, z1: number): void {
+    const R = 60;
+    for (const sq of this.squares.values()) {
+      const [qi, qj] = sq.key.split('_').map(Number) as [number, number];
+      if ((qi + 1) * SQUARE < x0 - R || qi * SQUARE > x1 + R || (qj + 1) * SQUARE < z0 - R || qj * SQUARE > z1 + R) continue;
+      if (this.wallMesh(sq)) { sq.farBKey = ''; this.farBuildings(sq); }
+    }
+  }
   /** A square's level crossings by rule (a skeleton line's map streets where they cross the track, src/render/junctions.ts):
    *  only where the rail is at the ground's level a little way off each side (else it's a bridge the map didn't mark). */
   private crossingKit(sq: WorldSquare): CrossingKit | null {
@@ -370,7 +395,7 @@ export class BuildingsLayer {
     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
     for (const m of [...sq.lamps, ...sq.under]) this.dispose(m);
     this.farDirty.add(farGroupOf(key));
-    sq.bridges?.dispose();
+    sq.bridges?.dispose(); sq.walls?.dispose(); this.wallsDrawn -= sq.wallN;
     if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
@@ -463,7 +488,7 @@ export class BuildingsLayer {
     if (key === sq.farBKey) return;
     sq.farBKey = key;
     if (sq.farBuildings) this.dispose(sq.farBuildings);
-    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : [])];
+    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : []), ...(sq.walls ? [sq.walls] : [])];
     sq.farBuildings = null;
     if (!geos.length) return;
     const geo = geos.length === 1 ? geos[0]!.clone() : mergeGeometries(geos);
@@ -511,7 +536,7 @@ export class BuildingsLayer {
 
   private dispose(m: THREE.Object3D): void {
     this.group.remove(m);
-    if (m instanceof THREE.InstancedMesh) m.dispose(); else if (m instanceof THREE.Mesh) m.geometry.dispose();
+    if (m instanceof THREE.InstancedMesh) { m.dispose(); if (m.name === 'trunks-far') m.geometry.dispose(); } else if (m instanceof THREE.Mesh) m.geometry.dispose();
   }
 
   /** The square that draws a pier: of the squares its outline touches (its corners and every 20 m along its edges),
@@ -865,15 +890,32 @@ export class BuildingsLayer {
     crowns(bare, far ? this.hazeFar : this.haze, false, this.twigs);
     crowns(conif, far ? this.coneFar : this.cone, true);
     crowns(pines, this.pine, true);
+    // a trunk up into the crown (a pine's long and bare to its crown at the top, a birch's and poplar's slender), into M4
+    const trunkAt = (b: number): void => {
+      const ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]! & 15, sh = SHAPES[sp]!, { ch } = crownOf(sp, ht, r);
+      const girth = (0.7 + r * 0.08) * (sp === SP.birch || sp === SP.poplar ? 0.6 : 1) * (0.7 + 0.3 * Math.min(1, ht / 12));
+      V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(girth, Math.max(1.5, ht - ch * (sh.cone ? 0.9 : sh.top ? 0.3 : 0.55)), girth); M4.compose(V, Q, S);
+    };
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
-      for (let k = 0; k < n; k++) {
-        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]! & 15, sh = SHAPES[sp]!, { ch } = crownOf(sp, ht, r);
-        // a trunk up into the crown (a pine's long and bare to its crown at the top, a birch's and poplar's slender)
-        const girth = (0.7 + r * 0.08) * (sp === SP.birch || sp === SP.poplar ? 0.6 : 1) * (0.7 + 0.3 * Math.min(1, ht / 12));
-        V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(girth, Math.max(1.5, ht - ch * (sh.cone ? 0.9 : sh.top ? 0.3 : 0.55)), girth); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
-      }
+      for (let k = 0; k < n; k++) { trunkAt(k * TREE); tr.setMatrixAt(k, M4); }
       tr.matrixAutoUpdate = false; tr.computeBoundingSphere(); out.push(tr);
+    }
+    // far off, the trunks of the trees whose crowns stand clear of the ground (a hedgerow's standards, a tree alone in a
+    // field: crowns 1.5 to 5 m up), each gone with its crown (its crown's band: aBand); a wood's clumps, down to the
+    // ground, have none (20 December, area-review: crowns floating with no trunks beyond the near trees' 220 m)
+    if (far && n) {
+      const pick: number[] = [], band: number[] = [];
+      for (let k = 0; k < n; k++) {
+        const b = k * TREE, { ch, rr } = crownSize(list, b); if (list[b + 3]! - ch < FAR_TRUNK) continue;
+        pick.push(k); band.push(rr < BIG_TREE ? 0 : rr < BIG_TREE * 3 ? FAR_TREES_MID : FAR_TREES_END);
+      }
+      if (pick.length) {
+        const geo = this.trunk.clone(); geo.setAttribute('aBand', new THREE.InstancedBufferAttribute(Float32Array.from(band), 1));
+        const tr = new THREE.InstancedMesh(geo, this.barkFar, pick.length); tr.name = 'trunks-far';
+        pick.forEach((k, j) => { trunkAt(k * TREE); tr.setMatrixAt(j, M4); });
+        tr.matrixAutoUpdate = false; tr.computeBoundingSphere(); out.push(tr);
+      }
     }
     return out;
   }
@@ -1067,6 +1109,26 @@ vTreeFade = 1.0;
 if (vTreeFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vTreeFade) discard;`);
   };
   mat.customProgramCacheKey = () => key() + '|fade';
+  return mat;
+}
+/** fadeCrowns for the far trunks: each dissolves out over the band its own crown does, given per trunk (aBand: m, 0
+ *  for the small trees' `all`), as the trunk's own size can't tell it. */
+function fadeTrunks<T extends THREE.Material>(mat: T, all: { value: number }): T {
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uFadeAll = all;
+    shader.vertexShader = 'uniform float uFadeAll;\nattribute float aBand;\nvarying float vTreeFade;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vTreeFade = 1.0;
+#ifdef USE_INSTANCING
+{
+  vec3 tp = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float band = aBand > 0.5 ? aBand : uFadeAll;
+  vTreeFade = 1.0 - smoothstep(0.8 * band, band, distance(tp.xz, cameraPosition.xz));
+}
+#endif`);
+    shader.fragmentShader = 'varying float vTreeFade;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (vTreeFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vTreeFade) discard;`);
+  };
+  mat.customProgramCacheKey = () => 'trunks-fade';
   return mat;
 }
 /** A smooth noise of a point, 0 to 1, varying over some 60 m: the clumps trees by rule are sized in. */

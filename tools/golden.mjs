@@ -83,14 +83,14 @@ async function renderAll(dir, results) {
   const server = await serveDist(dist);
   // each job its own browser: pages in one browser share its one (software) GPU process
   const launch = () => chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  /** Wait till the world round the camera has loaded: nothing pending or waiting to be built, and the tile count steady
+  /** Wait till the world round the camera has loaded: nothing pending or waiting to be built (nor the night's town glow), and the tile count steady
    *  over three looks; at most `max` ms. True if it settled. */
   const settle = async (page, max = 90000) => {
     const s0 = Date.now(); let last = -1, steady = 0;
     while (Date.now() - s0 < max) {
       const s = await page.evaluate(() => {
         const v = window.__view, w = v?.stats?.()?.world; if (!w) return { tiles: 0, busy: 0 };
-        return { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) + (v.poseKnown?.() === false ? 1 : 0) };
+        return { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) + (v.poseKnown?.() === false ? 1 : 0) + (v.stats().sky?.glowDue ? 1 : 0) };
       }).catch(() => null);
       steady = s && s.tiles === last && !s.busy ? steady + 1 : 0; last = s?.tiles ?? -1;
       if (steady >= 3) return true;

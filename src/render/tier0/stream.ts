@@ -16,6 +16,7 @@ import type { DemStream } from './dem.ts';
 const PIECE = 2000, MARGIN = 800;    // m: a stretch's length, and how much wider its leg is cut for the rules' filters
 const SAMPLE = 400;                  // m between the points a stretch checks its heights at
 const RANK = 99;                     // the rule-made ground goes in after any tiles' base (Heights.addBase)
+const PRIOR = 1000;                  // m round a stretch's box: the rails already in there are its `prior` (and the built ones waited for)
 const MAKE = 2500;                   // m from the camera: a stretch is made now, its heights in or not
 /** m round the points whose heights are fetched: the camera, the way ahead and the sample points of the stretches due
  *  (those within MAKE), so the stretches the camera needs have theirs and nothing further is asked for (the gate in
@@ -40,6 +41,11 @@ export class Tier0Stream {
   private pieces: Piece[] = [];
   private tracks: Track[];
   private heldSince = 0; private lastAsk = -Infinity;
+  /** Whether the tiles' base under a box is in (every built chunk there, asked for if not, or given up on): a stretch
+   *  waits for the built rail beside it as for its heights, so its level meets theirs whichever came first (20
+   *  December: at Preston the sleeper's stretch, made before the tiles' chunk came, kept the elevation model's level,
+   *  the track 1.3 m low; made after it, the built track's). None: nothing to wait for. */
+  builtIn: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null = null;
   constructor(private route: RouteDef, private dem: DemStream | null, private legs: RailLegDef[], private heights: () => Heights | null) {
     this.shape = tier0Ground(route, null, { legs, grids: false });
     this.tracks = legs.map(l => new Track(l.track, route.origin));
@@ -91,7 +97,9 @@ export class Tier0Stream {
   /** How far (x, z) is from a stretch's box. */
   private dist(p: Piece, x: number, z: number): number { return Math.hypot(Math.max(p.x0 - x, 0, x - p.x1), Math.max(p.z0 - z, 0, z - p.z1)); }
   /** Whether a stretch's heights are all in (or given up, or there are none to come, or none are coming: offline). */
-  private ready(p: Piece): boolean { return !this.dem || this.dem.offline || p.pts.every(([la, lo]) => this.dem!.settledNear(la, lo, HORIZON)); }
+  private ready(p: Piece): boolean {
+    return (!this.builtIn || this.builtIn(p.x0 - PRIOR, p.z0 - PRIOR, p.x1 + PRIOR, p.z1 + PRIOR)) && (!this.dem || this.dem.offline || p.pts.every(([la, lo]) => this.dem!.settledNear(la, lo, HORIZON)));
+  }
   /** Make a stretch's ground and add it to the heights. */
   make(i: number): Tier0Ground | null {
     const p = this.pieces[i]; if (!p) return null; if (p.made) return p.made;
@@ -101,7 +109,7 @@ export class Tier0Stream {
     for (const f of leg.features) if ((f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from && f.from < b && f.to > a) { a = Math.max(0, Math.min(a, f.from - 300)); b = Math.min(L, Math.max(b, f.to + 300)); }
     const c = clip(leg, t, a, b), h = this.heights();
     // the rails beside, already made or built (in the heights): their level wins where this stretch runs on or beside them
-    const prior = (h?.railData ?? []).filter(r => { const bb = boxOf(r); return bb[0] < p.x1 + 1000 && bb[2] > p.x0 - 1000 && bb[1] < p.z1 + 1000 && bb[3] > p.z0 - 1000; });
+    const prior = (h?.railData ?? []).filter(r => { const bb = boxOf(r); return bb[0] < p.x1 + PRIOR && bb[2] > p.x0 - PRIOR && bb[1] < p.z1 + PRIOR && bb[3] > p.z0 - PRIOR; });
     const g = tier0Ground(this.route, this.dem, { legs: [c.leg], prior, core: { from: c.from, a: p.a, b: p.b }, ...(h ? { has: (far: boolean, key: string) => (far ? h.far : h.near).has(key) } : {}) });
     p.made = g;
     h?.addBase(g.data, RANK);

@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import { glassy, selfLit, soften } from '../materials.ts';
 import type { Track, TrackPoint } from '../../sim/route.ts';
-import { CUSHION, SUSPENDED_BEAM, cabOf, carMiddle, seatsOf, type UnitSpec } from '../../sim/units.ts';
+import { CUSHION, SUSPENDED_BEAM, cabOf, carMiddle, roomDoor, seatsOf, type UnitSpec } from '../../sim/units.ts';
 import type { Journey } from '../../sim/journey.ts';
 import { unit } from '../../sim/packs.ts';
 
@@ -433,7 +433,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     const { length: rl, corridor: cw } = spec.rooms, veneer = col('berth-veneer', '#c8ab82'), blind = col('berth-blind', '#3d4a52'), light = col('cabin-light', '#fff3d9'), zo = lin(sill), top = fl + spec.ceiling - 0.05;
     const us = [...new Set(seatsDrawn(spec, cab, ia, ib).map(st => st.u))].sort((a, b) => a - b);
     for (const [k, u] of us.entries()) {
-      const x0 = u - 0.5, x1 = u + rl - 0.5, d0 = x1 - 0.78, d1 = x1 - 0.08;
+      const x0 = u - 0.5, x1 = u + rl - 0.5, [d0, d1] = roomDoor(spec, u);
       inside.box(x0, d0, fl, top, cw - 0.03, cw + 0.03, veneer); inside.box(d1, x1, fl, top, cw - 0.03, cw + 0.03, veneer);
       inside.box(d0, d1, fl + 2.0, top, cw - 0.03, cw + 0.03, veneer); inside.box(d0, d1, fl, fl + 2.0, cw - 0.02, cw + 0.02, wall);
       for (const x of k === us.length - 1 ? [x0, x1] : [x0]) inside.box(x - 0.03, x + 0.03, fl, top, cw, zo, veneer);

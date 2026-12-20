@@ -466,8 +466,17 @@ function mk5Sleeper(cars: number): UnitSpec {
   const u0 = -MK5.rooms * MK5.room / 2;
   s.rows = Array.from({ length: MK5.rooms }, (_, i): Row => ({ u: u0 + MK5.room * (i + 0.5) - 0.45, facing: 1, table: false }));
   s.windows = Array.from({ length: MK5.rooms }, (_, i) => ({ c: u0 + MK5.room * (i + 0.5), w: 0.95 }));
-  s.aisleV = MK5.corridor; s.cab = 0; s.rooms = { length: MK5.room, corridor: MK5.corridor };
+  // (the walk runs down the corridor's middle, between the bodyside and the rooms' wall, not along the wall)
+  s.aisleV = (MK5.corridor - s.inW) / 2; s.cab = 0; s.rooms = { length: MK5.room, corridor: MK5.corridor };
   return { ...enlarge(s), model: 'mark-5-sleeper' };
+}
+
+/** A room's door in its corridor wall (UnitSpec.rooms), for the room whose lower berth starts at a row's place u: from
+ *  and to along the car, m, at the room's far end (src/render/traffic/train.ts and tools/models/mark-5-sleeper.py draw
+ *  it there). */
+export function roomDoor(spec: UnitSpec, u: number): [number, number] {
+  const end = u + spec.rooms!.length - 0.5;
+  return [end - 0.78, end - 0.08];
 }
 
 /** The generic body for a rule's shape (each a stand-in from memory of such trains, no one model). */
