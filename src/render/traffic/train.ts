@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import { glassy, selfLit, soften } from '../materials.ts';
 import type { Track, TrackPoint } from '../../sim/route.ts';
-import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../../sim/units.ts';
+import { CUSHION, SUSPENDED_BEAM, cabOf, carMiddle, seatsOf, type UnitSpec } from '../../sim/units.ts';
 import type { Journey } from '../../sim/journey.ts';
 import { unit } from '../../sim/packs.ts';
 
@@ -274,7 +274,8 @@ function saloonEnds(spec: UnitSpec, cab: -1 | 0 | 1): [number, number] {
 
 /** The seats drawn in a car of this kind: the sim's list (src/sim/units.ts, seatsOf) inside the saloon's ends. */
 function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number) {
-  return seatsOf(spec, cab === -1 ? 0 : cab === 1 ? spec.cars - 1 : Math.min(1, spec.cars - 1)).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
+  const k = Array.from({ length: spec.cars }, (_, i) => i).find(i => cabOf(spec, i) === cab) ?? 0;
+  return seatsOf(spec, k).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
 }
 
 /** Each seat's cushion, back and headrest, rounded, the back leaning back a little; `lo` plainer. */
@@ -717,7 +718,7 @@ export class TrainView {
     const nLeaves = spec.doors.length * 2 * spec.leaves;
     let upperGeo: THREE.BufferGeometry | null = null;
     for (let k = 0; k < spec.cars; k++) {
-      const cab: -1 | 0 | 1 = spec.id === 'bus' || spec.id === 'ferry' ? 0 : spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
+      const cab: -1 | 0 | 1 = spec.id === 'bus' || spec.id === 'ferry' ? 0 : cabOf(spec, k);
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
       const pan = cab === 0 && !spec.diesel && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
       const g = geoFor(cab, cab === 1, pan);
@@ -764,7 +765,7 @@ export class TrainView {
     for (const [k, car] of this.cars.entries()) {
       let i = 0;
       // a door that falls in a cab's nose (a long-nosed double-deck end car) isn't drawn
-      const cab = sp.cars === 1 ? 1 : k === 0 ? -1 : k === sp.cars - 1 ? 1 : 0;
+      const cab = cabOf(sp, k);
       const hidden = (d: number) => sp.decks === 2 && ((cab === 1 && d + sp.doorW / 2 > sp.car / 2 - nose) || (cab === -1 && d - sp.doorW / 2 < -sp.car / 2 + nose));
       for (const d of sp.doors) for (const s of [-1, 1]) for (let l = 0; l < sp.leaves; l++) {
         if (hidden(d)) { car.leaves.setMatrixAt(i, ZERO); car.panes.setMatrixAt(i, ZERO); i++; continue; }
