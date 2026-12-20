@@ -63,6 +63,8 @@ where the track runs by the sea, spray on the window, Parson's Tunnel, an area r
 
 ## Found
 
+**Brick viaducts' shape and top, for slice-polish (20 December 2026, from the coordinator's render beside Geograph 2621213).** Stockport Viaduct's real piers are broad and its arches round, springing low, with a darker string course and a parapet line along the top. Ours have slender piers and tall, narrow arches, and the top reads as a plain flat band at a distance. This is a fixed kit rule in src/render/line/landmarks.ts underLine, not data: piers about a sixth of the span, and each arch a semicircle sprung as high as the deck allows. Proposed, by rule for brick viaducts: piers about a third of the span; the arch sprung at a fixed share of the pier height (round, low), OSM's tags where it has them; a string course a little lighter and less red than the brick (sandstone buff to grey, its own token), projecting 0.1 to 0.15 m so it casts a thin shadow line at midday; and the parapet's coping on `--map-stone-coping` or its own token. Build on the `inner`/`innerStone` kit (the arches' insides in deep shade, c7add33a). Queued as slice-polish's first job when it next runs.
+
 **Unused exports deleted (world-on-device's audit, 14 December 2026).** Nothing imported or called `seasonOf` (src/sim/climate.ts), so they're gone (knip `--include exports`, landed in 0f07cc32). Bring one back from git if it's wanted again.
 
 - London–Paris strip, 28 November, Picardy: mostly an even green with wide stripes, not the brown ploughland and thin
