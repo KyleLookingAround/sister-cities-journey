@@ -12,6 +12,8 @@ Hauts-de-France, Scotland and Wales.
 
 ## Next
 
+- Add the four night views per sleeper (Caledonian, Nightjet, Simplon) to tools/golden.json for the lights check, as art-direction's dark world lands.
+
 Each round: merge the coordinator's branch, shoot every region and skeleton line that changed (strips for whole
 lines), fix small things by rule in this stream's own files or send them to the owner (docs/OWNERS.md), write findings
 here and in `docs/reviews/`, push once if the round changed something, and report. In order after that:
@@ -25,6 +27,19 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
    for Paris to Venice, its golden view after world-on-device's lagoon water; La Fornace or Fasciano for the Nightjet, if
    either is passed in daylight on its side in May and December.
 4. The map: answer what other streams write here that they want it to answer.
+
+## The lights check (for iconic, the coordinator's definition, 19 December)
+
+A journey's `lights` check is met when, ridden on the phone profile at night, all six hold:
+
+1. Open line at night: the land dark, the horizon readable, stars in a clear sky away from towns, none under cloud.
+2. Passing a town, tier 0 and skeleton lines included: lit windows and lamps, and a glow on the horizon as it nears.
+3. Each night call: the platform lit, lamps glowing, the name board readable.
+4. Dusk and dawn: smooth, with no step, matching the sun; the morning hero sight in its real light.
+5. Rain or fog at night: lamps soften, and nothing lit beyond the fog's reach.
+6. Nothing black that should be lit, and nothing lit that shouldn't be.
+
+Judged from four night golden views per sleeper (the seat on open line, the seat passing a town, the platform at a night call, dawn) and a 16× ride of the night. Art-direction's dark world is what it measures; until that lands, `lights` stays false.
 
 ## Audit (13 December, docs/reviews/audit-2026-12-13.md)
 
