@@ -12,6 +12,8 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 - **The coordinator branch and `main`**: a red full Check, a conflict between two streams, `main` with commits of its own.
 - **Shared files without an owner** (`docs/OWNERS.md` marks them "the coordinator"), such as `public/sw.js`.
 
+The founder (`docs/FOUNDER.md`, from 20 December 2026) holds the game's direction and how it is built, below the owner and above the coordinator. Carry out its calls through the streams, tell it when one can't be carried out, and ask it when a choice is about direction rather than order. It sits outside the rotation: two short reviews a day.
+
 ## Each time it wakes
 
 A scheduled task wakes the coordinator session every two hours for this sweep (the owner, 8 December 2026: "automate any and all processes that you can"); it acts only on what needs a decision and otherwise ends with a one-line status. Messages from streams and the owner wake it between sweeps.
@@ -71,6 +73,7 @@ Also automatic, with nothing to do unless they say so: the daily digest (the Dig
 | pipeline and the raw store (was data-cache) | `stream/streaming` | `session_01T2czAGmTz4Pe1jc8bGtmV6` |
 | world-on-device | `stream/tier0-scenery` | `session_01T2czAKaq77cjFu9vs2BUZL` |
 | architecture (from 13 December 2026) | `stream/architecture` | `session_01T2czAJwmfNZ8DLFcuPsgva` |
+| founder (direction and how the game is built; from 20 December 2026) | `stream/founder` | `session_01T2czAFmQVLAMBypiTBnywD` |
 | online (reports in the game, playing with others; from 7 December 2026) | `stream/online` | `session_01T2czAJkL5thosEbiFoYDMh` |
 
 ## Keeping this true
