@@ -148,7 +148,8 @@ function linePoints(id) {
 }
 
 const rows = [];
-for (const p of lineIds.flatMap(linePoints)) {
+const goldenMode = !has('fixed') && !has('seed') && !has('add');
+for (const p of goldenMode ? lineIds.flatMap(linePoints) : []) {
   const src = inGeograph(p.at) ? 'Geograph' : 'Panoramax', words = wordsOf(p);
   let cands = src === 'Geograph' ? await geograph(p.at, words) : await panoramax(p.at);
   let photos = rank(cands, p.at, p.bearing, words).slice(0, MAX);
@@ -156,7 +157,7 @@ for (const p of lineIds.flatMap(linePoints)) {
   rows.push({ id: p.id, title: p.title, area: p.area, at: p.at, look: Math.round(p.bearing), source: src, words, asked: cands.length, photos });
   console.log(`${p.id}: ${photos.length} of ${cands.length} from ${src}`);
 }
-for (const v of lineIds.length && !only.length ? [] : views) {
+for (const v of !goldenMode || (lineIds.length && !only.length) ? [] : views) {
   const place = placeOf(v.id), render = renderOf(v.id), words = wordsOf(v);
   if (!place) { rows.push({ id: v.id, title: v.title, area: v.area, note: 'no place on the map yet: run tools/golden.mjs on this build', photos: [] }); continue; }
   const look = compass(place.look[0]), src = inGeograph(place.at) ? 'Geograph' : 'Panoramax';
@@ -214,6 +215,106 @@ async function rephotograph(rows) {
   spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } });
   return pairs.map(q => ({ ...q, render: join(dir, 'current', `${q.id}.jpg`) })).filter(q => existsSync(q.render));
 }
+// ---- the fixed views (--seed, --fixed): the core of the photo check ----
+// tools/photocheck.json holds, for each showcase journey and each control (a line that isn't a showcase, with the same
+// kind of place), about 8 views fixed on real photographs: our world rendered from where each photographer stood (a
+// Geograph page's camera and view direction; a Panoramax picture's point and azimuth), 1.6 m over the ground, facing the
+// same way, beside the photograph. Each is judged by eye and the judgement kept with it: recognisable, partly or not,
+// with a note. A journey passes when every one of its views is recognisable.
+//   --seed <id> --from <station> --to <station> (--corridor <id> | --around "lat,lon;lat,lon") [--n 8] [--name "..."]
+//          [--control-of <id> --kind "..."]: choose the photographs along the line, spread by chainage, and write them
+//   --fixed [--journey <id>[,<id>]]: render the fixed views (through tools/golden.mjs) and write the report
+const FIXED = join(root, 'tools/photocheck.json');
+const fixedData = () => existsSync(FIXED) ? JSON.parse(readFileSync(FIXED, 'utf8')) : { journeys: [] };
+const RAIL = /\b(railway|train|viaduct|line|station|track|locomotive|unit|class \d+|sleeper|platform|tunnel|bridge|rail)\b/g;
+const nearestOn = (pts, p) => pts.reduce((m, q) => Math.min(m, distance(p, q)), Infinity);
+async function seed() {
+  const id = opt('seed'), n = +opt('n', 8), from = opt('from'), to = opt('to');
+  let pts;
+  if (opt('corridor')) { const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', `${opt('corridor')}.json`), 'utf8')); pts = (c.paths.main ?? Object.values(c.paths)[0]).track; }
+  else pts = opt('around', '').split(';').filter(Boolean).map(s => s.split(',').map(Number));
+  if (!id || !from || !to || !pts?.length) { console.log('node tools/photocheck.mjs --seed <id> --from <station> --to <station> (--corridor <id> | --around "lat,lon;...") [--n 8]'); process.exit(1); }
+  // chainage along the points, cut into n stretches; a few samples in each
+  const ch = [0]; for (let i = 1; i < pts.length; i++) ch.push(ch[i - 1] + distance(pts[i - 1], pts[i]));
+  const len = ch.at(-1), at = s => { const i = Math.max(1, ch.findIndex(c => c >= s)); const k = (s - ch[i - 1]) / ((ch[i] - ch[i - 1]) || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; };
+  const views = [], used = new Set();
+  for (let k = 0; k < n; k++) {
+    const samples = pts.length === 1 ? [pts[0]] : [0.25, 0.5, 0.75].map(f => at(len * (k + f) / n));
+    let cands = [];
+    for (const s of samples) {
+      if (inGeograph(s)) cands.push(...await geograph(s, ['railway']));
+      else cands.push(...(await panoramax(s, 300)).filter(c => c.azimuth !== null && !c.pano));
+    }
+    cands = cands.filter(c => !used.has(c.id) && nearestOn(pts, c.at) < (c.kind === 'camera' ? 120 : 250))
+      .map(c => ({ ...c, rail: (c.text.match(RAIL) ?? []).length }))
+      .sort((a, b) => b.rail - a.rail || String(b.taken).localeCompare(String(a.taken)));
+    let chosen = null;
+    for (const c of cands.slice(0, 6)) {
+      const cam = c.source === 'Geograph' ? await geographCamera(c.id.split(' ')[1]) : { at: c.at, bearing: c.azimuth, precision: 5 };
+      if (cam && nearestOn(pts, cam.at) < 300) { chosen = { c, cam }; break; }
+    }
+    if (!chosen) { console.log(`  stretch ${k + 1} of ${n}: no photograph with a known camera near the line`); continue; }
+    used.add(chosen.c.id);
+    const { c, cam } = chosen, { d, off, hits, usable, score, text, kind, rail, ...photo } = c;
+    views.push({ id: `${id}-${k + 1}`, photo, camera: { from: cam.at.map(v => Math.round(v * 1e6) / 1e6), bearing: cam.bearing, precision: cam.precision }, judged: null });
+    console.log(`  stretch ${k + 1}: ${c.id} (${c.title.slice(0, 60)}), facing ${cam.bearing}°`);
+  }
+  const data = fixedData(), old = data.journeys.find(j => j.id === id);
+  // a judgement stays with its photograph
+  for (const v of views) { const was = old?.views.find(w => w.photo.id === v.photo.id); if (was?.judged) v.judged = was.judged; }
+  const j = { id, name: opt('name', old?.name ?? id), from, to, ...(opt('control-of') ? { controlOf: opt('control-of'), kind: opt('kind', '') } : { showcase: true, kind: opt('kind', old?.kind ?? '') }), views };
+  data.journeys = [...data.journeys.filter(x => x.id !== id), j];
+  writeFileSync(FIXED, JSON.stringify(data, null, 2) + '\n');
+  console.log(`${id}: ${views.length} views written to tools/photocheck.json`);
+}
+const VERDICT = { recognisable: 'Recognisable', partly: 'Partly', not: 'Not recognisable' };
+const passes = j => j.views.length > 0 && j.views.every(v => v.judged?.verdict === 'recognisable');
+async function fixed() {
+  const data = fixedData(), pick = (opt('journey', '') || '').split(',').filter(Boolean), js = data.journeys.filter(j => !pick.length || pick.includes(j.id));
+  const vs = js.flatMap(j => j.views.map(v => ({ id: v.id, area: j.name, title: `${j.name}: ${v.photo.title}`, from: j.from, to: j.to, when: 'midday', at: { near: v.camera.from, dt: 0 }, camera: { from: v.camera.from, up: 1.6, bearing: v.camera.bearing } })));
+  const dir = join(out, 'fixed'), list = join(out, 'fixed-views.json');
+  if (!has('no-render')) { writeFileSync(list, JSON.stringify({ views: vs }, null, 1)); spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } }); }
+  const rel2 = f => f.replace(out + '/', '');
+  const pair = (j, v) => { const r = join(dir, 'current', `${v.id}.jpg`), p = v.photo; return `<div class="pair" id="${v.id}"><figure class="blink">${existsSync(r) ? `<img src="${rel2(r)}" alt="ours">` : '<div class="none">not rendered</div>'}<img class="photo" src="${esc(p.img)}" referrerpolicy="no-referrer" alt="${esc(p.title)}"></figure>
+<figure><a href="${esc(p.page)}"><img src="${esc(p.img)}" referrerpolicy="no-referrer" loading="lazy" alt="${esc(p.title)}"></a></figure>
+<figcaption><b class="v ${v.judged?.verdict ?? 'none'}">${v.judged ? VERDICT[v.judged.verdict] : 'Not judged'}</b> <code>${v.id}</code> ${esc(p.title)}${v.judged?.note ? ` · ${esc(v.judged.note)}` : ''}<br><button type="button">Blink</button> Ours from the photographer's spot (${v.camera.from.map(n => n.toFixed(5)).join(', ')}, to ${v.camera.precision} m), facing ${v.camera.bearing}°, 1.6 m up; the photograph ${p.taken ? `taken ${esc(p.taken)}` : ''}: © ${esc(p.by)}, ${esc(p.id)}, ${p.licenceUrl ? `<a href="${esc(p.licenceUrl)}">${esc(p.licence)}</a>` : esc(p.licence)}</figcaption></div>`; };
+  const sec = j => { const c = k => j.views.filter(v => v.judged?.verdict === k).length; return `<section id="${j.id}"><h2>${esc(j.name)} ${j.controlOf ? `<span class="meta">(control for ${esc(j.controlOf)}: ${esc(j.kind)})</span>` : `<span class="meta">(showcase${j.kind ? `: ${esc(j.kind)}` : ''})</span>`}</h2>
+<p class="${passes(j) ? 'pass' : 'fail'}">${passes(j) ? 'Passes: every view recognisable' : 'Not yet'} · ${c('recognisable')} recognisable, ${c('partly')} partly, ${c('not')} not, ${j.views.length - c('recognisable') - c('partly') - c('not')} not judged, of ${j.views.length}</p>${j.views.map(v => pair(j, v)).join('\n')}</section>`; };
+  const html = `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Photo check</title>
+<style>${pageTokens()}
+body{margin:0;padding:var(--s-4);background:var(--bg);color:var(--ink);font:var(--text)/1.45 var(--display)} a{color:var(--accent)} h1{font-size:var(--text-xl);margin:0} h2{font-size:var(--text-lg);margin:var(--s-5) 0 var(--s-1)}
+.meta,code{color:var(--soft);font-size:var(--text-sm)} .pass{color:var(--accent)} .fail{color:var(--soft)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);background:var(--surface);border-radius:var(--r);padding:var(--s-2);margin:0 0 var(--s-3)} .pair figcaption{grid-column:1/-1;font-size:var(--text-xs);color:var(--soft)}
+figure{margin:0;position:relative} figure img,.none{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:var(--r-sm);background:var(--surface-2)} .blink{cursor:pointer} .blink .photo{position:absolute;inset:0;opacity:0} .blink.on .photo{opacity:1}
+.v{border-radius:var(--r-sm);padding:0 var(--s-2);background:var(--surface-2)} .v.recognisable{background:var(--accent);color:var(--accent-ink)} button{font:inherit;font-size:var(--text-xs)}
+@media (max-width:600px){.pair{grid-template-columns:1fr}}
+</style>
+<script>addEventListener('click', e => { const p = e.target.closest('.pair'); if (!p) return; const b = p.querySelector('.blink'); if (e.target.matches('button')) { clearInterval(b._t); b._t = b._t ? 0 : setInterval(() => b.classList.toggle('on'), 700); } else if (e.target.closest('.blink')) b.classList.toggle('on'); });</script>
+<h1>Photo check</h1><p class="meta">${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${js.length} journeys, ${js.filter(passes).length} passing · each view is our world from where the photographer stood, beside the photograph; click ours or Blink to swap. Judgements live in tools/photocheck.json. The photographs stay with their photographers, linked, never copied into the game.</p>
+${js.map(sec).join('\n')}</html>`;
+  writeFileSync(join(out, 'index.html'), html);
+  writeFileSync(join(out, 'report.json'), JSON.stringify({ made: new Date().toISOString(), journeys: js.map(j => ({ id: j.id, name: j.name, showcase: !!j.showcase, controlOf: j.controlOf ?? null, passes: passes(j), views: j.views.map(v => ({ id: v.id, photo: v.photo.id, verdict: v.judged?.verdict ?? null })) })) }, null, 1));
+  console.log(`${js.length} journeys, ${js.filter(passes).length} passing; ${join(out, 'index.html')}`);
+}
+//   --add <journey> --photo "geograph <n>" [--replace <view id>]: fix a view on a photograph chosen by hand (the hero
+//          sight the spread missed), in place of one view or as one more
+async function add() {
+  const id = opt('add'), pid = opt('photo', ''), data = fixedData(), j = data.journeys.find(x => x.id === id);
+  if (!j || !/^geograph \d+$/.test(pid)) { console.log('node tools/photocheck.mjs --add <journey> --photo "geograph <n>" [--replace <view id>]'); process.exit(1); }
+  const cam = await geographCamera(pid.split(' ')[1]);
+  if (!cam) { console.log(`  ${pid}: its page gives no camera place or direction`); process.exit(1); }
+  const item = (await geograph(cam.at, [])).find(c => c.id === pid);
+  if (!item) { console.log(`  ${pid}: not among the photographs near its camera`); process.exit(1); }
+  const { text, kind, ...photo } = item, rep = opt('replace');
+  const v = { id: rep ?? `${id}-${j.views.length + 1}`, photo, camera: { from: cam.at.map(n => Math.round(n * 1e6) / 1e6), bearing: cam.bearing, precision: cam.precision }, judged: null };
+  j.views = rep ? j.views.map(w => w.id === rep ? v : w) : [...j.views, v];
+  writeFileSync(FIXED, JSON.stringify(data, null, 2) + '\n');
+  console.log(`${v.id}: ${pid} (${photo.title}), facing ${cam.bearing}°`);
+}
+if (has('add')) { await add(); process.exit(0); }
+if (has('seed')) { await seed(); process.exit(0); }
+if (has('fixed')) { await fixed(); process.exit(0); }
+
 const rephotos = has('rephoto') ? await rephotograph(rows) : [];
 
 // ---- the colour check (--colour): ours against the photographs, by area and season ----
