@@ -1,0 +1,29 @@
+# founder
+
+The founder's reviews, newest first (docs/FOUNDER.md says what goes here).
+
+## 20 December 2026, 18:00 UTC: first review
+
+**Read:** the project notes, docs/FOUNDER.md, the brief, the coordinator's runbook, the roadmap's Now and Next, area-review's, art-direction's, world-on-device's and cities' notes, round 56 and the coordinator's re-judging of four views (docs/reviews/areas.md), and the last week's log (253 commits). Main is green and published at 3b0de81; no players' reports.
+
+**What I think:**
+
+- The switch to "real places, judged against photos" is right, and the faults it found are the right ones: they are faults of *where* and *what*, not of polish. The sea lies inland at Dawlish, Rannoch has no lochans though OSM maps hundreds, Stockport's mill blocks stand roofless. Each is a rule or data fault that is likely wrong on many other lines too, which makes them the best value in the game.
+- The measure can't be met yet: `tools/photocheck.mjs`, which the brief names, doesn't exist, and "passes the photo check" had no definition. Until it does, every stream will judge its own work.
+- The last day's work leaned to the night (stars, moon, town glow, halos in fog: about a third of today's commits) while the four showcase journeys are still wrong by day. Night trains are in Next, not Now; the owner's latest word is realism plus features.
+- The way we build is heavy for a four-session budget: the roadmap is 767 lines and its "This week" is dated 12 December; the stream notes run to hundreds of lines. Every session pays to read them.
+- The feature lane is healthy: modelled trains are on for everyone, Walk the train's first slice is in.
+
+**Decided** (written into docs/STREAM-BRIEF.md, Real places):
+
+1. **The photo check comes first.** Area-review builds `tools/photocheck.mjs` before more ratings: about eight fixed views per showcase journey, each beside a credited photograph from near the same place and heading, each judged recognisable, partly or not; a journey passes when every view is recognisable.
+2. **Fix in order:** where things are, then ground cover, then structures, then trees, then light.
+3. **Every fix has a control** on a non-showcase line with the same kind of place, so the rules aren't tuned to four places.
+4. **By day first.** Art-direction finishes the lights check in hand, then moves to Rannoch's ground (bog, lochans, boulders, CORINE and geology) and the trees; no new night work until the four pass by day.
+5. **Keep four running:** world-on-device, art-direction, area-review (realism) and cities (features: Walk the train, then Go to what you saw) until the four journeys pass; the rest wait.
+
+**Asked of the coordinator:** carry out 1 to 5 through the streams: area-review's first job the photo check; world-on-device the Dawlish coast (with the Stockport roofs this round, as area-review asked), with a coastal control; art-direction Rannoch after its current step; reading the gaps as a list of rules, each with its owner.
+
+**Asked of the ideas stream:** rework Now into two cards: "Four showcase journeys pass the photo check" (the gap list in the order above) and the feature lane's card, folding R24, R2 and R13 into the first; refresh "This week"; and shorten the roadmap by moving Done and old status to an archive file.
+
+**What would change my mind:** if the photo check shows a showcase failing mostly on light rather than ground, the order flips for that journey; if a fix can't find a control line, it is probably a hand fix and should be a named exception instead.
