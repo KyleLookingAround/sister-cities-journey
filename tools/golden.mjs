@@ -2,7 +2,7 @@
 // references, so a change to the look shows the same day, not hours later by eye.
 //   node tools/golden.mjs [id | /pattern/ ...] [--quick] [--accept] [--no-render] [--twice] [--lines [base]] [--max-lines 3] [--jobs 1]
 // Builds nothing; run npm run build first. The views are tools/golden.json (a journey, a moment, a camera, the date, the
-// time of day and the weather, seed 1). Each is opened at 640x360 on Low (as phones draw it), the HUD hidden, jumped to its
+// time of day and the weather, seed 1 unless the view pins one with `seed`, found by tools/weather-seeds.mjs). Each is opened at 640x360 on Low (as phones draw it), the HUD hidden, jumped to its
 // moment with the journey held, the world round the camera waited for (nothing pending, the tile count steady: state,
 // not sleeps), then the page's clock held and stepped by 1/15 s a frame (window.__frameT, as tools/trailer.mjs does) so
 // the eases finish the same way, and screenshotted. Each shot is compared with its reference (tools/golden/<id>.jpg) by
@@ -83,14 +83,14 @@ async function renderAll(dir, results) {
   const server = await serveDist(dist);
   // each job its own browser: pages in one browser share its one (software) GPU process
   const launch = () => chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  /** Wait till the world round the camera has loaded: nothing pending or waiting to be built, and the tile count steady
+  /** Wait till the world round the camera has loaded: nothing pending or waiting to be built (nor the night's town glow), and the tile count steady
    *  over three looks; at most `max` ms. True if it settled. */
   const settle = async (page, max = 90000) => {
     const s0 = Date.now(); let last = -1, steady = 0;
     while (Date.now() - s0 < max) {
       const s = await page.evaluate(() => {
         const v = window.__view, w = v?.stats?.()?.world; if (!w) return { tiles: 0, busy: 0 };
-        return { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) + (v.poseKnown?.() === false ? 1 : 0) };
+        return { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) + (v.poseKnown?.() === false ? 1 : 0) + (v.stats().sky?.glowDue ? 1 : 0) };
       }).catch(() => null);
       steady = s && s.tiles === last && !s.busy ? steady + 1 : 0; last = s?.tiles ?? -1;
       if (steady >= 3) return true;
@@ -101,13 +101,13 @@ async function renderAll(dir, results) {
   /** Move the held clock on by ms and wait till a frame has been drawn with it. */
   const step = (page, ms) => page.evaluate(ms => new Promise(r => { window.__hold += ms; requestAnimationFrame(() => r()); }), ms);
   // the views that start the same (journey, date, light, weather) share a page
-  const setupOf = v => JSON.stringify({ from: v.from, to: v.to, way: v.way ?? null, tier: v.tier ?? null, run: v.run ?? null, depart: v.depart ?? null, walkIn: !!v.at?.walkIn, date: v.date ?? '2026-11-28', when: v.when ?? 'midday', weather: v.weather ?? 'clear' });
+  const setupOf = v => JSON.stringify({ from: v.from, to: v.to, way: v.way ?? null, tier: v.tier ?? null, run: v.run ?? null, depart: v.depart ?? null, walkIn: !!v.at?.walkIn, date: v.date ?? '2026-11-28', when: v.when ?? 'midday', weather: v.weather ?? 'clear', seed: v.seed ?? 1 });
   const renderGroup = async (browser, key) => {
     const cfg = JSON.parse(key), group = views.filter(v => setupOf(v) === key).map(resolve);
     console.log(`${cfg.from} → ${cfg.to} (${cfg.date}, ${cfg.when}, ${cfg.weather}${cfg.tier !== null ? `, tier ${cfg.tier}` : ''}): ${group.map(v => v.id).join(', ')}`);
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await ctx.addInitScript(a => {
-      window.__seed = 1; window.__stillLook = true; window.__walkIn = !!a.walkIn; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
+      window.__seed = a.seed; window.__stillLook = true; window.__walkIn = !!a.walkIn; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.tier !== null) window.__tier = a.tier;
       try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false, sound: false, hintSeen: true })); } catch {}
       // the clock: real time while a view is set up, then held at window.__hold and moved on only by the tool

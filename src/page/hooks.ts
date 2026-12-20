@@ -142,6 +142,22 @@ export function installHooks(pg: Page): void {
     /** The player's own figure and whether it was drawn (for the checks). */
     avatar: () => ({ drawn: !!pg.people?.me && pg.people.group.visible, where: pg.avatar.entry.where, u: pg.avatar.entry.u, v: pg.avatar.entry.v, y: pg.avatar.entry.y ?? null, sit: pg.avatar.entry.sit, seat: pg.avatar.entry.seat, cam: pg.camera.position.toArray(), h: pg.onRail() ? pg.snap.pax.h : pg.legs.pax.h, count: pg.people?.drawn ?? 0 }),
     /** The tunnel round the train (src/render/line/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
+    /** What the world and the line draw over the journey's rails within r m of chainage s, every 4 m: anything from 0.4 m
+     *  over the rail to `clear` m over it (a road deck, a beam, a roof) by name, at its height over the rail (the
+     *  junctions group: Preston's Fishergate deck once crossed the sleeper's coach, 20 December). The wires and the
+     *  overhead line's own steel, set over the train by design, are left out. */
+    gauge: (s: number, r: number, clear = 4.8): { n: number; hits: { s: number; y: number; name: string }[] } => {
+      const roots = pg.scene.children.filter(o => o.name === 'world' || o.name === 'line'), ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), hits: { s: number; y: number; name: string }[] = [];
+      const skip = (o: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (/^(wires|ole|mast|portal-ole)/.test(p.name)) return true; return false; };
+      let n = 0;
+      for (let q = Math.max(0, s - r); q <= Math.min(pg.j.track.length, s + r); q += 4) {
+        const p = pg.j.track.at(q), y0 = pg.ground.railLevel(p.x, p.z); if (!Number.isFinite(y0)) continue;
+        n++; ray.set(new THREE.Vector3(p.x, y0 + 0.4, p.z), up); ray.far = clear - 0.4; ray.camera = pg.camera;
+        const h = ray.intersectObjects(roots, true).find(i => i.object.visible && !skip(i.object));
+        if (h) hits.push({ s: Math.round(q), y: Math.round((h.point.y - y0) * 10) / 10, name: `${h.object.parent?.name ?? ''}/${h.object.name}` });
+      }
+      return { n, hits };
+    },
     /** The world squares drawn now (src/render/world.ts; tools/checks/order.mjs). */
     squares: (): string[] => pg.world?.drawn() ?? [],
     /** The trees within r m of chainage s on the journey's line whose base stands more than `over` m off the ground as
@@ -186,7 +202,7 @@ export function installHooks(pg: Page): void {
     lineInventory: () => pg.lineRoot ? lineInventory(pg.lineRoot) : null,
     lineOwners: (claim = false) => pg.lineRoot ? lineOwners(pg.lineRoot, claim) : null,
     frame: () => ({ id: pg.frameNow, origin: { ...pg.route.origin }, swapping: !!pg.swapping, lineBuilt: !!pg.lineRoot }),
-    stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
+    stats: () => ({ calls: pg.renderer.info.render.calls, triangles: pg.renderer.info.render.triangles, world: pg.world?.stats() ?? null, sky: { glowDue: pg.sky.glowDue }, traffic: { calls: pg.traffic.drawn, triangles: pg.traffic.tris } }),
     /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
     /** Each renderer system's budget: ms a frame, and its draw calls and triangles (src/render/system.ts). */
     systems: () => pg.systems.report(perfReport(pg.scene, pg.camera, pg.parts.sun.castShadow ? pg.parts.sun.shadow.camera : null)),

@@ -84,8 +84,7 @@ Older, not checked again since:
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
-- The Landwasser gorge's right side carved into a walled plateau that hides the viaduct's far end (since 25114db8; albula-landwasser-seat, -along, -high, -rain held on their 18 December references) (round 54): world-on-device.
-- Two views still differing between runs with the same camera (Stockport's subway: the corridor's turn and floor joints; Reddish viaduct from the seat: the window frame against the view) (round 54): world-on-device.
+- The Schmitten approach to the Landwasser in a cutting up to 20 m deep, its top a pale ledge across the slope from above, where the real line runs on a shelf with low walls (round 55): world-on-device, a softening.
 
 ## Suggestions
 
