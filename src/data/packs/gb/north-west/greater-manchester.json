@@ -35,7 +35,8 @@
       "phrase": 1.4
     }
   },
-  "build": {"colour": {"doors": ["#1c1f24", "#2c5d8a", "#2f5d3a", "#a32a2a"]}},
+  "build": {
+    "bridges": { "road": "brick", "rail": "brick" },"colour": {"doors": ["#1c1f24", "#2c5d8a", "#2f5d3a", "#a32a2a"]}},
   "grade": {"warmth": -0.25},
   "items": [
     {"kind": "travel", "name": "Manchester", "motif": "bee", "palette": ["#f4e9d0", "#f2b705", "#1d1d1b", "#c7d4e0"], "text": "the worker bee", "note": "The worker bee, Manchester's symbol, as a plain shape."},

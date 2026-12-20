@@ -922,6 +922,8 @@ function featuresOf(c) {
       const nm = named ?? mb?.tags?.['bridge:name'] ?? mb?.tags?.name ?? (names.length ? (isVia ? `Viaduct over ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}` : `Bridge over ${names.slice(0, 2).join(' and ')}`) : isVia ? 'Viaduct' : 'Underbridge');
       const detail = { crosses: names.join('; ') || 'nothing OSM marks', length: Math.round(len), osmBridge: r.w.tags.bridge };
       if (mb?.tags?.ref) detail.ref = mb.tags.ref; if (mb?.tags?.['bridge:structure']) detail.structure = mb.tags['bridge:structure'];
+      // what it's built of, from the track's way or the bridge's outline (src/render/line/landmarks.ts bridgeMat)
+      const material = r.w.tags['bridge:material'] ?? r.w.tags.material ?? mb?.tags?.['bridge:material'] ?? mb?.tags?.material; if (material) detail.material = material;
       // its height over what it crosses, where OSM has it on the track's way or the bridge's outline (the page carves the
       // valley under a high bridge to it: a coarse terrain model fills a gorge)
       { const h = parseFloat(r.w.tags.height ?? r.w.tags['bridge:height'] ?? mb?.tags?.height ?? ''); if (h > 3 && h < 150) detail.height = h; }
@@ -955,7 +957,8 @@ function featuresOf(c) {
       const name = mb?.tags?.['bridge:name'] ?? (top.tags.name ? `${top.tags.name} bridge` : top.tags.railway ? 'Railway bridge' : rank(top) >= 9 ? 'Footbridge' : 'Road bridge');
       const widths = g.cs.map(x => +(x.w.tags.width ?? (rank(x.w) >= 9 ? 3 : 8))), half = Math.max(...widths.map(v => Number.isFinite(v) ? v : 8)) / 2, mid = (g.s0 + g.s1) / 2;
       const f = { id: `over-${Math.round(mid)}`, kind: 'overbridge', name, from: Math.max(0, Math.round(g.s0 - half)), to: Math.min(Math.round(L), Math.round(g.s1 + half)),
-        detail: { carries: roads.join('; '), deck: Math.round(g.s1 - g.s0 + 2 * half), highway: top.tags.highway ?? top.tags.railway ?? '', ...(mb?.tags?.['bridge:structure'] ? { structure: mb.tags['bridge:structure'] } : {}) },
+        detail: { carries: roads.join('; '), deck: Math.round(g.s1 - g.s0 + 2 * half), highway: top.tags.highway ?? top.tags.railway ?? '', ...(mb?.tags?.['bridge:structure'] ? { structure: mb.tags['bridge:structure'] } : {}),
+          ...((top.tags['bridge:material'] ?? mb?.tags?.['bridge:material'] ?? mb?.tags?.material) ? { material: top.tags['bridge:material'] ?? mb?.tags?.['bridge:material'] ?? mb?.tags?.material } : {}) },
         path: clipLL(top, 40), osm: `way/${top.id}`,
         note: `${src}: ${g.cs.length} bridged way${g.cs.length > 1 ? 's' : ''} over the train's track (${[...new Set(g.cs.map(x => x.w.id))].join(', ')})${mb ? `, in the bridge outline way ${mb.id}` : ''}; its depth along the line from their widths (OSM's width, or 8 m a road and 3 m a path).` };
       if (mb) f.outline = ringOf(mb).map(p => ll(p.x, p.z));

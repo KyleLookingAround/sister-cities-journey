@@ -78,6 +78,12 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **Bridges' materials**: the map's first (`material` or `bridge:material`, which the line's builder now keeps), else the
+  region's style pack's for the kind of bridge (`build.bridges`: Scotland's and the North West's road and rail bridges
+  stone, Greater Manchester's brick, England's brick), else brick (src/render/line/landmarks.ts `bridgeMat`). A road
+  over the line is an arch where the map says arch or masonry, or says nothing and it's a minor road (Britain's mostly
+  are), in the region's masonry; a main road's, or a beam the map names, is concrete (`--map-bridge-concrete`). Stone,
+  concrete and brick each have their arches' insides in deep shade.
 - **Brick**: a deep, dull red-brown (`--map-brick`, sooty mortar), each course a touch lighter or darker than the next
   and a few bricks burnt dark (src/render/line/linekit.ts brickTex); on the viaducts and mills, soot and rain streaks
   running down in narrow bands and broad patches pier to pier, laid in the world's own place so they never repeat with
