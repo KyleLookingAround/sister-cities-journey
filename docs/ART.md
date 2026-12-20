@@ -82,7 +82,8 @@ The ground is the lower half of most frames, so it carries the most weight.
   and a few bricks burnt dark (src/render/line/linekit.ts brickTex); on the viaducts and mills, soot and rain streaks
   running down in narrow bands and broad patches pier to pier, laid in the world's own place so they never repeat with
   the texture, and the soffits and recesses in deep shade, a little warm light thrown back from the valley floor
-  (src/render/line/landmarks.ts `bounced`). Still to come: a string course and parapet line along the top.
+  (src/render/line/landmarks.ts `bounced`); an arch's insides (its barrel and the piers' inner faces) drawn apart, with
+  an eighth of the sun and a third of the sky, so the arches read as deep shade, darkest at the crown. Still to come: a string course and parapet line along the top.
 - **Sunbeams**: with the sun low (from just under the horizon to about 12 degrees up), broad shafts of light and shadow
   fan out from it, about 22 with gaps between and a finer flicker, drifting slowly; strongest through broken cloud, faint
   in a clear sky's haze, none under a full deck (`RAYS_GLSL`, src/render/materials.ts, `SURFACE.rays`). Drawn in the sky
