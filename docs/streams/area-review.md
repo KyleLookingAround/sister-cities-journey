@@ -1,5 +1,41 @@
 # area-review
 
+## State at the close (20 December, evening: the owner's restart)
+
+**Landed today** (on the coordinator's branch): rounds 53 to 56. Those include the Landwasser judged against reality, the night views with the glow, the Albula winter wall, Preston's night views, and the camera's facing and place kept with each golden reference.
+
+**Pushed on stream/area-review, not landed yet:**
+- The photo check, `tools/photocheck.mjs`:
+  - the near-golden mode;
+  - the fixed views (`--seed`, `--add`, `--fixed`) and their judgements in `tools/photocheck.json`;
+  - rephotography, the colour check and the aerial check, written but not yet run end to end.
+- The hooks it needs: `window.__view.camera()` with lat/lon, `poseFrom` and `poseDown`.
+- The first judgement: 41 views on 8 journeys, none passing (docs/reviews/areas.md, "The photo check, first judgement").
+- Ratings: three lines down to 3 (Dawlish, Paddington, the West Highland), and Stockport–Piccadilly off the Iconic list (round 57).
+- Four golden views taken in round 57.
+- The Check state is recorded in the closing message to the coordinator (`node tools/green.mjs <head>`).
+
+**Next jobs, in order:**
+1. Rerun the photo check when the sea wall (world-on-device 5c03346, earlier ae27afb) and art-direction's moor (0925ad27) land: `node tools/photocheck.mjs --fixed`, judge again in `tools/photocheck.json`, and send the counts to the coordinator and the founder (session_01T2czAFmQVLAMBypiTBnywD).
+2. Raise Stockport–Piccadilly again when Weir Mill's roof (fddcd31) lands and its views pass. Then the line goes back to 4, and the journey to 4.5 and Iconic, if its views pass against the photographs.
+3. Run the extensions end to end: `--rephoto`, `--colour` (set its thresholds from the spread) and `--aerial` (for the Albula, swisstopo; confirm each orthophoto's licence on first use, docs/DATA.md).
+4. Fix the two faults in the check: albula-2 renders black (inside a hill), and control-gastein-3 renders from under the ground (`poseFrom` on a tier 0 square whose heights aren't in).
+5. Ask art-direction about nightjet-orvieto-dawn and simplon-lagoon-viaduct (round 57, held), then take or report them.
+6. Ride a December Caledonian night (`?date=`) for the lights check's stars, dark line and name boards. Re-ride Gare de Lyon–Lausanne for the Jura canopy.
+
+**Open questions:**
+- Outside Great Britain the photographs are thin: Panoramax gave 3 of 8 views on the Albula and 1 of 4 in the Gastein valley.
+  - Mapillary is declined.
+  - Geotagged Wikimedia Commons photographs are owner-approved as a reference. They weren't tried here: the coordinator's container got HTTP 429, and that isn't to be worked round.
+
+**For a fresh session:**
+- Round rules: rate against real photographs, not the last reference; each round starts with the four showcase journeys (below).
+- Every fix gets a control in `tools/photocheck.json`.
+- Long runs:
+  - Long golden and photo runs take 15 to 50 minutes; start them with `setsid nohup … & disown`, since the container restarts now and then.
+  - Build before a run (the hooks are in the page). Never rebuild `dist/` while a run is using it.
+- Probes in /tmp are gone after a restart.
+
 ## Status
 
 Twenty-four rounds done (29 November to 7 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the

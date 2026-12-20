@@ -1143,3 +1143,14 @@ No journey passes against the real place. What's missing, in order of how often:
 - **Weir Mill** stands roofless in front of Stockport Viaduct (fixed in world-on-device's fddcd31, not landed yet).
 
 Faults in the check itself: Albula-2 renders black (inside a hill), and the Gastein view renders from under the ground. Outside Great Britain the photographs are thin: Panoramax gave 3 views of 8 on the Albula and 1 of 4 in the Gastein valley, mostly dashcam pictures of roads.
+
+## Round 57 (20 December, 18:05): Stockport off the Iconic list, the weather's new frost and snow
+
+- **Stockport–Piccadilly:** Weir Mill's roof (world-on-device's fddcd31) wasn't on the coordinator's branch at 18:05, so the line goes 4 → 3.5 and the journey 4.5 → 4, off the Iconic list, with its hero check false (the founder: no hold). It comes back when the roof lands and the viaduct's views pass against real photographs.
+- **Golden run on 0b7fff87** (art-direction's grey town glow and sky glow ending at −12°, the frost and snow by climate, 103b039d; world-on-device's steady Preston track, 3b0de815): 62 same, 25 slight, 7 changed of 94. The changes are the day's weather draws under the new climate:
+  - **nightjet-la-fornace** (a May morning): it had snow on the ground, and now it's green and brown, as a May morning in Umbria should be. Taken.
+  - **caledonian-spean-viaduct** (late December): snow on the glen now, which fits the Highlands then. Taken.
+  - **lyria-jura-champvans:** snow under the Jura's trees in December. Taken.
+  - **stk-night-along:** a grey frost on the ground on a winter night. Taken.
+  - **Held, to check with art-direction:** nightjet-orvieto-dawn (a May dawn whose grass greys as if frosted) and simplon-lagoon-viaduct (the lagoon's banks grey). fuerth-hbf is 8% off with no difference I can see, likely load timing.
+  - **caledonian-preston-night:** the same as its reference now, so world-on-device's fix holds.
