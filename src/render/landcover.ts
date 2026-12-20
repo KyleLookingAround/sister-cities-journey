@@ -26,6 +26,8 @@ function load(key: string): void {
     for (let i = 0; i < px.length; i++) px[i] = rgba[i * 4]!;
     tiles.set(key, px); loaded++;
   };
+  // a tile that won't load counts as known and empty (class 0), so nothing waits on it
+  img.onerror = () => { tiles.set(key, new Uint8Array(256 * 256)); loaded++; };
   img.src = `${base}landcover/${key}.png`;
 }
 
