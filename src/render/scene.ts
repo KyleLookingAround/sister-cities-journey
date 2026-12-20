@@ -108,7 +108,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     // the key: the sun, warm and weaker the lower it is, mostly lost under cloud; once it's down, a faint cool moon
     // from high in the opposite sky (so nothing is lit from under the ground)
     // (the region's sun: harder in the south, softer in the north; src/render/regionlook.ts, the packs' grade.sun)
-    const sunI = 2.8 * look.sun * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.36 * night * (1 - 0.6 * cloud);
+    // (each fades to nothing at the hand-over, the sun just over the horizon, so the key never steps in strength or way)
+    const sunI = 2.8 * look.sun * Math.min(1, Math.max(0, el - 0.01) * 5.3) * daylight * (1 - 0.85 * cloud);
+    const moonI = 0.36 * night * (1 - 0.6 * cloud) * Math.min(1, Math.max(0, (0.01 - dir.y) / 0.06));
     if (dir.y > 0.01) { key.copy(dir); sun.color.copy(low).lerp(high, Math.min(1, el * 4.5)); sun.intensity = sunI; }
     else { key.set(-dir.x, 0.75, -dir.z).normalize(); sun.color.copy(moon); sun.intensity = moonI; }
     // the fill: the sky's light, greyer and a touch stronger under cloud, blue and dim (but there) after dark

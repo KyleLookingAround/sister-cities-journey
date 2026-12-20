@@ -78,6 +78,12 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **The moon**: where it really is and how much of it is lit (`moonVector`, src/sim/sun.ts, a low-precision orbit good to
+  about a degree), a disc the sun's size lit on the side towards the sun (`--map-moon-disc`), pale by day, gone behind
+  cloud; up and full, it washes out the faint stars as a town's glow does. The night's key light stays the soft cool
+  "moon" from high in the sky opposite the sun whatever the phase, so a new-moon night still reads.
+- **Sunrise and sunset without a step**: the key light hands over from the moon to the sun just over the horizon, each
+  fading to nothing at the hand-over (src/render/scene.ts setSun), so it never jumps in strength or way.
 - **Lights in fog and rain**: the halos round lamps and the pools under street lamps are drawn without the scene's fog,
   so they take the fog's reach themselves (`AIR`, src/render/scene.ts, set by the weather): nothing glows through fog
   from beyond where the fog hides a wall, and in fog or rain a lamp's halo spreads wider, softer and shows nearer.
