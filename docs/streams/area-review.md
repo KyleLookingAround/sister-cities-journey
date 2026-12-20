@@ -28,6 +28,11 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
    either is passed in daylight on its side in May and December.
 4. The map: answer what other streams write here that they want it to answer.
 
+## Judged against real photographs (the owner's plan, 20 December; docs/STREAM-BRIEF.md)
+
+- Ratings are set against real photographs of the place (`node tools/photocheck.mjs`: Geograph, Panoramax), not against the last reference. Ratings will fall, and the Iconic list holds only what passes against the real place.
+- Each round starts with the four showcase journeys: Stockport–Piccadilly, Exeter–Plymouth by Dawlish, the West Highland over Rannoch, and the Albula. The summary says which pass against the photographs and what's left for each.
+
 ## The lights check (for iconic, the coordinator's definition, 19 December)
 
 A journey's `lights` check is met when, ridden on the phone profile at night, all six hold:
