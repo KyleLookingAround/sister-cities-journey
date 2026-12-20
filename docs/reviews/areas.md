@@ -1092,3 +1092,18 @@ Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The me
 - **Known gap:** at Crewe the berth faces away from platform 11 (the coordinator is routing it).
 - **The 16× rides of the whole night on both sleepers** are running, for the full check.
 
+
+## Round 56 (20 December, 12:05): the night rides, the Toua wall, the fog closing in
+
+- **Golden run on 16e1f18a** (art-direction's thick fog closing in nearer 68a543aa and the moon from the berth; cities' walk down a sleeper's corridor; tier 0's retaining walls where formations stack ed1ccd63, the level cache e8ac38f and darker wood floors 313a8af1): 65 same, 26 slight, 2 changed of 93.
+  - **albula-winter-along:** the dark streaked face under the line at the Toua mouth is now a straight retaining wall. Taken.
+  - **caledonian-preston-night:** 8% from the reference it took last round (the screen's picture, a tree and a lamp left of it), but rendered again it's within 1%. It varies with load timing, so the reference stays.
+  - **rev-stockport-night-fog:** the same as the reference art-direction took with the fix: the far block fades into the fog and the near flats only dim, so the doubt about point 5 is answered.
+  - The slight ones are trees, passengers and water by a few percent; nothing new to see.
+- **The 16× night rides, the night halves** (the Caledonian from Euston at 23:00 to about 04:45 so far; the Nightjet from München at 22:00 to 06:34, when a screenshot timed out under load):
+  - **The Caledonian's date is midsummer.** The page sets a journey's date to the best time to visit, and for Fort William that's June, so the sky never goes dark: a lavender glow in the north all night, as it really is in Scotland then. The dark open line and the stars (point 1) can't be judged on it. A night in December (?date=) is needed.
+  - **Towns (point 2):** both sleepers pass lit windows and lamps at Watford, Stafford and Warrington; at Rosenheim, Bad Hofgastein, Rothenthurn and Casarsa. Some house rows in the Borders show only a window or two.
+  - **Night calls (point 3):** platforms are lit at Euston, Schwarzach-St. Veit and Pontebba, but no name board falls in the window in any shot; at Schwarzach the window faced a wall. Not judged yet.
+  - **Doubt, a pink band in the Alps at 1–3 am:** above the Gastein valley and at Villach the horizon keeps a magenta band through the small hours. It may be the towns' glow, but it reads as a dusk that never ends. Asked art-direction.
+  - **Not lights:** treetops without trunks float over the land near Tring and Kilsby, and as a row of mushroom shapes on the skyline at Caldercruix at dawn.
+  - The morning halves (dawn, point 4) follow. **The lights check stays unmet on both sleepers** until they and a December Caledonian night are judged.
