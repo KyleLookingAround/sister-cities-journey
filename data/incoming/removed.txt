@@ -1,0 +1,7 @@
+network/skeleton/regions/fr-alpes-maritimes-2.json
+network/skeleton/regions/fr-gironde-2.json
+network/skeleton/regions/fr-loir-et-cher.json
+network/skeleton/regions/fr-paris-5.json
+network/skeleton/regions/fr-tarn.json
+network/skeleton/regions/jp-tokyo-5.json
+network/skeleton/regions/us-new-york-4.json
