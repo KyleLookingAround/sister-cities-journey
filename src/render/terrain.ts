@@ -237,14 +237,20 @@ const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u 
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
 /** m between the samples of a high bridge's track for its valley (Formation's gorges). */
 const GORGE_STEP = 5;
+/** A high bridge's valley walls rise on past the rail towards its rim, to GORGE_RIM times its height over the rail at
+ *  the edge (20 December: capped at the rail's level, the bowl cut the slopes above the line down to a shelf at track
+ *  height ending in a sheer wall, and a slot up the hill at the Landwasser's Schmitten abutment). */
+const GORGE_RIM = 1;
 /** m from a bridge's end within which a tunnel's mouth has no cutting (Formation: the bridge meets the hill's face). */
 const MOUTH_BRIDGE = 30;
 /** m either side of a bore's line, and over its rail, that a high bridge's valley or river leaves the hill (Formation.cut). */
 const BORE_HALF = 7, BORE_KEEP = 8;  // (and a bridge-fed mouth's face, raised to BORE_KEEP: the Landwasser Tunnel's)
-/** A high bridge's river (Formation's channels): its walls rise CHANNEL_SLOPE m a metre out from the water (about 60
- *  degrees, rock by crags), within CHANNEL_OUT m of it; it runs CHANNEL_ALONG times the span up and down the river from
+/** A high bridge's river (Formation's channels): its walls rise CHANNEL_SLOPE m a metre out from the water (about 48
+ *  degrees: 20 December, at 60 they left the coarse model's fill as a flat shelf at track height over a sheer drop),
+ *  and CHANNEL_END m a metre beyond the bridge's ends (past its abutments it narrows into the hill, never a straight
+ *  cliff along them), within CHANNEL_OUT m of it; it runs CHANNEL_ALONG times the span up and down the river from
  *  the crossing (at least CHANNEL_MIN m, at most CHANNEL_MAX), its floor rising out of the ground over the last half. */
-const CHANNEL_SLOPE = 1.7, CHANNEL_OUT = 90, CHANNEL_ALONG = 2, CHANNEL_MIN = 120, CHANNEL_MAX = 400;
+const CHANNEL_SLOPE = 1.1, CHANNEL_END = 2, CHANNEL_OUT = 90, CHANNEL_ALONG = 2, CHANNEL_MIN = 120, CHANNEL_MAX = 400;
 /** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
  *  as far as CUT_REACH m from the track. */
 const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
@@ -533,27 +539,27 @@ export class Formation {
     const wl = this.wcells.has(key) ? this.waterLevel(key, x, z) : NaN;
     if (wl < v) v = wl;
     else if (wl - v < RAISE_FULL + RAISE_FADE) { const d = wl - v; v += d <= RAISE_FULL ? d : RAISE_FULL * (1 - smooth((d - RAISE_FULL) / RAISE_FADE)); }
-    // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
-    // ends and `wide` m to each side; only ever lowers the ground
+    // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up through the rail towards the
+    // span's ends and `wide` m to each side, on to GORGE_RIM times the height over it at the edge; only ever lowers the ground
     const gl = this.gcells.get(key);
     if (gl) for (const id of gl) {
       if (!this.between(this.gspan, id, x, z)) continue;
       const G = this.gorges[id]!, P = G.pts; let best = Infinity, bk = 0;
       for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
       const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
-      const rail = this.rail.level(x, z), floor = rail - G.h, shape = Math.max(u ** 3, (o / G.wide) ** 2);
-      v = Math.min(v, floor + (rail - floor) * shape);
+      const rail = this.rail.level(x, z), shape = Math.max(u ** 3, (o / G.wide) ** 2);
+      v = Math.min(v, rail - G.h + G.h * shape * (1 + GORGE_RIM * shape ** 4));
     }
     // a high bridge's river: a channel with steep walls along the water, its floor the bridge's height below the rail,
     // rising out of the ground over the far half of its reach; only ever lowers the ground
     const cl = this.ccells.get(key);
     if (cl) for (const id of cl) {
-      if (!this.between(this.cspan, id, x, z)) continue;
+      const past = this.past(this.cspan, id, x, z);
       const C = this.channels[id]!, P = C.pts; let best = Infinity, bk = 0;
       for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
       const o = Math.sqrt(best); if (o >= CHANNEL_OUT) continue;
       const u = Math.abs(C.along[bk / 2]!) / C.reach, rise = u <= 0.5 ? 0 : ((u - 0.5) / 0.5) ** 2 * C.h * 1.5;
-      v = Math.min(v, this.rail.level(C.mx, C.mz) - C.h + rise + o * CHANNEL_SLOPE);
+      v = Math.min(v, this.rail.level(C.mx, C.mz) - C.h + rise + o * CHANNEL_SLOPE + past * CHANNEL_END);
     }
     // (over a bore, a high bridge's valley or river leaves the hill BORE_KEEP over the rail: cut away, the Landwasser
     // Tunnel's lining stood bare in the cliff at the viaduct's end, 20 December)
@@ -587,6 +593,11 @@ export class Formation {
     return out;
   }
   /** Whether (x, z) lies between a high bridge's abutments (its ends, span id in `ends`), as seen along its track. */
+  /** How far (m) beyond a high bridge's abutments (x, z) lies, as seen along its track: 0 between them. */
+  private past(ends: number[], id: number, x: number, z: number): number {
+    const ax = ends[id * 4]!, az = ends[id * 4 + 1]!, ex = ends[id * 4 + 2]! - ax, ez = ends[id * 4 + 3]! - az, l = Math.hypot(ex, ez) || 1e-9, t = ((x - ax) * ex + (z - az) * ez) / l;
+    return t < 0 ? -t : t > l ? t - l : 0;
+  }
   private between(ends: number[], id: number, x: number, z: number): boolean {
     const ax = ends[id * 4]!, az = ends[id * 4 + 1]!, ex = ends[id * 4 + 2]! - ax, ez = ends[id * 4 + 3]! - az, t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9);
     return t >= 0 && t <= 1;
