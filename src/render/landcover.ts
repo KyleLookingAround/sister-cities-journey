@@ -7,8 +7,6 @@
 import * as THREE from 'three';
 import TABLE from '../data/landcover.json';
 
-/** The classes by name, as numbered in src/data/landcover.json. */
-export const LAND = Object.fromEntries(TABLE.classes.map(c => [c.name, c.id])) as Record<string, number>;
 const Z = TABLE.zoom, N = 2 ** Z, listed = new Set(TABLE.tiles);
 const tiles = new Map<string, Uint8Array | null>();   // null: asked, not in yet (or failed)
 let loaded = 0;
@@ -40,7 +38,7 @@ function where(lat: number, lon: number): { key: string; i: number } | null {
   return { key, i: py * 256 + px };
 }
 
-/** The ground's class at a point (LAND: 0 none, 1 moor, 2 bog, 3 rock, 4 sparse, 5 sand, 6 grassland, 7 vineyard); 0
+/** The ground's class at a point (src/data/landcover.json's numbers: 0 none, 1 moor, 2 bog, 3 rock, 4 sparse, 5 sand, 6 grassland, 7 vineyard); 0
  *  until its tile is in. Asking starts its tile loading. */
 export function landClassAt(lat: number, lon: number): number {
   const w = where(lat, lon); if (!w) return 0;
@@ -48,12 +46,6 @@ export function landClassAt(lat: number, lon: number): number {
   return t ? t[w.i]! & 7 : 0;
 }
 
-/** Whether the class at a point is known yet: its tile is in, or there is none to wait for. Asking starts it loading. */
-export function landClassReady(lat: number, lon: number): boolean {
-  const w = where(lat, lon); if (!w) return true;
-  const t = tiles.get(w.key); if (t === undefined) load(w.key);
-  return !!t;
-}
 
 /** The classes round the camera as a texture for the ground's shader (src/render/terrain.ts moorland): LAND_CELLS
  *  texels a side, LAND_CELL m each, one byte (the class) a texel, its corner and size in the world's metres in LAND_AT

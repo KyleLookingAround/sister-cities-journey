@@ -1,5 +1,48 @@
 # art-direction
 
+## Where things stand (20 December 2026, closing for the owner's restart)
+
+**Landed today** (on the coordinator's branch): far towns as points of light, the eight sleeper night views and the town
+glow from NASA Black Marble (c9e81260); the stars from the Yale catalogue, washed out over towns; lamp halos and pools
+lost in fog and softened in rain; a softer town glow (911495e4); the moon in its real place and phase, and the key light
+handed from moon to sun without a step (614d437c); the moon view, Preston's night references with its shed, thick fog
+closing in nearer (b9722c70, 16e1f18a); sunbeams from a low sun (e2c08a9f); seeds pinned in golden views and
+tools/weather-seeds.mjs, nightjet-orvieto-sunbeams (a4510fe8); the town glow a warm grey and the sky's glow towards the
+sun ended once it's well down (27cb26c9); no rain in tunnels; frost and snow kept off mild summer nights and mornings in
+the hills (94217411).
+
+**Pushed, not landed** (stream/art-direction, all in one Check at the head, 99bd1029, run started 20 December evening):
+29fce85f brick weathered (duller red-brown, per-course variation, world-space streaks, dark soffits); 0925ad27 the moor
+tawny with heather, rust bracken and peat hags; c7add33a the arches' insides in deep shade (`inner`/`innerStone` kit);
+81178d46 CORINE's classes into tiles (tools/landcover.mjs, src/data/landcover.json, public/landcover/, 20 tiles for the
+four showcase areas and the Hope Valley; reader src/render/landcover.ts: landClassAt and followLand; `LAND` and `landClassReady` taken out until world-on-device's moor scatter uses them, knip refusing unused exports); 03afd4fb moor, bog, rock and sparse ground laid
+by CORINE's class in the terrain shader (a class texture round the camera, `followLand` in src/page/loop.ts); 8c6b4ed8
+bridges in the map's material, else the region's (`bridgeMat` in landmarks.ts; Scotland's and the North West's packs
+stone, Greater Manchester brick; a minor road's overbridge an arch, a main road's concrete; tools/line/core.mjs now keeps
+OSM's bridge material); 99bd1029 a land cover tile that won't load counts as known and empty. Check it with
+`node tools/green.mjs 99bd102`; if red, the earlier flakes were ride's coach fade and fetch's Dawlish timing (both
+passed on re-run). The golden references for the bridge and moor change (Stockport, the Albula, the Caledonian, the West
+Highland, Glenfinnan) may still want retaking: run `node tools/golden.mjs '/stk-|rev-|glenfinnan|hope|albula|caledonian|west-highland|gwml/' --accept`
+after a build and commit the pictures. World-on-device's bog pools and boulders (src/render/world/moor.ts) wait on
+81178d46 landing; tell them when it does.
+
+**Next, in order** (the founder's: by day first, no night work until the four showcase journeys pass the photo check):
+1. Rannoch's ground: geology (BGS 1:625k for GB, EGDI elsewhere, its licence to confirm) into the tiles' high 4 bits,
+   rock colour by lithology in cliffs, cuttings and scree; with a moor control (the Hope Valley, or Settle–Carlisle's
+   Dales, which read tawny already). Europe-wide CORINE tiles need hosting (about 5,000 at z9): the coordinator's call.
+2. Bridge materials, checked against area-review's controls (tools/photocheck.json on stream/area-review:
+   control-mallaig-coast, control-settle-carlisle-moor). Glenfinnan reads grey stone; concrete needs fort-william-mallaig
+   rebuilt (nobody has the rebuild; cities is the feature lane). The B6259 bridge near Garsdale (54.368, -2.349) drew no
+   bridge at all, the road crossing at the track's level: find out why (skipton-carlisle's over-63648).
+3. Trees: the lollipop look (crowns merging into masses, trunks hidden, fewer bare trees outside winter).
+4. Overhead wires: gantries dense and tall against the sky at Stockport and Paddington.
+
+**Open questions:** Rannoch's ground reads dark olive in November's low midday light whatever its colour (pure moor
+grass renders so); that's the light, last in the founder's order. A low sun reads as full daylight blue at 2° up
+(nightjet-orvieto-sunbeams): a grade question. Queued for slice-polish (Found, below): Stockport Viaduct's piers and
+arches by rule, and its string course and parapet. The lights check stays unmet until area-review judges a December
+Caledonian night; the berth facing away from the platform at Crewe and Schwarzach-St. Veit is with the coordinator.
+
 ## Status
 
 The look's target is written down in docs/ART.md. Live on main (stage 1):
