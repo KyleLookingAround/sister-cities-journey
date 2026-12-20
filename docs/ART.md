@@ -82,6 +82,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   60 km (NASA Black Marble, `src/render/townglow.ts`, 32 directions, worked out again every couple of km), its light
   falling off a little faster than its distance: a city's dome plain from 30 km, nothing over an empty moor; higher and
   broader under cloud, lit from beneath (`--map-town-glow`).
+- **Stars**: the Yale Bright Star Catalogue to magnitude 5.5, one points draw on the sky dome, turned by the sidereal time for
+  the place and the moment (`siderealAngle`, src/sim/sun.ts), so the constellations are where they really are. They come out
+  from the end of civil twilight, the faintest last, all of them by astronomical dark; gone behind cloud, hidden by hills and
+  buildings, tinted by colour index (`--map-star-blue`, `-white`, `-red`). Washed out over towns by the glow overhead (Black Marble within 12 km), a city centre showing only the brightest; not yet dimmed by the moon.
 - **Warmth by season**: a region's warm or cool grade (`grade.warmth`) is all there in midsummer and half in midwinter: a
   Languedoc January is clear and pale, not golden, and the low winter sun warms the light on its own.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in

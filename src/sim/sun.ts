@@ -43,3 +43,12 @@ export function sunTimes(date: string, lat: number, lon: number): { rise: number
   const ha = Math.acos(c) / RAD, noon = 720 - 4 * lon - eqt;
   return { rise: (noon - 4 * ha) * 60, set: (noon + 4 * ha) * 60 };
 }
+/** The local sidereal angle (radians, 0 to 2π) at a place and a moment (UTC seconds after the date's midnight): how far
+ *  the stars have turned, for the night sky (src/render/sky.ts). Greenwich mean sidereal time (the IAU 1982 formula's
+ *  first two terms, good to a second over centuries) plus the longitude. */
+export function siderealAngle(date: string, utc: number, lon: number): number {
+  const [y = 2026, m = 1, d = 1] = date.split('-').map(Number);
+  const jd = Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 + utc / 86400;
+  const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545);
+  return ((((gmst + lon) % 360) + 360) % 360) * RAD;
+}
