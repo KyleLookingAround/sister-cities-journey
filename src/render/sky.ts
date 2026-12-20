@@ -59,7 +59,7 @@ export class Sky {
   constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number, private offset = 0) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
       glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 },
-      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#e9a66a').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 },
+      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#ada597').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 },
       uMoonDir: { value: new THREE.Vector3(0, -1, 0) }, uMoonLit: { value: 0 }, uMoonOn: { value: 0 }, uMoonCol: { value: mapColor('moon-disc', '#e9e6da').clone() }, uRays: SURFACE.rays, uRayOff: SURFACE.rayOff };
     this.base = { zenith: this.u.zenith.value.clone(), horizon: this.u.horizon.value.clone(), glow: this.u.glow.value.clone() };
     const mat = new THREE.ShaderMaterial({
@@ -89,7 +89,7 @@ export class Sky {
             float fb = (atan(d.x, -d.z) / 6.2831853 + 1.0) * ${GLOW_BINS}.0;
             int i0 = int(floor(fb)) % ${GLOW_BINS};
             float g = mix(uTown[i0], uTown[(i0 + 1) % ${GLOW_BINS}], fract(fb));
-            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(16.0, 5.0, uTownCloud)) * mix(0.11, 0.2, uTownCloud);
+            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(22.0, 5.0, uTownCloud)) * mix(0.08, 0.2, uTownCloud);
           }
           // the moon: a disc the sun's size, lit on the side towards the sun by its phase (src/sim/sun.ts moonVector), a
           // faint glow round it; pale by day, gone behind cloud
@@ -156,7 +156,10 @@ export class Sky {
     const zn = mapColor('sky-zenith-night', '#0a1022'), hn = mapColor('sky-horizon-night', '#1c2232'), dg = mapColor('sky-glow-dusk', '#ff9a5a');
     this.u.zenith.value.copy(this.base.zenith).lerp(zg, c * 0.92).lerp(zn, night);
     this.u.horizon.value.copy(this.base.horizon).lerp(hg, c * 0.85).lerp(hn, night).lerp(dg, dusk * 0.28);
-    this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar(1 - c * 0.85);
+    // (gone once the sun is well down, from 4 to 12 degrees under: it was kept all night towards the sun under the
+    // horizon, a warm band low in the sky till dawn, a dusk that never ended; area review, 20 December)
+    const twi = Math.min(1, Math.max(0, (this.dir.y + 0.21) / 0.14));
+    this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar((1 - c * 0.85) * twi * twi);
     // (the haze over the land glows towards the sun as the sky does, src/render/materials.ts weathered)
     SURFACE.skyGlow.value.copy(this.u.glow.value); SURFACE.sunDir.value.copy(this.dir);
     this.u.disc.value = 1 - Math.min(1, Math.max(0, (c - 0.35) / 0.4));
