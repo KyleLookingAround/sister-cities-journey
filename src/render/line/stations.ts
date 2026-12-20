@@ -54,7 +54,10 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   // a canopy is a platform's only where it's over one (OSM's building=roof also maps porches and carports nearby)
   const plPolys = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon))).filter(o => o.length > 2);
   const overPlatform = (st: StructureDef) => { const o = st.outline.map(([lat, lon]) => ctx.xz(lat, lon)); return plPolys.some(q => o.some(v => inPoly(v, q)) || q.some(v => inPoly(v, o))); };
-  const structs = (pl.structures ?? []).filter(s => s.kind !== 'canopy' || overPlatform(s));
+  // a station building mapped over the tracks (OSM's building=train_station drawn round a whole train shed, Preston's)
+  // is their roof, a shed: as a building its walls ran across the rails and its flat roof, at the ground's level plus a
+  // storey, cut through a train standing under it (the Caledonian Sleeper's coach at Preston, 20 December)
+  const structs = (pl.structures ?? []).filter(s => s.kind !== 'canopy' || overPlatform(s)).map(s => s.kind === 'building' && overTracks(ctx, s.outline.map(([lat, lon]) => ctx.xz(lat, lon))) ? { ...s, kind: 'shed' as const } : s);
   const roofs = structs.filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   const sheds = structs.filter(s => s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   const who = signStyle(id, pl.lang, pl.region);
@@ -748,4 +751,18 @@ function boardTex(name: string, who: SignStyle & { id: string }): THREE.CanvasTe
   g.font = font(size); while (g.measureText(name).width > W - (who.arrow ? 210 : 80) && size > 40) { size -= 4; g.font = font(size); }
   if (!who.arrow) { g.textAlign = 'center'; g.fillText(name, W / 2, H / 2 + 4); } else g.fillText(name, 172, H / 2 + 4);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; boards.set(key, t); return t;
+}
+/** Whether an outline stands over the station's tracks: 40 m or more of the drawn tracks (out of tunnels) inside it, sampled
+ *  every 5 m. A building beside the line has none, or a corner of a siding. */
+function overTracks(ctx: LineCtx, o: XZ[]): boolean {
+  if (o.length < 3) return false;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const v of o) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+  let n = 0;
+  for (const t of ctx.tracks) {
+    if (t.tunnel) continue;
+    const p = t.path;
+    for (let s = 0; s <= p.length; s += 5) { const q = p.at(s); if (q.x < x0 || q.x > x1 || q.z < z0 || q.z > z1) continue; if (inPoly(q, o) && ++n >= 8) return true; }
+  }
+  return false;
 }
