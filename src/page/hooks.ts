@@ -240,7 +240,9 @@ export function installHooks(pg: Page): void {
     poseFrom: (lat: number, lon: number, up: number, bearing: number, pitch = 0): boolean => {
       const a = toXZ(lat, lon, pg.route.origin), r = bearing * DEG, far = 200;
       const bx = a.x + Math.sin(r) * far, bz = a.z - Math.cos(r) * far, gen = ++poseGen;
-      const once = (): boolean => { const y = pg.ground.heightAt(a.x, a.z) + up; pg.pose = [a.x, y, a.z, bx, y + Math.tan(pitch * DEG) * far, bz]; return !pg.world?.behind(); };
+      // (a photographer within a few metres of the rail stood on its platform, its bridge or in a train: at the rail's
+      // level and a platform's height over it, not on the ground under a viaduct)
+      const once = (): boolean => { const g = pg.ground.heightAt(a.x, a.z), r = pg.world?.railLevel(a.x, a.z, 8) ?? NaN, y = (Number.isFinite(r) && r > g - 1 ? Math.max(g, r + 0.9) : g) + up; pg.pose = [a.x, y, a.z, bx, y + Math.tan(pitch * DEG) * far, bz]; return !pg.world?.behind(); };
       const again = (): void => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
       poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
       return poseKnown;
