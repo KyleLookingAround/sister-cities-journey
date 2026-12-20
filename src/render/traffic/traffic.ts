@@ -198,8 +198,10 @@ export class TrafficView {
       // costs five draw calls, not eight)
       for (const [name, cab, front] of [['mid', 0, false], ['front', 1, true]] as const) {
         const cg = carGeometry(spec, cab, front);
-        const shell = mergeGeometries(shut(cg.shell, false).map(strip)) ?? cg.shell, glass = mergeGeometries(shut(cg.glass, true).map(strip)) ?? cg.glass;
-        cg.inside.dispose(); cg.seats.dispose();
+        // (the windscreen, dark, with the body: a passing train is only ever seen from outside)
+        const withScreen = cg.screen.getAttribute('position')?.count ? mergeGeometries([cg.shell, cg.screen]) ?? cg.shell : cg.shell;
+        const shell = mergeGeometries(shut(withScreen, false).map(strip)) ?? withScreen, glass = mergeGeometries(shut(cg.glass, true).map(strip)) ?? cg.glass;
+        cg.inside.dispose(); cg.seats.dispose(); cg.screen.dispose();
         kinds.set(name, this.kind(shell, glass, cg.lamps, name === 'mid' ? CAP_TRAINS * 10 : CAP_TRAINS * 2, spec.car / 2 - BOGIE_IN));
       }
       md = { kinds, length: c => c * spec.car,

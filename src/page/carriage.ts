@@ -34,7 +34,7 @@ export function carriageThings(pg: Page): { placePapers(): void; followPapers(T:
   let taken = -1;
   function followPapers(T: number): void {
     if (!pg.train) return;
-    const s = pg.j.seatedIn(T) ?? -1, now = s === pg.j.seat ? -1 : s;
+    const sd = pg.j.seatedIn(T), s = sd && sd.car === pg.j.car ? sd.seat : -1, now = s === pg.j.seat ? -1 : s;
     if (now === taken) return;
     if (taken >= 0) pg.train.paperOnSeat(pg.j.car, taken, true);
     if (now >= 0) pg.train.paperOnSeat(pg.j.car, now, false);

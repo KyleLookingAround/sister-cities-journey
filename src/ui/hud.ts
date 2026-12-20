@@ -14,9 +14,12 @@ export interface HudInfo { snap: Snapshot;
   /** The night's pace while it runs faster than real (src/sim/pace.ts): how fast, and where real time comes back. */
   night?: { rate: number; until: string } | null;
   /** Walk the train: on board on the way, whether they're standing (the button sits them down) and whether they can go now; null off the train. */
-  stand?: { up: boolean; can: boolean } | null }
+  stand?: { up: boolean; can: boolean } | null;
+  /** Walk the train, while standing: the train's cars by unit (from the rear), the car they're in, whether they can go
+   *  now, and whether each end has a cab door's window to walk to; null otherwise. */
+  strip?: { units: number[]; here: number; can: boolean; ends: boolean } | null }
 
-export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void; stand?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void; stand?(): void; car?(k: number): void; end?(e: -1 | 1): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
   const line1 = h('div', { class: 'line1' }), line2 = h('div', { class: 'line2' });
   // the night's pace (a sleeper's dark hours between the stops), under the clock it runs, while it runs: tapping it eases
@@ -40,6 +43,39 @@ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void
   const standBtn = h('button', { type: 'button', 'data-stand': '', hidden: true, 'aria-label': 'Stand up', onclick: () => on.stand?.() }, 'Stand');
   looks.querySelector('.seg')!.append(standBtn);
   let standUp: boolean | null = null;
+  // the formation strip, under where they are, while standing: a cell a car, a gap where two units couple (no way
+  // through), their car lit; a tap on a car of their unit walks them there, on an end to its cab door's window
+  const strip = h('div', { class: 'strip', role: 'group', 'aria-label': 'The train', hidden: true });
+  let stripKey = '';
+  const stripCars: HTMLButtonElement[] = [], stripEnds: HTMLButtonElement[] = [];
+  where.append(strip);
+  function drawStrip(st: NonNullable<HudInfo['strip']>): void {
+    const key = st.units.join(',') + (st.ends ? 'e' : '');
+    if (key !== stripKey) {
+      stripKey = key; strip.replaceChildren(); stripCars.length = 0; stripEnds.length = 0;
+      const total = st.units.reduce((a, b) => a + b, 0);
+      const end = (e: -1 | 1) => { const b = h('button', { type: 'button', class: 'end', 'data-end': String(e), 'aria-label': e < 0 ? 'Walk to the rear window' : 'Walk to the front window', onclick: () => on.end?.(e) }, e < 0 ? 'Rear' : 'Front') as HTMLButtonElement; stripEnds.push(b); return b; };
+      if (st.ends) strip.append(end(-1));
+      let k = 0;
+      st.units.forEach((n, ui) => {
+        const unit = h('span', { class: 'unit' });
+        for (let i = 0; i < n; i++, k++) {
+          const car = k, b = h('button', { type: 'button', 'data-car': String(car), 'aria-label': `Walk to car ${car + 1} of ${total}`, onclick: () => on.car?.(car) }) as HTMLButtonElement;
+          stripCars.push(b); unit.append(b);
+        }
+        strip.append(unit); if (ui < st.units.length - 1) strip.append(h('span', { class: 'join', 'aria-hidden': 'true' }));
+      });
+      if (st.ends) strip.append(end(1));
+    }
+    // (the cars of another unit can't be walked to: no way through)
+    let at = 0, mine = 0; for (const n of st.units) { if (st.here >= at && st.here < at + n) break; at += n; mine++; }
+    let a0 = 0; const lo: number[] = []; for (const n of st.units) { lo.push(a0); a0 += n; }
+    stripCars.forEach((b, k) => {
+      const same = k >= lo[mine]! && k < lo[mine]! + st.units[mine]!;
+      b.setAttribute('aria-current', String(k === st.here)); b.disabled = !st.can || !same || k === st.here;
+    });
+    stripEnds.forEach(b => { const e = Number(b.dataset.end); b.disabled = !st.can || (e < 0 ? mine !== 0 : mine !== st.units.length - 1); });
+  }
   const freeBtn = h('button', { type: 'button', 'data-free': '', 'aria-pressed': 'false', 'aria-label': 'Free look: stop following the train', onclick: () => on.free?.() }, 'Free');
   views.querySelector('.seg')!.append(freeBtn);
   // outside, where your figure is in view: Your look, beside the presets
@@ -65,6 +101,7 @@ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void
       rates.forEach((b, k) => b.setAttribute('aria-pressed', String(RATES[k] === i.rate)));
       night.hidden = !i.night; if (i.night) text(night, `Night ×${i.night.rate} · real time ${i.night.until}`);
       skip.disabled = !i.skip; text(skipName, i.skip ?? 'Arrived');
+      strip.hidden = !i.strip; if (i.strip) drawStrip(i.strip);
       standBtn.hidden = !i.stand; if (i.stand) { standBtn.disabled = !i.stand.can; if (standUp !== i.stand.up) { standUp = i.stand.up; text(standBtn, standUp ? 'Sit' : 'Stand'); standBtn.setAttribute('aria-label', standUp ? 'Sit down in the nearest free seat' : 'Stand up'); } }
       notice.hidden = !i.notice; if (i.notice) notice.innerHTML = i.notice;
       toast.hidden = !i.toast; text(toast, i.toast);

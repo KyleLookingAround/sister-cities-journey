@@ -41,10 +41,10 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
    lamps and lit stations already show along them. Done: the windows thin out through the small hours by the clock; far
    towns show points and patches of light rather than tan walls. The coordinator's four views each (open line, passing a
    town, the platform at a night call, dawn): caledonian-shap-night, -wigan-night, -preston-night, -orchy-dawn;
-   nightjet-inn-night, -innsbruck-seat-night, -innsbruck-night, -orvieto-dawn. Stars built and held back (48ed171) until
-   the owner approves the Yale catalogue; the commit to restore is 86fdd85.
-   The town glow on the horizon from NASA Black Marble (20 December). Next: the name boards at night calls; rain and fog at
-   night; the stars (once approved) dimmed by the town's glow overhead (`glowAround`'s `overhead`) and the moon.
+   nightjet-inn-night, -innsbruck-seat-night, -innsbruck-night, -orvieto-dawn. The town glow on the horizon from NASA
+   Black Marble (20 December). Stars from the Yale Bright Star Catalogue (approved 8 December; in 20 December). Next: the
+   stars dimmed by the town's glow overhead (`glowAround`'s `overhead`) and the moon; the name boards at night calls;
+   rain and fog at night.
 7. Then: water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,

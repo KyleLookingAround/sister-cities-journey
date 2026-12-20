@@ -7,7 +7,7 @@
 // a guess along the real street (OSM maps few lamps here): a stand-in, as docs/DATA.md says.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
-import { NIGHT } from '../scene.ts';
+import { AIR, NIGHT } from '../scene.ts';
 import { halos } from '../materials.ts';
 import type { Cover } from './tiles.ts';
 
@@ -56,11 +56,11 @@ export class Lamps {
     // the pool: an inverse-square-ish falloff (bright under the lamp, a long soft tail), fading to nothing by POOL
     this.poolMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-      uniforms: { uGlow: uGlow, uNight: NIGHT },
-      vertexShader: `varying vec2 vP; void main(){ vP = position.xz / ${POOL.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform vec3 uGlow; uniform float uNight; varying vec2 vP;
+      uniforms: { uGlow: uGlow, uNight: NIGHT, uAir: AIR },
+      vertexShader: `uniform vec3 uAir; varying vec2 vP; varying float vF; void main(){ vP = position.xz / ${POOL.toFixed(1)}; vec4 c = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vF = 1.0 - smoothstep(uAir.x, uAir.y, -c.z); gl_Position = projectionMatrix * c; }`,
+      fragmentShader: `uniform vec3 uGlow; uniform float uNight; varying vec2 vP; varying float vF;
         void main(){ float r2 = dot(vP, vP); float a = (1.0 / (1.0 + 9.0 * r2) - 0.1) / 0.9 * (1.0 - smoothstep(0.55, 1.0, r2));
-          if (a <= 0.002) discard; gl_FragColor = vec4(uGlow * a * 0.32 * uNight, 1.0);
+          if (a <= 0.002) discard; gl_FragColor = vec4(uGlow * a * 0.32 * uNight * vF, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

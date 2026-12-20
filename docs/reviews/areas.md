@@ -1078,3 +1078,38 @@ Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The me
   - **The Landwasser, judged against photographs of the real gorge:** better, not yet right; all four held on their 18 December references. Right: the bore at the Filisur end is covered by its hill, and the gorge is cut only under the span, the river deep in it. Wrong: from the seat (albula-landwasser-seat, -rain), the near side of the gorge is a flat shelf at track height that ends in a sheer wall, a plateau, where the real slopes fall steep and wooded to the river with no flat top. Alongside (albula-landwasser-along) and from above (-high), at the Schmitten end a vertical slot is cut up the hillside from the abutment, with a pale sheer face and a flat ledge across the slope, where the real line curves onto the slope with no cut. Sent to world-on-device.
   - **The Spean:** caledonian-spean-viaduct slight (4.9%), the water by the viaduct a little changed; nothing new to see at this distance. **The Jura:** lyria-jura-champvans the same; the canopy floor doesn't show in this open-hill view, so the line waits for a re-ride.
 
+## Round 55 (20 December, 06:05): the Landwasser as the real gorge, the dark world's first glow, walking the train
+
+- **Golden run on 621ec5ee** (world-on-device's Landwasser ac6b5952; cities' walks through the gangways, cab-door windows and only the near cars' insides drawn; art-direction's first dark-world work, c9e81260): 46 same, 29 slight, 14 changed of 89. All 14 rendered twice: within 5% and facing the same way, so steady. Taken.
+- **The Landwasser, judged against photographs of the real gorge: right now.** From the seat, the near side falls by slopes to the river with no shelf; from above and alongside, the gorge is cut only between the abutments, narrows into the hill past them, and the Filisur end stands in a face over the covered bore. All four Landwasser views taken, so the held references are retired. Left: the Schmitten approach cutting's top still reads as a pale ledge across the slope from above (world-on-device left it, the 30 m model putting the slope that far above the rail); the real line runs on a shelf with low walls, so it's in Found as a softening, not a blocker.
+- **Night views:** channel-paris-night, metro6-night, stk-night-along and caledonian-preston-night gain a warm glow on the horizon over towns and more varied lit windows, the lights check's second point beginning to show. Taken; the four night views per sleeper are still to add when the dark world is further on.
+- **Seat views** after the insides change: channel-kent-rain, nightjet-orvieto-dawn and the rest of the seat views the same or slight, the window frames unchanged.
+
+## The lights check, first look (20 December, 10:30, on 614d437c, art-direction's night)
+
+- **Night golden views** (13: the Caledonian at Crewe, Preston from alongside and the seat, Shap, Wigan, Orchy at dawn; the Nightjet by the Inn, at Innsbruck from alongside and the seat, Orvieto at dawn; Stockport at night, in fog and in rain): 9 same, 2 slight, 2 changed (the Preston pair, with junctions' new train shed; taken). Reads right: lit windows and platform lamps at Preston, Wigan and Innsbruck; Innsbruck's town lights and lamp pools; Shap dark with the fells' horizon readable; soft dawns.
+- **Doubt, point 5 (fog):** rev-stockport-night-fog is 5% from the clear night. The sky hazes, but the flats across the line and the block beyond keep their lit windows as sharp as on a clear night. Asked art-direction what the fog's reach is meant to be.
+- **Known gap:** at Crewe the berth faces away from platform 11 (the coordinator is routing it).
+- **The 16× rides of the whole night on both sleepers** are running, for the full check.
+
+
+## Round 56 (20 December, 12:05): the night rides, the Toua wall, the fog closing in
+
+- **Golden run on 16e1f18a** (art-direction's thick fog closing in nearer 68a543aa and the moon from the berth; cities' walk down a sleeper's corridor; tier 0's retaining walls where formations stack ed1ccd63, the level cache e8ac38f and darker wood floors 313a8af1): 65 same, 26 slight, 2 changed of 93.
+  - **albula-winter-along:** the dark streaked face under the line at the Toua mouth is now a straight retaining wall. Taken.
+  - **caledonian-preston-night:** 8% from the reference it took last round (the screen's picture, a tree and a lamp left of it), but rendered again it's within 1%. It varies with load timing, so the reference stays.
+  - **rev-stockport-night-fog:** the same as the reference art-direction took with the fix: the far block fades into the fog and the near flats only dim, so the doubt about point 5 is answered.
+  - The slight ones are trees, passengers and water by a few percent; nothing new to see.
+- **The 16× night rides, the night halves** (the Caledonian from Euston at 23:00 to about 04:45 so far; the Nightjet from München at 22:00 to 06:34, when a screenshot timed out under load):
+  - **The Caledonian's date is midsummer.** The page sets a journey's date to the best time to visit, and for Fort William that's June, so the sky never goes dark: a lavender glow in the north all night, as it really is in Scotland then. The dark open line and the stars (point 1) can't be judged on it. A night in December (?date=) is needed.
+  - **Towns (point 2):** both sleepers pass lit windows and lamps at Watford, Stafford and Warrington; at Rosenheim, Bad Hofgastein, Rothenthurn and Casarsa. Some house rows in the Borders show only a window or two.
+  - **Night calls (point 3):** platforms are lit at Euston, Schwarzach-St. Veit and Pontebba, but no name board falls in the window in any shot; at Schwarzach the window faced a wall. Not judged yet.
+  - **Doubt, a pink band in the Alps at 1–3 am:** above the Gastein valley and at Villach the horizon keeps a magenta band through the small hours. It may be the towns' glow, but it reads as a dusk that never ends. Asked art-direction.
+  - **Not lights:** treetops without trunks float over the land near Tring and Kilsby, and as a row of mushroom shapes on the skyline at Caldercruix at dawn.
+  - The morning halves (dawn, point 4) follow. **The lights check stays unmet on both sleepers** until they and a December Caledonian night are judged.
+- **The morning halves** (the Caledonian from 05:29 to Fort William, the Nightjet from 06:30 to Roma; both arrived, sections waiting at most 4 and 1):
+  - **Dawn (point 4), the Caledonian:** smooth from 04:58 at Dalmuir to full day past Cardross, lit windows going out as the sky fills; no step.
+  - **Doubt, the Caledonian's glens:** from Garelochhead to Corrour the low ground lies under a flat white-grey, treetops standing out of it, and at Upper Tyndrum it covers nearly the whole window. It may be the day's drawn weather (a morning mist), but it hides the West Highland's best stretch. To check with a clear morning.
+  - **Fault, rain inside tunnels:** on the Nightjet's last hour (the tunnels by the Tiber before Roma, 07:51 to 07:59) the frame is the tunnel's dark wall with raindrops still falling in front of it. Rain should stop under cover. For art-direction.
+  - **Not lights:** a tilted green slab hangs over a tunnel mouth at 07:55 (a portal's hill, as at La Fornace before).
+  - Between Firenze and Roma the world lags at 16× by day (12 to 34 tiles pending).

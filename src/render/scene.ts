@@ -38,13 +38,18 @@ export const NIGHT = { value: 0 };
 /** How late in the night it is by the clock, 0 by the evening to 1 in the small hours (set by src/render/weather.ts):
  *  fewer windows lit as people go to bed, and back as they wake (src/render/world/facade.ts). */
 export const LATE = { value: 0 };
+/** The air between a light and the eye (src/render/weather.ts sets them each frame): the fog's near and far (x, y), and
+ *  how thick the air is with fog or rain (z, 0 to 1), for the lights drawn without the scene's fog (halos, lamp pools). */
+export const AIR = { value: new THREE.Vector3(0, 1e9, 0) };
 /** The weather on the world's surfaces (src/render/materials.ts weathered), and the height moorland starts at where the
  *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
  *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. And how
  *  blue the far hills' haze is (0 under cloud and at night, about 1 on a clear day: src/render/terrain.ts skyShade). */
 export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 }, haze: { value: 0 }, cloudShade: { value: 0 }, cloudCover: { value: 0 }, cloudOff: { value: new THREE.Vector2() },
   /** The sun's direction and the sky's glow round it (src/render/sky.ts sets them), for the haze's glow towards the sun. */
-  sunDir: { value: new THREE.Vector3(0, 1, 0) }, skyGlow: { value: new THREE.Color(0, 0, 0) } };
+  sunDir: { value: new THREE.Vector3(0, 1, 0) }, skyGlow: { value: new THREE.Color(0, 0, 0) },
+  /** Sunbeams: how strong (0 to 1, a low sun under broken cloud) and their slow drift (src/render/sky.ts sets both). */
+  rays: { value: 0 }, rayOff: { value: 0 } };
 /** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
  *  rims and wraps (src/render/materials.ts); set with the light each frame. */
 export const FILL = { value: new THREE.Color(1, 1, 1) };
@@ -105,7 +110,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     // the key: the sun, warm and weaker the lower it is, mostly lost under cloud; once it's down, a faint cool moon
     // from high in the opposite sky (so nothing is lit from under the ground)
     // (the region's sun: harder in the south, softer in the north; src/render/regionlook.ts, the packs' grade.sun)
-    const sunI = 2.8 * look.sun * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.36 * night * (1 - 0.6 * cloud);
+    // (each fades to nothing at the hand-over, the sun just over the horizon, so the key never steps in strength or way)
+    const sunI = 2.8 * look.sun * Math.min(1, Math.max(0, el - 0.01) * 5.3) * daylight * (1 - 0.85 * cloud);
+    const moonI = 0.36 * night * (1 - 0.6 * cloud) * Math.min(1, Math.max(0, (0.01 - dir.y) / 0.06));
     if (dir.y > 0.01) { key.copy(dir); sun.color.copy(low).lerp(high, Math.min(1, el * 4.5)); sun.intensity = sunI; }
     else { key.set(-dir.x, 0.75, -dir.z).normalize(); sun.color.copy(moon); sun.intensity = moonI; }
     // the fill: the sky's light, greyer and a touch stronger under cloud, blue and dim (but there) after dark

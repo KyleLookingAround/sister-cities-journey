@@ -70,7 +70,7 @@ import type { Sheet } from './ui/sheet.ts';
 import { watchErrors } from './app/vitals.ts';
 import type { Page } from './page/page.ts';
 import { installHooks } from './page/hooks.ts';
-import { standOrSit, walkTrain } from './page/walk-train.ts';
+import { standOrSit, walkToCar, walkToEnd, walkTrain } from './page/walk-train.ts';
 import { seamsOf } from './page/seams.ts';
 import { openReport as openReportOf } from './page/report.ts';
 import { walkInFloor } from './page/walk-in.ts';
@@ -101,7 +101,7 @@ const page: Page = {
   get wayId() { return wayId; }, set wayId(v) { wayId = v; },
   get route() { return route; }, get prefs() { return prefs; }, get weather() { return weather; }, get lanes() { return lanes; }, get trains() { return trips.trains; }, get clock() { return clock; },
   get parts() { return parts; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get ground() { return ground; }, get world() { return seams.world; }, get train() { return trips.train; }, get people() { return trips.people; }, get avatar() { return avatar; },
-  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; }, followPapers: (T: number) => followPapers(T),
+  get tunnels() { return loop.tunnels; }, get legs() { return legs; }, get roads() { return roads; }, get tramHold() { return movers.tramHold; }, get traffic() { return traffic; }, get weatherView() { return weatherView; }, get sound() { return sound; }, get rig() { return rig; }, get outside() { return outside; }, get info() { return info; }, get aboard() { return aboard; }, walkSaid: null, followPapers: (T: number) => followPapers(T),
   get lineReady() { return lineReady; }, get lineRoot() { return line.root; }, get frameNow() { return frameNow; }, get swapping() { return seams.swapping; }, get heldRate() { return loop.heldRate; }, systems, get nightOff() { return nightOff; }, set nightOff(v) { nightOff = v; },
   get overShown() { return loop.overShown; }, get trainAt() { return trainAt; },
   get pose() { return loop.pose; }, set pose(v) { loop.pose = v; },
@@ -331,7 +331,7 @@ const hud = buildHud({
   view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },
   look: k => rig.to(k), free: () => { hud.setFree(outside.toggleFree()); },
   you: () => look.open(),
-  stand: () => { standOrSit(page); tick(); },
+  stand: () => { standOrSit(page); tick(); }, car: k => { walkToCar(page, k); tick(); }, end: e => { walkToEnd(page, e); tick(); },
 });
 let mini = buildBoard(trips.plans, null, true, [], fromName);
 // things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
@@ -366,7 +366,7 @@ const openReport = (from?: Sheet): void => openReportOf(page, from);
 if (resumable) {
   choose(resumable.run); if (resumable.step) enterStep(resumable.step);
   // their moves in the train (Walk the train), made again where they were
-  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { seat: m.seat } : { spot: m.spot });
+  for (const m of resumable.moves ?? []) trips.j.moveTo(m.t, 'seat' in m ? { car: m.car, seat: m.seat } : { car: m.car, spot: m.spot });
   T = Math.max(0, Math.min(resumable.t, trips.trip.steps[trips.stepI]!.end)); start.setResume(T > 1 || trips.stepI > 0); nextSay = trips.j.announcements.findIndex(a => a.t > T); legs.skipped(T);
 } else choose(undefined);
 refreshStart();

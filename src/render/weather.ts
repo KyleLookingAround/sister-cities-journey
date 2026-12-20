@@ -10,7 +10,7 @@
 // weathered) take the snow lying, the wet and the frost from the weather where the train is. Drawn: changes nothing.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { LATE, NIGHT, SURFACE, type SceneParts } from './scene.ts';
+import { AIR, LATE, NIGHT, SURFACE, type SceneParts } from './scene.ts';
 import type { Sky } from './sky.ts';
 import { litMeshes } from './lit.ts';
 import type { Ground } from './traffic/train.ts';
@@ -185,9 +185,14 @@ export class WeatherView {
     const vis = w.fog;
     // (the region's air: clearer in the Alps, hazier in a southern summer, src/render/regionlook.ts)
     const hz = Math.max(0.5, Math.min(2, p.look.haze));
-    p.fog.far = Math.min(this.fogFar / Math.sqrt(hz), vis * 1.1); p.fog.near = Math.min(this.fogNear / hz, vis * (vis < 1000 ? 0.04 : 0.3));
+    // (real fog takes light away with distance fast at first, which a straight ramp to the visibility undersells: a
+    // block at 150 m in 380 m fog kept nearly all its lit windows, area review, 20 December; so the thicker the fog the
+    // nearer the ramp's end, from 1.1 of the visibility in rain to half of it in thick fog (where a straight ramp to that matches real fog at 150 m), and it starts at the eye)
+    const reach = 0.5 + 0.6 * Math.min(1, Math.max(0, (vis - 380) / 1500));
+    p.fog.far = Math.min(this.fogFar / Math.sqrt(hz), vis * reach); p.fog.near = Math.min(this.fogNear / hz, vis < 1000 ? 0 : vis * 0.3);
     // the rain, round the camera
     const rain = rainAt(w, o.clock); this.rain = rain;
+    AIR.value.set(p.fog.near, p.fog.far, Math.max(Math.min(1, Math.max(0, (3000 - vis) / 2600)), rain * 0.6));
     this.rainLines.visible = rain > 0.01;
     if (this.rainLines.visible) {
       const u = this.rainMat.uniforms as Record<string, { value: unknown }>;

@@ -4,6 +4,7 @@
 import { hhmm } from '../sim/journey.ts';
 import { boardStatus } from '../sim/day.ts';
 import { shiftHm } from '../sim/zones.ts';
+import { unitsOf } from '../sim/units.ts';
 import type { Rate } from '../app/clock.ts';
 import { calling, type buildBoard } from '../ui/board.ts';
 import { connectionWords, walkWords, busWords, type connectionBoard } from '../ui/legs.ts';
@@ -62,12 +63,16 @@ export function hudWords(pg: Page, d: HudWordsDeps): { tick(): void } {
     if (pg.stepI > 0) { const w = connectionWords(pg.trip, pg.snap, onPlatform); if (w.line1) { pg.info.line1 = w.line1; pg.info.line2 = w.line2 ?? ''; pg.info.status = w.status ?? null; } if (w.notice) pg.info.notice = w.notice; }
     pg.info.skip = pg.aboard.skipStop(pg.T, d.stepSkip(pg.T))?.name ?? null;
     pg.info.toast = pg.started && pg.rig.moves === 0 && pg.T < 25 && !pg.snap.caption ? 'Drag to look round' : '';
+    // (a walk in the train asked for that can't be made, Walk the train: why)
+    if (pg.walkSaid && performance.now() < pg.walkSaid.until) pg.info.toast = pg.walkSaid.text; else pg.walkSaid = null;
     if (d.heldRate && !pg.info.notice) pg.info.notice = 'Loading the scenery ahead · back to ' + d.heldRate + '× soon';
     // (the night's pace held back by the world: said, rather than the chip showing a speed it isn't running at)
     else if (pg.clock.pacing(pg.T) && pg.clock.worldBehind && pg.clock.pace!.rate(pg.T) > pg.clock.ran + 0.5 && !pg.info.notice) pg.info.notice = 'Loading the scenery ahead · the night speeds up again soon';
     pg.info.rate = pg.clock.rate; pg.info.board = onPlatform || !!d.onward.at; pg.info.boardOpen = d.showBoard || !!d.onward.at;
     // Walk the train: on board on the way, standing or sitting, and whether they can go now (src/page/walk-train.ts)
     pg.info.stand = pg.snap.pax.where === 'train' && pg.snap.phase === 'seated' ? { up: !pg.snap.pax.seated, can: pg.j.canMove(pg.T) } : null;
+    // and while standing, the formation strip (src/ui/hud.ts)
+    pg.info.strip = pg.info.stand?.up ? { units: unitsOf(pg.j.unit), here: pg.j.carAt(pg.T), can: pg.info.stand.can, ends: pg.j.unit.cars > 1 && pg.j.unit.cab > 0 } : null;
     // the night's pace while it runs faster than real: how fast, and where real time comes back (src/sim/pace.ts)
     const pace = pg.clock.pace, w = pace && pg.clock.ran > 1.05 && !pg.clock.dropping ? pace.next(pg.T) : null;
     pg.info.night = pace && w && pg.clock.ran > 1.05 ? { rate: Math.max(2, Math.round(pg.clock.ran)), until: w.why === 'day' ? 'at dawn' : w.why === 'morning' ? `for the morning, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` : w.why === 'border' ? `at the border, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` : `at ${w.name}, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` } : null;
@@ -92,7 +97,7 @@ export function hudWords(pg: Page, d: HudWordsDeps): { tick(): void } {
     pg.info.toast = pg.started && pg.rig.moves === 0 && pg.stepI === 0 && pg.T < 25 && !pg.legs.caption ? 'Drag to look round' : '';
     if (d.heldRate && !pg.info.notice) pg.info.notice = 'Loading the scenery ahead · back to ' + d.heldRate + '× soon';
     pg.info.rate = pg.clock.rate; pg.info.board = w.board || !!d.onward.at; pg.info.boardOpen = d.showBoard || !!d.onward.at;
-    pg.info.stand = null;
+    pg.info.stand = null; pg.info.strip = null;
     if (d.onward.at) d.onward.refresh(clockNow);
     pg.hud.update(pg.info);
     if (w.board && !d.onward.at) { if (pg.hud.mini.firstChild !== d.connBoard.el) pg.hud.mini.replaceChildren(d.connBoard.el); d.connBoard.update(pg.trip, clockNow); }

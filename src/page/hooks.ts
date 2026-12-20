@@ -16,6 +16,7 @@ import { lineInventory, lineOwners } from '../render/line/line.ts';
 import { GROUND } from '../render/land.ts';
 import { mapColor } from '../render/palette.ts';
 import { placeOnScreen } from './walk-train.ts';
+import { unitsOf } from '../sim/units.ts';
 import type { Page } from './page.ts';
 
 const DEG = Math.PI / 180;
@@ -50,14 +51,21 @@ export function installHooks(pg: Page): void {
     get started() { return pg.started; },
     get t() { return pg.T; }, get phase() { return pg.snap.phase; }, get seed() { return pg.seed; }, get run() { return pg.plan.state.id; }, get rate() { return pg.clock.rate; },
     get duration() { return pg.j.tArrived; }, get alteration() { return pg.j.alteration; }, get unit() { return pg.j.unit.name; }, get operator() { return pg.j.leg.service.operator; },
-    /** Walk the train (src/sim/journey.ts moveTo): walk now to a free seat of their car (its index) or a spot to stand (its
-     *  id, Journey.spots); the seats free now; where they are now. */
-    moveTo: (to: { seat: number } | { spot: number }) => pg.j.moveTo(pg.T, to),
-    freeSeats: () => pg.j.freeAt(pg.T).map(i => ({ i, ...pg.j.seats[i]! })),
-    seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seats[pg.j.seatAt(pg.T)]! }),
-    /** Their moves so far; where seat i of their car is on the canvas (CSS px), for a check to tap it. */
+    /** Walk the train (src/sim/journey.ts moveTo): walk now to a free seat (its index in its car) or a spot to stand (its
+     *  id, Journey.spotsIn), in the car they're in or another of their unit (`car`); the seats free now in a car (theirs
+     *  if not given); the places to stand in one; the car they're in now; where they are now. */
+    moveTo: (to: ({ seat: number } | { spot: number }) & { car?: number }) => pg.j.moveTo(pg.T, to),
+    freeSeats: (k = pg.j.carAt(pg.T)) => pg.j.freeAt(pg.T, k).map(i => ({ i, ...pg.j.seatsIn(k)[i]! })),
+    spots: (k = pg.j.carAt(pg.T)) => pg.j.spotsIn(k),
+    carNow: () => pg.j.carAt(pg.T),
+    /** The train's coupled units, cars in each from the rear (src/sim/units.ts unitsOf). */
+    formation: () => unitsOf(pg.j.unit),
+    seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seatHere(pg.T) }),
+    /** Where they are now, from the one source (Journey.placeAt): the car, and the seat's index in it or the spot's id. */
+    placeNow: () => { const p = pg.j.placeAt(pg.T); return 'seat' in p ? { car: p.seat.car, seat: pg.j.seatsIn(p.seat.car).indexOf(p.seat) } : { car: p.car, spot: p.id }; },
+    /** Their moves so far; where seat i of a car (theirs if not given) is on the canvas (CSS px), for a check to tap it. */
     moved: () => pg.j.moved,
-    seatOnScreen: (i: number) => { const s = pg.j.seats[i]; return s ? placeOnScreen(pg, s.u, 0.5, s.v) : null; },
+    seatOnScreen: (i: number, k = pg.j.carAt(pg.T)) => { const s = pg.j.seatsIn(k)[i]; return s ? placeOnScreen(pg, k, s.u, 0.5, s.v) : null; },
     /** The walk in through the station (src/sim/walkin.ts): where from and how, when it reaches the platform and when they stand there. */
     walkIn: () => (pg.j.walkIn ? { from: pg.j.walkIn.from, by: pg.j.walkIn.by, kinds: pg.j.walkIn.kinds, length: pg.j.walkIn.walk?.length ?? 0, tPlatform: pg.j.tPlatform, tReady: pg.j.tReady, platform: pg.j.walkTarget } : null),
     snapshot: () => ({ ...pg.snap, pax: { ...pg.snap.pax } }),
@@ -72,7 +80,7 @@ export function installHooks(pg: Page): void {
     },
     events: () => pg.j.events.map(e => ({ ...e })),
     runs: () => pg.plans.map(p => ({ id: p.state.id, dep: p.state.dep, status: boardStatus(p.state, pg.j.start).text, arrives: p.arrives ? hhmm(p.arrives) : null, cancelled: !p.journey })),
-    stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
+    stops: () => pg.j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform, side: s.side })),
     begin: (withSound = false) => pg.begin(withSound),
     choose: (id: string) => { pg.choose(id); pg.refreshStart(); },
     skip: pg.skip, jumpTo: (t: number) => { pg.jumpTo(t); if (pg.onRail()) pg.j.at(pg.T, pg.snap); pg.tick(); },
@@ -132,6 +140,22 @@ export function installHooks(pg: Page): void {
     /** The player's own figure and whether it was drawn (for the checks). */
     avatar: () => ({ drawn: !!pg.people?.me && pg.people.group.visible, where: pg.avatar.entry.where, u: pg.avatar.entry.u, v: pg.avatar.entry.v, y: pg.avatar.entry.y ?? null, sit: pg.avatar.entry.sit, seat: pg.avatar.entry.seat, cam: pg.camera.position.toArray(), h: pg.onRail() ? pg.snap.pax.h : pg.legs.pax.h, count: pg.people?.drawn ?? 0 }),
     /** The tunnel round the train (src/render/line/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
+    /** What the world and the line draw over the journey's rails within r m of chainage s, every 4 m: anything from 0.4 m
+     *  over the rail to `clear` m over it (a road deck, a beam, a roof) by name, at its height over the rail (the
+     *  junctions group: Preston's Fishergate deck once crossed the sleeper's coach, 20 December). The wires and the
+     *  overhead line's own steel, set over the train by design, are left out. */
+    gauge: (s: number, r: number, clear = 4.8): { n: number; hits: { s: number; y: number; name: string }[] } => {
+      const roots = pg.scene.children.filter(o => o.name === 'world' || o.name === 'line'), ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), hits: { s: number; y: number; name: string }[] = [];
+      const skip = (o: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (/^(wires|ole|mast|portal-ole)/.test(p.name)) return true; return false; };
+      let n = 0;
+      for (let q = Math.max(0, s - r); q <= Math.min(pg.j.track.length, s + r); q += 4) {
+        const p = pg.j.track.at(q), y0 = pg.ground.railLevel(p.x, p.z); if (!Number.isFinite(y0)) continue;
+        n++; ray.set(new THREE.Vector3(p.x, y0 + 0.4, p.z), up); ray.far = clear - 0.4; ray.camera = pg.camera;
+        const h = ray.intersectObjects(roots, true).find(i => i.object.visible && !skip(i.object));
+        if (h) hits.push({ s: Math.round(q), y: Math.round((h.point.y - y0) * 10) / 10, name: `${h.object.parent?.name ?? ''}/${h.object.name}` });
+      }
+      return { n, hits };
+    },
     /** The world squares drawn now (src/render/world.ts; tools/checks/order.mjs). */
     squares: (): string[] => pg.world?.drawn() ?? [],
     /** The trees within r m of chainage s on the journey's line whose base stands more than `over` m off the ground as
@@ -141,13 +165,15 @@ export function installHooks(pg: Page): void {
       for (let k = 0; k < t.length; k += 3) { const g = pg.world!.drawnAt(t[k]!, t[k + 2]!), d = t[k + 1]! - g; if (Math.abs(d) > over) off.push([Math.round(t[k]!), Math.round(t[k + 2]!), Math.round(d * 10) / 10]); }
       return { n: t.length / 3, off };
     },
-    tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.car]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
+    tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.carAt(pg.T)]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
     /** The passenger's train's model built in Blender, once it's in (src/render/traffic/unit-model.ts), else null. */
     /** Each car's plainer seats' vertex count (built after the first frame, a few at a time: TrainView.farSeats). */
     farSeats: (): number[] => pg.train?.cars.map(c => c.seatsLo.geometry.getAttribute('position')?.count ?? 0) ?? [],
     /** How many slices the far seats took (a few seats a slice, about 4 ms each: TrainView.farSeats). */
     farSlices: (): number => pg.train?.farSlices ?? 0,
     model: (): string | null => (pg.train?.group.userData.model as string | undefined) ?? null,
+    /** Where car k's model has its cab's back wall, its door's saloon face, along the train (as Journey's keys are), or null. */
+    cabDoor: (k: number): number | null => { const c = pg.train?.cars[k], x = c?.group.userData.cabDoor as number | undefined; return c && x !== undefined ? c.mid + x : null; },
     /** The model's near shell painted in each of the colour tokens asked: the share of its vertices that colour by its
      *  proportions (the shading baked in scales it), and the livery the spec gives (the livery check, tools/checks/liveries.mjs). */
     modelPaint: (tokens: string[]) => {
@@ -323,6 +349,6 @@ export function installHooks(pg: Page): void {
       setPose([x + nx * dist, y - 0.5, z + nz * dist, x, y, z]);
       return true;
     },
-    where: () => { const c = pg.train!.cars[pg.j.car]!; return { cam: pg.camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: pg.train!.group.visible, pax: { ...pg.snap.pax }, fov: pg.camera.fov }; },
+    where: () => { const c = pg.train!.cars[pg.j.carAt(pg.T)]!; return { cam: pg.camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: pg.train!.group.visible, pax: { ...pg.snap.pax }, fov: pg.camera.fov }; },
   };
 }

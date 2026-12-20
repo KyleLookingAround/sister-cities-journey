@@ -6,9 +6,13 @@
 // bounds.mjs) in their squares with a kind and a direction, and each road bridge decodes with a
 // width and two ends; the squares by the coast carry the sea closed from OSM's coastline (tools/line/coast.mjs): open
 // water within 120 m of the line at Dawlish, the sea wall before Teignmouth and Blackpool's promenade, none at Stockport; and the
-// bridge rule draws a deck between its ends, never under the ground it crosses. No browser
-// (the hosted squares are fetched, and cached in data/raw/junction-tiles/).
-// Covers: tools/line/coast.mjs tools/line/bounds.mjs tools/line/barriers.mjs src/render/line/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/line/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
+// bridge rule draws a deck between its ends, never under the ground it crosses (the hosted squares are fetched, and
+// cached in data/raw/junction-tiles/). And in a browser, at Preston with the Caledonian Sleeper standing at its call:
+// nothing the world or the line draws (a road deck, a station's roof, a beam) stands less than the clearance (4.8 m)
+// over its rails for 600 m either way. OSM maps Preston's train shed as building=train_station round the platforms,
+// and drawn as a building its flat roof, a storey over the ground, crossed the sleeper's coach (20 December); a station
+// building over 40 m of the tracks is now their shed.
+// Covers: src/render/line/stations.ts src/page/hooks.ts tools/line/coast.mjs tools/line/bounds.mjs tools/line/barriers.mjs src/render/line/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/line/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { register } from 'tsx/esm/api';
@@ -29,7 +33,8 @@ const STRUCT = ['viaduct', 'bridge', 'tunnel', 'overbridge'];
 const SEA = [['exeter-st-davids-plymouth', 50.580696, -3.464305, 'Dawlish', true], ['exeter-st-davids-plymouth', 50.557439, -3.480934, 'the sea wall before Teignmouth', true],
   ['blackpool-north-pleasure-beach-t1', 53.814513, -3.055882, 'Blackpool Tower', true], ['stockport-piccadilly', 53.4054, -2.1635, 'Stockport', false]];
 
-export default async function ({ ok, root }) {
+export default async function ({ ok, root, open, slow = 1 }) {
+  await gauge(open, ok, slow);
   const R = join(root, 'src/data'), net = JSON.parse(readFileSync(join(R, 'network/network.json'), 'utf8'));
   const cache = join(root, 'data/raw/junction-tiles'); mkdirSync(cache, { recursive: true });
   const setsOf = region => { const r = net.regions[region]; return r ? [...(r.tiles ? [r.tiles] : []), ...(r.more ?? [])] : []; };
@@ -116,4 +121,27 @@ export default async function ({ ok, root }) {
   ok('junctions: a bridge is drawn over a river with its deck at the banks\' level and piers or abutments below', tris > 20 && Math.max(...ys) > 0.9 && Math.min(...ys) < -1, `${tris} triangles, ${Math.min(...ys).toFixed(1)} to ${Math.max(...ys).toFixed(1)} m`);
   const none = drawBridge(new Builder(), { w: 8, pts: [-14, 0, 14, 0] }, (x) => ground(x), 'brick', () => true);
   ok('junctions: a bridge over the passenger\'s railway is left to the line', none === 0, String(none));
+}
+
+/** At Preston, the Caledonian Sleeper at its call: nothing within the clearance over its rails, 600 m either way. */
+async function gauge(open, ok, slow) {
+  const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1 });
+  try {
+    await ctx.addInitScript(() => { window.__from = 'london-euston'; window.__to = 'fort-william'; window.__when = 'night'; try { localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', sound: false, hintSeen: true })); } catch { /* the defaults */ } });
+    await page.goto(page.url().split('?')[0] + '?at=23:00');
+    await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 * slow });
+    await page.evaluate(() => window.__view.ready);
+    const at = await page.evaluate(() => {
+      const j = window.__journey; j.begin(false); j.pause(true);
+      const r = j.runs().find(x => /caledonian-sleeper/i.test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); }
+      const e = j.events().find(x => x.id === 'call:preston'); if (!e) return null; j.jumpTo(e.t + 20); return { run: j.run, s: j.snapshot().s };
+    });
+    ok('junctions: the Caledonian Sleeper calls at Preston', !!at && /caledonian/.test(at.run), JSON.stringify(at));
+    if (!at) return;
+    // (once the world is in: nothing pending, counted, never timed)
+    for (let i = 0, still = 0; i < 180 && still < 3; i++) { await page.waitForTimeout(1000); still = (await page.evaluate(() => window.__view.stats().world?.pending ?? 0)) === 0 ? still + 1 : 0; }
+    const g = await page.evaluate(s => window.__view.gauge(s, 600), at.s);
+    ok('junctions: at Preston nothing stands within 4.8 m over the sleeper\'s rails for 600 m either way (no road deck, no roof)', g.n > 200 && g.hits.length === 0, `${g.n} points; ${g.hits.slice(0, 6).map(h => `${h.name} ${h.y} m at ${h.s}`).join('; ')}`);
+    ok('junctions: and no page errors at Preston', errs.length === 0, errs.slice(0, 2).join(' | '));
+  } finally { await ctx.close(); }
 }

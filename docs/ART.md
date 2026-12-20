@@ -78,10 +78,29 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **Sunbeams**: with the sun low (from just under the horizon to about 12 degrees up), broad shafts of light and shadow
+  fan out from it, about 22 with gaps between and a finer flicker, drifting slowly; strongest through broken cloud, faint
+  in a clear sky's haze, none under a full deck (`RAYS_GLSL`, src/render/materials.ts, `SURFACE.rays`). Drawn in the sky
+  and in the haze over the land alike, so they run on down over far hills.
+- **The moon**: where it really is and how much of it is lit (`moonVector`, src/sim/sun.ts, a low-precision orbit good to
+  about a degree), a disc the sun's size lit on the side towards the sun (`--map-moon-disc`), pale by day, gone behind
+  cloud; up and full, it washes out the faint stars as a town's glow does. The night's key light stays the soft cool
+  "moon" from high in the sky opposite the sun whatever the phase, so a new-moon night still reads.
+- **Sunrise and sunset without a step**: the key light hands over from the moon to the sun just over the horizon, each
+  fading to nothing at the hand-over (src/render/scene.ts setSun), so it never jumps in strength or way.
+- **Thick fog closes in**: the fog's ramp ends nearer the thicker it is (src/render/weather.ts), at the visibility in
+  rain and half of it in thick fog, from the eye, so a block 150 m off in 380 m fog loses its lit windows as it would.
+- **Lights in fog and rain**: the halos round lamps and the pools under street lamps are drawn without the scene's fog,
+  so they take the fog's reach themselves (`AIR`, src/render/scene.ts, set by the weather): nothing glows through fog
+  from beyond where the fog hides a wall, and in fog or rain a lamp's halo spreads wider, softer and shows nearer.
 - **Town glow**: after dark the sky glows low over the horizon towards each town, by how lit the land is that way out to
   60 km (NASA Black Marble, `src/render/townglow.ts`, 32 directions, worked out again every couple of km), its light
   falling off a little faster than its distance: a city's dome plain from 30 km, nothing over an empty moor; higher and
   broader under cloud, lit from beneath (`--map-town-glow`).
+- **Stars**: the Yale Bright Star Catalogue to magnitude 5.5, one points draw on the sky dome, turned by the sidereal time for
+  the place and the moment (`siderealAngle`, src/sim/sun.ts), so the constellations are where they really are. They come out
+  from the end of civil twilight, the faintest last, all of them by astronomical dark; gone behind cloud, hidden by hills and
+  buildings, tinted by colour index (`--map-star-blue`, `-white`, `-red`). Washed out over towns by the glow overhead (Black Marble within 12 km), a city centre showing only the brightest; not yet dimmed by the moon.
 - **Warmth by season**: a region's warm or cool grade (`grade.warmth`) is all there in midsummer and half in midwinter: a
   Languedoc January is clear and pale, not golden, and the low winter sun warms the light on its own.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in

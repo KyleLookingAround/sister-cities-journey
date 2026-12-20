@@ -203,12 +203,14 @@ def car(prefix, cab, pan):
         # the car's end wall, beyond the vestibule (the cab's back wall on a driving car's front)
         ex = ia if e < 0 else ib; v0, v1 = (ex - 0.06, ex) if e < 0 else (ex, ex + 0.06)
         if cab and e > 0:
-            across(inside, v0, v1, FL, top_, -IW, IW, 'cabin-wall'); continue
+            # the cab's back wall, its door's window looking into the cab (kit.cab_door)
+            door = kit.cab_door(inside, glass, v0, FL, top_, lin(top_), L, wall=across); continue
         across(inside, v0, v1, FL, top_, -IW, -0.5, 'cabin-wall'); across(inside, v0, v1, FL, top_, 0.5, IW, 'cabin-wall'); inside.box(v0, v1, FL + 2.0, top_, -0.5, 0.5, 'cabin-wall')
         inside.box(v0, v1, FL, FL + 2.0, -0.5, -0.45, 'cabin-rubber'); inside.box(v0, v1, FL, FL + 2.0, 0.45, 0.5, 'cabin-rubber')
         glass.box(v0, v1, FL + 0.9, FL + 1.8, -0.45, 0.45, 'glass'); inside.box(v0, v1, FL, FL + 0.9, -0.45, 0.45, 'cabin-trim')
     if cab: nose(shell, lights, head, tail, xb)
     parts = dict(shell=shell, inside=inside, glass=glass, lights=lights)
+    if cab: parts['door'] = door
     if cab: parts.update(head=head, tail=tail)
     return [p.build(f'{prefix}-{n}') for n, p in parts.items()]
 

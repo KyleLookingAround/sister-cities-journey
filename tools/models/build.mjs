@@ -10,7 +10,7 @@
 // pip install bpy==5.3.1, docs/DATA.md). Writes build/models/<unit>.spec.json and <unit>.raw.glb (git-ignored), and
 // public/models/<unit>.glb and <unit>-far.glb.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,6 +54,14 @@ const script = join(root, 'tools/models', `${unit}.py`), raw = join(out, `${unit
 if (!existsSync(script)) { console.error(`no ${script} yet`); process.exit(1); }
 const python = opt('--python', process.env.BPY_PYTHON ?? 'python3');
 execFileSync(python, [script, '--spec', specFile, '--out', raw], { stdio: 'inherit' });
+
+// what the sim reads of the model (tools/models/kit.py, META): where its cab's back wall stands, in src/data/models.json
+const meta = raw.replace(/\.glb$/, '.meta.json'), table = join(root, 'src/data/models.json');
+if (existsSync(meta)) {
+  const all = existsSync(table) ? JSON.parse(readFileSync(table, 'utf8')) : {};
+  all[unit] = JSON.parse(readFileSync(meta, 'utf8'));
+  writeFileSync(table, JSON.stringify(Object.fromEntries(Object.entries(all).sort(([a], [b]) => a.localeCompare(b))), null, 2) + '\n');
+}
 
 // 3. compressed for the page, and a lower-detail copy for far cars (about a quarter of the triangles), keeping the
 // parts' node names and the materials' token names, which the page finds them by (src/render/traffic/unit-model.ts)
