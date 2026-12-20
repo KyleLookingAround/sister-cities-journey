@@ -18,6 +18,17 @@ The owner closed every session on the evening of 20 December for a restart, and 
   - the ideas stream's roadmap reshape, e2f2bde8 and a698cbe2.
 - **Ratings:** area-review took Stockport–Piccadilly to 3.5, off the Iconic list, at 18:05 because the mill roof hadn't landed. It goes back up when the roof lands and its views pass.
 
+### At the last sweep (20:46 UTC, 20 December)
+
+- **`main`** was at 5406ab5, published (the founder, ideas and slice-polish had landed). A full Check was running on the coordinator branch's head, 436c263.
+- **Every stream wrote its state** at the top of `docs/streams/<stream>.md` before stopping. Only slice-polish, the founder and world-on-device (part way) sent closing lines, so read the stream files rather than waiting for messages.
+- **Five branches had not landed, and three of them were red.** Restart those streams on these failures first:
+  - **world-on-device** (`stream/tier0-scenery` a979105, 3 commits ahead, with the mill roof, the Schmitten fix and the Dawlish sea walls): night-ride#4 failed twice, "the world round the train never empty at the night pace", 27–36 min (run 50663868729). Tier 0's settle budget is very tight: it was at 92.5 of its 94 s in the last green run, so watch any cost on coarse ground.
+  - **cities** (d21f99f, 4 ahead): long failed twice, "at speed the tiles keep up (pending stays bounded)", on phone-low and desktop-high (run 50662571071).
+  - **skeleton-europe** (e535671, 4 ahead, the turn-backs): ride failed twice, "the coach fades across the road, and the clock still counts the time" (`fadeSeen` false; run 50663320059).
+  - **art-direction** (fa57790) and **area-review** (3dd8f72) had Checks running. They land by themselves if green.
+- The full Check on the coordinator branch at 5406ab5 was green with every group, so these three failures belong to their branches, not to the base.
+
 ### The direction (20 December)
 
 - **The standard is now real places, judged against photographs** (`docs/STREAM-BRIEF.md`, Real places, judged against photos; the owner: "yes switch to that plan, but I still want new features too").
