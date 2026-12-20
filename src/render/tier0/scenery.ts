@@ -282,7 +282,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // too (one whose middle is on an islet reached out over the Venetian lagoon), and the streets last (coverOrder)
   const sized = cover.map(c => { let A = 0; if (c.cls !== 'r') for (let k = 0, j = c.pts.length - 2; k < c.pts.length; j = k, k += 2) A += c.pts[j]! * c.pts[k + 1]! - c.pts[k]! * c.pts[j + 1]!; return { c, cls: c.cls, a: Math.abs(A) / 2 }; });
   sized.sort(coverOrder); cover.splice(0, cover.length, ...sized.map(q => q.c));
-  return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}),
+  return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(real?.portals.length ? { portals: real.portals } : {}), ...(crossings.length ? { crossings } : {}),
     ...(bounds.length ? { bounds } : {}), ...(gates.length ? { gates } : {}) };
 }
 
