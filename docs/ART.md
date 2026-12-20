@@ -84,6 +84,8 @@ The ground is the lower half of most frames, so it carries the most weight.
   "moon" from high in the sky opposite the sun whatever the phase, so a new-moon night still reads.
 - **Sunrise and sunset without a step**: the key light hands over from the moon to the sun just over the horizon, each
   fading to nothing at the hand-over (src/render/scene.ts setSun), so it never jumps in strength or way.
+- **Thick fog closes in**: the fog's ramp ends nearer the thicker it is (src/render/weather.ts), at the visibility in
+  rain and half of it in thick fog, from the eye, so a block 150 m off in 380 m fog loses its lit windows as it would.
 - **Lights in fog and rain**: the halos round lamps and the pools under street lamps are drawn without the scene's fog,
   so they take the fog's reach themselves (`AIR`, src/render/scene.ts, set by the weather): nothing glows through fog
   from beyond where the fog hides a wall, and in fog or rain a lamp's halo spreads wider, softer and shows nearer.
