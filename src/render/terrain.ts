@@ -262,6 +262,9 @@ export const WALL_STEP = 4, WALL_ALONG = 10, WALL_REACH = 40, WALL_MIN = 3, WALL
 /** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
  *  as far as CUT_REACH m from the track. */
 const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
+/** A coarse cut's top rounded (Formation.carve) over up to CREST_K m of height where it's CREST_FROM m deep or more,
+ *  fading out CREST_OUT m past its reach. */
+const CREST_K = 8, CREST_FROM = 4, CREST_OUT = 10;
 /** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there, and sets a level crossing's road to the rail's level. */
@@ -530,7 +533,7 @@ export class Formation {
     const id = this.segs.length / 4; this.segs.push(ax, az, bx, bz);
     // every cell within FORM_OUT of the segment (its box, padded; good enough at FCELL)
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / FCELL));
-    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; const R = this.coarse ? CUT_REACH : FORM_OUT; this.mark(x - R, z - R, x + R, z + R, id); }
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; const R = this.coarse ? CUT_REACH + CREST_OUT : FORM_OUT; this.mark(x - R, z - R, x + R, z + R, id); }
   }
   /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
   any(x0: number, z0: number, x1: number, z1: number): boolean {
@@ -691,7 +694,7 @@ export class Formation {
     const l = this.cells.get(key); if (!l) return y;
     // each segment's distance (its formation's edge FORM_IN out) and its own rail's level there (segLevel), to tell a
     // stack (two of the line's formations at levels WALL_MIN or more apart: a spiral's, a loop's) from the usual
-    let d = Infinity, lo = Infinity, hi = -Infinity, n = 0;
+    let d = Infinity, lo = Infinity, hi = -Infinity, n = 0, ds = Infinity, cx = 0, cz = 0;
     const S = this.scratch;
     for (const id of l) {
       if (id === CROSS_MARK) continue;
@@ -700,6 +703,7 @@ export class Formation {
         const s = this.segs, ax = s[id * 4]!, az = s[id * 4 + 1]!, ex = s[id * 4 + 2]! - ax, ez = s[id * 4 + 3]! - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
         e = Math.hypot(ax + ex * t - x, az + ez * t - z) - FORM_IN; lv = this.segLevel(id, t);
+        if (e < ds) { ds = e; cx = ax + ex * t; cz = az + ez * t; }
       } else {
         const r = this.polys[-1 - id]!; let inside = false, m = Infinity;
         for (let a = 0, b = r.length - 2; a < r.length; b = a, a += 2) {
@@ -731,9 +735,25 @@ export class Formation {
       // a coarse model: the cut's face no steeper than CUT_SLOPE from the formation's edge, out as far as it takes to meet
       // the ground (a 30 m model's hillside, eased over a few metres, stood up as a cliff); on a hillside too high for that
       // face to meet within CUT_REACH, as steep as it takes to meet it there, so the face never ends in a step
-      const D = CUT_REACH - FORM_IN; if (d >= D) return y;
+      const D = CUT_REACH - FORM_IN; if (d >= D + CREST_OUT) return y;
       const floor = this.rail.level(x, z) - FORM_DEPTH;
-      return y <= floor ? y : Math.min(y, floor + Math.max(0, d) * Math.max(CUT_SLOPE, (y - floor) / D));
+      if (y <= floor) return y;
+      // the face straight from the formation's edge up to the hill at the reach, out from the nearest track through
+      // (x, z), the base's height there (by each point's own height, the 30 m model's benches were carried into the face
+      // scaled down: a ledge along the Schmitten curve's cutting, 20 December); by the point's own where no track's nearer
+      let top = y;
+      if (this.baseAt && ds === d && ds > 0) { const r = ds + FORM_IN, f = (D + FORM_IN) / r; top = Math.max(y, this.baseAt(cx + (x - cx) * f, cz + (z - cz) * f)); }
+      const face = floor + Math.max(0, d) * Math.max(CUT_SLOPE, (top - floor) / D);
+      // a deep cut's top (where its face meets the hill: before its reach, or at it on a hill too high for 40 degrees)
+      // rounded into the hill, never raised: a soft minimum over k m (CREST_K where the cut's CREST_FROM m deep or more,
+      // gone CREST_OUT m past its reach), not a crease (20 December: the Schmitten curve's 20 m cutting by the Landwasser
+      // ended in a pale ledge across the slope; raising the face to meet the hill's slope instead let the 30 m model's
+      // own facets show again over the Albula's stacks)
+      const k = Math.min(CREST_K, (y - floor - CREST_FROM) / 2) * (1 - smooth((d - D) / CREST_OUT));
+      const cut = d >= D ? y : Math.min(y, face);
+      if (k <= 0) return cut;
+      const h = Math.max(0, k - Math.abs(y - face)) / k;
+      return Math.max(floor, cut - h * h * k * 0.25);
     }
     if (d >= FORM_OUT - FORM_IN) return y;
     const floor = this.rail.level(x, z) - FORM_DEPTH;
