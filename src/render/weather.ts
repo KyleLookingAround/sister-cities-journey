@@ -10,7 +10,7 @@
 // weathered) take the snow lying, the wet and the frost from the weather where the train is. Drawn: changes nothing.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { NIGHT, SURFACE, type SceneParts } from './scene.ts';
+import { LATE, NIGHT, SURFACE, type SceneParts } from './scene.ts';
 import type { Sky } from './sky.ts';
 import { litMeshes } from './lit.ts';
 import type { Ground } from './traffic/train.ts';
@@ -23,6 +23,13 @@ import type { RouteDef } from '../sim/types.ts';
 const SNOW_ALPHA = 1.5, SNOW_SHARE = 0.45;
 /** How fast the clouds' shadows cross the land on a still day (m/s); the wind adds to it. */
 const CLOUD_DRIFT = 7;
+/** How late it is by the clock (seconds after midnight, past a day too), 0 until 22:00, all of it from 01:00 to 04:30,
+ *  gone again by 06:30: the night's windows going dark as people go to bed, and lit again as they get up. */
+export function lateness(clock: number): number {
+  const h = ((clock / 3600) % 24 + 24) % 24;
+  // (the evening's ramp counted on past midnight, the morning's after it)
+  return h >= 12 ? smooth(22, 25, h) : Math.min(smooth(22, 25, h + 24), 1 - smooth(4.5, 6.5, h));
+}
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const BOX = 34;                        // m: the box of rain round the camera
@@ -170,6 +177,7 @@ export class WeatherView {
     const w = this.w, p = this.parts, dl = o.sky.daylight;
     // the night: eased from the sun's height, all of it once the sun's well down; and in a tunnel, as dark as night
     const night = Math.max(o.dark ?? 0, Math.min(1, Math.max(0, 1 - dl * 1.35))); this.night = night; NIGHT.value = night;
+    LATE.value = lateness(o.clock);
     const cloud = w.kind === 'fog' ? 1 : w.cloud;
     // the light: the grade (src/render/scene.ts) dims the sun, greys the fill and opens the exposure by the cloud
     p.look.cloud = cloud;

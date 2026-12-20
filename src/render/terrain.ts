@@ -224,11 +224,23 @@ let T_OUT = 0;
 /** m into a tunnel the formation is still cut, so its mouth stands in a cutting (src/render/tunnels.ts). */
 const BORE_IN = 6;
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
+/** The water's shore: sampled every SHORE_STEP m, in SHORE_BIN cells; a point's level the lowest of it within
+ *  SHORE_REACH m, raised SHORE_FALL for each metre away (19 December: by the Spean Viaduct the map's river was painted on a coarse model's terraces, its
+ *  outline 10 to 15 m higher at one end of a square than the other, the water climbing the slope in steps). */
+const SHORE_STEP = 10, SHORE_BIN = 60, SHORE_REACH = 240, SHORE_FALL = 0.02;
+/** m below the water's level that a dip in the ground under it is filled to the level, and over which more that fill
+ *  fades out (deeper dips are left: a gorge's floor under a river mapped wider than the model's gorge). */
+const RAISE_FULL = 1, RAISE_FADE = 2;
+const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 /** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
  *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
 /** m between the samples of a high bridge's track for its valley (Formation's gorges). */
 const GORGE_STEP = 5;
+/** m from a bridge's end within which a tunnel's mouth has no cutting (Formation: the bridge meets the hill's face). */
+const MOUTH_BRIDGE = 30;
+/** m either side of a bore's line, and over its rail, that a high bridge's valley or river leaves the hill (Formation.cut). */
+const BORE_HALF = 7, BORE_KEEP = 8;  // (and a bridge-fed mouth's face, raised to BORE_KEEP: the Landwasser Tunnel's)
 /** A high bridge's river (Formation's channels): its walls rise CHANNEL_SLOPE m a metre out from the water (about 60
  *  degrees, rock by crags), within CHANNEL_OUT m of it; it runs CHANNEL_ALONG times the span up and down the river from
  *  the crossing (at least CHANNEL_MIN m, at most CHANNEL_MAX), its floor rising out of the ground over the last half. */
@@ -249,12 +261,29 @@ export class Formation {
   /** The high bridges whose height the data gives (a viaduct's detail.height: OSM's, or a named landmark's): their track
    *  sampled every GORGE_STEP m (x, z each), half length and height; and per FCELL cell, which are near. */
   private gorges: { pts: number[]; half: number; h: number; wide: number }[] = [];
+  /** Each high bridge's ends (ax, az, bx, bz) for its gorge and its river's channel: they carve only between its
+   *  abutments (between), never past an end, where the line runs into the hill (the Landwasser's rock face). */
+  private gspan: number[] = []; private cspan: number[] = [];
   private gcells = new Map<number, number[]>();
   /** The rivers under those bridges, as OSM draws them: sampled every GORGE_STEP m (x, z each) with each sample's
    *  distance from the crossing along the river, the bridge's middle (its rail level less its height is the floor), the
    *  height and how far the channel runs; and per FCELL cell, which are near. */
   private channels: { pts: number[]; along: number[]; mx: number; mz: number; h: number; reach: number }[] = [];
   private ccells = new Map<number, number[]>();
+  /** The runs' bores (tunnels BORE_MIN or longer), as segments (ax, az, bx, bz), and per FCELL cell which are near: a
+   *  high bridge's valley or river cut there keeps the hill over the bore (BORE_KEEP). */
+  private bores: number[] = [];
+  private bcells = new Map<number, number[]>();
+  /** Per bore segment, 1 where it's within MOUTH_BRIDGE m of a mouth a bridge runs into: there the hill stays over it
+   *  whatever cuts (the formation's end too), so the bridge meets a face, not a notch. */
+  private bfirm: number[] = [];
+  /** The water on squares made by rule (tier 0's, from the map: lakes, rivers' areas and their strips, addWater): each
+   *  outline, its box, its shore sampled every SHORE_STEP m with the base's ground there (worked out again as more of the
+   *  base comes in: rewater), and those samples in SHORE_BIN cells; and per FCELL cell, which outlines cover it. */
+  private water: { ring: Float32Array; box: [number, number, number, number]; sx: Float32Array; sz: Float32Array; sh: Float32Array; bins: Map<number, number[]> }[] = [];
+  private wcells = new Map<number, number[]>();
+  /** The base's ground at a point, uncut (Heights.baseAt), for the water's shores. */
+  baseAt: ((x: number, z: number) => number) | null = null;
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -315,7 +344,20 @@ export class Formation {
         // the roads meeting it join it level (src/render/line.ts draws the street over it)
         const street: [number, number][] = [];
         if (t === leg.track && leg.street) leg.street.forEach(([at, on], k) => { if (on) street.push([at, leg.street![k + 1]?.[0] ?? Infinity]); });
-        addLine(t, false, [...(r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]), ...street]);
+        // (a mouth a viaduct or bridge runs straight into, within MOUTH_BRIDGE m, has no cutting: the bridge meets the
+        // hill's face; cut, the Landwasser Viaduct's far end stood in a notch 40 m wide with its tunnel's lining bare)
+        const spans = (r.features ?? []).filter(f => f.kind === 'viaduct' || f.kind === 'bridge');
+        const bridged = (at: number) => spans.some(b => Math.min(Math.abs(b.to - at), Math.abs(b.from - at)) < MOUTH_BRIDGE);
+        addLine(t, false, [...(r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [bridged(f.from) ? f.from : f.from + BORE_IN, bridged(f.to) ? f.to : f.to - BORE_IN] as [number, number]), ...street]);
+        // its bores, for the hill over each to stay (cut)
+        const tr = new Track(t, o);
+        for (const f of r.features ?? []) if (f.kind === 'tunnel' && f.to - f.from >= BORE_MIN) for (let s0 = f.from; s0 < f.to; s0 += 10) {
+          const a = tr.at(s0), b = tr.at(Math.min(f.to, s0 + 10)), id = this.bores.length / 4; this.bores.push(a.x, a.z, b.x, b.z);
+          this.bfirm.push((bridged(f.from) && s0 - f.from < MOUTH_BRIDGE) || (bridged(f.to) && f.to - s0 < MOUTH_BRIDGE + 10) ? 1 : 0);
+          for (let i = Math.floor((Math.min(a.x, b.x) - BORE_HALF) / FCELL); i <= Math.floor((Math.max(a.x, b.x) + BORE_HALF) / FCELL); i++) for (let j = Math.floor((Math.min(a.z, b.z) - BORE_HALF) / FCELL); j <= Math.floor((Math.max(a.z, b.z) + BORE_HALF) / FCELL); j++) {
+            const k = (i + 50000) * 100000 + (j + 50000), l = this.bcells.get(k); if (l) l.push(id); else this.bcells.set(k, [id]);
+          }
+        }
       }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
@@ -332,7 +374,7 @@ export class Formation {
           const tr = new Track(L.track, o), pts: number[] = [];
           for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
           const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
-          this.gorges.push({ pts, half, h: hgt, wide });
+          this.gorges.push({ pts, half, h: hgt, wide }); this.gspan.push(pts[0]!, pts[1]!, pts[pts.length - 2]!, pts[pts.length - 1]!);
           for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
             const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
           }
@@ -360,7 +402,7 @@ export class Formation {
             const keepPts: number[] = [], keepAlong: number[] = [];
             for (let k = 0; k < along.length; k++) { const a = along[k]! - a0; if (Math.abs(a) <= reach) { keepPts.push(pts[k * 2]!, pts[k * 2 + 1]!); keepAlong.push(a); } }
             if (keepAlong.length < 2) continue;
-            const id = this.channels.length; this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach });
+            const id = this.channels.length, e0 = tr.at(f.from), e1 = tr.at(f.to); this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach }); this.cspan.push(e0.x, e0.z, e1.x, e1.z);
             const R = CHANNEL_OUT;
             for (let k = 0; k < keepPts.length; k += 2) {
               for (let i = Math.floor((keepPts[k]! - R) / FCELL); i <= Math.floor((keepPts[k]! + R) / FCELL); i++) for (let j = Math.floor((keepPts[k + 1]! - R) / FCELL); j <= Math.floor((keepPts[k + 1]! + R) / FCELL); j++) {
@@ -410,17 +452,92 @@ export class Formation {
   }
   /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
   any(x0: number, z0: number, x1: number, z1: number): boolean {
-    for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) if (this.cells.has((i + 50000) * 100000 + (j + 50000))) return true;
+    for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) { const k = (i + 50000) * 100000 + (j + 50000); if (this.cells.has(k) || this.wcells.has(k)) return true; }
     return false;
   }
+  /** Water outlines (x, z pairs) from a square made by rule: the ground inside each is levelled (cut, waterLevel).
+   *  Returns the box they cover (to carve again what was carved before them), or null for none. */
+  addWater(rings: (Float32Array | number[])[]): [number, number, number, number] | null {
+    let box: [number, number, number, number] | null = null;
+    for (const r of rings) {
+      const n = r.length / 2; if (n < 3) continue;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let k = 0; k < n; k++) { const x = r[k * 2]!, z = r[k * 2 + 1]!; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      // the shore every SHORE_STEP m along the outline
+      const sx: number[] = [], sz: number[] = [];
+      for (let k = 0; k < n; k++) {
+        const ax = r[k * 2]!, az = r[k * 2 + 1]!, bx = r[((k + 1) % n) * 2]!, bz = r[((k + 1) % n) * 2 + 1]!, m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SHORE_STEP));
+        for (let q = 0; q < m; q++) { sx.push(ax + (bx - ax) * q / m); sz.push(az + (bz - az) * q / m); }
+      }
+      const bins = new Map<number, number[]>();
+      sx.forEach((x, q) => { const b = (Math.floor(x / SHORE_BIN) + 50000) * 100000 + Math.floor(sz[q]! / SHORE_BIN) + 50000; const l = bins.get(b); if (l) l.push(q); else bins.set(b, [q]); });
+      const id = this.water.length;
+      this.water.push({ ring: Float32Array.from(r), box: [x0, z0, x1, z1], sx: Float32Array.from(sx), sz: Float32Array.from(sz), sh: new Float32Array(sx.length), bins });
+      this.shores(id);
+      for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) {
+        const k = (i + 50000) * 100000 + (j + 50000), l = this.wcells.get(k); if (l) l.push(id); else this.wcells.set(k, [id]);
+      }
+      box = box ? [Math.min(box[0], x0), Math.min(box[1], z0), Math.max(box[2], x1), Math.max(box[3], z1)] : [x0, z0, x1, z1];
+    }
+    return box;
+  }
+  /** A water outline's shore heights from the base as it is now (NaN where it gives none). */
+  private shores(id: number): void {
+    const W = this.water[id]!, at = this.baseAt;
+    for (let q = 0; q < W.sx.length; q++) W.sh[q] = at ? at(W.sx[q]!, W.sz[q]!) : NaN;
+  }
+  /** More of the base came in over a box: the shores of the water near it read again. Returns the box of the water
+   *  whose shores were read again (to carve again), or null. */
+  rewater(x0: number, z0: number, x1: number, z1: number): [number, number, number, number] | null {
+    let box: [number, number, number, number] | null = null;
+    this.water.forEach((W, id) => {
+      const [a, b, c, d] = W.box; if (c < x0 - SHORE_REACH || a > x1 + SHORE_REACH || d < z0 - SHORE_REACH || b > z1 + SHORE_REACH) return;
+      this.shores(id); box = box ? [Math.min(box[0], a), Math.min(box[1], b), Math.max(box[2], c), Math.max(box[3], d)] : [a, b, c, d];
+    });
+    return box;
+  }
+  /** The water's level at (x, z) inside one of the outlines: the lowest of its shore's heights within SHORE_REACH, each
+   *  raised SHORE_FALL a metre it is away (so the water never slopes more than that and has no steps: a reach of a river
+   *  keeps one level, falling gently as its banks do downstream, never climbing a bank's terraces), else NaN. (Where the
+   *  shore rises faster than SHORE_FALL for SHORE_REACH, a low shore's reach ends in a step; a river falls far less.) */
+  private waterLevel(key: number, x: number, z: number): number {
+    const l = this.wcells.get(key); if (!l) return NaN;
+    let inAny = false;
+    for (const id of l) {
+      const W = this.water[id]!, [a, b, c, d] = W.box; if (x < a || x > c || z < b || z > d) continue;
+      const r = W.ring; let inside = false;
+      for (let p = 0, q = r.length - 2; p < r.length; q = p, p += 2) { const az = r[q + 1]!, bz = r[p + 1]!; if ((az > z) !== (bz > z) && x < (r[p]! - r[q]!) * (z - az) / (bz - az) + r[q]!) inside = !inside; }
+      if (inside) { inAny = true; break; }
+    }
+    if (!inAny) return NaN;
+    // (every outline's shore round it, not only its own: a river's strip over its area, or the same water from two
+    // squares, keep one level where they meet)
+    let lo = Infinity; const R = SHORE_REACH, bi = Math.floor(x / SHORE_BIN), bj = Math.floor(z / SHORE_BIN), span = Math.ceil(R / SHORE_BIN);
+    for (const W of this.water) {
+      const [a, b, c, d] = W.box; if (x < a - R || x > c + R || z < b - R || z > d + R) continue;
+      for (let i = bi - span; i <= bi + span; i++) for (let j = bj - span; j <= bj + span; j++) for (const q of W.bins.get((i + 50000) * 100000 + j + 50000) ?? []) {
+        const h = W.sh[q]!; if (h < lo) { const v = h + SHORE_FALL * Math.hypot(W.sx[q]! - x, W.sz[q]! - z); if (v < lo) lo = v; }
+      }
+    }
+    return lo < Infinity ? lo : NaN;
+  }
+
   /** A ground height at (x, z) with the formation carved out of it, and the roads over level crossings at the rail's level. */
   cut(x: number, z: number, y: number): number {
     const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
     let v = this.carve(key, x, z, y);
+    // the water on a square made by rule: at its level (waterLevel) where the ground is higher, and a shallow dip filled
+    // up to it (a coarse model's terrace step: RAISE_FULL m filled, fading out by RAISE_FULL + RAISE_FADE), never a
+    // deep one (a river mapped wider than a coarse model's gorge has its shore up the gorge's walls: raised to that,
+    // its floor stood as a plateau over the Landwasser, hiding the viaduct)
+    const wl = this.wcells.has(key) ? this.waterLevel(key, x, z) : NaN;
+    if (wl < v) v = wl;
+    else if (wl - v < RAISE_FULL + RAISE_FADE) { const d = wl - v; v += d <= RAISE_FULL ? d : RAISE_FULL * (1 - smooth((d - RAISE_FULL) / RAISE_FADE)); }
     // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
     // ends and `wide` m to each side; only ever lowers the ground
     const gl = this.gcells.get(key);
     if (gl) for (const id of gl) {
+      if (!this.between(this.gspan, id, x, z)) continue;
       const G = this.gorges[id]!, P = G.pts; let best = Infinity, bk = 0;
       for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
       const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
@@ -431,11 +548,28 @@ export class Formation {
     // rising out of the ground over the far half of its reach; only ever lowers the ground
     const cl = this.ccells.get(key);
     if (cl) for (const id of cl) {
+      if (!this.between(this.cspan, id, x, z)) continue;
       const C = this.channels[id]!, P = C.pts; let best = Infinity, bk = 0;
       for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
       const o = Math.sqrt(best); if (o >= CHANNEL_OUT) continue;
       const u = Math.abs(C.along[bk / 2]!) / C.reach, rise = u <= 0.5 ? 0 : ((u - 0.5) / 0.5) ** 2 * C.h * 1.5;
       v = Math.min(v, this.rail.level(C.mx, C.mz) - C.h + rise + o * CHANNEL_SLOPE);
+    }
+    // (over a bore, a high bridge's valley or river leaves the hill BORE_KEEP over the rail: cut away, the Landwasser
+    // Tunnel's lining stood bare in the cliff at the viaduct's end, 20 December)
+    const bl = this.bcells.get(key);
+    if (bl) {
+      let keep = -Infinity;
+      for (const id of bl) {
+        const firm = this.bfirm[id] === 1; if (!gl && !cl && !firm) continue;
+        const B = this.bores, ax = B[id * 4]!, az = B[id * 4 + 1]!, ex = B[id * 4 + 2]! - ax, ez = B[id * 4 + 3]! - az, l2 = ex * ex + ez * ez || 1e-9;
+        const raw = ((x - ax) * ex + (z - az) * ez) / l2, t = Math.max(0, Math.min(1, raw)), d = Math.hypot(ax + ex * t - x, az + ez * t - z), rail = this.rail.level(x, z);
+        // a mouth a bridge runs into: a face BORE_KEEP over the rail across its first stretch, falling away at 45 degrees
+        // beside it, raised where a coarse model smeared the cliff (inward of the mouth only: never over the bridge's end)
+        if (firm && raw >= 0) keep = Math.max(keep, rail + BORE_KEEP - Math.max(0, d - BORE_HALF));
+        else if (d < BORE_HALF) keep = Math.max(keep, Math.min(y, rail + BORE_KEEP));
+      }
+      if (keep > v) v = keep;
     }
     const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
@@ -451,6 +585,11 @@ export class Formation {
       out = level + (v - level) * e;
     }
     return out;
+  }
+  /** Whether (x, z) lies between a high bridge's abutments (its ends, span id in `ends`), as seen along its track. */
+  private between(ends: number[], id: number, x: number, z: number): boolean {
+    const ax = ends[id * 4]!, az = ends[id * 4 + 1]!, ex = ends[id * 4 + 2]! - ax, ez = ends[id * 4 + 3]! - az, t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9);
+    return t >= 0 && t <= 1;
   }
   private carve(key: number, x: number, z: number, y: number): number {
     const l = this.cells.get(key); if (!l) return y;
@@ -497,6 +636,8 @@ export class Heights {
   readonly rail: RailLine;
   /** Called with the far tiles' and blocks' keys each time more of the base comes in (addBase; the ground's layer draws them). */
   onAdd: ((far: string[], near: string[]) => void) | null = null;
+  /** Rail came in (a base chunk's), in the box x0, z0, x1, z1: the ground carved before it, to carve again. */
+  onRail: ((x0: number, z0: number, x1: number, z1: number) => void) | null = null;
   /** Each tile's and block's rank: where two sets have one, the lower rank's stays (the region's own first). */
   private ranks = new Map<string, number>();
   /** The rail in, as it came (each leg's stretches). */
@@ -508,7 +649,7 @@ export class Heights {
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
     this.addBase(data);
-    if (route) this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? ''));
+    if (route) { this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? '')); this.formation.baseAt = (x, z) => this.baseAt(x, z); }
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
@@ -529,7 +670,19 @@ export class Heights {
       if (sn) this.anySea = true;
       this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m), ...(sn ? { sea: seaRuns(sn, m * m) } : {}) }); added.push(key);
     }
-    if (part.rail?.length) { this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box); }
+    if (part.rail?.length) {
+      this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box);
+      // (where this rail runs: what was carved before it came, carved again: onRail)
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const r of part.rail) for (let k = 0; k + 2 < r.xyz.length; k += 3) { const x = r.xyz[k]! / 10, z = r.xyz[k + 1]! / 10; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      if (x0 <= x1) this.onRail?.(x0, z0, x1, z1);
+    }
+    // (the water's shores near the base that came, read again, and what was carved there carved again)
+    if (this.formation && (added.length || far.length)) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [keys, S] of [[added, this.nearSize], [far, this.farSize]] as const) for (const k of keys) { const [i, j] = k.split(',').map(Number) as [number, number]; x0 = Math.min(x0, i * S); z0 = Math.min(z0, j * S); x1 = Math.max(x1, (i + 1) * S); z1 = Math.max(z1, (j + 1) * S); }
+      const w = this.formation.rewater(x0, z0, x1, z1); if (w) this.onRail?.(...w);
+    }
     if (added.length || far.length) this.onAdd?.(far, added);
     return added;
   }
@@ -803,6 +956,12 @@ void main() {`).replace('#include <normal_fragment_begin>', `{
     float lichen = smoothstep(0.55, 0.8, wxNoise(vWxP.xz / 13.0 + vWxP.y / 17.0));
     vec3 rock = uCrag * (0.84 + 0.3 * h) * (1.0 - 0.2 * streak);
     rock = mix(rock, mix(rock, vec3(dot(rock, vec3(0.33))) * 1.15, 0.6), lichen * 0.45);
+    // a face cut through a wood keeps the wood's cover (its dark floor, painted from above: one even tone, so it doesn't
+    // streak), the rock's pattern through it: the Landwasser's walls are wooded, not bare earth (20 December). Told
+    // from the cover by its colour: green and dark (a field or grass is far lighter, and keeps its rock)
+    vec3 base = diffuseColor.rgb; float lum = dot(base, vec3(0.333)), gr = base.g / max(1e-4, base.r + base.g + base.b);
+    float woody = smoothstep(0.36, 0.42, gr) * (1.0 - smoothstep(0.045, 0.075, lum));
+    rock = mix(rock, base * (0.75 + 0.5 * h), woody * 0.8);
     // scree: broken stone and earth, paler and finer, the grass thinning through it
     float bits = mix(wxNoise(vWxP.xz / 0.9), 0.5, smoothstep(0.25, 0.7, fw));
     vec3 scree = mix(diffuseColor.rgb * 0.85, uScree * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));
@@ -856,6 +1015,11 @@ function moorland(mat: THREE.MeshLambertMaterial): void {
 }
 
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
+/** A point on a grid's cell as gridGeometry draws it (two triangles, split from its (1, 0) corner to its (0, 1)), from
+ *  its corners' heights and where in it the point is (0..1 each way). */
+function onCell(y00: number, y10: number, y01: number, y11: number, tx: number, tz: number): number {
+  return tx + tz <= 1 ? y00 + (y10 - y00) * tx + (y01 - y00) * tz : y11 + (y01 - y11) * (1 - tx) + (y10 - y11) * (1 - tz);
+}
 interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number; off: number }
 /** Blocks merged into one mesh, this many each way. */
 const BLOCKS_MERGED = 2;
@@ -880,6 +1044,28 @@ export class TerrainLayer {
   // is read 25 to 200 m off, and carving all 24 samples a vertex was most of the ground's cost (tier 0's settle, 14
   // December); the rails, the lineside and the roads still read heightAt, the formation winning
   private skyAt = (x: number, z: number) => this.h.openAt(x, z);
+  /** Called with a box (x0, z0, x1, z1) whose ground as drawn changed (drawnAt): a fine tile shown, hidden or drawn at
+   *  another step, a group of blocks drawn (src/render/buildings.ts sets the trees there on it again). */
+  onDrawn: ((x0: number, z0: number, x1: number, z1: number) => void) | null = null;
+  /** The ground at a point as it's drawn now: the fine tile's mesh at its step where one is shown, else its block's
+   *  (carved at its vertices only, so across a cell beside a cutting it lies lower than heightAt's), else the base. What
+   *  stands on the ground stands on this (19 December: by the Jura's tunnels the trees took the cutting's lip from
+   *  heightAt and hung up to 8.6 m over the blocks' ground ahead of the train). */
+  drawnAt(x: number, z: number): number {
+    const h = this.h, F = h.fineSize, fk = `${Math.floor(x / F)}_${Math.floor(z / F)}`, st = this.fineMeshes.has(fk) ? this.fineSteps.get(fk) : undefined, g = st ? h.fine.get(fk) : undefined;
+    if (g && st) {
+      const c = g.cell * st, m = Math.floor((g.n - 1) / st), fx = Math.min(m - 1e-4, Math.max(0, (x - g.x0) / c)), fz = Math.min(m - 1e-4, Math.max(0, (z - g.z0) / c));
+      const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, at = (i: number, j: number) => g.v[j * st * g.n + i * st]!;
+      return onCell(at(a, b), at(a + 1, b), at(a, b + 1), at(a + 1, b + 1), tx, tz);
+    }
+    const N = h.nearSize, B = this.blocks.get(`${Math.floor(x / N)},${Math.floor(z / N)}`);
+    if (B) {
+      const cell = N / (B.m - 1), fx = Math.min(B.m - 1.0001, Math.max(0, (x - B.i * N) / cell)), fz = Math.min(B.m - 1.0001, Math.max(0, (z - B.j * N) / cell));
+      const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, k = b * B.m + a, y = B.y;
+      return onCell(y[k]!, y[k + 1]!, y[k + B.m]!, y[k + B.m + 1]!, tx, tz);
+    }
+    return h.heightAt(x, z);
+  }
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
@@ -959,6 +1145,7 @@ export class TerrainLayer {
     }
     // sunk under the fine tiles already drawn over it
     const [gi, gj] = gk.split(',').map(Number) as [number, number], G = h.nearSize * BLOCKS_MERGED, Fs = h.fineSize;
+    this.onDrawn?.(gi * G, gj * G, (gi + 1) * G, (gj + 1) * G);
     for (const fk of this.fineMeshes.keys()) { const [fi, fj] = fk.split('_').map(Number) as [number, number]; if ((fi + 1) * Fs >= gi * G && fi * Fs <= (gi + 1) * G && (fj + 1) * Fs >= gj * G && fj * Fs <= (gj + 1) * G) this.resink(fi * Fs, fj * Fs); }
     this.dirtyFar(gk);
   }
@@ -988,6 +1175,7 @@ export class TerrainLayer {
     if (was) { this.group.remove(was); was.geometry.dispose(); }
     this.group.add(mesh); this.fineMeshes.set(key, mesh); this.fineSteps.set(key, step);
     if (!was) this.resink(g.x0, g.z0);
+    this.onDrawn?.(g.x0, g.z0, g.x0 + this.h.fineSize, g.z0 + this.h.fineSize);
     return true;
   }
   private fineSteps = new Map<string, number>();
@@ -995,7 +1183,8 @@ export class TerrainLayer {
   hideFine(key: string): void {
     const mesh = this.fineMeshes.get(key); if (!mesh) return;
     this.group.remove(mesh); mesh.geometry.dispose(); this.fineMeshes.delete(key); this.fineSteps.delete(key);
-    const [i, j] = key.split('_').map(Number) as [number, number]; this.resink(i * this.h.fineSize, j * this.h.fineSize);
+    const [i, j] = key.split('_').map(Number) as [number, number], F = this.h.fineSize; this.resink(i * F, j * F);
+    this.onDrawn?.(i * F, j * F, (i + 1) * F, (j + 1) * F);
   }
   get fineShown(): number { return this.fineMeshes.size; }
   /** Sink or raise each block vertex on a fine tile (its edges too): sunk while every fine tile touching it is drawn. */

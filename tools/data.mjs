@@ -34,7 +34,7 @@ export const MANIFEST = join(root, 'data/manifest.txt');
 export const INCOMING = join(root, 'data/incoming');
 const REMOVED = 'removed.txt';
 /** The folders under src/data the bundle holds: what the data tools write. */
-export const BUNDLED = ['network/skeleton', 'network/tracks', 'network/corridors', 'regions'];
+export const BUNDLED = ['network/skeleton', 'network/tracks', 'network/corridors', 'regions', 'descriptions'];
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 
@@ -104,12 +104,17 @@ export function tracked(folders = BUNDLED) {
 
 /** Bring src/data to pin + incoming (step 4c on): fetch the pin unless the tree already is it, then apply incoming. */
 export async function materialise(pin, inc = incoming(), base = DATA, get, manifest = readManifest()) {
-  const want = expectedHash(pin, inc, manifest), have = contentHash(base, pin.folders).hash;
+  // (hashed over the pin's folders and any bundled since, so a branch can stage a new folder: a folder that isn't there
+  // adds nothing, so the pin's own hash is unchanged)
+  const folders = [...new Set([...(pin.folders ?? BUNDLED), ...BUNDLED])];
+  const want = expectedHash(pin, inc, manifest), have = contentHash(base, folders).hash;
   if (have === want) return { fetched: false, hash: want };
   let fetched = false;
-  if (have !== pin.hash) { for (const f of pin.folders) rmSync(join(base, f), { recursive: true, force: true }); await fetchBundle(pin, base, get); fetched = true; }
+  if (contentHash(base, pin.folders).hash !== pin.hash) { for (const f of pin.folders) rmSync(join(base, f), { recursive: true, force: true }); await fetchBundle(pin, base, get); fetched = true; }
+  // (a folder the pin doesn't bundle holds only what's staged now)
+  for (const f of folders) if (!(pin.folders ?? BUNDLED).includes(f)) rmSync(join(base, f), { recursive: true, force: true });
   applyIncoming(inc, base);
-  const got = contentHash(base, pin.folders).hash;
+  const got = contentHash(base, folders).hash;
   if (got !== want) throw new Error(`data: with data/incoming applied, the content hash is ${got}, expected ${want}`);
   return { fetched, hash: want };
 }

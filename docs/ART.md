@@ -73,6 +73,15 @@ The ground is the lower half of most frames, so it carries the most weight.
   by day its walls sit a stop under the view, at night a little over, so neither blows out.
 - **Night**: a moon key (0.36 of full) and a blue sky-glow (`--map-hemi-night-*`, the ground's bounce `#363a48`) keep the
   ground readable without making it a dim day; lamps and windows warm.
+  Fewer windows are lit as the night goes on (`LATE`, by the clock: all of them till 22:00, a fifth from 01:00 to 04:30,
+  back by 06:30), so a sleeper passes towns going to bed and waking, not lit up all night.
+  Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
+  by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
+  never the windows' mean spread evenly over a wall as a tan glow.
+- **Town glow**: after dark the sky glows low over the horizon towards each town, by how lit the land is that way out to
+  60 km (NASA Black Marble, `src/render/townglow.ts`, 32 directions, worked out again every couple of km), its light
+  falling off a little faster than its distance: a city's dome plain from 30 km, nothing over an empty moor; higher and
+  broader under cloud, lit from beneath (`--map-town-glow`).
 - **Warmth by season**: a region's warm or cool grade (`grade.warmth`) is all there in midsummer and half in midwinter: a
   Languedoc January is clear and pale, not golden, and the low winter sun warms the light on its own.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in

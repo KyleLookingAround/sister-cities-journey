@@ -39,6 +39,9 @@ export interface OtherBridge { kind: string; w: number; layer: number; pts: Floa
 /** A waterway mapped as a line (W lines): r river, c canal, s stream, d drain or ditch; its width and line. */
 export interface Waterway { kind: string; w: number; pts: Float32Array }
 export interface Gate { kind: string; x: number; z: number; yaw: number }
+/** A railway tunnel's mouth: where its line goes into the ground, the way out of it (a unit vector), and the bores'
+ *  offsets across it (lo..hi, m to the right of the way out: two bores side by side are one headwall). */
+export interface Portal { x: number; z: number; dx: number; dz: number; lo: number; hi: number }
 export interface WorldSquare {
   head: Record<string, unknown>; pieces: Piece[];
   trees: Float32Array;      // x, z, height, spread each
@@ -59,6 +62,9 @@ export interface WorldSquare {
   /** The traffic lights on its streets (an S line: OSM's highway=traffic_signals and crossing=traffic_signals nodes on
    *  them, tools/line/streets.mjs): x, z each. */
   signals?: Float32Array;
+  /** The mouths of the map's railway tunnels (tier 0's squares, src/render/tier0/osm.ts): headwalls by rule
+   *  (src/render/world/portals.ts). */
+  portals?: Portal[];
 }
 
 /** A square's header, buildings, trees, chimneys, cover and hedges from its text. */
@@ -129,8 +135,18 @@ export function riseOf(p: Piece): number {
 
 /** The corners of a piece's footprint (or its outline): for a rectangle, (-w/2, -d/2), (w/2, -d/2), (w/2, d/2), (-w/2,
  * d/2) along and across. */
+/** m: the most a building's walls are set in (corners): far enough apart for the depth buffer near, not to be seen. */
+const WALL_IN = 0.03;
 export function corners(p: Piece): number[] {
-  if (p.ring) return Array.from(p.ring);
-  const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), a = p.w / 2, b = p.d / 2;
+  // each building's walls a few millimetres in, by where it stands (WALL_IN): two buildings mapped with a wall in the
+  // same place (a part over its building, a block against its neighbour) fought over every pixel of it, the winner by
+  // the camera's last millimetre, so Piccadilly's concourse glass showed a blue wall one run and a maroon one the next
+  // (19 December); now one is always in front
+  const e = WALL_IN * (0.2 + 0.8 * (((Math.imul(Math.round(p.x * 10), 73856093) ^ Math.imul(Math.round(p.z * 10), 19349663)) >>> 0) % 1000) / 1000);
+  if (p.ring) {
+    const r = p.ring, n = r.length / 2; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += r[k * 2]!; cz += r[k * 2 + 1]!; } cx /= n; cz /= n;
+    return Array.from(r, (v, k) => { const c = k % 2 ? cz : cx, o = k % 2 ? r[k - 1]! - cx : r[k + 1]! - cz, d = v - c, L = Math.hypot(d, o) || 1; return v - d / L * e; });
+  }
+  const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), a = Math.max(0.1, p.w / 2 - e), b = Math.max(0.1, p.d / 2 - e);
   return [p.x - ux * a + uz * b, p.z - uz * a - ux * b, p.x + ux * a + uz * b, p.z + uz * a - ux * b, p.x + ux * a - uz * b, p.z + uz * a + ux * b, p.x - ux * a - uz * b, p.z - uz * a + ux * b];
 }

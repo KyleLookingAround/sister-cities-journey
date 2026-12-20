@@ -30,6 +30,9 @@ import type { Together } from '../together.ts';
 import type { Page } from './page.ts';
 import { carUnder } from '../sim/units.ts';
 
+/** Whether the idle look round is held still (window.__stillLook, set by tools/golden.mjs and the checks' pictures). */
+const stillLook = (): boolean => !!(globalThis as { __stillLook?: boolean }).__stillLook;
+
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
 /** A sleeper's journey: its service pattern sells no short hops (minRide, src/sim/types.ts). */
 const sleeper = (j: Journey): boolean => !!j.run.pattern && !!NET.patterns.find(p => p.id === j.run.pattern)?.minRide;
@@ -174,7 +177,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     const restPitch = placeName === 'platform' ? -2 * DEG : best ? -3 * DEG : seated ? -6 * DEG : -4 * DEG;
     // window and ahead, for double-tap and the HUD: the window is the track from the platform, the glass when seated
     pg.rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
-    if (!pg.started) { idle += real; if (pg.rig.moves === 0) pg.rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
+    // (the idle look round before the start, by the real time: held still where a picture's taken, window.__stillLook, so
+    // the golden views at a journey's start don't turn by up to half a degree with how long they took to set up)
+    if (!pg.started) { idle += real; if (pg.rig.moves === 0) pg.rig.setLook(restYaw + (stillLook() ? 0 : Math.sin(idle * 0.12) * 0.12), restPitch); }
     const car = tv.cars[inCar]!;
     // (the cab of the car they're in seen through from inside it: the view back from the rear window, ahead from the front)
     tv.openCab(p.where === 'train' && !pg.outside.on && !pg.outside.active ? inCar : -1);
@@ -312,7 +317,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     } else { pg.avatar.hide(); if (pg.people) pg.people.me = null; }
     // (a fixed camera for screenshots holds on a bus, a walk or a ferry too)
     if (pose) { pg.camera.position.set(pose[0]!, pose[1]!, pose[2]!); pg.camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
-    if (!pg.started) { idle += real; if (pg.rig.moves === 0) pg.rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
+    if (!pg.started) { idle += real; if (pg.rig.moves === 0) pg.rig.setLook(stillLook() ? 0 : Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
     skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
     tickBoards(clockNow);
     pg.sky.update(pg.camera, real); pg.sky.shown = true;

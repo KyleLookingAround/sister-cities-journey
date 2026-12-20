@@ -26,6 +26,12 @@ const DEG = Math.PI / 180;
 const RAIL_NEAR = 30;
 
 /** window.__journey and window.__view, reading the page's live parts. */
+/** The way a camera faces, as a compass yaw (0 along +z, turning toward +x) and a pitch above level, in degrees. */
+function facing(camera: THREE.Camera): { yaw: number; pitch: number } {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  return { yaw: Math.atan2(d.x, d.z) / DEG, pitch: Math.asin(Math.max(-1, Math.min(1, d.y))) / DEG };
+}
+
 export function installHooks(pg: Page): void {
   /** The rail's level by (x, z) from its profile, or null with none in within RAIL_NEAR. */
   const railNear = (x: number, z: number): number | null => { const y = pg.world?.railLevel(x, z, RAIL_NEAR) ?? NaN; return Number.isFinite(y) ? y : null; };
@@ -134,6 +140,15 @@ export function installHooks(pg: Page): void {
     /** The player's own figure and whether it was drawn (for the checks). */
     avatar: () => ({ drawn: !!pg.people?.me && pg.people.group.visible, where: pg.avatar.entry.where, u: pg.avatar.entry.u, v: pg.avatar.entry.v, y: pg.avatar.entry.y ?? null, sit: pg.avatar.entry.sit, seat: pg.avatar.entry.seat, cam: pg.camera.position.toArray(), h: pg.onRail() ? pg.snap.pax.h : pg.legs.pax.h, count: pg.people?.drawn ?? 0 }),
     /** The tunnel round the train (src/render/line/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
+    /** The world squares drawn now (src/render/world.ts; tools/checks/order.mjs). */
+    squares: (): string[] => pg.world?.drawn() ?? [],
+    /** The trees within r m of chainage s on the journey's line whose base stands more than `over` m off the ground as
+     *  drawn now (TerrainLayer.drawnAt), and how many there are (tools/checks/order.mjs: floating crowns at a tunnel's mouth). */
+    treesOff: (s: number, r: number, over = 1): { n: number; off: number[][] } => {
+      const p = pg.j.track.at(Math.max(0, Math.min(pg.j.track.length, s))), t = pg.world?.treeBases(p.x, p.z, r) ?? [], off: number[][] = [];
+      for (let k = 0; k < t.length; k += 3) { const g = pg.world!.drawnAt(t[k]!, t[k + 2]!), d = t[k + 1]! - g; if (Math.abs(d) > over) off.push([Math.round(t[k]!), Math.round(t[k + 2]!), Math.round(d * 10) / 10]); }
+      return { n: t.length / 3, off };
+    },
     tunnel: () => ({ drawn: !!pg.tunnels && pg.onRail() && pg.tunnels.inside(pg.snap.s) && pg.scene.getObjectByName('tunnel') !== undefined, dark: pg.tunnels && pg.onRail() ? pg.tunnels.dark(pg.snap.s + (pg.train?.cars[pg.j.carAt(pg.T)]?.mid ?? 0)) * (1 - pg.outside.blend) : 0, world: pg.world?.group.visible ?? null }),
     /** The passenger's train's model built in Blender, once it's in (src/render/traffic/unit-model.ts), else null. */
     /** Each car's plainer seats' vertex count (built after the first frame, a few at a time: TrainView.farSeats). */
@@ -158,8 +173,8 @@ export function installHooks(pg: Page): void {
     },
     /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
     streaming: () => ({ behind: pg.world?.behind() ?? false, held: pg.heldRate }),
-    /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
-    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
+    /** Where the camera is, the way it faces (yaw and pitch in degrees, for the golden views' turned shots) and the ground's height under it (for the checks of the Outside view's clearance). */
+    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ...facing(pg.camera), ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
     /** The renderer's live geometries and textures and the last frame's draw calls (the seams check's baseline). */
     memory: () => ({ geometries: pg.renderer.info.memory.geometries, textures: pg.renderer.info.memory.textures, calls: pg.renderer.info.render.calls, programs: pg.renderer.info.programs?.length ?? 0 }),
     /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
