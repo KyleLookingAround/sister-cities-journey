@@ -7,7 +7,8 @@
 // side's glass, facing out of it), and the view from the window is kept in build/check/ for the eye. Seeded: the same
 // seed gives the same crowd, the same free seats and the same walk. And the guard comes to the seat they sit in now:
 // planned again from the move, beside the new seat, not the one they boarded to.
-// Then slice 2, through the train: on a Pendolino, from coach F to the rear cab door's window by the formation strip,
+// Then slice 2, through the train: on a Pendolino, from coach F to the rear cab door's window by the formation strip
+// (within half a metre of the model's own door),
 // through the gangways; and on two coupled 385s, the join on the strip and no way across it.
 // Covers: src/page/walk-train.ts src/sim/inside.ts src/sim/journey.ts src/sim/guard.ts src/ui/aboard.ts src/page/carriage.ts src/render/view/camera.ts src/ui/hud.ts src/page/hud-words.ts src/render/traffic/unit-model.ts
 import { join } from 'node:path';
@@ -141,6 +142,10 @@ export default async function ({ open, ok, out, side, slow = 1 }) {
       await page.evaluate(async () => { let calm = 0; for (let i = 0; i < 240 && calm < 3; i++) { await new Promise(r => setTimeout(r, 500)); calm = (window.__view.stats().world?.pending ?? 0) === 0 ? calm + 1 : 0; } });
       const at = await page.evaluate(() => { const j = window.__journey, p = j.snapshot().pax, w = window.__view.where(); return { car: j.carNow(), pax: p, cam: w.cam, carAt: w.car }; });
       ok('walk-train: at the rear cab door, standing, facing back along the line', at.car === 0 && !at.pax.walking && !at.pax.seated && Math.abs(Math.abs(at.pax.yaw) - Math.PI) < 0.01 && at.pax.u < -120, JSON.stringify(at.pax));
+      // the end spot stands at the model's own cab door (src/data/models.json, written as the model is built), not where
+      // the sim's default cab would end
+      const door = await page.evaluate(() => ({ door: window.__view.cabDoor(0), u: window.__journey.snapshot().pax.u }));
+      ok('walk-train: the rear spot stands within 0.5 m of the model\'s cab door', door.door !== null && Math.abs(door.u - door.door) < 0.5 && door.u > door.door, JSON.stringify(door));
       await page.screenshot({ path: join(out, 'walk-train-rear-window.png') });
       ok('walk-train: no errors on the Pendolino', !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }

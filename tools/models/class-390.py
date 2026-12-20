@@ -208,12 +208,15 @@ def car(prefix, cab, pan):
             for z0, z1 in ((-IW, -0.5), (0.5, IW)): inside.box(v1, v1 + 0.01, FL, top_, z0, z1, 'cab-inside')
             inside.box(v1, v1 + 0.01, FL + 1.8, top_, -0.5, 0.5, 'cab-inside'); inside.box(v1, v1 + 0.01, FL, FL + 0.9, -0.5, 0.5, 'cab-inside')
             inside.box(v1, xb, FL - 0.02, FL + 0.01, -IW, IW, 'cab-inside')
+            # (its door's foot is the part cab-door, by which the page finds the door; the sim stands in front of it)
+            door = Part(); door.box(v0 - 0.01, v1 - 0.01, FL, FL + 0.9, -0.5, 0.5, 'cabin-trim'); kit.META['cabWall'] = round(L / 2 - v0, 3)
         across(inside, v0, v1, FL, top_, -IW, -0.5, 'cabin-wall'); across(inside, v0, v1, FL, top_, 0.5, IW, 'cabin-wall'); inside.box(v0, v1, FL + 2.0, top_, -0.5, 0.5, 'cabin-wall')
         inside.box(v0, v1, FL, FL + 2.0, -0.5, -0.45, 'cabin-rubber'); inside.box(v0, v1, FL, FL + 2.0, 0.45, 0.5, 'cabin-rubber')
         glass.box(v0, v1, FL + 0.9, FL + 1.8, -0.45, 0.45, 'glass'); inside.box(v0, v1, FL, FL + 0.9, -0.45, 0.45, 'cabin-trim')
     screen = Part()
     if cab: nose(shell, lights, head, tail, xb, screen, glass, inside)
     parts = dict(shell=shell, inside=inside, glass=glass, lights=lights)
+    if cab: parts['door'] = door
     if cab: parts.update(head=head, tail=tail, screen=screen)
     return [p.build(f'{prefix}-{n}') for n, p in parts.items()]
 

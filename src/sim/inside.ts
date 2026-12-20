@@ -5,7 +5,7 @@
 // its middle, v across (left negative), h the eye above the floor, yaw from the way the train runs (positive turning
 // left), at the same paces; t in seconds from the walk's start. The places come from the unit's own data (its doors,
 // aisle, seats and cab), never from a particular train.
-import { EYE_SEAT, EYE_STAND, cabOf, carMiddle, seatsOf, unitOfCar, type Seat, type UnitSpec } from './units.ts';
+import { EYE_SEAT, EYE_STAND, cabIn, cabOf, carMiddle, seatsOf, unitOfCar, type Seat, type UnitSpec } from './units.ts';
 
 const WALK = 1.3;                    // m/s along the aisle: the journey's pace
 const SIDLE = 0.6;                   // of it, between the seats and the aisle
@@ -28,10 +28,10 @@ const yawTo = (du: number, dv: number): number => Math.atan2(-dv, du);
 const carOf = (p: Place): number => 'seat' in p ? p.seat.car : p.car;
 
 /** Where along a car its aisle runs, from its middle: its body less the gangways' ends, and less the cab at a driving
- *  car's outer end (the first car's at -u, the last car's at +u). */
+ *  car's outer end (the first car's at -u, the last car's at +u), to its back wall (src/sim/units.ts, cabIn). */
 export function aisleSpan(unit: UnitSpec, car: number): [number, number] {
-  const half = (unit.car - unit.gap) / 2 - CLEAR;
-  const lo = cabOf(unit, car) === -1 ? -half + unit.cab : -half, hi = cabOf(unit, car) === 1 ? half - unit.cab : half;
+  const half = (unit.car - unit.gap) / 2 - CLEAR, wall = unit.car / 2 - cabIn(unit) - CLEAR;
+  const lo = cabOf(unit, car) === -1 ? -wall : -half, hi = cabOf(unit, car) === 1 ? wall : half;
   return [lo, hi];
 }
 

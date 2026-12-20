@@ -141,6 +141,8 @@ export function installHooks(pg: Page): void {
     /** How many slices the far seats took (a few seats a slice, about 4 ms each: TrainView.farSeats). */
     farSlices: (): number => pg.train?.farSlices ?? 0,
     model: (): string | null => (pg.train?.group.userData.model as string | undefined) ?? null,
+    /** Where car k's model has its cab's back wall, its door's saloon face, along the train (as Journey's keys are), or null. */
+    cabDoor: (k: number): number | null => { const c = pg.train?.cars[k], x = c?.group.userData.cabDoor as number | undefined; return c && x !== undefined ? c.mid + x : null; },
     /** The model's near shell painted in each of the colour tokens asked: the share of its vertices that colour by its
      *  proportions (the shading baked in scales it), and the livery the spec gives (the livery check, tools/checks/liveries.mjs). */
     modelPaint: (tokens: string[]) => {

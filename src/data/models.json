@@ -1,0 +1,50 @@
+{
+  "class-150": {
+    "cabWall": 2.6
+  },
+  "class-156": {
+    "cabWall": 0.4
+  },
+  "class-158": {
+    "cabWall": 0.4
+  },
+  "class-195": {
+    "cabWall": 2.6
+  },
+  "class-220": {
+    "cabWall": 0.52
+  },
+  "class-323": {
+    "cabWall": 2.6
+  },
+  "class-331": {
+    "cabWall": 2.6
+  },
+  "class-350": {
+    "cabWall": 2.6
+  },
+  "class-377": {
+    "cabWall": 2.6
+  },
+  "class-385": {
+    "cabWall": 2.6
+  },
+  "class-390": {
+    "cabWall": 0.52
+  },
+  "class-730": {
+    "cabWall": 2.6
+  },
+  "class-802": {
+    "cabWall": 0.52
+  },
+  "eurostar-e320": {
+    "cabWall": 0.52
+  },
+  "regiolis": {
+    "cabWall": 2.6
+  },
+  "rhb-capricorn": {
+    "cabWall": 2.6
+  }
+}

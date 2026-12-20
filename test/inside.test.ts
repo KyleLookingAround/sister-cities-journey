@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aisleSpan, carWalk, freeSeats, standSpots } from '../src/sim/inside.ts';
-import { EYE_SEAT, EYE_STAND, carMiddle, seatsOf, unitFor } from '../src/sim/units.ts';
+import { EYE_SEAT, EYE_STAND, cabIn, carMiddle, seatsOf, unitFor } from '../src/sim/units.ts';
+import MODEL_DATA from '../src/data/models.json';
 
 const UNITS = [
   unitFor({ operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity' } as Parameters<typeof unitFor>[0]),
@@ -51,9 +52,9 @@ test('places to stand: by the doors and along the aisle, none in a cab; free sea
     // the cab door's window at each end of the train, the last of the car's places, by the cab wall facing it
     assert.equal(ends.length, 1, `${u.name} car ${k}: its end of the train`);
     assert.equal(ends[0]!.end, k === 0 ? -1 : 1); assert.equal(spots.at(-1), ends[0]);
-    const wall = (k === 0 ? -1 : 1) * ((u.car - u.gap) / 2 - u.cab);
+    const wall = (k === 0 ? -1 : 1) * (u.car / 2 - cabIn(u));
     assert.ok(Math.abs(ends[0]!.u - wall) < 0.5 && (ends[0]!.u - wall) * ends[0]!.end! < 0, 'just short of the cab wall');
-    assert.ok(k === 0 ? lo > -(u.car - u.gap) / 2 + u.cab - 1 : hi < (u.car - u.gap) / 2 - u.cab + 1, 'the cab is left out');
+    assert.ok(k === 0 ? lo > -u.car / 2 + cabIn(u) - 1 : hi < u.car / 2 - cabIn(u) + 1, 'the cab is left out');
   }
   const u = UNITS[1]!, all = seatsOf(u, 1);
   assert.equal(freeSeats(u, 1, new Set(all.map((_, i) => i).filter(i => i % 2 === 0))).length, all.length - Math.ceil(all.length / 2));
@@ -65,4 +66,22 @@ test('to a place to stand by a door, and back to a seat', () => {
   const out = carWalk(u, { seat }, spot)!, back = carWalk(u, spot, { seat })!;
   assert.ok(!out.at(-1)!.seated && out.at(-1)!.h === EYE_STAND && Math.abs(out.at(-1)!.v - spot.v) < 1e-6);
   assert.ok(back[0]!.h === EYE_STAND && back.at(-1)!.seated);
+});
+
+test('inside: the end spots stand in front of the model\'s own cab door, for every family built as itself', () => {
+  const MODELS = MODEL_DATA as Record<string, { cabWall: number }>;
+  const services: Record<string, object> = {
+    'class-390': { operator: 'Avanti West Coast', unit: 'Class 390 Pendolino', cars: 9, kind: 'intercity' },
+    'class-323': { operator: 'Northern', unit: 'Class 323', cars: 3, kind: 'stopping' },
+    'class-802': { operator: 'Great Western Railway', unit: 'Class 802 IET', cars: 5, kind: 'intercity' },
+    'class-156': { operator: 'ScotRail', unit: 'Class 156 Super Sprinter', cars: 2, kind: 'regional' },
+  };
+  for (const [model, service] of Object.entries(services)) {
+    const s = unitFor(service as never);
+    assert.equal(s.model, model);
+    assert.equal(s.cabWall, MODELS[model]!.cabWall, `${model}: its cab wall from its model's data`);
+    const rear = standSpots(s, 0).find(p => p.end === -1)!, front = standSpots(s, s.cars - 1).find(p => p.end === 1)!;
+    const wall = s.car / 2 - MODELS[model]!.cabWall;
+    assert.ok(Math.abs(-rear.u - wall) < 0.5 && Math.abs(front.u - wall) < 0.5, `${model}: ${rear.u}, ${front.u} by the wall at ±${wall}`);
+  }
 });
