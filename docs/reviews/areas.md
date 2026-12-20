@@ -1107,3 +1107,9 @@ Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The me
   - **Doubt, a pink band in the Alps at 1–3 am:** above the Gastein valley and at Villach the horizon keeps a magenta band through the small hours. It may be the towns' glow, but it reads as a dusk that never ends. Asked art-direction.
   - **Not lights:** treetops without trunks float over the land near Tring and Kilsby, and as a row of mushroom shapes on the skyline at Caldercruix at dawn.
   - The morning halves (dawn, point 4) follow. **The lights check stays unmet on both sleepers** until they and a December Caledonian night are judged.
+- **The morning halves** (the Caledonian from 05:29 to Fort William, the Nightjet from 06:30 to Roma; both arrived, sections waiting at most 4 and 1):
+  - **Dawn (point 4), the Caledonian:** smooth from 04:58 at Dalmuir to full day past Cardross, lit windows going out as the sky fills; no step.
+  - **Doubt, the Caledonian's glens:** from Garelochhead to Corrour the low ground lies under a flat white-grey, treetops standing out of it, and at Upper Tyndrum it covers nearly the whole window. It may be the day's drawn weather (a morning mist), but it hides the West Highland's best stretch. To check with a clear morning.
+  - **Fault, rain inside tunnels:** on the Nightjet's last hour (the tunnels by the Tiber before Roma, 07:51 to 07:59) the frame is the tunnel's dark wall with raindrops still falling in front of it. Rain should stop under cover. For art-direction.
+  - **Not lights:** a tilted green slab hangs over a tunnel mouth at 07:55 (a portal's hill, as at La Fornace before).
+  - Between Firenze and Roma the world lags at 16× by day (12 to 34 tiles pending).
