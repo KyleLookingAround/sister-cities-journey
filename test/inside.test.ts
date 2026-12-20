@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aisleSpan, carWalk, freeSeats, standSpots } from '../src/sim/inside.ts';
-import { EYE_SEAT, EYE_STAND, cabIn, carMiddle, seatsOf, unitFor } from '../src/sim/units.ts';
+import { EYE_SEAT, EYE_STAND, cabIn, carMiddle, roomDoor, seatsOf, unitFor } from '../src/sim/units.ts';
 import MODEL_DATA from '../src/data/models.json';
 
 const UNITS = [
@@ -83,5 +83,23 @@ test('inside: the end spots stand in front of the model\'s own cab door, for eve
     const rear = standSpots(s, 0).find(p => p.end === -1)!, front = standSpots(s, s.cars - 1).find(p => p.end === 1)!;
     const wall = s.car / 2 - MODELS[model]!.cabWall;
     assert.ok(Math.abs(-rear.u - wall) < 0.5 && Math.abs(front.u - wall) < 0.5, `${model}: ${rear.u}, ${front.u} by the wall at ±${wall}`);
+  }
+});
+
+// A sleeper's rooms (UnitSpec.rooms): the walk runs down the corridor, between the bodyside and the rooms' wall, and
+// crosses that wall only through a room's door, out of the berth to a place in the corridor and back in to another
+test('Mark 5 sleeper: down the corridor, through the rooms\' doors, never through their wall', () => {
+  const u = unitFor({ operator: 'Caledonian Sleeper', unit: 'Mark 5 sleeper', cars: 8, kind: 'intercity' } as Parameters<typeof unitFor>[0]);
+  const wall = u.rooms!.corridor, k = 3, sm = carMiddle(u, k), seats = seatsOf(u, k);
+  assert.ok(u.aisleV > -u.inW + 0.3 && u.aisleV < wall - 0.3, `the aisle in the corridor's middle: ${u.aisleV}`);
+  const r0 = seats[0]!.u - 0.5, r1 = seats.at(-1)!.u + u.rooms!.length - 0.5;
+  for (const s of standSpots(u, k)) assert.ok(Math.abs(s.v) <= u.inW - 0.3 && (s.u < r0 || s.u > r1 || s.v < wall - 0.2), `none in a wall or a room: ${JSON.stringify(s)}`);
+  const along = standSpots(u, k).find(s => Math.abs(s.v - u.aisleV) < 1e-6)!;
+  const walks = [carWalk(u, { seat: seats[2]! }, along)!, carWalk(u, along, { seat: seats[6]! })!, carWalk(u, { seat: seats[2]! }, { seat: seats[6]! })!];
+  for (const keys of walks) for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1]!, b = keys[i]!;
+    if ((a.v - wall) * (b.v - wall) >= 0) continue;
+    const x = a.u + (b.u - a.u) * (wall - a.v) / (b.v - a.v) - sm;
+    assert.ok(seats.some(s => { const [d0, d1] = roomDoor(u, s.u); return x > d0 + 0.1 && x < d1 - 0.1; }), `through a door, at ${x.toFixed(2)}`);
   }
 });

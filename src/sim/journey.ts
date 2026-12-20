@@ -108,7 +108,7 @@ export interface RunState {
 // (where the passenger is, Pax, is the walk's type, src/sim/walk.ts: re-exported here for the views)
 export type { Pax } from './walk.ts';
 import type { Pax } from './walk.ts';
-import { carWalk, freeSeats, standSpots, type Place, type Spot } from './inside.ts';
+import { carWalk, freeSeats, seatWay, standSpots, type Place, type Spot } from './inside.ts';
 
 interface Key extends Pax { t: number }
 
@@ -691,7 +691,7 @@ export class Journey {
     this.key(t + 0.001, 'train', 0, door, side * EDGE, EYE_STAND + vest, face, true);
     t += 1.0; this.key(t, 'train', 0, door, aisle, EYE_STAND + vest, face, true);
     // up or down the stair to the deck, then along the aisle to the row, into the seat and down
-    const rowU = seat.u + sm, dir = rowU >= door ? 0 : Math.PI;
+    const way = seatWay(this.unit, seat), rowU = way.u + sm, dir = rowU >= door ? 0 : Math.PI;
     t += 0.6; this.key(t, 'train', 0, door, aisle, EYE_STAND + vest, dir, true);
     const stair = this.stairFor(door - sm);
     if (stair) {
@@ -703,8 +703,12 @@ export class Journey {
     t += Math.abs(rowU - onDeck) / WALK; this.key(t, 'train', 0, rowU, aisle, EYE_STAND, dir, true);
     const sideFace = yawTo(0, sv - aisle);
     t += 0.5; this.key(t, 'train', 0, rowU, aisle, EYE_STAND, sideFace, true);
-    t += Math.abs(sv - aisle) / (WALK * 0.6); this.key(t, 'train', 0, rowU, sv * 0.96, EYE_STAND, sideFace, true);
-    t += 1.2; this.key(t, 'train', 0, rowU + 0.12 * seat.facing, sv * (seat.byWindow ? 0.86 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
+    if (way.inside !== null) {
+      // (into a sleeper's room by its door, then to the berth)
+      t += Math.abs(way.inside - aisle) / (WALK * 0.6); this.key(t, 'train', 0, rowU, way.inside, EYE_STAND, sideFace, true);
+      t += Math.hypot(seat.u - way.u, sv * 0.96 - way.inside) / (WALK * 0.6); this.key(t, 'train', 0, seat.u + sm, sv * 0.96, EYE_STAND, yawTo(seat.u - way.u, sv * 0.96 - way.inside), true);
+    } else { t += Math.abs(sv - aisle) / (WALK * 0.6); this.key(t, 'train', 0, rowU, sv * 0.96, EYE_STAND, sideFace, true); }
+    t += 1.2; this.key(t, 'train', 0, seat.u + sm + 0.12 * seat.facing, sv * (seat.byWindow ? 0.86 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
     return t;
   }
 
@@ -715,10 +719,16 @@ export class Journey {
     const aisle = this.unit.aisleV;
     let t = this.tStand, su: number;
     if ('seat' in from) {
-      const seat = from.seat, toAisle = yawTo(0, aisle - seat.v); su = seat.u + sm;
+      const seat = from.seat, toAisle = yawTo(0, aisle - seat.v), way = seatWay(this.unit, seat); su = seat.u + sm;
       this.key(t, 'train', i, su + 0.12 * seat.facing, seat.v * (seat.byWindow ? 0.86 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
       t += 1.2; this.key(t, 'train', i, su, seat.v * 0.96, EYE_STAND, toAisle, true);
-      t += Math.abs(seat.v - aisle) / (WALK * 0.6); this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true);
+      let v0 = seat.v;
+      if (way.inside !== null) {
+        // (out of a sleeper's room by its door)
+        t += Math.hypot(way.u - seat.u, way.inside - seat.v * 0.96) / (WALK * 0.6); this.key(t, 'train', i, way.u + sm, way.inside, EYE_STAND, yawTo(way.u - seat.u, way.inside - seat.v * 0.96), true);
+        su = way.u + sm; v0 = way.inside;
+      }
+      t += Math.abs(v0 - aisle) / (WALK * 0.6); this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true);
     } else {
       // standing already (Walk the train): from their spot to the aisle
       su = from.u + sm; const toAisle = yawTo(0, aisle - from.v);
