@@ -201,6 +201,8 @@ export default async function ({ open, ok, out, side, slow = 1 }) {
       const call = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:crewe', 20); return { stop: j.stops().find(s => s.id === 'crewe'), seat: j.seatNow(), unit: j.unit }; });
       ok('walk-train: in a berth at Crewe, its platform on the corridor\'s side', !!call.stop && call.seat.v > 0 && call.stop.side === 'left', JSON.stringify(call));
       await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise(r => requestAnimationFrame(r)); });
+      // (the Stand button shows once the panels' words are refreshed, on their timer: a long journey's page can be slow to)
+      await page.locator('button[data-stand]').waitFor({ state: 'visible', timeout: 180000 * slow });
       await page.locator('button[data-stand]').click();
       const up = await page.evaluate(() => { const j = window.__journey, m = j.moved(), last = m[m.length - 1]; j.jumpTo(last.t + 10); return { last, pax: j.snapshot().pax, place: j.placeNow() }; });
       ok('walk-train: Stand takes them out of the berth into the corridor', 'spot' in up.last && !up.pax.seated && !up.pax.walking && up.pax.v < -0.7 && up.pax.v > -1.2, JSON.stringify(up));
