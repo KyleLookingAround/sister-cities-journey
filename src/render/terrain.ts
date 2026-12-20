@@ -1005,24 +1005,26 @@ if (gCragSt > 0.01) {
  *  tens of metres up and down, never on what's paved, built or water. Drawn before the snow, so snow lies over it. */
 function moorland(mat: THREE.MeshLambertMaterial): void {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uMoorAbove: SURFACE.moor, uMoorGrass: { value: mapColor('moor-grass', '#93895d') }, uMoorHeather: { value: mapColor('moor-heather', '#6a5650') }, uMoorBracken: { value: mapColor('moor-bracken', '#86603d') } };
+  const uniforms = { uMoorAbove: SURFACE.moor, uMoorGrass: { value: mapColor('moor-grass', '#c9ae6e') }, uMoorHeather: { value: mapColor('moor-heather', '#6f4f4c') }, uMoorBracken: { value: mapColor('moor-bracken', '#a0683a') }, uMoorPeat: { value: mapColor('moor-peat', '#4d3d30') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = 'varying float vMoorY;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMoorY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    s.fragmentShader = 'varying float vMoorY;\nuniform float uMoorAbove; uniform vec3 uMoorGrass; uniform vec3 uMoorHeather; uniform vec3 uMoorBracken;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `{
+    s.fragmentShader = 'varying float vMoorY;\nuniform float uMoorAbove; uniform vec3 uMoorGrass; uniform vec3 uMoorHeather; uniform vec3 uMoorBracken; uniform vec3 uMoorPeat;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `{
   vec2 mp = vGroundXZ;
   float m = smoothstep(uMoorAbove, uMoorAbove + 70.0, vMoorY + (gNoise(mp / 140.0) - 0.5) * 70.0);
   if (m > 0.0) {
     vec3 moor = mix(uMoorGrass, uMoorHeather, smoothstep(0.35, 0.7, gNoise(mp / 55.0)));
     moor = mix(moor, uMoorBracken, smoothstep(0.62, 0.85, gNoise(mp / 27.0 + 3.1)) * 0.75);
+    // dark peat hags and wet ground in patches, the moor's tawny straw between them
+    moor = mix(moor, uMoorPeat, smoothstep(0.66, 0.86, gNoise(mp / 38.0 + 7.7)) * 0.8);
     float open = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * mix(gNoise(mp / 4.0), 0.5, smoothstep(0.8, 2.0, length(fwidth(mp))))), m * open * 0.85);
   }
 }
 #include <specularmap_fragment>`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|moor';
+  mat.customProgramCacheKey = () => prevKey() + '|moor2';
 }
 
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
