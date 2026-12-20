@@ -243,20 +243,22 @@ async function seed() {
     let cands = [];
     for (const s of samples) {
       if (inGeograph(s)) cands.push(...await geograph(s, ['railway']));
-      else cands.push(...(await panoramax(s, 300)).filter(c => c.azimuth !== null && !c.pano));
+      else cands.push(...(await panoramax(s, 800)).filter(c => c.azimuth !== null || c.pano));
     }
-    cands = cands.filter(c => !used.has(c.id) && nearestOn(pts, c.at) < (c.kind === 'camera' ? 120 : 250))
+    cands = cands.filter(c => !used.has(c.id) && nearestOn(pts, c.at) < 250)
       .map(c => ({ ...c, rail: (c.text.match(RAIL) ?? []).length }))
       .sort((a, b) => b.rail - a.rail || String(b.taken).localeCompare(String(a.taken)));
     let chosen = null;
     for (const c of cands.slice(0, 6)) {
-      const cam = c.source === 'Geograph' ? await geographCamera(c.id.split(' ')[1]) : { at: c.at, bearing: c.azimuth, precision: 5 };
+      // (a 360° panorama faces wherever we like: towards the line; its picture is cut to that heading in the report)
+      const toLine = () => { const q = pts.reduce((m, p) => distance(c.at, p) < distance(c.at, m) ? p : m, pts[0]); return Math.round(bearing(c.at, q)); };
+      const cam = c.source === 'Geograph' ? await geographCamera(c.id.split(' ')[1]) : c.pano ? { at: c.at, bearing: toLine(), precision: 5, pano: c.azimuth ?? 0 } : { at: c.at, bearing: Math.round(c.azimuth), precision: 5 };
       if (cam && nearestOn(pts, cam.at) < 300) { chosen = { c, cam }; break; }
     }
     if (!chosen) { console.log(`  stretch ${k + 1} of ${n}: no photograph with a known camera near the line`); continue; }
     used.add(chosen.c.id);
     const { c, cam } = chosen, { d, off, hits, usable, score, text, kind, rail, ...photo } = c;
-    views.push({ id: `${id}-${k + 1}`, photo, camera: { from: cam.at.map(v => Math.round(v * 1e6) / 1e6), bearing: cam.bearing, precision: cam.precision }, judged: null });
+    views.push({ id: `${id}-${k + 1}`, photo, camera: { from: cam.at.map(v => Math.round(v * 1e6) / 1e6), bearing: cam.bearing, precision: cam.precision, ...(cam.pano !== undefined ? { pano: cam.pano } : {}) }, judged: null });
     console.log(`  stretch ${k + 1}: ${c.id} (${c.title.slice(0, 60)}), facing ${cam.bearing}°`);
   }
   const data = fixedData(), old = data.journeys.find(j => j.id === id);
@@ -275,8 +277,11 @@ async function fixed() {
   const dir = join(out, 'fixed'), list = join(out, 'fixed-views.json');
   if (!has('no-render')) { writeFileSync(list, JSON.stringify({ views: vs }, null, 1)); spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } }); }
   const rel2 = f => f.replace(out + '/', '');
-  const pair = (j, v) => { const r = join(dir, 'current', `${v.id}.jpg`), p = v.photo; return `<div class="pair" id="${v.id}"><figure class="blink">${existsSync(r) ? `<img src="${rel2(r)}" alt="ours">` : '<div class="none">not rendered</div>'}<img class="photo" src="${esc(p.img)}" referrerpolicy="no-referrer" alt="${esc(p.title)}"></figure>
-<figure><a href="${esc(p.page)}"><img src="${esc(p.img)}" referrerpolicy="no-referrer" loading="lazy" alt="${esc(p.title)}"></a></figure>
+  // a 360° panorama (equirectangular, its middle facing `pano`): the 90° of it about our heading, as a background cut
+  const shot = (v, cls) => { const p = v.photo; if (v.camera.pano === undefined) return `<img${cls ? ` class="${cls}"` : ''} src="${esc(p.img)}" referrerpolicy="no-referrer" loading="lazy" alt="${esc(p.title)}">`;
+    const x = (((v.camera.bearing - v.camera.pano + 180) % 360 + 360) % 360) / 360; return `<div${cls ? ` class="${cls} cut"` : ' class="cut"'} role="img" aria-label="${esc(p.title)}" style="background-image:url('${esc(p.img)}');background-size:400% auto;background-position:${(x * 400 - 50) / 3}% 50%"></div>`; };
+  const pair = (j, v) => { const r = join(dir, 'current', `${v.id}.jpg`), p = v.photo; return `<div class="pair" id="${v.id}"><figure class="blink">${existsSync(r) ? `<img src="${rel2(r)}" alt="ours">` : '<div class="none">not rendered</div>'}${shot(v, 'photo')}</figure>
+<figure><a href="${esc(p.page)}">${shot(v, '')}</a></figure>
 <figcaption><b class="v ${v.judged?.verdict ?? 'none'}">${v.judged ? VERDICT[v.judged.verdict] : 'Not judged'}</b> <code>${v.id}</code> ${esc(p.title)}${v.judged?.note ? ` · ${esc(v.judged.note)}` : ''}<br><button type="button">Blink</button> Ours from the photographer's spot (${v.camera.from.map(n => n.toFixed(5)).join(', ')}, to ${v.camera.precision} m), facing ${v.camera.bearing}°, 1.6 m up; the photograph ${p.taken ? `taken ${esc(p.taken)}` : ''}: © ${esc(p.by)}, ${esc(p.id)}, ${p.licenceUrl ? `<a href="${esc(p.licenceUrl)}">${esc(p.licence)}</a>` : esc(p.licence)}</figcaption></div>`; };
   const sec = j => { const c = k => j.views.filter(v => v.judged?.verdict === k).length; return `<section id="${j.id}"><h2>${esc(j.name)} ${j.controlOf ? `<span class="meta">(control for ${esc(j.controlOf)}: ${esc(j.kind)})</span>` : `<span class="meta">(showcase${j.kind ? `: ${esc(j.kind)}` : ''})</span>`}</h2>
 <p class="${passes(j) ? 'pass' : 'fail'}">${passes(j) ? 'Passes: every view recognisable' : 'Not yet'} · ${c('recognisable')} recognisable, ${c('partly')} partly, ${c('not')} not, ${j.views.length - c('recognisable') - c('partly') - c('not')} not judged, of ${j.views.length}</p>${j.views.map(v => pair(j, v)).join('\n')}</section>`; };
@@ -285,7 +290,7 @@ async function fixed() {
 body{margin:0;padding:var(--s-4);background:var(--bg);color:var(--ink);font:var(--text)/1.45 var(--display)} a{color:var(--accent)} h1{font-size:var(--text-xl);margin:0} h2{font-size:var(--text-lg);margin:var(--s-5) 0 var(--s-1)}
 .meta,code{color:var(--soft);font-size:var(--text-sm)} .pass{color:var(--accent)} .fail{color:var(--soft)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);background:var(--surface);border-radius:var(--r);padding:var(--s-2);margin:0 0 var(--s-3)} .pair figcaption{grid-column:1/-1;font-size:var(--text-xs);color:var(--soft)}
-figure{margin:0;position:relative} figure img,.none{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:var(--r-sm);background:var(--surface-2)} .blink{cursor:pointer} .blink .photo{position:absolute;inset:0;opacity:0} .blink.on .photo{opacity:1}
+figure{margin:0;position:relative} figure img,.none,.cut{width:100%;aspect-ratio:16/9;background-repeat:repeat-x;object-fit:cover;display:block;border-radius:var(--r-sm);background:var(--surface-2)} .blink{cursor:pointer} .blink .photo{position:absolute;inset:0;opacity:0} .blink.on .photo{opacity:1}
 .v{border-radius:var(--r-sm);padding:0 var(--s-2);background:var(--surface-2)} .v.recognisable{background:var(--accent);color:var(--accent-ink)} button{font:inherit;font-size:var(--text-xs)}
 @media (max-width:600px){.pair{grid-template-columns:1fr}}
 </style>
