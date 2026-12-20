@@ -237,6 +237,10 @@ const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u 
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
 /** m between the samples of a high bridge's track for its valley (Formation's gorges). */
 const GORGE_STEP = 5;
+/** m from a bridge's end within which a tunnel's mouth has no cutting (Formation: the bridge meets the hill's face). */
+const MOUTH_BRIDGE = 30;
+/** m either side of a bore's line, and over its rail, that a high bridge's valley or river leaves the hill (Formation.cut). */
+const BORE_HALF = 7, BORE_KEEP = 8;  // (and a bridge-fed mouth's face, raised to BORE_KEEP: the Landwasser Tunnel's)
 /** A high bridge's river (Formation's channels): its walls rise CHANNEL_SLOPE m a metre out from the water (about 60
  *  degrees, rock by crags), within CHANNEL_OUT m of it; it runs CHANNEL_ALONG times the span up and down the river from
  *  the crossing (at least CHANNEL_MIN m, at most CHANNEL_MAX), its floor rising out of the ground over the last half. */
@@ -257,12 +261,22 @@ export class Formation {
   /** The high bridges whose height the data gives (a viaduct's detail.height: OSM's, or a named landmark's): their track
    *  sampled every GORGE_STEP m (x, z each), half length and height; and per FCELL cell, which are near. */
   private gorges: { pts: number[]; half: number; h: number; wide: number }[] = [];
+  /** Each high bridge's ends (ax, az, bx, bz) for its gorge and its river's channel: they carve only between its
+   *  abutments (between), never past an end, where the line runs into the hill (the Landwasser's rock face). */
+  private gspan: number[] = []; private cspan: number[] = [];
   private gcells = new Map<number, number[]>();
   /** The rivers under those bridges, as OSM draws them: sampled every GORGE_STEP m (x, z each) with each sample's
    *  distance from the crossing along the river, the bridge's middle (its rail level less its height is the floor), the
    *  height and how far the channel runs; and per FCELL cell, which are near. */
   private channels: { pts: number[]; along: number[]; mx: number; mz: number; h: number; reach: number }[] = [];
   private ccells = new Map<number, number[]>();
+  /** The runs' bores (tunnels BORE_MIN or longer), as segments (ax, az, bx, bz), and per FCELL cell which are near: a
+   *  high bridge's valley or river cut there keeps the hill over the bore (BORE_KEEP). */
+  private bores: number[] = [];
+  private bcells = new Map<number, number[]>();
+  /** Per bore segment, 1 where it's within MOUTH_BRIDGE m of a mouth a bridge runs into: there the hill stays over it
+   *  whatever cuts (the formation's end too), so the bridge meets a face, not a notch. */
+  private bfirm: number[] = [];
   /** The water on squares made by rule (tier 0's, from the map: lakes, rivers' areas and their strips, addWater): each
    *  outline, its box, its shore sampled every SHORE_STEP m with the base's ground there (worked out again as more of the
    *  base comes in: rewater), and those samples in SHORE_BIN cells; and per FCELL cell, which outlines cover it. */
@@ -330,7 +344,20 @@ export class Formation {
         // the roads meeting it join it level (src/render/line.ts draws the street over it)
         const street: [number, number][] = [];
         if (t === leg.track && leg.street) leg.street.forEach(([at, on], k) => { if (on) street.push([at, leg.street![k + 1]?.[0] ?? Infinity]); });
-        addLine(t, false, [...(r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]), ...street]);
+        // (a mouth a viaduct or bridge runs straight into, within MOUTH_BRIDGE m, has no cutting: the bridge meets the
+        // hill's face; cut, the Landwasser Viaduct's far end stood in a notch 40 m wide with its tunnel's lining bare)
+        const spans = (r.features ?? []).filter(f => f.kind === 'viaduct' || f.kind === 'bridge');
+        const bridged = (at: number) => spans.some(b => Math.min(Math.abs(b.to - at), Math.abs(b.from - at)) < MOUTH_BRIDGE);
+        addLine(t, false, [...(r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [bridged(f.from) ? f.from : f.from + BORE_IN, bridged(f.to) ? f.to : f.to - BORE_IN] as [number, number]), ...street]);
+        // its bores, for the hill over each to stay (cut)
+        const tr = new Track(t, o);
+        for (const f of r.features ?? []) if (f.kind === 'tunnel' && f.to - f.from >= BORE_MIN) for (let s0 = f.from; s0 < f.to; s0 += 10) {
+          const a = tr.at(s0), b = tr.at(Math.min(f.to, s0 + 10)), id = this.bores.length / 4; this.bores.push(a.x, a.z, b.x, b.z);
+          this.bfirm.push((bridged(f.from) && s0 - f.from < MOUTH_BRIDGE) || (bridged(f.to) && f.to - s0 < MOUTH_BRIDGE + 10) ? 1 : 0);
+          for (let i = Math.floor((Math.min(a.x, b.x) - BORE_HALF) / FCELL); i <= Math.floor((Math.max(a.x, b.x) + BORE_HALF) / FCELL); i++) for (let j = Math.floor((Math.min(a.z, b.z) - BORE_HALF) / FCELL); j <= Math.floor((Math.max(a.z, b.z) + BORE_HALF) / FCELL); j++) {
+            const k = (i + 50000) * 100000 + (j + 50000), l = this.bcells.get(k); if (l) l.push(id); else this.bcells.set(k, [id]);
+          }
+        }
       }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
@@ -347,7 +374,7 @@ export class Formation {
           const tr = new Track(L.track, o), pts: number[] = [];
           for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
           const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
-          this.gorges.push({ pts, half, h: hgt, wide });
+          this.gorges.push({ pts, half, h: hgt, wide }); this.gspan.push(pts[0]!, pts[1]!, pts[pts.length - 2]!, pts[pts.length - 1]!);
           for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
             const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
           }
@@ -375,7 +402,7 @@ export class Formation {
             const keepPts: number[] = [], keepAlong: number[] = [];
             for (let k = 0; k < along.length; k++) { const a = along[k]! - a0; if (Math.abs(a) <= reach) { keepPts.push(pts[k * 2]!, pts[k * 2 + 1]!); keepAlong.push(a); } }
             if (keepAlong.length < 2) continue;
-            const id = this.channels.length; this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach });
+            const id = this.channels.length, e0 = tr.at(f.from), e1 = tr.at(f.to); this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach }); this.cspan.push(e0.x, e0.z, e1.x, e1.z);
             const R = CHANNEL_OUT;
             for (let k = 0; k < keepPts.length; k += 2) {
               for (let i = Math.floor((keepPts[k]! - R) / FCELL); i <= Math.floor((keepPts[k]! + R) / FCELL); i++) for (let j = Math.floor((keepPts[k + 1]! - R) / FCELL); j <= Math.floor((keepPts[k + 1]! + R) / FCELL); j++) {
@@ -510,6 +537,7 @@ export class Formation {
     // ends and `wide` m to each side; only ever lowers the ground
     const gl = this.gcells.get(key);
     if (gl) for (const id of gl) {
+      if (!this.between(this.gspan, id, x, z)) continue;
       const G = this.gorges[id]!, P = G.pts; let best = Infinity, bk = 0;
       for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
       const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
@@ -520,11 +548,28 @@ export class Formation {
     // rising out of the ground over the far half of its reach; only ever lowers the ground
     const cl = this.ccells.get(key);
     if (cl) for (const id of cl) {
+      if (!this.between(this.cspan, id, x, z)) continue;
       const C = this.channels[id]!, P = C.pts; let best = Infinity, bk = 0;
       for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
       const o = Math.sqrt(best); if (o >= CHANNEL_OUT) continue;
       const u = Math.abs(C.along[bk / 2]!) / C.reach, rise = u <= 0.5 ? 0 : ((u - 0.5) / 0.5) ** 2 * C.h * 1.5;
       v = Math.min(v, this.rail.level(C.mx, C.mz) - C.h + rise + o * CHANNEL_SLOPE);
+    }
+    // (over a bore, a high bridge's valley or river leaves the hill BORE_KEEP over the rail: cut away, the Landwasser
+    // Tunnel's lining stood bare in the cliff at the viaduct's end, 20 December)
+    const bl = this.bcells.get(key);
+    if (bl) {
+      let keep = -Infinity;
+      for (const id of bl) {
+        const firm = this.bfirm[id] === 1; if (!gl && !cl && !firm) continue;
+        const B = this.bores, ax = B[id * 4]!, az = B[id * 4 + 1]!, ex = B[id * 4 + 2]! - ax, ez = B[id * 4 + 3]! - az, l2 = ex * ex + ez * ez || 1e-9;
+        const raw = ((x - ax) * ex + (z - az) * ez) / l2, t = Math.max(0, Math.min(1, raw)), d = Math.hypot(ax + ex * t - x, az + ez * t - z), rail = this.rail.level(x, z);
+        // a mouth a bridge runs into: a face BORE_KEEP over the rail across its first stretch, falling away at 45 degrees
+        // beside it, raised where a coarse model smeared the cliff (inward of the mouth only: never over the bridge's end)
+        if (firm && raw >= 0) keep = Math.max(keep, rail + BORE_KEEP - Math.max(0, d - BORE_HALF));
+        else if (d < BORE_HALF) keep = Math.max(keep, Math.min(y, rail + BORE_KEEP));
+      }
+      if (keep > v) v = keep;
     }
     const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
@@ -540,6 +585,11 @@ export class Formation {
       out = level + (v - level) * e;
     }
     return out;
+  }
+  /** Whether (x, z) lies between a high bridge's abutments (its ends, span id in `ends`), as seen along its track. */
+  private between(ends: number[], id: number, x: number, z: number): boolean {
+    const ax = ends[id * 4]!, az = ends[id * 4 + 1]!, ex = ends[id * 4 + 2]! - ax, ez = ends[id * 4 + 3]! - az, t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9);
+    return t >= 0 && t <= 1;
   }
   private carve(key: number, x: number, z: number, y: number): number {
     const l = this.cells.get(key); if (!l) return y;
@@ -906,6 +956,12 @@ void main() {`).replace('#include <normal_fragment_begin>', `{
     float lichen = smoothstep(0.55, 0.8, wxNoise(vWxP.xz / 13.0 + vWxP.y / 17.0));
     vec3 rock = uCrag * (0.84 + 0.3 * h) * (1.0 - 0.2 * streak);
     rock = mix(rock, mix(rock, vec3(dot(rock, vec3(0.33))) * 1.15, 0.6), lichen * 0.45);
+    // a face cut through a wood keeps the wood's cover (its dark floor, painted from above: one even tone, so it doesn't
+    // streak), the rock's pattern through it: the Landwasser's walls are wooded, not bare earth (20 December). Told
+    // from the cover by its colour: green and dark (a field or grass is far lighter, and keeps its rock)
+    vec3 base = diffuseColor.rgb; float lum = dot(base, vec3(0.333)), gr = base.g / max(1e-4, base.r + base.g + base.b);
+    float woody = smoothstep(0.36, 0.42, gr) * (1.0 - smoothstep(0.045, 0.075, lum));
+    rock = mix(rock, base * (0.75 + 0.5 * h), woody * 0.8);
     // scree: broken stone and earth, paler and finer, the grass thinning through it
     float bits = mix(wxNoise(vWxP.xz / 0.9), 0.5, smoothstep(0.25, 0.7, fw));
     vec3 scree = mix(diffuseColor.rgb * 0.85, uScree * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));

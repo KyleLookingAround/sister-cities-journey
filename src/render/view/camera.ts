@@ -311,7 +311,10 @@ export class EyeRig {
     // the ride's motion: a sway that follows the turns and a bump that grows with speed
     const t = performance.now() / 1000;
     let roll = 0, lift = 0;
-    if (!this.reduced && pax.where === 'train' && speed > 0.3) {
+    // (none where a picture is taken, __stillLook: by real time, the car's window frame stood a little over against the
+    // view outside from one shot of the same moment to the next, 20 December)
+    const still = (globalThis as { __stillLook?: boolean }).__stillLook === true;
+    if (!this.reduced && !still && pax.where === 'train' && speed > 0.3) {
       const amp = Math.min(1, speed / 35);
       lift = (Math.sin(t * 7.3) * 0.5 + Math.sin(t * 11.9 + 1) * 0.3 + Math.sin(t * 2.1) * 0.6) * 0.004 * amp;
       this.bump = Math.max(0, this.bump - dt * 3); if (Math.sin(t * 0.9 + speed) > 0.995) this.bump = 1;   // cosmetic: an occasional joint
@@ -353,7 +356,8 @@ export class EyeRig {
         x = p.x; z = p.z; heading = Math.atan2(-p.dx, -p.dz);
       }
       // walking: a gentle bob and sway in step (about two steps a second)
-      this.stride = pax.walking && !this.reduced ? Math.min(1, this.stride + dt * 3) : Math.max(0, this.stride - dt * 3);
+      // (none where a picture is taken: its step's phase is by real time, and a subway's turn stood nearer or further)
+      this.stride = pax.walking && !this.reduced && !still ? Math.min(1, this.stride + dt * 3) : Math.max(0, this.stride - dt * 3);
       if (this.stride > 0) this.phase += dt * 2 * Math.PI * 0.95;
       const bob = this.stride * Math.abs(Math.sin(this.phase)) * 0.035, wsway = this.stride * Math.sin(this.phase) * 0.006;
       const y = ground.railLevel(x, z) + PLATFORM + ph + bob - this.stride * 0.015;
