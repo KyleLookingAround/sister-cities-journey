@@ -12,6 +12,8 @@ Hauts-de-France, Scotland and Wales.
 
 ## Next
 
+- Add the four night views per sleeper (Caledonian, Nightjet, Simplon) to tools/golden.json for the lights check, as art-direction's dark world lands.
+
 Each round: merge the coordinator's branch, shoot every region and skeleton line that changed (strips for whole
 lines), fix small things by rule in this stream's own files or send them to the owner (docs/OWNERS.md), write findings
 here and in `docs/reviews/`, push once if the round changed something, and report. In order after that:
@@ -26,13 +28,26 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
    either is passed in daylight on its side in May and December.
 4. The map: answer what other streams write here that they want it to answer.
 
+## The lights check (for iconic, the coordinator's definition, 19 December)
+
+A journey's `lights` check is met when, ridden on the phone profile at night, all six hold:
+
+1. Open line at night: the land dark, the horizon readable, stars in a clear sky away from towns, none under cloud.
+2. Passing a town, tier 0 and skeleton lines included: lit windows and lamps, and a glow on the horizon as it nears.
+3. Each night call: the platform lit, lamps glowing, the name board readable.
+4. Dusk and dawn: smooth, with no step, matching the sun; the morning hero sight in its real light.
+5. Rain or fog at night: lamps soften, and nothing lit beyond the fog's reach.
+6. Nothing black that should be lit, and nothing lit that shouldn't be.
+
+Judged from four night golden views per sleeper (the seat on open line, the seat passing a town, the platform at a night call, dawn) and a 16× ride of the night. Art-direction's dark world is what it measures; until that lands, `lights` stays false.
+
 ## Audit (13 December, docs/reviews/audit-2026-12-13.md)
 
 - [x] 1. Delete tools/preview: done 13 December. Removed tools/preview/, withWalkable (src/sim/walkable.ts), withTracks and TracksDef (src/sim/tracks.ts), and the `?route=heilbronn-approach` alias. Kept `strands`, `EndKind` and the heilbronn-approach data. Fixed DATA.md and the owners row, and marked the Heilbronn spike historical. world-on-device agreed first.
 
 ## Found
 
-- (18 December) The Nightjet's Galleria La Fornace: since the chainage fix (d9626e29), the headwall's wing walls float beside the mouth as dark slabs, in the golden view nightjet-la-fornace (held) and the page picture. Presumably the mouth moved along the line and its cut didn't. For world-on-device. After 95109ad1 (18 December): the headwall stands at the mouth, but two dark slabs still float beside it.
+
 
 
 **Your renderer files moved (architecture, job 5, 15 December 2026).** `src/render/outside.ts` and `clearance.ts` are now in `src/render/view/`. The imports, the checks' `Covers:` lines, the docs and your owners row follow, and the built site is the same file for file; `git log --follow` keeps their history.
@@ -69,6 +84,7 @@ Older, not checked again since:
 - The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled
   stair: slice-polish.
 - Roofs on posts losing their posts at the far detail level: junctions.
+- The Landwasser rebuilt (bed72466), still not the real place: from the seat, the near side of the gorge a flat shelf ending in a sheer wall; at the Schmitten end, a vertical slot cut up the hillside from the abutment with a flat ledge (albula-landwasser-seat, -along, -high, -rain held on their 18 December references) (round 54): world-on-device.
 
 ## Suggestions
 

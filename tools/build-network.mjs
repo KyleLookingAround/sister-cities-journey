@@ -51,7 +51,7 @@ import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-m
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
-const { encodeLine, decodeLine, metres, translit, ukrainian } = await import('../src/sim/skeleton.ts');
+const { encodeLine, decodeLine, metres, translit, ukrainian, doublesBack } = await import('../src/sim/skeleton.ts');
 /** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
 const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
@@ -594,7 +594,7 @@ const SLEEPER_UNIT = { unit: 'Sleeper coaches', cars: 12 };
 const SLEEPER_MIN_RIDE = 120;
 const intervalOf = t => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 10 && n <= 120 ? n : null; };
 
-const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
+const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0, back: 0 };
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
 const unitsFrom = {}, kindsNamed = {}, KIND_OF = JSON.parse(readFileSync(join(root, 'src/data/network/kinds.json'), 'utf8')).relations;
@@ -691,6 +691,8 @@ for (const rel of rels2) {
   const stIds = all.map(x => x.s.id);
   if (new Set(stIds).size !== stIds.length) { skipped.track++; continue; }
   if (withinBuilt(stops.map(s => s.id))) { skipped.built++; continue; }
+  // (a relation listing several routes' stops as one doubles back: Lyria's "Culoz to Nice-Ville"; the sim's rule, src/sim/skeleton.ts)
+  if (doublesBack(stops)) { skipped.back++; continue; }
   // what's along it, from the ways
   const tag = i => ways.get(W[i])?.tags ?? {};
   const spd = W.map((w, i) => i ? mph(tag(i).maxspeed) : null), ele = W.map((w, i) => i ? wired(tag(i)) : null);

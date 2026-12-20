@@ -14,6 +14,8 @@ import { perfReport } from '../render/perf.ts';
 import { crossingsInScene } from '../render/line/junctions.ts';
 import { lineInventory, lineOwners } from '../render/line/line.ts';
 import { GROUND } from '../render/land.ts';
+import { mapColor } from '../render/palette.ts';
+import { placeOnScreen } from './walk-train.ts';
 import type { Page } from './page.ts';
 
 const DEG = Math.PI / 180;
@@ -23,6 +25,12 @@ const DEG = Math.PI / 180;
 const RAIL_NEAR = 30;
 
 /** window.__journey and window.__view, reading the page's live parts. */
+/** The way a camera faces, as a compass yaw (0 along +z, turning toward +x) and a pitch above level, in degrees. */
+function facing(camera: THREE.Camera): { yaw: number; pitch: number } {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  return { yaw: Math.atan2(d.x, d.z) / DEG, pitch: Math.asin(Math.max(-1, Math.min(1, d.y))) / DEG };
+}
+
 export function installHooks(pg: Page): void {
   /** The rail's level by (x, z) from its profile, or null with none in within RAIL_NEAR. */
   const railNear = (x: number, z: number): number | null => { const y = pg.world?.railLevel(x, z, RAIL_NEAR) ?? NaN; return Number.isFinite(y) ? y : null; };
@@ -41,7 +49,15 @@ export function installHooks(pg: Page): void {
   window.__journey = {
     get started() { return pg.started; },
     get t() { return pg.T; }, get phase() { return pg.snap.phase; }, get seed() { return pg.seed; }, get run() { return pg.plan.state.id; }, get rate() { return pg.clock.rate; },
-    get duration() { return pg.j.tArrived; }, get alteration() { return pg.j.alteration; }, get unit() { return pg.j.unit.name; },
+    get duration() { return pg.j.tArrived; }, get alteration() { return pg.j.alteration; }, get unit() { return pg.j.unit.name; }, get operator() { return pg.j.leg.service.operator; },
+    /** Walk the train (src/sim/journey.ts moveTo): walk now to a free seat of their car (its index) or a spot to stand (its
+     *  id, Journey.spots); the seats free now; where they are now. */
+    moveTo: (to: { seat: number } | { spot: number }) => pg.j.moveTo(pg.T, to),
+    freeSeats: () => pg.j.freeAt(pg.T).map(i => ({ i, ...pg.j.seats[i]! })),
+    seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seats[pg.j.seatAt(pg.T)]! }),
+    /** Their moves so far; where seat i of their car is on the canvas (CSS px), for a check to tap it. */
+    moved: () => pg.j.moved,
+    seatOnScreen: (i: number) => { const s = pg.j.seats[i]; return s ? placeOnScreen(pg, s.u, 0.5, s.v) : null; },
     /** The walk in through the station (src/sim/walkin.ts): where from and how, when it reaches the platform and when they stand there. */
     walkIn: () => (pg.j.walkIn ? { from: pg.j.walkIn.from, by: pg.j.walkIn.by, kinds: pg.j.walkIn.kinds, length: pg.j.walkIn.walk?.length ?? 0, tPlatform: pg.j.tPlatform, tReady: pg.j.tReady, platform: pg.j.walkTarget } : null),
     snapshot: () => ({ ...pg.snap, pax: { ...pg.snap.pax } }),
@@ -132,10 +148,23 @@ export function installHooks(pg: Page): void {
     /** How many slices the far seats took (a few seats a slice, about 4 ms each: TrainView.farSeats). */
     farSlices: (): number => pg.train?.farSlices ?? 0,
     model: (): string | null => (pg.train?.group.userData.model as string | undefined) ?? null,
+    /** The model's near shell painted in each of the colour tokens asked: the share of its vertices that colour by its
+     *  proportions (the shading baked in scales it), and the livery the spec gives (the livery check, tools/checks/liveries.mjs). */
+    modelPaint: (tokens: string[]) => {
+      const t = pg.train, model = t?.group.userData.model as string | undefined; if (!t || !model) return null;
+      const norm = (c: THREE.Color): number[] => { const m = Math.max(c.r, c.g, c.b, 1e-4); return [c.r / m, c.g / m, c.b / m]; };
+      const want = tokens.map(k => norm(mapColor(k, '#000000'))), hits = tokens.map(() => 0), c = new THREE.Color();
+      let n = 0;
+      t.group.traverse(o => {
+        const col = o.name === 'shell-near' ? (o as THREE.Mesh).geometry.getAttribute('color') : undefined; if (!col) return;
+        for (let i = 0; i < col.count; i++) { n++; const v = norm(c.setRGB(col.getX(i), col.getY(i), col.getZ(i))); want.forEach((w, k) => { if (Math.abs(w[0]! - v[0]!) < 0.08 && Math.abs(w[1]! - v[1]!) < 0.08 && Math.abs(w[2]! - v[2]!) < 0.08) hits[k]!++; }); }
+      });
+      return { model, operator: pg.j.leg.service.operator, livery: { ...t.spec.livery }, vertices: n, share: Object.fromEntries(tokens.map((k, i) => [k, n ? +(hits[i]! / n).toFixed(3) : 0])) };
+    },
     /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
     streaming: () => ({ behind: pg.world?.behind() ?? false, held: pg.heldRate }),
-    /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
-    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
+    /** Where the camera is, the way it faces (yaw and pitch in degrees, for the golden views' turned shots) and the ground's height under it (for the checks of the Outside view's clearance). */
+    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ...facing(pg.camera), ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
     /** The renderer's live geometries and textures and the last frame's draw calls (the seams check's baseline). */
     memory: () => ({ geometries: pg.renderer.info.memory.geometries, textures: pg.renderer.info.memory.textures, calls: pg.renderer.info.render.calls, programs: pg.renderer.info.programs?.length ?? 0 }),
     /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */

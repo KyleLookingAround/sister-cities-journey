@@ -90,6 +90,8 @@ export interface Page {
   readonly outside: OutsideRig;
   readonly info: HudInfo;
   readonly aboard: ReturnType<typeof buildAboard>;
+  /** The papers on the seats following where the passenger sits (src/page/carriage.ts). */
+  followPapers(T: number): void;
   // the line and the frame drawn
   readonly lineReady: Promise<void>;
   readonly lineRoot: THREE.Group | null;

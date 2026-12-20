@@ -51,7 +51,7 @@ export function buildAboard(d: AboardDeps) {
   ticket.onShow = () => show();
 
   let j: Journey | null = null, id = '', page: JournalPage | null = null, run = '', seed = 0;
-  let noticer: Noticer | null = null, plan: GuardPlan | null = null, shownAt: number | null = null, guard: GuardView | null = null;
+  let noticer: Noticer | null = null, plan: GuardPlan | null = null, shownAt: number | null = null, guard: GuardView | null = null, planRev = 0;
   let zoom: Zoom = 1, shotPending = false, lastT = 0, lookAcc = 0, asked = false, thanked = false, whisperUntil = 0, arrivedNoted = false, started = false;
   const pose: GuardPose = { visible: false, u: 0, v: 0, yaw: 0, walking: false, phase: 'away' };
   const eye: Eye = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, fov: 60, aspect: 1, inTrain: false, s: 0, dx: 0, dz: -1 };
@@ -115,7 +115,7 @@ export function buildAboard(d: AboardDeps) {
     journey(nj: Journey, runId: string, sd: number): void {
       j = nj; run = runId; seed = sd; id = `${d.route.id}:${runId}:${sd}`; page = findPage(id);
       noticer = new Noticer(spotsFor(d.route, nj.leg), everFound());
-      plan = planGuard(nj); shownAt = null; asked = false; thanked = false; arrivedNoted = false;
+      plan = planGuard(nj); planRev = nj.revision; shownAt = null; asked = false; thanked = false; arrivedNoted = false;
       guard?.dispose(); guard = plan ? new GuardView(plan.operator, nj.unit.floor) : null;
       ticket.reset(d.ticket); said.hidden = true; ticketBtn?.classList.remove('asked');
       // resumed after the ticket was checked: it stays clipped, and the guard has been
@@ -130,11 +130,16 @@ export function buildAboard(d: AboardDeps) {
       lastT = T; snapNow = snap;
       if (vf.isOpen() && zoom !== 1) { d.camera.fov = d.camera.fov / zoom; d.camera.updateProjectionMatrix(); }
       if (!j) return;
-      // the guard
+      // the guard, planned again when the passenger moves (they come to where the passenger is now)
+      if (j.revision !== planRev) {
+        planRev = j.revision; plan = planGuard(j);
+        if (plan && !guard) guard = new GuardView(plan.operator, j.unit.floor);
+        if (!plan && guard) { guard.dispose(); guard = null; }
+      }
       if (plan && guard) {
         if (car && guard.group.parent !== car) car.add(guard.group);
         guardAt(plan, T, shownAt, pose);
-        guard.update(pose, j.unit.floor, real);
+        guard.update(pose, j.unit.floor, real, d.camera.position);
         if (started && pose.phase === 'asking' && !asked && T - plan.tReach < 8) {
           asked = true;
           if (d.rate() > 1) d.setRate(1);

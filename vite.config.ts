@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
@@ -95,7 +95,8 @@ function chunkedBases(): Plugin {
 // these folders of src/data (but the tracks, chunked above, and network.json, which the page imports) becomes a file of
 // its own, assets/d/<folder>/<name>-<hash>.json, its notes left out, and the module virtual:data a manifest of them
 // (folder → name → hash) with urlOf(folder, name). Served live, each is the file itself under /src/data/.
-const DATA = ['network', 'builtup', 'packs'];
+// (and the sights' descriptions, a file per country, src/app/descriptions.ts: fetched only when one is wanted)
+const DATA = ['network', 'builtup', 'packs', 'descriptions'];
 const dataSkip = (rel: string) => rel.startsWith('network/tracks/') || rel === 'network/network.json';
 function dataFiles(): Plugin {
   const ID = 'virtual:data', RID = '\0' + ID, root = fileURLToPath(new URL('src/data/', import.meta.url));
@@ -111,7 +112,7 @@ function dataFiles(): Plugin {
     load(id) {
       if (id !== RID) return null;
       const manifest: Record<string, Record<string, string>> = {};
-      for (const rel of DATA.flatMap(list)) {
+      for (const rel of DATA.filter(d => existsSync(root + d)).flatMap(list)) {
         if (dataSkip(rel)) continue;
         const cut = rel.lastIndexOf('/'), dir = rel.slice(0, cut), name = rel.slice(cut + 1, -5);
         let hash = '';

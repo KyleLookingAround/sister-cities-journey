@@ -678,6 +678,11 @@ export interface PatternDef {
  *  addSkeleton) where nothing built is there already. Each country's lines and trains are in its lines file
  *  (SkeletonLinesDef, loaded for a journey through it, addSkeletonLines); a corridor's body is in its region's file.
  *  (A version 1 index, and the tests' small ones, carry their corridors and patterns themselves.) */
+/** A country's sights' one-line descriptions (src/data/descriptions/<cc>.json, tools/descriptions.mjs, Wikidata's, CC0):
+ *  the languages, and for each sight by its Wikidata id its sitelinks (how widely it's known) and a description in each
+ *  of the languages in order ('' where Wikidata has none). */
+export interface DescriptionsDef { langs: string[]; items: Record<string, [number, ...string[]]> }
+
 export interface SkeletonIndexDef {
   version: 1 | 2 | 3;
   note?: string;

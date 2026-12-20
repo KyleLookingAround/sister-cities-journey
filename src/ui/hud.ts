@@ -12,9 +12,11 @@ export interface HudInfo { snap: Snapshot;
   /** What to add to the base clock to show local time where the passenger is (s; src/sim/zones.ts). */
   shift?: number; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean;
   /** The night's pace while it runs faster than real (src/sim/pace.ts): how fast, and where real time comes back. */
-  night?: { rate: number; until: string } | null }
+  night?: { rate: number; until: string } | null;
+  /** Walk the train: on board on the way, whether they're standing (the button sits them down) and whether they can go now; null off the train. */
+  stand?: { up: boolean; can: boolean } | null }
 
-export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void; stand?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
   const line1 = h('div', { class: 'line1' }), line2 = h('div', { class: 'line2' });
   // the night's pace (a sleeper's dark hours between the stops), under the clock it runs, while it runs: tapping it eases
@@ -33,6 +35,11 @@ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void
     ...[['alongside', 'Alongside'], ['high', 'High'], ['chase', 'Behind']].map(([id, name]) => h('button', { type: 'button', onclick: () => on.preset?.(id!) }, name!))));
   const lookBtn = (k: 'window' | 'forward', name: string, label: string) => h('button', { type: 'button', 'data-look': k, 'aria-label': label, onclick: () => on.look?.(k) }, name);
   const looks = h('div', { class: 'panel views looks' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Where to look' }, lookBtn('window', 'Window', 'Look out of the window'), lookBtn('forward', 'Ahead', 'Look ahead')));
+  // Walk the train: get up and stand in the aisle, or sit down again in the nearest free seat (a tap on a seat or the aisle
+  // walks there too: src/page/walk-train.ts)
+  const standBtn = h('button', { type: 'button', 'data-stand': '', hidden: true, 'aria-label': 'Stand up', onclick: () => on.stand?.() }, 'Stand');
+  looks.querySelector('.seg')!.append(standBtn);
+  let standUp: boolean | null = null;
   const freeBtn = h('button', { type: 'button', 'data-free': '', 'aria-pressed': 'false', 'aria-label': 'Free look: stop following the train', onclick: () => on.free?.() }, 'Free');
   views.querySelector('.seg')!.append(freeBtn);
   // outside, where your figure is in view: Your look, beside the presets
@@ -58,6 +65,7 @@ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void
       rates.forEach((b, k) => b.setAttribute('aria-pressed', String(RATES[k] === i.rate)));
       night.hidden = !i.night; if (i.night) text(night, `Night ×${i.night.rate} · real time ${i.night.until}`);
       skip.disabled = !i.skip; text(skipName, i.skip ?? 'Arrived');
+      standBtn.hidden = !i.stand; if (i.stand) { standBtn.disabled = !i.stand.can; if (standUp !== i.stand.up) { standUp = i.stand.up; text(standBtn, standUp ? 'Sit' : 'Stand'); standBtn.setAttribute('aria-label', standUp ? 'Sit down in the nearest free seat' : 'Stand up'); } }
       notice.hidden = !i.notice; if (i.notice) notice.innerHTML = i.notice;
       toast.hidden = !i.toast; text(toast, i.toast);
       boardBtn.hidden = !i.board; mini.hidden = !(i.board && i.boardOpen); boardBtn.setAttribute('aria-pressed', String(i.boardOpen));

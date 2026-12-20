@@ -238,7 +238,7 @@ export class Together {
     const last = j.stops[j.stops.length - 1]!.arr - 10, to = hopBack(this.route.id, this.slot, t, target, last, this.every);
     if (to.index === this.slot.index) return false;
     this.tellParty({ hop: to.index });
-    this.moveTo(to, 0, j.seat);
+    this.moveTo(to, 0, j.seatAt(t));
     return true;
   }
   private moveTo(to: Slot, copy: number, near?: number): void {
@@ -348,7 +348,7 @@ export class Together {
     if (live && this.acc.tick >= TICK) {
       this.acc.tick = 0;
       const me = this.me;
-      me.name = this.online.name!; me.run = o.run; me.seat = j.seat; me.wave = this.wave_; me.say = this.say_; me.lead = this.lead ?? ''; me.look = this.look;
+      me.name = this.online.name!; me.run = o.run; me.seat = j.seatAt(o.snap.t); me.wave = this.wave_; me.say = this.say_; me.lead = this.lead ?? ''; me.look = this.look;
       me.spot = spotOf(j, o.snap, o.forward);
       const key = encodePresence(me).join(), changed = key !== this.lastKey;
       const still = me.spot.kind === 'seat' || (me.spot.kind !== 'away' && !o.snap.pax.walking);
@@ -362,10 +362,10 @@ export class Together {
     }
     // a party's lead on its own clock tells the members its time once a second
     if (live && this.canSpeed() && this.acc.clock >= CLOCK_EVERY) { this.acc.clock = 0; this.running = o.rate > 0; this.tellParty({ t: this.T, rate: o.rate, run: o.run }); }
-    const key = `${this.slot.index}:${this.copy}:${this.token}:${o.run}:${j.seat}:${loadOpen()}`;
+    const key = `${this.slot.index}:${this.copy}:${this.token}:${o.run}:${j.seatAt(o.snap.t)}:${loadOpen()}`;
     if (live && (this.acc.where >= WHERE_EVERY || key !== this.lastWhere)) {
       this.acc.where = 0; this.lastWhere = key;
-      void this.online.where({ route: this.route.id, slot: this.slot.index, run: o.run, seat: j.seat, open: loadOpen(), copy: this.copy, party: this.token });
+      void this.online.where({ route: this.route.id, slot: this.slot.index, run: o.run, seat: j.seatAt(o.snap.t), open: loadOpen(), copy: this.copy, party: this.token });
     }
     if (this.acc.seats >= SEATS_EVERY) { this.acc.seats = 0; this.seats(j, o.run, o.snap); }
     // following: look the lead up now and then, and soon when they've gone from the departure or the party's own clock
@@ -397,7 +397,7 @@ export class Together {
     }
     // the seat: leave free what others on this train hold, if they sat first or their name comes first
     const avoid = seatsTaken(list.filter(p => p.spot.kind === 'seat' || p.name.toLowerCase() < mine.toLowerCase()), run);
-    if (this.resettle && this.acc.live >= LISTEN) { this.resettle = false; if (avoid.includes(j.seat)) change = true; }
+    if (this.resettle && this.acc.live >= LISTEN) { this.resettle = false; if (avoid.includes(j.seatAt(snap.t))) change = true; }
     if (avoid.join() !== this.avoid.join() || run !== this.avoidOn) { this.avoid = avoid; this.avoidOn = run; if (before) change = true; }
     if (change) this.onReplan();
   }
@@ -420,7 +420,7 @@ export class Together {
 function spotOf(j: Journey, snap: Snapshot, forward: THREE.Vector3): Spot {
   const p = snap.pax;
   if (p.fade > 0.5) return { kind: 'away' };
-  if (p.where === 'train') return p.seated && snap.phase === 'seated' ? { kind: 'seat', car: j.car, seat: j.seat } : { kind: 'aboard', u: p.u, v: p.v, yaw: p.yaw };
+  if (p.where === 'train') return p.seated && snap.phase === 'seated' ? { kind: 'seat', car: j.car, seat: j.seatAt(snap.t) } : { kind: 'aboard', u: p.u, v: p.v, yaw: p.yaw };
   const yaw = Math.atan2(-forward.z, forward.x);
   if (p.where === 'world') return { kind: 'foot', x: p.u, z: p.v, yaw };
   const f = j.frames[p.frame] ?? j.frames[0]!, xz = frameXZ(f, p.u, p.v);
