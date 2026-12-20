@@ -51,7 +51,7 @@ import { fixedStations, skeletonIds, boxOf, mergeAdded } from './line/skeleton-m
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
-const { encodeLine, decodeLine, metres, translit, ukrainian, doublesBack } = await import('../src/sim/skeleton.ts');
+const { encodeLine, decodeLine, metres, translit, ukrainian, doublesBack, despike } = await import('../src/sim/skeleton.ts');
 /** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
 const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
@@ -598,7 +598,7 @@ const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { 
 const builtPaths = Object.values(net.corridors).flatMap(c => Object.values(c.paths).map(p => p.stations));
 const withinBuilt = st => builtPaths.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
 const unitsFrom = {}, kindsNamed = {}, KIND_OF = JSON.parse(readFileSync(join(root, 'src/data/network/kinds.json'), 'utf8')).relations;
-let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0, ranOn = 0;
+let gaps = 0, lineRels = 0, done = 0, ended = 0, bridged = 0, roled = 0, crossed = 0, ranOn = 0, spikes = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
   const t = rel.tags ?? {};
@@ -672,6 +672,17 @@ for (const rel of rels2) {
     }
   }
   for (const s of stops) delete s._n;
+  // (out and back on itself where no train turns: cut at its base, the sim's rule, src/sim/skeleton.ts despike)
+  {
+    const keep = despike(track, stopIdx);
+    if (keep.length < track.length) {
+      const at = new Map(keep.map((i, j) => [i, j]));
+      const t2 = keep.map(i => track[i]), w2 = keep.map(i => wayAt[i]);
+      track.length = 0; track.push(...t2); wayAt.length = 0; wayAt.push(...w2);
+      for (let k = 0; k < stopIdx.length; k++) stopIdx[k] = at.get(stopIdx[k]);
+      spikes++;
+    }
+  }
   // drop repeated points
   const P = [], W = [], idxMap = new Map();
   track.forEach((p, i) => { if (P.length && dist(P[P.length - 1], p) < 0.5) { idxMap.set(i, P.length - 1); return; } idxMap.set(i, P.length); P.push(p); W.push(wayAt[i]); });
@@ -781,7 +792,7 @@ for (const rel of rels2) {
 }
 console.log(`kinds named in src/data/network/kinds.json: ${Object.entries(kindsNamed).sort().map(([cc, n]) => `${cc} ${n}`).join(', ') || 'none'}`);
 console.log(`units by where they come from: ${Object.entries(unitsFrom).sort().map(([cc, n]) => `${cc} ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('; ')}`);
-console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries; ${ranOn} line ends run on through the railway to beside their station's platform`);
+console.log(`${lines.size} lines, ${patterns.length} patterns; skipped ${JSON.stringify(skipped)}; ${lineRels} relations without stops taken as all-stations lines; ${bridged} gaps followed through the rest of the railway, ${gaps} crossed straight; ${ended} relations ended at the station they name; ${roled} trains with calls only to pick up or set down, from their stops' roles; ${crossed} lines crossing a border, where by the countries' boundaries; ${ranOn} line ends run on through the railway to beside their station's platform; ${spikes} lines' tracks cut where they ran out and back with no call`);
 
 // a train OSM names no operator for (a line's relation): the commonest operator of the trains calling at its stations
 for (const p of patterns.filter(x => x.operator === 'National Rail')) {

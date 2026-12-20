@@ -268,6 +268,44 @@ export function doublesBack(at: LatLon[]): boolean {
   return false;
 }
 
+/** A line's track that runs out and back on itself where no train turns (SPIKE): the shortest way through a relation's
+ *  ways from the node nearest one station to the node nearest the next goes out to where its ways join and back when the
+ *  nearest node is on a track that only joins the line further on (Nantes on Savenay to Le Mans: 1.1 km past the
+ *  station and back, a through station). How sharp a turn is one (the cosine between its two ways), and how near beside
+ *  itself the track runs back (m). */
+export const SPIKE = { turn: -0.87, beside: 25 };
+/** The points of a track (`pts`, [lat, lon]) kept once each spike no call is in is cut out at its base, in order;
+ *  `stops` the indices of its calls, all kept. A spike with a call in it stays: at its tip, a train's real reversal
+ *  (Valencia's Font de Sant Lluís); elsewhere, as the map has it. Pure. */
+export function despike(pts: [number, number][], stops: number[]): number[] {
+  let keep = pts.map((_, i) => i);
+  if (pts.length < 3) return keep;
+  const stop = new Set(stops), held = new Set<number>(), k = Math.cos(pts[0]![0] * Math.PI / 180) * 111320;
+  let P: [number, number][] = [], cum: number[] = [];
+  const measure = (): void => { P = keep.map(i => [pts[i]![1] * k, pts[i]![0] * 111320]); cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1]! + Math.hypot(P[i]![0] - P[i - 1]![0], P[i]![1] - P[i - 1]![1])); };
+  // (the point d metres along, from a segment index that only ever moves one way)
+  const along = (d: number, i: number, dir: 1 | -1): { q: [number, number]; i: number } => {
+    if (dir > 0) while (i < cum.length - 1 && cum[i]! < d) i++; else while (i > 1 && cum[i - 1]! > d) i--;
+    const f = (d - cum[i - 1]!) / ((cum[i]! - cum[i - 1]!) || 1);
+    return { q: [P[i - 1]![0] + (P[i]![0] - P[i - 1]![0]) * f, P[i - 1]![1] + (P[i]![1] - P[i - 1]![1]) * f], i };
+  };
+  measure();
+  for (let t = 1; t < keep.length - 1; t++) {
+    const [a, b, c] = [P[t - 1]!, P[t]!, P[t + 1]!], ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1], L = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    if (!L || (ux * vx + uy * vy) / L > SPIKE.turn || held.has(keep[t]!)) continue;
+    // (how far back from its tip the track runs beside itself)
+    const tip = cum[t]!, end = cum[cum.length - 1]!; let s = 0, ib0 = t, ia0 = t;
+    for (let d = 5; tip - d >= 0 && tip + d <= end; d += 5) {
+      const p = along(tip - d, ia0, -1), q = along(tip + d, ib0 + 1, 1); ia0 = p.i; ib0 = q.i - 1;
+      if (Math.hypot(p.q[0] - q.q[0], p.q[1] - q.q[1]) > SPIKE.beside) break; s = d;
+    }
+    let ia = t - 1, ib = t + 1; while (ia > 0 && cum[ia]! > tip - s) ia--; while (ib < cum.length - 1 && cum[ib]! < tip + s) ib++;
+    if (keep.slice(ia + 1, ib).some(i => stop.has(i))) { held.add(keep[t]!); continue; }
+    keep = [...keep.slice(0, ia + 1), ...keep.slice(ib)]; measure(); t = Math.max(0, ia - 1);
+  }
+  return keep;
+}
+
 /** Through trains waiting for a line beyond their own (a skeleton pattern's `then` onto a country not yet folded in). */
 const WAITING = new WeakMap<NetworkDef, { idx: SkeletonIndexDef; p: SkeletonPatternDef; stations: string[] | null }[]>();
 
