@@ -36,7 +36,11 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
 5. Light that moves: cloud shadows drifting over the land under broken cloud (14 December). The haze glowing towards the sun as the sky does
    (15 December). Still to do: sunbeams; lit windows and street lamps after dark, the base for night trains (stations lit at
    night, a dark sky with stars away from towns, dusk to night to dawn).
-6. Then: water, weather, life, detail near the track, the far horizon.
+6. The dark world for the night trains (R26 step 3, 19 December): looked at the Caledonian and the Nightjet at night
+   (golden views caledonian-crewe-night, -preston-night, -shap-night, nightjet-innsbruck-night). Lit windows, street
+   lamps and lit stations already show along them. Done: the windows thin out through the small hours by the clock.
+   Next: stars where the sky is dark; the town glow on the horizon; lights where tier-0 towns have none.
+7. Then: water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
 src/render/lit.ts). The journey's region of map spots went to the pipeline stream (data plan step 1); my version is
