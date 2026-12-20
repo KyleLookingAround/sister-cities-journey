@@ -40,7 +40,8 @@ const argv = process.argv.slice(2), has = k => argv.includes('--' + k);
 const valueOf = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const linesBase = has('lines') ? valueOf('lines', git('rev-parse', '--verify', '--quiet', 'origin/ccr-6f60bd2f-tyh2n9') ? 'origin/ccr-6f60bd2f-tyh2n9' : 'origin/main') : null, maxLines = +valueOf('max-lines', 3), jobs = +valueOf('jobs', 1);
 const named = argv.filter((a, i) => !a.startsWith('--') && !['--lines', '--max-lines', '--jobs'].includes(argv[i - 1]));
-const G = JSON.parse(readFileSync(join(root, 'tools/golden.json'), 'utf8'));
+// (GOLDEN_VIEWS: another list of views, for tools/photocheck.mjs's rephotography; it has no references to keep)
+const G = JSON.parse(readFileSync(process.env.GOLDEN_VIEWS ?? join(root, 'tools/golden.json'), 'utf8'));
 const [W, H] = G.size ?? [640, 360];
 const pick = v => (!named.length || named.some(n => n.startsWith('/') ? new RegExp(n.slice(1, -1)).test(v.id) : n === v.id)) && (!has('quick') || v.quick);
 const views = G.views.filter(pick);
@@ -191,6 +192,22 @@ async function renderAll(dir, results) {
           if (!held) throw new Error(`the rail's level at chainage ${Math.round(posed.s)} never came in: no shot taken`);
           settled = await settle(page) && settled;
         }
+        // from where a photographer stood (window.__view.poseFrom): lat, lon, height over the ground, compass bearing, pitch
+        if (v.camera.from) {
+          let held = false;
+          for (let k = 0; k < 6 && !held; k++) {
+            held = await page.evaluate(c => window.__view.poseFrom(c.from[0], c.from[1], c.up ?? 1.6, c.bearing, c.pitch ?? 0), v.camera);
+            if (!held) settled = await settle(page) && settled;
+          }
+          settled = await settle(page) && settled;
+        }
+        // straight down from `height` m over a point (window.__view.poseDown), north up: the aerial check's top-down shot
+        let foot = null;
+        if (v.camera.down) {
+          foot = await page.evaluate(c => window.__view.poseDown(c.down[0], c.down[1], c.height ?? 400), v.camera);
+          for (let k = 0; k < 6 && !(await page.evaluate(() => window.__view.poseKnown())); k++) settled = await settle(page) && settled;
+          settled = await settle(page) && settled;
+        }
         await page.waitForTimeout(1500);
         // hold the clock and step it: the eases end the same way each time
         await page.evaluate(() => new Promise(r => { window.__hold = window.__frameT; requestAnimationFrame(() => r()); }));
@@ -203,7 +220,7 @@ async function renderAll(dir, results) {
         await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
         if (served.size) console.log(`  ${v.id}: ${served.size} local squares so far (${[...new Set([...served].map(k => k.split('/')[0]))].join(', ')})`);
         results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0), run: placed.run, at: Math.round(placed.t * 10) / 10, cam });
-        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam, look, at }) + '\n');
+        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam, look, at, ...(foot ? { foot: [foot.halfW, foot.halfH].map(n => Math.round(n * 10) / 10) } : {}) }) + '\n');
         console.log(`  ${v.id}: t ${Math.round(placed.t)} of ${Math.round(placed.duration)}${placed.found ? '' : ' (moment not found)'}${settled ? '' : ' (not settled)'}, ${((Date.now() - v0) / 1000).toFixed(0)} s`);
       } catch (e) {
         results.set(v.id, { found: placed?.found ?? false, settled: false, ms: Date.now() - v0, errors: [...errors.slice(errs0), e.message.split('\n')[0]] });
@@ -314,7 +331,7 @@ if (has('accept')) {
     if (existsSync(where)) copyFileSync(where, join(refDir, `${row.id}.json`)); else rmSync(join(refDir, `${row.id}.json`), { force: true });
   }
   // a reference no view names any more goes (only when every view was run)
-  if (!named.length && !has('quick')) for (const f of readdirSync(refDir)) if (/\.(jpg|json)$/.test(f) && !G.views.some(v => `${v.id}.jpg` === f || `${v.id}.json` === f)) { rmSync(join(refDir, f)); console.log(`  dropped the reference ${f}`); }
+  if (!named.length && !has('quick') && !process.env.GOLDEN_VIEWS) for (const f of readdirSync(refDir)) if (/\.(jpg|json)$/.test(f) && !G.views.some(v => `${v.id}.jpg` === f || `${v.id}.json` === f)) { rmSync(join(refDir, f)); console.log(`  dropped the reference ${f}`); }
   const total = readdirSync(refDir).reduce((a, f) => a + statSync(join(refDir, f)).size, 0);
   console.log(`accepted ${accepted.length} references into tools/golden/ (${(total / 1e6).toFixed(1)} MB in all)`);
 }

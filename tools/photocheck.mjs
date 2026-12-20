@@ -1,4 +1,4 @@
-// node tools/photocheck.mjs [--view <id>[,<id>]] [--lines <corridor>[,<corridor>] [--every 2000]] [--golden <dir>] [--max 6] [--radius 1500] [--offline]
+// node tools/photocheck.mjs [--view <id>[,<id>]] [--lines <corridor>[,<corridor>] [--every 2000]] [--golden <dir>] [--max 6] [--radius 1500] [--rephoto] [--colour] [--aerial] [--offline]
 // The photo check: real photographs taken near each golden view, looking the same way, set beside our render, to judge a
 // view against the real place and not only against its last reference (docs/REVIEW-TOOLS.md, The photo check).
 // Run tools/golden.mjs first: each render's place (build/golden/current/<id>.json) holds the camera's lat/lon and facing,
@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { esc, pageTokens, root } from './review/common.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; }, has = k => args.includes(`--${k}`);
@@ -40,6 +41,20 @@ async function getJSON(url) {
     return data;
   }
   return null;
+}
+
+async function getText(url) {
+  const file = join(cacheDir, createHash('sha1').update(url).digest('hex').slice(0, 16) + '.txt');
+  if (existsSync(file)) return readFileSync(file, 'utf8');
+  if (has('offline')) return null;
+  const wait = last + 1000 - Date.now(); if (wait > 0) await sleep(wait);
+  last = Date.now();
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'photo-check/1.0 (a railway scenery review tool)' }, signal: AbortSignal.timeout(30000) });
+    if (res.status === 429) { await sleep((+(res.headers.get('retry-after') ?? 0) || 10) * 1000); return null; }
+    if (!res.ok) return null;
+    const text = await res.text(); writeFileSync(file, text); return text;
+  } catch { return null; }
 }
 
 // ---- the geometry ----
@@ -153,16 +168,193 @@ for (const v of lineIds.length && !only.length ? [] : views) {
   console.log(`${v.id}: ${photos.length} of ${cands.length} from ${src}${photos.length < USABLE ? ' (thin)' : ''}`);
 }
 
+// ---- rephotography (--rephoto): our world from where each photographer stood ----
+// A Geograph page gives the subject's place (WGS84, and as an OS grid reference), the camera's grid reference and the
+// view's direction: the camera is the subject moved by the two references' difference in metres (grid north is within
+// a few degrees of true north here, which is nothing over a few hundred metres). A Panoramax photograph is its point
+// and its azimuth, where it gives one (not a 360° panorama).
+const gridEN = ref => {
+  const m = String(ref).replace(/\s+/g, '').toUpperCase().match(/^([A-HJ-Z])([A-HJ-Z])(\d+)$/);
+  if (!m || m[3].length % 2) return null;
+  let l1 = m[1].charCodeAt(0) - 65, l2 = m[2].charCodeAt(0) - 65; if (l1 > 7) l1--; if (l2 > 7) l2--;
+  const e100 = ((l1 - 2) % 5) * 5 + (l2 % 5), n100 = (19 - Math.floor(l1 / 5) * 5) - Math.floor(l2 / 5), k = m[3].length / 2, unit = 10 ** (5 - k);
+  return { e: e100 * 1e5 + +m[3].slice(0, k) * unit, n: n100 * 1e5 + +m[3].slice(k) * unit, precision: unit };
+};
+async function geographCamera(guid) {
+  const html = await getText(`https://www.geograph.org.uk/photo/${guid}`);
+  if (!html) return null;
+  const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  const subj = text.match(/Subject Location OSGB36: ([A-Z]{2} [\d ]+?) Copy/), cam = text.match(/Camera Location OSGB36: ([A-Z]{2} [\d ]+?) Copy/);
+  const dir = text.match(/View Direction [A-Za-z-]+ \(about (\d+) degrees\)/), icbm = html.match(/ICBM" content="([-\d.]+), ([-\d.]+)"/);
+  if (!subj || !cam || !dir || !icbm) return null;
+  const s = gridEN(subj[1]), c = gridEN(cam[1]);
+  if (!s || !c || c.precision > 100) return null;
+  const lat = +icbm[1], lon = +icbm[2];
+  return { at: [lat + (c.n - s.n) / 111320, lon + (c.e - s.e) / (111320 * Math.cos(rad(lat)))], bearing: +dir[1], precision: c.precision };
+}
+async function rephotograph(rows) {
+  const vs = [], pairs = [];
+  for (const r of rows) {
+    const v = G.views.find(x => x.id === r.id);
+    if (!v || !r.photos.length) continue;
+    let n = 0;
+    for (const p of r.photos) {
+      if (n >= 2) break;
+      const cam = p.source === 'Geograph' ? await geographCamera(p.id.split(' ')[1]) : p.azimuth !== null && !p.pano ? { at: p.at, bearing: p.azimuth, precision: 5 } : null;
+      if (!cam || distance(cam.at, r.at) > 2500) continue;
+      const { id, title, at, camera, quick, ...journey } = v, rid = `${r.id}~${p.id.replace(/[^a-z0-9]+/gi, '-')}`;
+      vs.push({ ...journey, id: rid, area: v.area, title: `${title}: from where ${p.id} was taken`, at: { near: cam.at, dt: 0 }, camera: { from: cam.at, up: 1.6, bearing: cam.bearing } });
+      pairs.push({ view: r.id, id: rid, photo: p, camera: cam }); n++;
+    }
+  }
+  if (!vs.length) return [];
+  const dir = join(out, 'rephoto'), list = join(out, 'rephoto-views.json');
+  writeFileSync(list, JSON.stringify({ views: vs }, null, 1));
+  console.log(`rephotography: ${vs.length} spots, rendering through tools/golden.mjs`);
+  spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } });
+  return pairs.map(q => ({ ...q, render: join(dir, 'current', `${q.id}.jpg`) })).filter(q => existsSync(q.render));
+}
+const rephotos = has('rephoto') ? await rephotograph(rows) : [];
+
+// ---- the colour check (--colour): ours against the photographs, by area and season ----
+// A rough split, the same for every picture: the sky is the top quarter (the bluest, brightest pixels of it), the
+// ground the bottom quarter, the masonry the middle half's warm, earthy pixels (brick, stone: hue 0-45°, some colour,
+// not too dark or light). Each band's median hue, saturation and value, ours against the median over the photographs
+// of the same area and season. A warning, not a failing check, until the spread shows what a fair threshold is.
+async function getBytes(url) {
+  const file = join(cacheDir, createHash('sha1').update(url).digest('hex').slice(0, 16) + '.img');
+  if (existsSync(file)) return readFileSync(file);
+  if (has('offline')) return null;
+  const wait = last + 1000 - Date.now(); if (wait > 0) await sleep(wait);
+  last = Date.now();
+  try { const res = await fetch(url, { headers: { 'user-agent': 'photo-check/1.0 (a railway scenery review tool)' }, signal: AbortSignal.timeout(30000) }); if (!res.ok) return null; const b = Buffer.from(await res.arrayBuffer()); writeFileSync(file, b); return b; } catch { return null; }
+}
+async function bandsOf(pictures) {
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), page = await browser.newPage();
+  const outs = [];
+  for (const b of pictures) outs.push(b ? await page.evaluate(async src => {
+    const img = new Image(); img.src = src; await img.decode();
+    const w = 160, h = Math.max(1, Math.round(img.height * w / img.width)), c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, bands = { sky: [], ground: [], masonry: [] };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, r = d[i] / 255, gg = d[i + 1] / 255, bb = d[i + 2] / 255, mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb), v = mx, s = mx ? (mx - mn) / mx : 0;
+      let hu = 0; if (mx > mn) hu = mx === r ? ((gg - bb) / (mx - mn)) % 6 : mx === gg ? (bb - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; hu = (hu * 60 + 360) % 360;
+      const px = [hu, s, v];
+      if (y < h / 4) { if (bb >= r && v > 0.35) bands.sky.push(px); }
+      else if (y >= h * 3 / 4) bands.ground.push(px);
+      else if (hu <= 45 && s > 0.2 && s < 0.75 && v > 0.2 && v < 0.85) bands.masonry.push(px);
+    }
+    const med = a => { const s = [...a].sort((p, q) => p - q); return s.length ? s[s.length >> 1] : null; };
+    const hue = a => { let x = 0, y = 0; for (const p of a) { x += Math.cos(p[0] * Math.PI / 180) * p[1]; y += Math.sin(p[0] * Math.PI / 180) * p[1]; } return a.length ? (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 : null; };
+    return Object.fromEntries(Object.entries(bands).map(([k, a]) => [k, a.length < w * h / 50 ? null : { h: Math.round(hue(a)), s: +med(a.map(p => p[1])).toFixed(2), v: +med(a.map(p => p[2])).toFixed(2), n: a.length }]));
+  }, `data:image/jpeg;base64,${b.toString('base64')}`).catch(() => null) : null);
+  await browser.close();
+  return outs;
+}
+async function colourCheck(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    if (!r.render || r.photos.length < 2) continue;
+    const v = G.views.find(x => x.id === r.id), season = v?.date ? ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][+v.date.slice(5, 7) - 1] : 'the page\'s date';
+    if (/night|dusk|dawn|rain|fog|snow|tunnel|shed|concourse|subway/i.test(`${r.id} ${r.title} ${v?.when ?? ''} ${v?.weather ?? ''}`)) continue; // daylight, open air, clear only
+    const key = `${r.area} · ${season}`;
+    if (!groups.has(key)) groups.set(key, { area: r.area, season, ours: [], theirs: [] });
+    groups.get(key).ours.push(readFileSync(r.render));
+    for (const p of r.photos) groups.get(key).theirs.push(await getBytes(p.img));
+  }
+  const res = [];
+  for (const [key, g] of groups) {
+    const [ours, theirs] = [await bandsOf(g.ours), await bandsOf(g.theirs)];
+    const pool = (list, band) => { const a = list.map(x => x?.[band]).filter(Boolean); if (!a.length) return null; const m = k => { const s = a.map(x => x[k]).sort((p, q) => p - q); return s[s.length >> 1]; }; return { h: m('h'), s: m('s'), v: m('v'), of: a.length }; };
+    const row = { key, area: g.area, season: g.season, views: g.ours.length, photos: theirs.filter(Boolean).length, bands: {} };
+    for (const band of ['sky', 'ground', 'masonry']) {
+      const o = pool(ours, band), p = pool(theirs, band);
+      row.bands[band] = { ours: o, photos: p, gap: o && p ? { h: Math.round(turn(o.h, p.h)), s: +(o.s - p.s).toFixed(2), v: +(o.v - p.v).toFixed(2) } : null };
+    }
+    res.push(row);
+    console.log(`colour ${key}: ${Object.entries(row.bands).map(([b, x]) => x.gap ? `${b} hue ${x.gap.h}°, sat ${x.gap.s > 0 ? '+' : ''}${x.gap.s}, value ${x.gap.v > 0 ? '+' : ''}${x.gap.v}` : `${b} -`).join('; ')}`);
+  }
+  return res;
+}
+const colours = has('colour') ? await colourCheck(rows) : [];
+// a band warns past these (to be set from the spread once seen): hue 25°, saturation 0.15, value 0.15
+const WARN = { h: 25, s: 0.15, v: 0.15 }, warns = g => g && (g.h > WARN.h || Math.abs(g.s) > WARN.s || Math.abs(g.v) > WARN.v);
+
+// ---- the aerial check (--aerial): our world square from above beside an open orthophoto ----
+// Where an open aerial photograph covers the view (docs/DATA.md: IGN's BD ORTHO, swisstopo's SWISSIMAGE, PDOK's
+// Luchtfoto, basemap.at's orthophoto, NRW's DOP; none in Great Britain), our world straight down from 400 m over the
+// golden view's camera, north up, beside the photograph of the same ground (the footprint the page reports). It shows
+// water past a coastline, buildings off their place and the wrong ground cover. Sources are tried in turn where their
+// box holds the point; one that sends back a blank picture (outside its coverage) gives way to the next.
+const merc = (lat, lon) => [lon * 20037508.34 / 180, Math.log(Math.tan((90 + lat) * Math.PI / 360)) * 6378137];
+const wms = (base, layer, credit, licence) => ({ credit, licence, url: (bb, w, h) => `${base}SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${bb.join(',')}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/jpeg` });
+const AERIAL = [
+  { box: [45.8, 5.9, 47.85, 10.5], ...wms('https://wms.geo.admin.ch/?', 'ch.swisstopo.swissimage', '© swisstopo (SWISSIMAGE)', 'free use, swisstopo OGD') },
+  { box: [50.75, 3.3, 53.6, 7.25], ...wms('https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?', 'Actueel_orthoHR', 'Beeldmateriaal.nl, PDOK Luchtfoto', 'CC BY 4.0') },
+  { box: [50.3, 5.85, 52.55, 9.5], ...wms('https://www.wms.nrw.de/geobasis/wms_nw_dop?', 'nw_dop_rgb', 'Geobasis NRW (DOP)', 'dl-de/zero-2-0') },
+  { box: [46.35, 9.5, 49.05, 17.2], credit: 'basemap.at (orthofoto)', licence: 'CC BY 4.0', tiles: (z, x, y) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg` },
+  { box: [41.3, -5.2, 51.1, 9.6], ...wms('https://data.geopf.fr/wms-r?', 'ORTHOIMAGERY.ORTHOPHOTOS', 'IGN, BD ORTHO', 'Licence Ouverte 2.0') },
+];
+async function compose(src, bb, w, h) {
+  // a tiled source: the 256 px web-mercator tiles under the box at about the picture's scale, drawn and cut in a browser
+  const span = bb[2] - bb[0], z = Math.min(19, Math.max(10, Math.round(Math.log2(40075016.68 * w / (256 * span))))), n = 2 ** z, ts = 40075016.68 / n;
+  const tx = v => Math.floor((v + 20037508.34) / ts), ty = v => Math.floor((20037508.34 - v) / ts), tiles = [];
+  for (let x = tx(bb[0]); x <= tx(bb[2]); x++) for (let y = ty(bb[3]); y <= ty(bb[1]); y++) { const b = await getBytes(src.tiles(z, x, y)); if (b) tiles.push({ x, y, src: `data:image/jpeg;base64,${b.toString('base64')}` }); }
+  if (!tiles.length) return null;
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), page = await browser.newPage();
+  const data = await page.evaluate(async ({ tiles, bb, w, h, ts }) => {
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'), sx = w / (bb[2] - bb[0]), sy = h / (bb[3] - bb[1]);
+    for (const t of tiles) { const img = new Image(); img.src = t.src; await img.decode(); const x0 = t.x * ts - 20037508.34, y0 = 20037508.34 - t.y * ts; g.drawImage(img, (x0 - bb[0]) * sx, (bb[3] - y0) * sy, ts * sx, ts * sy); }
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 }); return [...new Uint8Array(await blob.arrayBuffer())];
+  }, { tiles, bb, w, h, ts });
+  await browser.close();
+  return Buffer.from(data);
+}
+async function aerial(rows) {
+  const vs = [];
+  for (const r of rows) {
+    const v = G.views.find(x => x.id === r.id);
+    if (!v || !r.at || !AERIAL.some(s => r.at[0] > s.box[0] && r.at[0] < s.box[2] && r.at[1] > s.box[1] && r.at[1] < s.box[3])) continue;
+    const { id, title, camera, quick, ...journey } = v;
+    vs.push({ ...journey, id: `${r.id}~aerial`, title: `${title}: from above`, camera: { down: r.at, height: 400 } });
+  }
+  if (!vs.length) return [];
+  const dir = join(out, 'aerial'), list = join(out, 'aerial-views.json');
+  writeFileSync(list, JSON.stringify({ views: vs }, null, 1));
+  console.log(`aerial check: ${vs.length} views under an open orthophoto, rendering through tools/golden.mjs`);
+  spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } });
+  const res = [];
+  for (const v of vs) {
+    const placeFile = join(dir, 'current', `${v.id}.json`), render = join(dir, 'current', `${v.id}.jpg`);
+    if (!existsSync(placeFile) || !existsSync(render)) continue;
+    const place = JSON.parse(readFileSync(placeFile, 'utf8'));
+    if (!place.foot) continue;
+    const at = v.camera.down, k = 1 / Math.cos(rad(at[0])), [cx, cy] = merc(at[0], at[1]), [hw, hh] = place.foot.map(m => m * k);
+    const bb = [cx - hw, cy - hh, cx + hw, cy + hh].map(n => Math.round(n * 10) / 10), w = 800, h = Math.round(800 * hh / hw);
+    for (const s of AERIAL.filter(s => at[0] > s.box[0] && at[0] < s.box[2] && at[1] > s.box[1] && at[1] < s.box[3])) {
+      const img = s.tiles ? await compose(s, bb, w, h) : await getBytes(s.url(bb, w, h));
+      if (!img || img.length < 8000) continue; // blank: outside this source's coverage
+      const file = join(out, 'aerial', `${v.id}.photo.jpg`); writeFileSync(file, img);
+      res.push({ view: v.id.split('~')[0], render, photo: file, credit: s.credit, licence: s.licence, size: [Math.round(place.foot[0] * 2), Math.round(place.foot[1] * 2)] });
+      break;
+    }
+  }
+  return res;
+}
+const aerials = has('aerial') ? await aerial(rows) : [];
+
 // ---- the report ----
 const rel = f => f ? f.replace(root + '/', '../../') : '';
 const ok = rows.filter(r => r.photos.length >= USABLE).length;
 const bySource = s => { const rs = rows.filter(r => r.source === s); return { views: rs.length, withThree: rs.filter(r => r.photos.length >= USABLE).length }; };
 const summary = { made: new Date().toISOString(), views: rows.length, withThree: ok, geograph: bySource('Geograph'), panoramax: bySource('Panoramax'), noPlace: rows.filter(r => !r.at).length };
-writeFileSync(join(out, 'report.json'), JSON.stringify({ ...summary, rows }, null, 1));
+writeFileSync(join(out, 'report.json'), JSON.stringify({ ...summary, rows, rephotos: rephotos.map(({ render, ...q }) => q), colours, aerials: aerials.map(({ render, photo, ...q }) => q) }, null, 1));
 const fig = p => `<figure><a href="${esc(p.page)}"><img src="${esc(p.img)}" loading="lazy" referrerpolicy="no-referrer" alt="${esc(p.title)}"></a><figcaption>${esc(p.title)}<br>${p.d} m away${p.off === null ? '' : `, ${p.off}° off the look`}${p.taken ? `, ${esc(p.taken)}` : ''}${p.pano ? ', a 360° panorama' : ''}<br>© ${esc(p.by)}, ${esc(p.id)}, ${p.licenceUrl ? `<a href="${esc(p.licenceUrl)}">${esc(p.licence)}</a>` : esc(p.licence)}</figcaption></figure>`;
 const card = r => `<article id="${r.id}" class="${r.photos.length >= USABLE ? 'ok' : 'thin'}"><header><h3>${esc(r.title)}</h3><code>${r.id}</code><span>${esc(r.area)}</span>
 ${r.at ? `<span>${r.at.map(n => n.toFixed(5)).join(', ')} facing ${r.look}° · ${r.source}: ${r.photos.length} of ${r.asked} near${r.words.length ? ` · about ${esc(r.words.join(', '))}` : ''}</span>` : `<span class="flag">${esc(r.note)}</span>`}</header>
-<div class="imgs">${r.render ? `<figure class="ours"><a href="${rel(r.render)}"><img src="${rel(r.render)}" loading="lazy" alt="our view"></a><figcaption>Ours (the ${r.renderKind}) · <a href="../golden/index.html#${r.id}">golden report</a></figcaption></figure>` : ''}${r.photos.map(fig).join('')}</div></article>`;
+<div class="imgs">${r.render ? `<figure class="ours"><a href="${rel(r.render)}"><img src="${rel(r.render)}" loading="lazy" alt="our view"></a><figcaption>Ours (the ${r.renderKind}) · <a href="../golden/index.html#${r.id}">golden report</a></figcaption></figure>` : ''}${r.photos.map(fig).join('')}</div>${aerials.filter(q => q.view === r.id).map(q => `<div class="pair"><figure class="blink"><img src="${rel(q.render)}" alt="ours from above"><img class="photo" src="${rel(q.photo)}" alt="the orthophoto"></figure><figcaption><button type="button">Blink</button> Ours from 400 m straight down, north up, ${q.size[0]} × ${q.size[1]} m; click or Blink to swap with the aerial photograph: ${esc(q.credit)}, ${esc(q.licence)}</figcaption></div>`).join('')}${rephotos.filter(q => q.view === r.id).map(q => `<div class="pair"><figure class="blink"><img src="${rel(q.render)}" alt="ours from the photographer's spot"><img class="photo" src="${esc(q.photo.img)}" referrerpolicy="no-referrer" alt="${esc(q.photo.title)}"></figure><figcaption><button type="button">Blink</button> Ours from where ${esc(q.photo.id)} was taken (${q.camera.at.map(n => n.toFixed(5)).join(', ')}, facing ${q.camera.bearing}°, to ${q.camera.precision} m), 1.6 m up; click or Blink to swap with the photograph. © ${esc(q.photo.by)}, ${esc(q.photo.licence)}</figcaption></div>`).join('')}</article>`;
 const html = `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Photo check</title>
 <style>${pageTokens()}
 body{margin:0;padding:var(--s-4);background:var(--bg);color:var(--ink);font:var(--text)/1.45 var(--display)} a{color:var(--accent)}
@@ -172,10 +364,15 @@ article header{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-1) v
 .imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s-2);margin-top:var(--s-2)}
 figure{margin:0} figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:var(--r-sm);background:var(--surface-2)} figure.ours img{outline:2px solid var(--accent)}
 figcaption{font-size:var(--text-xs);color:var(--soft)}
+table{border-collapse:collapse;font-size:var(--text-sm);margin:var(--s-2) 0 var(--s-4)} td,th{padding:var(--s-1) var(--s-2);border-bottom:1px solid var(--line);text-align:left;vertical-align:top} td.warn{color:var(--accent)}
+.pair{margin-top:var(--s-3);max-width:720px} .blink{position:relative;cursor:pointer} .blink img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:var(--r-sm)}
+.blink .photo{position:absolute;inset:0;height:100%;opacity:0} .blink.on .photo{opacity:1} button{font:inherit;font-size:var(--text-xs)}
 </style>
+<script>addEventListener('click', e => { const p = e.target.closest('.pair'); if (!p) return; const b = p.querySelector('.blink'); if (e.target.matches('button')) { clearInterval(b._t); b._t = b._t ? 0 : setInterval(() => b.classList.toggle('on'), 700); } else if (e.target.closest('.blink')) b.classList.toggle('on'); });</script>
 <h1>Photo check</h1>
 <p class="meta">${summary.made.slice(0, 16).replace('T', ' ')} UTC · ${summary.views} views, ${ok} with at least ${USABLE} usable photographs (Geograph ${summary.geograph.withThree} of ${summary.geograph.views}, Panoramax ${summary.panoramax.withThree} of ${summary.panoramax.views}).
 A photograph is usable when it was taken within ${RADIUS} m (Geograph, where the point is the subject, which must lie within ${CONE}° of our look) or within 250 m (800 m where nothing is nearer) facing within ${CONE}° of it (Panoramax, where the point is the photographer). For judging only: each photograph stays with its photographer and licence, linked, never copied into the game.</p>
+${colours.length ? `<h2>Colour check</h2><p class="meta">Median hue, saturation and value of the sky (top quarter), ground (bottom quarter) and masonry (the middle's warm, earthy pixels): ours from the daylight views against the photographs near them. Gap is ours less theirs. Marked past hue ${WARN.h}°, saturation or value ${WARN.s}: a warning, not a failure.</p><table><tr><th>Area, season</th><th>Views / photos</th><th>Sky</th><th>Ground</th><th>Masonry</th></tr>${colours.map(c => `<tr><td>${esc(c.key)}</td><td>${c.views} / ${c.photos}</td>${['sky', 'ground', 'masonry'].map(b => { const x = c.bands[b]; return `<td class="${warns(x.gap) ? 'warn' : ''}">${x.gap ? `ours ${x.ours.h}° ${x.ours.s} ${x.ours.v} · real ${x.photos.h}° ${x.photos.s} ${x.photos.v}<br>gap ${x.gap.h}°, ${x.gap.s}, ${x.gap.v}` : '-'}</td>`; }).join('')}</tr>`).join('')}</table>` : ''}
 ${rows.map(card).join('\n')}
 </html>`;
 writeFileSync(join(out, 'index.html'), html);

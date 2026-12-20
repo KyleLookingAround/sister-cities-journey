@@ -235,6 +235,26 @@ export function installHooks(pg: Page): void {
       const a = toXZ(at[0], at[1], pg.route.origin), b = toXZ(look[0], look[1], pg.route.origin);
       holdPose(level => [a.x, level(a.x, a.z) + at[2], a.z, b.x, level(b.x, b.z) + look[2], b.z]);
     },
+    /** Hold the camera where a photographer stood (lat, lon), `up` m over the ground there, facing a compass `bearing`
+     *  tilted `pitch` degrees (tools/photocheck.mjs, rephotography). True once the ground there is in. */
+    poseFrom: (lat: number, lon: number, up: number, bearing: number, pitch = 0): boolean => {
+      const a = toXZ(lat, lon, pg.route.origin), r = bearing * DEG, far = 200;
+      const bx = a.x + Math.sin(r) * far, bz = a.z - Math.cos(r) * far, gen = ++poseGen;
+      const once = (): boolean => { const y = pg.ground.heightAt(a.x, a.z) + up; pg.pose = [a.x, y, a.z, bx, y + Math.tan(pitch * DEG) * far, bz]; return !pg.world?.behind(); };
+      const again = (): void => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
+      poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
+      return poseKnown;
+    },
+    /** Hold the camera `height` m over the ground at (lat, lon), looking straight down with north up (tools/photocheck.mjs,
+     *  the aerial check); the ground it takes in, half its width and height in metres. */
+    poseDown: (lat: number, lon: number, height: number): { halfW: number; halfH: number } => {
+      const a = toXZ(lat, lon, pg.route.origin), gen = ++poseGen;
+      const once = (): boolean => { const y = pg.ground.heightAt(a.x, a.z) + height; pg.pose = [a.x, y, a.z, a.x, y - height, a.z - 0.5]; return !pg.world?.behind(); };
+      const again = (): void => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
+      poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
+      const cam = pg.camera as THREE.PerspectiveCamera, halfH = height * Math.tan(cam.fov * DEG / 2);
+      return { halfW: halfH * cam.aspect, halfH };
+    },
     /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
     poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { setPose(at && look ? [...at, ...look] : null); },
     /** What the resolution governor has left drawn (src/app/governor.ts): the pixels per CSS pixel. */
