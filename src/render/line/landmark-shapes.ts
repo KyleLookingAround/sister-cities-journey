@@ -166,12 +166,17 @@ function church(k: ShapeKit, pts: XZ[], ax: Axis, base: number, H: number, f: Fe
   }
 }
 
+/** The share of its box a mill's footprint fills for a hipped roof (else flat over the footprint). */
+const HIP_FILL = 0.85;
 function mill(k: ShapeKit, pts: XZ[], ax: Axis, base: number, H: number, f: FeatureDef): void {
   // storeys of tall windows (the mill's texture, 3.6 m a storey, a window every 2.6 m), a plain brick band at the top
   walls(k.mill, pts, base, base + H - 1, 2.6, 3.6);
   walls(k.brick, pts, base + H - 1, base + H, BRICK_W, BRICK_H);
-  // a low slate roof along the long axis, hipped
-  hip(k.slate, ax, base + H, Math.min(ax.wid, 20) * 0.22);
+  // a low slate roof along the long axis, hipped, on a footprint that all but fills its box; on one that doesn't (a
+  // mill's L, U or courtyard), flat over the footprint itself, not a tent over the box (Weir Mill's)
+  let area = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i]!, q = pts[(i + 1) % pts.length]!; area += p.x * q.z - q.x * p.z; }
+  if (Math.abs(area) / 2 >= HIP_FILL * ax.len * ax.wid) hip(k.slate, ax, base + H, Math.min(ax.wid, 20) * 0.22);
+  else roofFlat(k.slate, pts, base + H);
   const ch = num(f.detail?.chimney, 0);
   if (ch > H + 4) {
     // a round brick chimney beside the mill's end, tapering, with a cap
@@ -273,7 +278,10 @@ function hip(slate: Builder, ax: Axis, y: number, rise: number): void {
   const hl = ax.len / 2, hw = ax.wid / 2, inset = Math.min(hw, hl * 0.4);
   const P = (a: number, r: number, h: number) => ({ x: ax.c.x + ax.dx * a + ax.rx * r, y: y + h, z: ax.c.z + ax.dz * a + ax.rz * r });
   const A = P(-hl, -hw, 0), B = P(hl, -hw, 0), C = P(hl, hw, 0), D = P(-hl, hw, 0), R0 = P(-hl + inset, 0, rise), R1 = P(hl - inset, 0, rise);
-  slate.face([A, B, R1, R0]); slate.face([C, D, R0, R1]); slate.face([B, C, R1]); slate.face([D, A, R0]);
+  // (wound to face up and out: the axis's right is a quarter turn clockwise from its way, so A to B to the ridge faced
+  // down, and the slate, drawn one side only, was culled from above: every mill a roofless shell, Weir Mill below
+  // Stockport Viaduct in the slice's hero view, 20 December)
+  slate.face([A, R0, R1, B]); slate.face([C, R1, R0, D]); slate.face([B, R1, C]); slate.face([D, R0, A]);
 }
 function cylinder(b: Builder, c: XZ, y0: number, y1: number, r0: number, r1: number, n: number, bricky = false): void {
   const i0 = b.count;
