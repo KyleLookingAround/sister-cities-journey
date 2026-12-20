@@ -15,8 +15,11 @@ import type { LatLon, PlaceFileDef, PlatformDef, RailLegDef } from './types.ts';
  *  beside it by, and moving Cork Kent's took it out from under its shed);
  *  how far either side of a platform the track eases over (m); and how far short of a terminus platform's end its track
  *  stops (m). The gap from a platform's edge to the middle of the track beside it is the units' (EDGE,
- *  src/sim/units.ts), as src/sim/tier0.ts builds a platform mapped as a line. */
-export const SEAT = { reach: 60, beside: 4, ramp: 200, buffer: 10 } as const;
+ *  src/sim/units.ts), as src/sim/tier0.ts builds a platform mapped as a line. And how far a platform's length may turn
+ *  from the track's way past it and still be the train's (degrees): one across it is another line's, under or over it
+ *  where two lines cross (Mizonokuchi's JR platforms under the Den-en-toshi line, Shin-Koshigaya's under the Skytree
+ *  line), and the track was taken 50 m sideways to it. */
+export const SEAT = { reach: 60, beside: 4, ramp: 200, buffer: 10, askew: 30 } as const;
 
 const R = 6371000, RAD = Math.PI / 180;
 
@@ -84,12 +87,25 @@ export function platformRef(p: PlatformDef, side: number, all: PlatformDef[], xy
   return refs.find(r => !far.has(r) && near.has(r)) ?? refs.find(r => !far.has(r)) ?? refs[0]!;
 }
 
-/** The nearest platform of a place to a stretch of track (points round the place), with how far it is and which side of
- *  it the track runs. */
+/** Whether a platform runs along the track (points round the place) where it passes the platform's middle, within
+ *  SEAT.askew; one too short for its length to tell a way (no longer than twice its width) does. */
+export function along(s: Shape, pts: [number, number][]): boolean {
+  if (s.u1 - s.u0 <= 4 * s.half) return true;
+  let dx = 0, dy = 0, md = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey; if (!L2) continue;
+    const t = Math.max(0, Math.min(1, ((s.cx - ax) * ex + (s.cy - ay) * ey) / L2)), d = Math.hypot(ax + ex * t - s.cx, ay + ey * t - s.cy);
+    if (d < md) { md = d; const L = Math.sqrt(L2); dx = ex / L; dy = ey / L; }
+  }
+  return md === Infinity || Math.abs(dx * s.ux + dy * s.uy) >= Math.cos(SEAT.askew * Math.PI / 180);
+}
+
+/** The nearest platform of a place to a stretch of track (points round the place) that runs along it (`along`), with
+ *  how far it is and which side of it the track runs. */
 function nearest(pl: PlaceFileDef, pts: [number, number][], xy: (q: [number, number]) => [number, number]): { p: PlatformDef; s: Shape; d: number; side: number } | null {
   let best: { p: PlatformDef; s: Shape; d: number; side: number } | null = null;
   for (const p of pl.platforms ?? []) {
-    const s = shapeOf(p, xy); if (!s) continue;
+    const s = shapeOf(p, xy); if (!s || !along(s, pts)) continue;
     for (const q of (p.outline ?? p.edge ?? []).map(xy)) for (let i = 1; i < pts.length; i++) {
       const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L2));
       const x = ax + dx * t, y = ay + dy * t, d = Math.hypot(x - q[0], y - q[1]);
