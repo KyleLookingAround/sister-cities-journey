@@ -512,6 +512,16 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- squares ----
   const dressers: { add(key: string, sq: WorldSquare): void; drop(key: string): void }[] = [];
+  // the water on a square made by rule (tier 0's map: its lakes and rivers on a coarse model) levelled in the ground
+  // (Formation.addWater), and what was carved under it before carved again; a built square's LIDAR has its water level
+  const watered = new Set<string>();
+  dressers.push({
+    add(key, sq) {
+      if (!ruleMade.has(key) || watered.has(key)) return; watered.add(key);
+      const box = heights.formation?.addWater(sq.cover.filter(c => c.cls === 'a').map(c => c.pts)); if (box) heights.onRail?.(...box);
+    },
+    drop() { /* (kept: a square back again reads the same water) */ },
+  });
   // where nothing grows (bareAt): each loaded square's water, sea, beach and island areas (src/render/world/bare.ts)
   const bare = new Map<string, BareIndex>(), noSquare = new Set<string>();   // (and the squares the set has none of after all)
   dressers.push({ add(key, sq) { bare.set(key, bareIndex(sq)); }, drop(key) { bare.delete(key); } });

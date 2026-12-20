@@ -19,6 +19,8 @@ type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 /** km of streets in a square's km² above which it's a town (pavements; below, grass verges): a suburb has 15 to 20. */
 const TOWN_STREETS = 6;
+/** m between the crowns painted on a wood's floor (its canopy as it reads from off it). */
+const WOOD_CROWN = 9;
 
 /** Paint a square's cover at P.px across onto g (cleared first; left with the identity transform). */
 export function paintCover(g: Ctx, P: CoverPlan): void {
@@ -52,6 +54,25 @@ export function paintCover(g: Ctx, P: CoverPlan): void {
     if (c.cls === 'a') { g.save(); g.clip(); g.strokeStyle = P.colours.shallowLake!; g.lineWidth = 7; g.stroke(); g.restore(); trace(c.pts); g.closePath(); }
     // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
     if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
+    // a wood's floor as its canopy reads from off it: in the crowns' shade, with crowns' tops in a jittered WOOD_CROWN m
+    // grid over it where the cover is fine enough to show them (the trees drawn stand among them; a wood's deep trees
+    // are thinned, src/render/canopy-rule.ts, and between them the floor showed as open grass: the Jura, 20 December)
+    if (c.cls === 'w' && P.colours.woodShade && P.colours.woodCrown) {
+      g.save(); g.clip();
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
+      x0 = Math.max(x0, X - 20); z0 = Math.max(z0, Z - 20); x1 = Math.min(x1, X + SQUARE + 20); z1 = Math.min(z1, Z + SQUARE + 20);
+      g.globalAlpha = 0.75; g.fillStyle = P.colours.woodShade; g.fillRect(x0, z0, x1 - x0, z1 - z0); g.globalAlpha = 1;
+      if (WOOD_CROWN * k2 >= 4) {
+        g.fillStyle = P.colours.woodCrown; g.globalAlpha = 0.55; g.beginPath();
+        for (let x = Math.floor(x0 / WOOD_CROWN) * WOOD_CROWN; x < x1; x += WOOD_CROWN) for (let z = Math.floor(z0 / WOOD_CROWN) * WOOD_CROWN; z < z1; z += WOOD_CROWN) {
+          const u = hash(Math.round(x), Math.round(z)), v = hash(Math.round(z) + 7, Math.round(x) + 3), cx = x + u * WOOD_CROWN, cz = z + v * WOOD_CROWN, r = WOOD_CROWN * (0.3 + 0.25 * hash(Math.round(cx), Math.round(cz)));
+          g.moveTo(cx + r, cz); g.arc(cx, cz, r, 0, Math.PI * 2);
+        }
+        g.fill(); g.globalAlpha = 1;
+      }
+      g.restore();
+    }
     if (field || c.cls === 'p' || c.cls === 'h') {
       g.save(); g.clip();
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
