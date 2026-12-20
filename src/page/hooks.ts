@@ -190,7 +190,7 @@ export function installHooks(pg: Page): void {
     /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
     streaming: () => ({ behind: pg.world?.behind() ?? false, held: pg.heldRate }),
     /** Where the camera is, the way it faces (yaw and pitch in degrees, for the golden views' turned shots) and the ground's height under it (for the checks of the Outside view's clearance). */
-    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ...facing(pg.camera), ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
+    camera: () => ({ x: pg.camera.position.x, y: pg.camera.position.y, z: pg.camera.position.z, ...facing(pg.camera), ...toLatLon(pg.camera.position.x, pg.camera.position.z, pg.route.origin), ground: pg.ground.heightAt(pg.camera.position.x, pg.camera.position.z), rail: pg.ground.railLevel(pg.camera.position.x, pg.camera.position.z) }),
     /** The renderer's live geometries and textures and the last frame's draw calls (the seams check's baseline). */
     memory: () => ({ geometries: pg.renderer.info.memory.geometries, textures: pg.renderer.info.memory.textures, calls: pg.renderer.info.render.calls, programs: pg.renderer.info.programs?.length ?? 0 }),
     /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */

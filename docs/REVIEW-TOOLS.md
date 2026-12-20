@@ -1,4 +1,4 @@
-# Review tools: golden views, line strips on change, the daily digest, the repository's map, the ratings
+# Review tools: golden views, line strips on change, the photo check, the daily digest, the repository's map, the ratings
 
 Faults that only show in a picture (the Landwasser gorge filled with ground, slabs along the default journey, green trees in snow, a camera inside a hillside, a loch shore drawn as a wall) were found by eye, hours later. These tools catch them the same day, and give the owner an easy way to follow progress (the owner, 30 November 2026). All three need nothing beyond Playwright; the pictures are compared and composed in the browser's own canvas.
 
@@ -27,6 +27,16 @@ Each shot is compared with its reference by a block SSIM: both at 320 × 176, th
 ## Line strips on change: `--lines`
 
 `node tools/golden.mjs --lines [base]` also looks at what the branch changes against base (the coordinator's branch `origin/ccr-6f60bd2f-tyh2n9`, else `origin/main`; and anything not yet committed): a corridor's file (`src/data/network/corridors/`, `tracks/`), a tile set or the route builder's record of it (`src/data/regions/<set>/`, `data/lines/<set>.json`: the corridors the record owns), or the Stockport tiles (`src/data/world/`, `src/data/terrain/`). For each such line (one way of each, at most `--max-lines`, 3) it runs `tools/linestrip.mjs` coarsely (a frame every km from the seat and from high, or about 25 a view on a longer line; contact sheets only, no slit-scan), into `build/golden/lines/<corridor>/`, and adds the sheets to the report. A line takes a few minutes.
+
+## The photo check: `node tools/photocheck.mjs`
+
+A view is judged against the real place, not only against its last reference: `node tools/photocheck.mjs` sets real photographs taken near each golden view, looking the same way, beside our render, in `build/photocheck/index.html` (and `report.json`). Run `tools/golden.mjs` first, on the same build: each shot's place (`build/golden/current/<id>.json`, and a reference taken since 20 December) keeps the camera's lat/lon (`at`, from `window.__view.camera()`) beside its facing.
+
+- **Sources** (docs/DATA.md): Geograph for Great Britain and Ireland (the syndicator's nearest photographs to the camera, and its nearest with each of the view's words: viaduct, sea wall, moor and the like); Panoramax elsewhere (street level, within 400 m, then 1.5 km when that finds too few). Never Wikimedia Commons, which refuses this container.
+- **Choosing:** a Geograph point is the subject, so a photograph counts when it lies within 1.5 km (`--radius`) and within 60° of our look as seen from the camera (or within 40 m of it). A Panoramax point is where the photographer stood, so it counts within 250 m (800 m when nothing nearer) facing within 60° of our look where it says (`view:azimuth`). They rank by distance, then by how far off the look, then by the view's words in the title and tags; the best 3 to 6 (`--max`) show, each with its photographer, source number and licence. A view with fewer than 3 is thin.
+- **Politely:** one request a second, one at a time, honouring Retry-After; every answer is cached in `build/photocheck/cache/` (`--offline` uses only the cache). The photographs are linked from their hosts, never downloaded into the repo or the game.
+- `--view <id>[,<id>]` for some views; `--lines <corridor>[,<corridor>] [--every 2000]` for points along a line's track (the chainage the line strips step by), each looking square out to each side.
+- The golden report links each view to its photographs.
 
 ## The daily digest: `node tools/digest.mjs`
 

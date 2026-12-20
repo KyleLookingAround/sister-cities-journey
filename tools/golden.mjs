@@ -198,11 +198,12 @@ async function renderAll(dir, results) {
         const settled2 = await settle(page, 10000);
         await step(page, 1000 / 15);
         // where the shot was taken from: the train, the moment and the camera, kept with the reference to tell a moved shot from a changed look
-        const [cam, look] = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [[c.x, c.y, c.z].map(n => Math.round(n * 10) / 10), c.yaw === undefined ? null : [c.yaw, c.pitch].map(n => Math.round(n * 10) / 10)] : [null, null]; });
+        // (and where on the map: the camera's lat/lon, for tools/photocheck.mjs to find real photographs taken there)
+        const [cam, look, at] = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [[c.x, c.y, c.z].map(n => Math.round(n * 10) / 10), c.yaw === undefined ? null : [c.yaw, c.pitch].map(n => Math.round(n * 10) / 10), c.lat === undefined ? null : [c.lat, c.lon].map(n => Math.round(n * 1e6) / 1e6)] : [null, null, null]; });
         await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
         if (served.size) console.log(`  ${v.id}: ${served.size} local squares so far (${[...new Set([...served].map(k => k.split('/')[0]))].join(', ')})`);
         results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0), run: placed.run, at: Math.round(placed.t * 10) / 10, cam });
-        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam, look }) + '\n');
+        writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam, look, at }) + '\n');
         console.log(`  ${v.id}: t ${Math.round(placed.t)} of ${Math.round(placed.duration)}${placed.found ? '' : ' (moment not found)'}${settled ? '' : ' (not settled)'}, ${((Date.now() - v0) / 1000).toFixed(0)} s`);
       } catch (e) {
         results.set(v.id, { found: placed?.found ?? false, settled: false, ms: Date.now() - v0, errors: [...errors.slice(errs0), e.message.split('\n')[0]] });
@@ -362,7 +363,7 @@ const card = r => {
   const flags = [r.found === false ? 'moment not found' : '', r.settled === false ? 'world not settled' : '', ...(r.errors ?? []).slice(0, 2).map(e => `page error: ${e}`),
     r.moved ? `taken from elsewhere than its reference: ${r.moved.join(', ')}` : '', r.unstable ? `two shots differ: ${r.twice.share}% of the picture${r.twice.moved.length ? `, ${r.twice.moved.join(', ')}` : ''}` : ''].filter(Boolean);
   return `<article class="${r.status}" id="${r.id}"><header><b class="st">${LABEL[r.status]}</b><h3>${esc(r.title)}</h3><code>${r.id}</code><span class="area">${esc(r.area)}</span>${nums}</header>
-${flags.length ? `<p class="flag">${flags.map(esc).join(' · ')}</p>` : ''}<div class="imgs">${img('ref', 'Reference')}${img('current', 'Now')}${img('diff', 'Changed blocks')}</div></article>`;
+${flags.length ? `<p class="flag">${flags.map(esc).join(' · ')}</p>` : ''}<div class="imgs">${img('ref', 'Reference')}${img('current', 'Now')}${img('diff', 'Changed blocks')}</div><p class="meta"><a href="../photocheck/index.html#${r.id}">Real photographs near this view</a> (node tools/photocheck.mjs)</p></article>`;
 };
 const html = `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden views</title>
 <style>${pageTokens()}
