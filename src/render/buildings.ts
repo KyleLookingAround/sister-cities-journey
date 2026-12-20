@@ -39,6 +39,7 @@ import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './line/junctions.ts';
+import { drawPortal } from './world/portals.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 /** A building mesh's place in the draw order, from its square and chunk (1 to 1000): where two squares' walls stand in
@@ -57,6 +58,8 @@ export type { Cover, Hedge, Piece, WorldSquare };
 const CHUNK = 500, CELL = CHUNK / 2;
 const TREE_REACH = { high: 220, low: 220 };   // m from the camera: trees drawn in full, by cell
 const TREE_FINE = 100;    // m: on High the near crowns are rounder within this
+/** m: a tunnel's mouth this near the line is its own (src/render/line/tunnels.ts draws it). */
+const PORTAL_OWN = 6;
 const RAIL_CLEAR = 8;     // m: nothing stands within this of the line (one track's middle; the others lie within it)
 const TREE_CLEAR = 5;     // m: no trunk stands within this of the line
 const CROWN_CLEAR = 3.4;  // m: no crown reaches within this of the line (the train's half width and a little); a wider crown is trimmed to fit
@@ -101,6 +104,8 @@ const farGroupOf = (key: string) => { const [i, j] = key.split('_').map(Number) 
 /** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/trees.ts; plus STANDARD for a
  *  tree standing in a hedge). */
 const TREE = 7;
+/** m a tree's base may differ from the ground as drawn before it's set on it again (reground). */
+const REGROUND = 0.5;
 const STANDARD = 16;      // added to a tree's species: it stands in a hedge, its crown starting clear above it
 const WATER_TREE = 18;    // m from mapped water: a broadleaf this near is a willow more often than not
 const UNDER = 10;         // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
@@ -163,7 +168,7 @@ export class BuildingsLayer {
   private piers = new Map<string, { ring: number[]; deck: number; owner?: string }>();
   private keySet: Set<string> | null = null;
   /** What was read and what was left out, for the checks. */
-  readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
+  readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0, regrounded: 0 };
   /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
   private lamps: Lamps;
   /** m from the camera that trees are drawn in full. */
@@ -218,6 +223,8 @@ export class BuildingsLayer {
   /** The chunks within the near reach still to be drawn in full at the last look (src/render/world.ts counts them as
    *  pending: a picture taken before had a station's wall behind its glass in its far colours one run and its own the next). */
   nearDue = 0;
+  /** How many of the map's tunnel mouths have headwalls (src/render/world/portals.ts), for the checks. */
+  portalsDrawn = 0;
   get loaded(): number { return this.squares.size; }
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
@@ -329,7 +336,7 @@ export class BuildingsLayer {
    *  (no draw call of its own): each in its region's style, none over the railway (the line draws its own overbridges). */
   private bridgeMesh(sq: WorldSquare, key: string): THREE.BufferGeometry | null {
     const piers = (sq.coast ?? []).filter(c => c.kind === 'p' || c.kind === 'q');
-    if (!sq.bridges?.length && !sq.others?.length && !piers.length) return null;
+    if (!sq.bridges?.length && !sq.others?.length && !piers.length && !sq.portals?.length) return null;
     const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
     // the piers this square owns: each square it touches knows it, and the first of those the line has (by key) draws it,
     // so a pier reaching out into a square the line hasn't got (North Pier's sea end) is still drawn from the shore's
@@ -339,6 +346,8 @@ export class BuildingsLayer {
     }
     for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip, 'road', this.onRoads);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
+    // the map's railway tunnels' mouths (not the line's own: it draws them, src/render/line/tunnels.ts)
+    for (const p of sq.portals ?? []) if (h.rail.distance(p.x, p.z) > PORTAL_OWN && drawPortal(b, p, (x, z) => h.heightAt(x, z), this.styleAt?.(p.x, p.z).bridges?.rail) > 0) this.portalsDrawn++;
     return b.empty ? null : b.geometry();
   }
   /** A square's level crossings by rule (a skeleton line's map streets where they cross the track, src/render/junctions.ts):
@@ -655,7 +664,7 @@ export class BuildingsLayer {
       // so it stops short of the train rather than hanging through the window, and leave out one too near to keep
       const d = h.rail.distance(x, z), fit = Math.min(r, (d - CROWN_CLEAR) / 1.15);
       if (d < TREE_CLEAR || fit < 1.5) { this.counts.treesLeft++; continue; }
-      const y = h.heightAt(x, z);
+      const y = this.groundAt(x, z);
       let sp = species(x, y, z);
       const standard = r < UNDER && ht >= 7 && hedged.has(`${Math.floor(x / HC)},${Math.floor(z / HC)}`) && !SHAPES[sp]!.cone;
       if (standard && sp !== SP.pine && sp !== SP.holm) { const u = hash(x * 3.1, z * 0.9); sp = u < 0.55 ? SP.oak : u < 0.85 ? SP.ash : sp; }
@@ -663,7 +672,7 @@ export class BuildingsLayer {
       // a wood's clump has an understorey at its edge: a shrub or young tree under the canopy (hazel, holly, a sapling)
       if (!this.low && r >= UNDER) {
         const a = hash(z * 0.37, x * 0.71) * 6.283, ux = x + Math.cos(a) * r * 0.78, uz = z + Math.sin(a) * r * 0.78, du = h.rail.distance(ux, uz);
-        if (du > TREE_CLEAR + 2) all.push(ux, h.heightAt(ux, uz), uz, 3 + hash(ux, uz) * 3, 1.8 + hash(uz, ux) * 1.2, 0.75 + hash(uz * 0.3, ux) * 0.2, sp === SP.spruce || sp === SP.pine ? sp : this.treeAt(ux, uz).evergreen > 0 && hash(ux * 0.4, uz) < 0.3 ? SP.holm : SP.ash);
+        if (du > TREE_CLEAR + 2) all.push(ux, this.groundAt(ux, uz), uz, 3 + hash(ux, uz) * 3, 1.8 + hash(uz, ux) * 1.2, 0.75 + hash(uz * 0.3, ux) * 0.2, sp === SP.spruce || sp === SP.pine ? sp : this.treeAt(ux, uz).evergreen > 0 && hash(ux * 0.4, uz) < 0.3 ? SP.holm : SP.ash);
       }
     }
     this.counts.trees += all.length / TREE;
@@ -981,6 +990,34 @@ export class BuildingsLayer {
   }
 
   /** Every placed piece in the loaded squares (the checks and tests). */
+  /** The ground as drawn at a point (src/render/terrain.ts, TerrainLayer.drawnAt), which the trees stand on; heightAt
+   *  where the world gives none. */
+  groundAt: (x: number, z: number) => number = (x, z) => this.h.heightAt(x, z);
+  /** The ground as drawn changed in a box (TerrainLayer.onDrawn): the trees there set on it again, and the chunks where
+   *  one moved more than REGROUND m drawn again (on the next look). */
+  reground(x0: number, z0: number, x1: number, z1: number): void {
+    for (const sq of this.squares.values()) {
+      let moved = false;
+      for (const c of sq.chunks) {
+        if (c.x + CHUNK / 2 < x0 || c.x - CHUNK / 2 > x1 || c.z + CHUNK / 2 < z0 || c.z - CHUNK / 2 > z1) continue;
+        let here = false;
+        for (const t of c.cells) for (let k = 0; k < t.trees.length; k += TREE) {
+          const x = t.trees[k]!, z = t.trees[k + 2]!; if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+          const y = this.groundAt(x, z); if (Math.abs(y - t.trees[k + 1]!) > REGROUND) { t.trees[k + 1] = y; here = true; }
+        }
+        if (here) { c.nearKey = '#'; moved = true; }
+      }
+      if (moved) { sq.farKey = ''; this.farDirty.add(farGroupOf(sq.key)); this.counts.regrounded++; }
+    }
+  }
+  /** Every tree's base (x, y, z) within r m of (x, z), as placed (for the checks: tools/checks/order.mjs). */
+  treeBases(x: number, z: number, r: number): number[] {
+    const out: number[] = [];
+    for (const sq of this.squares.values()) for (const c of sq.chunks) for (const t of c.cells) for (let k = 0; k < t.trees.length; k += TREE) {
+      const tx = t.trees[k]!, tz = t.trees[k + 2]!; if (Math.hypot(tx - x, tz - z) < r) out.push(tx, t.trees[k + 1]!, tz);
+    }
+    return out;
+  }
   placed(): Placed[] { return [...this.squares.values()].flatMap(s => s.chunks.flatMap(c => c.list)); }
 }
 

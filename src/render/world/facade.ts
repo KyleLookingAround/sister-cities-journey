@@ -6,7 +6,7 @@
 // and houses than in offices, every shopfront, few in a church or a mill; far off the wall glows by the lit share.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
-import { NIGHT } from '../scene.ts';
+import { LATE, NIGHT } from '../scene.ts';
 
 /** The façades' kinds (the attribute's third number) and the bay and storey they're laid out in, metres. */
 export const FACADE = {
@@ -61,7 +61,7 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
     uGlass: c('bld-window', '#2a323c'), uSky: c('bld-window-sky', '#8ea3b5'), uGlassSky: c('bld-glass-sky', '#b4c6d6'), ...FACADE_LOOK,
     uLintel: c('bld-lintel', '#cbbfa6'), uFascia: c('bld-fascia', '#2f3337'), uMullion: c('bld-mullion', '#39414a'), uSpandrel: c('bld-spandrel', '#47525d'),
     uCladA: c('bld-clad-a', '#cfcbc1'), uCladB: c('bld-clad-b', '#8e908c'), uCladC: c('bld-clad-c', '#a7653f'),
-    uLit: c('bld-window-lit', '#ffc978'), uLitCool: c('bld-window-lit-cool', '#e9eef2'), uNight: NIGHT,
+    uLit: c('bld-window-lit', '#ffc978'), uLitCool: c('bld-window-lit-cool', '#e9eef2'), uNight: NIGHT, uLate: LATE,
   };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -70,10 +70,19 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
 uniform vec3 uGlass; uniform vec3 uSky; uniform vec3 uFrame; uniform vec3 uGlassSky;
 uniform vec3 uDoorA; uniform vec3 uDoorB; uniform vec3 uDoorC; uniform vec3 uDoorD;
 uniform vec3 uShutterA; uniform vec3 uShutterB; uniform float uShutters; uniform float uBoxes; uniform vec3 uFlowerA; uniform vec3 uFlowerB;
-uniform vec3 uLit; uniform vec3 uLitCool; uniform float uNight;
+uniform vec3 uLit; uniform vec3 uLitCool; uniform float uNight; uniform float uLate;
 uniform vec3 uLintel; uniform vec3 uFascia; uniform vec3 uMullion; uniform vec3 uSpandrel; uniform vec3 uCladA; uniform vec3 uCladB; uniform vec3 uCladC;
 float fHash(vec3 p) { vec3 p3 = fract(mod(p, 4096.0) * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float fHash2(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+// the lit windows far off, too small to draw one by one: grouped into blocks of 2, 4, 8... windows each side, as many as
+// keep a block a couple of pixels across, each lit or not by the share's odds (blended between two sizes, so nothing
+// pops), so a far wall is dark with points and patches of light, not the lit windows' mean spread over it as a glow
+float farLit(vec2 c, float fwc, float seed, float share) {
+  float L = clamp(log2(max(fwc, 1e-4) / 0.3), 0.0, 5.0), n0 = floor(L), t = L - n0;
+  float a = step(fHash2(floor(c / exp2(n0)) * 1.37 + vec2(seed * 3.1 + n0 * 7.3, seed * 0.7) + 17.0), share);
+  float b = step(fHash2(floor(c / exp2(n0 + 1.0)) * 1.37 + vec2(seed * 3.1 + n0 * 7.3 + 7.3, seed * 0.7) + 17.0), share);
+  return mix(a, b, t);
+}
 float fNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(fHash(i), fHash(i + vec3(1,0,0)), f.x), mix(fHash(i + vec3(0,1,0)), fHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(fHash(i + vec3(0,0,1)), fHash(i + vec3(1,0,1)), f.x), mix(fHash(i + vec3(0,1,1)), fHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -115,6 +124,8 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
     vec3 glass = mix(uGlass, uSky, 0.15 + 0.45 * h * h);
     // after dark: the share of this kind's windows lit, and whether this one is (its own hash, not the glass's)
     float share = kind < 1.5 ? 0.42 : kind < 2.5 ? 0.38 : kind < 3.5 ? 0.3 : kind < 4.5 ? 0.0 : kind < 5.5 ? 0.22 : kind < 6.5 ? 0.25 : kind < 7.5 ? 0.42 : kind < 8.5 ? 0.35 : kind < 9.5 ? 0.45 : 0.55;
+    // (fewer as the night goes on: a fifth of them still lit in the small hours, the rest back by the morning)
+    share *= 1.0 - 0.8 * uLate;
     float hl = fHash2(id * 1.37 + vec2(seed * 3.1, seed * 0.7) + 17.0);
     float isLit = step(hl, share);
     vec3 litC = (kind > 1.5 && kind < 3.5 ? mix(uLitCool, uLit, step(0.6, fract(hl * 7.0))) : uLit) * (0.6 + 0.6 * fract(hl * 13.0));
@@ -172,7 +183,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       vec3 cw = mix(mix(uMullion, pane, win), uSpandrel, span * win);
       diffuseColor.rgb = mix(mix(wall * 0.8, uMullion, 0.12), cw, near * 0.85 + 0.15);
       gGlass = win * (1.0 - span) * 0.85;
-      gLit = litC * mix(share * 0.75, isLit * win * (1.0 - span), near);
+      gLit = litC * mix(farLit(c, max(fw.x, fw.y), seed, share) * 0.75, isLit * win * (1.0 - span), near);
     } else {
       // the glass, and its frame
       vec2 lo2 = lo + vec2(0.035, 0.03), hi2 = hi - vec2(0.035, 0.03);
@@ -260,7 +271,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       // a lit room isn't a flat panel: brightest up under its ceiling light and in its middle, dimmer to the frame
       vec2 rq = (f - 0.5 * (lo + hi)) / max(hi - lo, vec2(0.05));
       float room = (1.0 - 0.6 * smoothstep(0.1, 0.62, length(rq * vec2(1.0, 0.85)))) * (0.8 + 0.4 * clamp(rq.y + 0.5, 0.0, 1.0));
-      gLit = litC * mix(area * 0.9 * share, isLit * paneIn * pane * room, near);
+      gLit = litC * mix(area * 0.9 * farLit(c, max(fw.x, fw.y), seed, share), isLit * paneIn * pane * room, near);
       // a long blank wall: a pier at each bay's edge (lit one side, shaded the other), a darker plinth, a lighter coping,
       // and close up the brick courses; each eased out with distance so none shimmers
       if (kind > 10.5) {
@@ -289,6 +300,6 @@ if (gGlass > 0.01) {
 }
 totalEmissiveRadiance += gLit * uNight * 1.5;`);
   };
-  mat.customProgramCacheKey = () => 'facade8';
+  mat.customProgramCacheKey = () => 'facade10';
   return mat;
 }

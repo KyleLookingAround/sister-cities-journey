@@ -46,6 +46,12 @@ const HIP = 0.92, TORSO = 0.56, SHOULDER = 0.2, HIP_Z = 0.09, THIGH = 0.44, SHIN
 const SEAT_HIP = CUSHION + 0.07;
 /** m from the camera beyond which a figure is drawn with fewer segments round each part. */
 const MID = 8;
+/** m across the floor a standing figure in the train keeps from the camera: one standing where the passenger stands
+ *  (a window at the cab end, a vestibule) steps aside to let them by rather than fill the view with the back of a head
+ *  (the guard too, src/render/people/guard.ts). */
+export const MAKE_WAY = 0.6;
+/** And one between the camera and the car's end it's nearer (where a passenger at the end window looks) keeps this far. */
+export const MAKE_WAY_AHEAD = 1.4;
 
 /** A primitive coloured per vertex by where each vertex is (a multiplier on the instance's colour), moved into place. */
 function paintBy(g: THREE.BufferGeometry, by: (x: number, y: number, z: number) => number, m?: THREE.Matrix4): THREE.BufferGeometry {
@@ -256,6 +262,7 @@ export class CrowdView {
   // scratch
   private W = new THREE.Matrix4(); private H = new THREE.Matrix4(); private N = new THREE.Matrix4(); private J = new THREE.Matrix4(); private K = new THREE.Matrix4();
   private L = new THREE.Matrix4(); private M = new THREE.Matrix4(); private G = new THREE.Matrix4();
+  private Ci = new THREE.Matrix4(); private c = new THREE.Vector3();
   private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'XYZ'); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
   private bright = 0.2;
@@ -328,6 +335,17 @@ export class CrowdView {
         if (seat && e.sit < 1 && (e.phase === 'sitting' || e.phase === 'seated' || e.phase === 'rising' || e.phase === 'to-exit' || e.phase === 'stowing')) {
           const span = Math.abs(seat.v - un.aisleV) || 1, frac = clamp(1 - Math.abs(e.v - seat.v) / span, 0, 1);
           du += seat.facing * 0.3 * (1 - e.sit) * frac;
+        }
+        // standing where the camera is in this car, or just in front of it towards the car's end: stepped back behind it
+        if (e.role === 'npc' && e.sit < 0.5 && !e.look.own) {
+          this.c.copy(o.cam).applyMatrix4(this.Ci.copy(car.group.matrixWorld).invert());
+          const d = Math.hypot(this.c.x - du, this.c.z - dv);
+          const ahead = (du - this.c.x) * Math.sign(this.c.x) > 0;
+          if ((d < MAKE_WAY || (ahead && d < MAKE_WAY_AHEAD)) && Math.abs(this.c.y - un.floor - 1.5) < 1.2) {
+            // (along the car towards its middle: the passenger standing there faces out of the end or the door's window,
+            // so behind them, out of the view)
+            du = this.c.x + (this.c.x > 0 ? -1 : 1) * (MAKE_WAY + 0.3);
+          }
         }
         this.L.compose(this.v.set(du, un.floor, dv), this.q.setFromAxisAngle(UP, e.yaw), this.one);
         this.W.multiplyMatrices(car.group.matrixWorld, this.L);

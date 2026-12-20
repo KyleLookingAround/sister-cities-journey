@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mapColor } from '../palette.ts';
 import { soften } from '../materials.ts';
 import type { GuardPose } from '../../sim/guard.ts';
-import { coatGeometry, headGeometry } from './crowd.ts';
+import { coatGeometry, headGeometry, MAKE_WAY, MAKE_WAY_AHEAD } from './crowd.ts';
 
 type C = THREE.Color;
 function paint(g: THREE.BufferGeometry, c: C, m?: THREE.Matrix4): THREE.BufferGeometry {
@@ -28,6 +28,7 @@ export class GuardView {
   private geos: THREE.BufferGeometry[] = [];
   private mat = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.45, 0.45);
   private phase = 0;
+  private Ci = new THREE.Matrix4(); private c = new THREE.Vector3();
 
   constructor(operator: string, floor: number) {
     const key = /avanti/i.test(operator) ? 'avanti' : /crosscountry/i.test(operator) ? 'xc' : /^db\b|bahn|go-ahead|bwegt/i.test(operator) ? 'db' : 'northern';
@@ -73,9 +74,18 @@ export class GuardView {
   }
 
   /** Put them where the sim says, in the car's frame; dt real seconds for the stride. */
-  update(p: GuardPose, floor: number, dt: number): void {
+  update(p: GuardPose, floor: number, dt: number, cam?: THREE.Vector3): void {
     this.group.visible = p.visible; if (!p.visible) return;
-    this.group.position.set(p.u, floor, p.v);
+    let u = p.u;
+    // never where the passenger's eyes are, or just in front of them towards the car's end (a passenger at the end
+    // window, where the guard comes in): a step back behind them instead, unless they're asking for the ticket
+    const car = this.group.parent;
+    if (cam && car && p.phase !== 'asking') {
+      this.c.copy(cam).applyMatrix4(this.Ci.copy(car.matrixWorld).invert());
+      const d = Math.hypot(this.c.x - u, this.c.z - p.v), ahead = (u - this.c.x) * Math.sign(this.c.x) > 0;
+      if ((d < MAKE_WAY || (ahead && d < MAKE_WAY_AHEAD)) && Math.abs(this.c.y - floor - 1.5) < 1.2) u = this.c.x + (this.c.x > 0 ? -1 : 1) * (MAKE_WAY + 0.3);
+    }
+    this.group.position.set(u, floor, p.v);
     this.group.rotation.y = p.yaw;
     this.phase = p.walking ? this.phase + dt * 5.2 : this.phase * Math.max(0, 1 - dt * 6);
     const swing = p.walking ? Math.sin(this.phase) * 0.36 : 0;

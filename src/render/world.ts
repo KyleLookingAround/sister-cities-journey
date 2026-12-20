@@ -49,6 +49,10 @@ export interface World {
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   /** The world squares drawn now (for the checks). */
   drawn(): string[];
+  /** Every tree's base (x, y, z) within r m of (x, z), as placed (for the checks). */
+  treeBases(x: number, z: number, r: number): number[];
+  /** The ground at a point as it's drawn now (src/render/terrain.ts, TerrainLayer.drawnAt). */
+  drawnAt(x: number, z: number): number;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
   stats(): { tiles: number; drawCalls: number; pending: number; waiting?: Record<string, number>; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
@@ -423,6 +427,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
   // the trees in leaf, turned or bare by the journey's date and where each stands (src/sim/foliage.ts)
   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, route.date);
+  // the trees on the ground as drawn, and set on it again as it changes (a fine tile in, out or at another step)
+  buildings.groundAt = (x, z) => terrain.drawnAt(x, z);
+  terrain.onDrawn = (x0, z0, x1, z1) => buildings.reground(x0, z0, x1, z1);
   buildings.onRoads = route.legs.some(l => l.kind === 'rail' && (l.mode === 'bus' || l.mode === 'tram'));
   buildings.skipAlso(route.legs.flatMap(l => (l.kind === 'rail' ? shapedPoints(l.features, (lat, lon) => toXZ(lat, lon, o)) : [])));
   // a depot's sheds over its sidings stay (Longsight's): the depots on the legs, and the tracks the trains run on (the
@@ -721,6 +728,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       return all;
     },
     drawn: () => squareKeys.filter(k => buildings.has(k)).sort(),
+    treeBases: (x, z, r) => buildings.treeBases(x, z, r),
+    drawnAt: (x, z) => terrain.drawnAt(x, z),
     addTracks(pieces) {
       const f = heights.formation; if (!f || dead) return;
       f.addPieces(pieces);
@@ -752,7 +761,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, waiting: { ...waiting }, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts, portals: buildings.portalsDrawn } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
     },
   };
 }
