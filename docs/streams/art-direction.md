@@ -43,8 +43,8 @@ The owner's card (13 December): make the world beautiful, not jagged; by rule, i
    town, the platform at a night call, dawn): caledonian-shap-night, -wigan-night, -preston-night, -orchy-dawn;
    nightjet-inn-night, -innsbruck-seat-night, -innsbruck-night, -orvieto-dawn. Stars built and held back (48ed171) until
    the owner approves the Yale catalogue; the commit to restore is 86fdd85.
-   Next: the town glow on the horizon (Black Marble, approved); the stars dimmed by a town's glow and the moon; rain and
-   fog at night; the name boards at night calls.
+   The town glow on the horizon from NASA Black Marble (20 December). Next: the name boards at night calls; rain and fog at
+   night; the stars (once approved) dimmed by the town's glow overhead (`glowAround`'s `overhead`) and the moon.
 7. Then: water, weather, life, detail near the track, the far horizon.
 
 Audit (13 December): the weather's 2 s walk of the scene is gone (the stations hand their lit surfaces over,
