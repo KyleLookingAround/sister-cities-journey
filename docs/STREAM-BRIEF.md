@@ -13,11 +13,14 @@ The goal is anywhere to anywhere, covering as much of the world as quickly as po
 
 ## Real places, judged against photos
 
-From 20 December 2026 (the owner: "yes switch to that plan, but I still want new features too"), what a view is judged against is the real place, not our last render. A view is good when someone shown our frame beside a photograph of the place recognises it. The photo check (`tools/photocheck.mjs`, docs/REVIEW-TOOLS.md) puts real photographs beside each view: Geograph in Britain and Ireland, Panoramax and open aerial photographs elsewhere.
+From 20 December 2026 (the owner: "yes switch to that plan, but I still want new features too"), what a view is judged against is the real place, not our last render. A view is good when someone shown our frame beside a photograph of the place recognises it. The photo check (`tools/photocheck.mjs`, docs/REVIEW-TOOLS.md; area-review's first job from 20 December, since nothing can be called passed until it exists) puts real photographs beside each view: Geograph in Britain and Ireland, Panoramax and open aerial photographs elsewhere. Each showcase journey has a fixed set of about eight views, each paired with a photograph taken from near the same place and heading (credited), and each judged recognisable, partly or not; a journey passes when every view is recognisable.
 
 - **The measure:** four showcase journeys pass the photo check: Stockport–Piccadilly, Exeter–Plymouth along the Dawlish sea wall, the West Highland line over Rannoch Moor, and the Albula. Every fix is still a rule that works everywhere (Scale first). These four are where it is measured.
 - **The realism lane:** world-on-device (terrain, coasts, structures), art-direction (land cover, geology, materials, trees) and area-review (the photo check, and ratings against it).
 - **The feature lane:** one stream builds new features from the top of the roadmap. A feature that shows the world meets the same bar: it is looked at beside real photographs before it is called done.
+- **Fix in this order** (the founder, 20 December): where things are (coast, sea wall, rivers, lochans, cuttings), then what covers the ground (moor, bog, rock, fields), then structures (roofs, brick, arches, train sheds), then trees, then light. A view with the sea in the wrong place isn't helped by better light.
+- **Every fix has a control:** shown on its showcase view and on one line that isn't a showcase with the same kind of place (another coast, another moor, another viaduct), so a rule isn't tuned to four places.
+- **By day first:** the four are judged by day. The dark world keeps what it has and finishes the lights check in hand, but new night work waits until the four pass by day.
 - Expect the ratings to fall at first. The Iconic list holds only what passes against the real place.
 
 ## Performance always
