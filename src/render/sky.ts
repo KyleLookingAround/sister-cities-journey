@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { SURFACE } from './scene.ts';
 import { RAYS_GLSL } from './materials.ts';
-import { GLOW_BINS, glowAround, nightLights } from './townglow.ts';
+import { GLOW_BINS, glowAround, lightsSettled, nightLights } from './townglow.ts';
 import { moonVector, siderealAngle, sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
@@ -141,6 +141,15 @@ export class Sky {
 
   /** A new day (and the base clock's offset from UTC on it): the sun is for it from the next setClock. */
   setDate(date: string, offset: number): void { this.date = date; this.offset = offset; }
+
+  /** Whether the towns' glow is due and not in yet: after dark, till the map of the night's lights has come (or
+   *  failed) and the glow's been worked out for about here (the next setClock), counted as pending by the views'
+   *  tools, so a picture isn't taken before it (20 December: the sleeper at Preston with and without its glow, by
+   *  when the map came). */
+  get glowDue(): boolean {
+    if (!(this.u.uTownOn.value > 0) || (lightsSettled() && !nightLights())) return false;
+    return !nightLights() || Math.abs(this.lat - this.glowAt.lat) > 0.02 || Math.abs(this.lon - this.glowAt.lon) > 0.03;
+  }
 
   /** Where the passenger is (the sun is for there from the next setClock). */
   setPlace(lat: number, lon: number): void { this.lat = lat; this.lon = lon; }
