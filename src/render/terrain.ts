@@ -258,6 +258,9 @@ const CHANNEL_SLOPE = 1.1, CHANNEL_END = 2, CHANNEL_OUT = 90, CHANNEL_ALONG = 2,
  *  the upper formation's edge, along the lower track (WALL_EDGE m in from the upper track, at least WALL_CLEAR from the lower), its top the
  *  upper formation's and its foot the lower's, battered back WALL_BATTER a metre; the ground is the lower's floor in
  *  front of it and the upper's level behind it (20 December: a 20 m sheer trench in bare rock by Albula Viaduct III). */
+/** Sea walls (Formation.wallOf): where the ground on the sea's side falls SEA_DROP m or more below the rail within
+ *  SEA_REACH m, the base marking sea SEA_FRONT m beyond the drop; the beach in front lowered to its foot over SEA_FRONT m. */
+const SEA_DROP = 2.5, SEA_REACH = 30, SEA_FRONT = 3, SEA_RAIL = 12, SEA_TOP = 0.5;   // (a run's track within SEA_RAIL m of the rail's profile: a double track's other line)
 export const WALL_STEP = 4, WALL_ALONG = 10, WALL_REACH = 40, WALL_MIN = 3, WALL_EDGE = 4.5, WALL_CLEAR = 3, WALL_BATTER = 0.1, WALL_CELL = 32;
 /** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
  *  as far as CUT_REACH m from the track. */
@@ -311,6 +314,8 @@ export class Formation {
   private wcells = new Map<number, number[]>();
   /** The base's ground at a point, uncut (Heights.baseAt), for the water's shores. */
   baseAt: ((x: number, z: number) => number) | null = null;
+  /** Whether the base marks a point as sea (Heights.seaAt), for the sea walls. */
+  seaAt: ((x: number, z: number) => boolean) | null = null;
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -501,6 +506,22 @@ export class Formation {
       if (best < Infinity) {
         const e = Math.max(WALL_CLEAR, best - WALL_EDGE);
         out = Float64Array.of(ax + lx * e, az + lz * e, lb - 0.3, la - FORM_DEPTH - 0.3, -lx, -lz, e, Math.max(0, best - e));
+      }
+    }
+    if (!out && this.seaAt && this.baseAt && this.rail.distance(ax, az) < SEA_RAIL) {
+      // a sea wall: where the ground falls SEA_DROP m or more below the rail within SEA_REACH m on the sea's side (the base
+      // marks sea beyond it), a wall at the drop, its top the formation's and its foot the beach's, the ground behind it
+      // level with the formation (20 December: Dawlish's line on its sea wall was a grass bank sloping to the sand, the
+      // sea's 32 m mask showing on it in triangles)
+      const la = this.rail.level(ax, az);
+      for (let q = FORM_IN; q <= SEA_REACH; q += 1) {
+        const x = ax + lx * q, z = az + lz * q, g = this.baseAt(x, z);
+        if (g >= la - SEA_DROP) continue;
+        if (!this.seaAt(x + lx * SEA_FRONT, z + lz * SEA_FRONT)) break;
+        const e = Math.max(WALL_CLEAR, q - 1);
+        let lo = g; for (let r = 1; r <= SEA_FRONT; r++) lo = Math.min(lo, this.baseAt(ax + lx * (q + r), az + lz * (q + r)));
+        out = Float64Array.of(ax + lx * e, az + lz * e, la - FORM_DEPTH + 0.3, lo - 0.5, lx, lz, SEA_FRONT + FORM_IN, e);
+        break;
       }
     }
     this.wmemo.set(mk, out); return out;
@@ -792,7 +813,7 @@ export class Heights {
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
     this.addBase(data);
-    if (route) { this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? '')); this.formation.baseAt = (x, z) => this.baseAt(x, z); }
+    if (route) { this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? '')); this.formation.baseAt = (x, z) => this.baseAt(x, z); this.formation.seaAt = (x, z) => this.seaAt(x, z); }
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
@@ -840,7 +861,17 @@ export class Heights {
       const k = b * n + a; g.v[k] = F.cut(g.x0 + a * g.cell, g.z0 + b * g.cell, g.v[k]!);
     }
     // the sea on it from the base's under it (a tile reaching out past the world squares' cover)
-    if (this.anySea) { const m = new Uint8Array(n * n); let any = false; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) if (this.seaAt(g.x0 + a * g.cell, g.z0 + b * g.cell)) { m[b * n + a] = 1; any = true; } if (any) g.sea = m; }
+    // (a fine vertex is sea where the base marks sea within half a block of it and its own ground is at the sea's level:
+    // by the base's nearest sample alone, the 32 m mask lay over the fine ground in triangles, up a sea wall's bank and
+    // short of its foot, 20 December at Dawlish)
+    if (this.anySea) {
+      const m = new Uint8Array(n * n), H = this.data.cell / 2; let any = false;
+      for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+        const x = g.x0 + a * g.cell, z = g.z0 + b * g.cell; if (g.v[b * n + a]! > SEA_TOP) continue;
+        if (this.seaAt(x, z) || this.seaAt(x + H, z) || this.seaAt(x - H, z) || this.seaAt(x, z + H) || this.seaAt(x, z - H)) { m[b * n + a] = 1; any = true; }
+      }
+      if (any) g.sea = m;
+    }
     this.fine.set(key, g); return g;
   }
   /** Whether any of the base is marked sea (TerrainData's sea). */
