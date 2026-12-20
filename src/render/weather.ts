@@ -10,7 +10,7 @@
 // weathered) take the snow lying, the wet and the frost from the weather where the train is. Drawn: changes nothing.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { LATE, NIGHT, SURFACE, type SceneParts } from './scene.ts';
+import { AIR, LATE, NIGHT, SURFACE, type SceneParts } from './scene.ts';
 import type { Sky } from './sky.ts';
 import { litMeshes } from './lit.ts';
 import type { Ground } from './traffic/train.ts';
@@ -188,6 +188,7 @@ export class WeatherView {
     p.fog.far = Math.min(this.fogFar / Math.sqrt(hz), vis * 1.1); p.fog.near = Math.min(this.fogNear / hz, vis * (vis < 1000 ? 0.04 : 0.3));
     // the rain, round the camera
     const rain = rainAt(w, o.clock); this.rain = rain;
+    AIR.value.set(p.fog.near, p.fog.far, Math.max(Math.min(1, Math.max(0, (3000 - vis) / 2600)), rain * 0.6));
     this.rainLines.visible = rain > 0.01;
     if (this.rainLines.visible) {
       const u = this.rainMat.uniforms as Record<string, { value: unknown }>;

@@ -38,6 +38,9 @@ export const NIGHT = { value: 0 };
 /** How late in the night it is by the clock, 0 by the evening to 1 in the small hours (set by src/render/weather.ts):
  *  fewer windows lit as people go to bed, and back as they wake (src/render/world/facade.ts). */
 export const LATE = { value: 0 };
+/** The air between a light and the eye (src/render/weather.ts sets them each frame): the fog's near and far (x, y), and
+ *  how thick the air is with fog or rain (z, 0 to 1), for the lights drawn without the scene's fog (halos, lamp pools). */
+export const AIR = { value: new THREE.Vector3(0, 1e9, 0) };
 /** The weather on the world's surfaces (src/render/materials.ts weathered), and the height moorland starts at where the
  *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
  *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. And how
