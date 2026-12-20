@@ -16,6 +16,7 @@
 import { rand } from './random.ts';
 import { climateAt, snowCover, KIND_LOOKS, type WeatherKind, type MonthClimate } from './climate.ts';
 import { utcOffset } from './zones.ts';
+import { sunAt, sunTimes } from './sun.ts';
 
 export type { WeatherKind } from './climate.ts';
 export type WeatherChoice = 'seeded' | 'clear' | 'rain' | 'fog';
@@ -125,7 +126,12 @@ export function drawWeather(seed: number, date: string, clock: number, choice: W
   // the ground stays wet for hours after rain: how hard it rained three hours ago
   const before = fixed ? look : lookOf(read(hours - 3), { cloud: 0, rain: 0, fog: 0, wet: 0 });
   // the solar hour where the passenger is: the day's warmth and the night's cold
-  const solar = (((hours % 24) + at.lon / 15) % 24 + 24) % 24, nightish = solar < 8.5 || solar > 17.5;
+  // (a frost lasts the night and an hour and a half past sunrise, by the season's own sunrise and sunset there: it was
+  // a fixed 17:30 to 08:30, which kept a frost to half past eight on a midsummer morning, four hours after sunrise)
+  const solar = (((hours % 24) + at.lon / 15) % 24 + 24) % 24, sun = sunTimes(date, at.lat, at.lon);
+  const riseS = sun ? sun.rise / 3600 + at.lon / 15 : 6, setS = sun ? sun.set / 3600 + at.lon / 15 : 18;
+  // (no sunrise at all: night all day in a polar night, never in a polar day)
+  const nightish = sun ? solar < riseS + 1.5 || solar > setS : sunAt(date, 12 * 3600 - at.lon * 240, at.lat, at.lon).elevation < 0;
   const warm = Math.max(0, Math.sin(Math.PI * (solar - 6) / 15));    // 0 before dawn, 1 mid-afternoon
   // where the wet falls as snow: a second field against the share of wet days that are snow here
   const uSnow = field(s, at.lat, at.lon, hours, 2);

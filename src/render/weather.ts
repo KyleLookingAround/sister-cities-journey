@@ -191,7 +191,8 @@ export class WeatherView {
     const reach = 0.5 + 0.6 * Math.min(1, Math.max(0, (vis - 380) / 1500));
     p.fog.far = Math.min(this.fogFar / Math.sqrt(hz), vis * reach); p.fog.near = Math.min(this.fogNear / hz, vis < 1000 ? 0 : vis * 0.3);
     // the rain, round the camera
-    const rain = rainAt(w, o.clock); this.rain = rain;
+    // (none in a tunnel: it went on falling in front of the tunnel's wall, area review, 20 December)
+    const rain = rainAt(w, o.clock) * (1 - (o.dark ?? 0)); this.rain = rain;
     AIR.value.set(p.fog.near, p.fog.far, Math.max(Math.min(1, Math.max(0, (3000 - vis) / 2600)), rain * 0.6));
     this.rainLines.visible = rain > 0.01;
     if (this.rainLines.visible) {
