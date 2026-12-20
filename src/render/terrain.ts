@@ -224,6 +224,10 @@ let T_OUT = 0;
 /** m into a tunnel the formation is still cut, so its mouth stands in a cutting (src/render/tunnels.ts). */
 const BORE_IN = 6;
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
+/** The water's shore: sampled every SHORE_STEP m, in SHORE_BIN cells; a point's level the lowest of it within
+ *  SHORE_REACH m, raised SHORE_FALL for each metre away (19 December: by the Spean Viaduct the map's river was painted on a coarse model's terraces, its
+ *  outline 10 to 15 m higher at one end of a square than the other, the water climbing the slope in steps). */
+const SHORE_STEP = 10, SHORE_BIN = 60, SHORE_REACH = 240, SHORE_FALL = 0.02;
 /** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
  *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
@@ -255,6 +259,13 @@ export class Formation {
    *  height and how far the channel runs; and per FCELL cell, which are near. */
   private channels: { pts: number[]; along: number[]; mx: number; mz: number; h: number; reach: number }[] = [];
   private ccells = new Map<number, number[]>();
+  /** The water on squares made by rule (tier 0's, from the map: lakes, rivers' areas and their strips, addWater): each
+   *  outline, its box, its shore sampled every SHORE_STEP m with the base's ground there (worked out again as more of the
+   *  base comes in: rewater), and those samples in SHORE_BIN cells; and per FCELL cell, which outlines cover it. */
+  private water: { ring: Float32Array; box: [number, number, number, number]; sx: Float32Array; sz: Float32Array; sh: Float32Array; bins: Map<number, number[]> }[] = [];
+  private wcells = new Map<number, number[]>();
+  /** The base's ground at a point, uncut (Heights.baseAt), for the water's shores. */
+  baseAt: ((x: number, z: number) => number) | null = null;
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -410,13 +421,83 @@ export class Formation {
   }
   /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
   any(x0: number, z0: number, x1: number, z1: number): boolean {
-    for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) if (this.cells.has((i + 50000) * 100000 + (j + 50000))) return true;
+    for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) { const k = (i + 50000) * 100000 + (j + 50000); if (this.cells.has(k) || this.wcells.has(k)) return true; }
     return false;
   }
+  /** Water outlines (x, z pairs) from a square made by rule: the ground inside each is levelled (cut, waterLevel).
+   *  Returns the box they cover (to carve again what was carved before them), or null for none. */
+  addWater(rings: (Float32Array | number[])[]): [number, number, number, number] | null {
+    let box: [number, number, number, number] | null = null;
+    for (const r of rings) {
+      const n = r.length / 2; if (n < 3) continue;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let k = 0; k < n; k++) { const x = r[k * 2]!, z = r[k * 2 + 1]!; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      // the shore every SHORE_STEP m along the outline
+      const sx: number[] = [], sz: number[] = [];
+      for (let k = 0; k < n; k++) {
+        const ax = r[k * 2]!, az = r[k * 2 + 1]!, bx = r[((k + 1) % n) * 2]!, bz = r[((k + 1) % n) * 2 + 1]!, m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SHORE_STEP));
+        for (let q = 0; q < m; q++) { sx.push(ax + (bx - ax) * q / m); sz.push(az + (bz - az) * q / m); }
+      }
+      const bins = new Map<number, number[]>();
+      sx.forEach((x, q) => { const b = (Math.floor(x / SHORE_BIN) + 50000) * 100000 + Math.floor(sz[q]! / SHORE_BIN) + 50000; const l = bins.get(b); if (l) l.push(q); else bins.set(b, [q]); });
+      const id = this.water.length;
+      this.water.push({ ring: Float32Array.from(r), box: [x0, z0, x1, z1], sx: Float32Array.from(sx), sz: Float32Array.from(sz), sh: new Float32Array(sx.length), bins });
+      this.shores(id);
+      for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) {
+        const k = (i + 50000) * 100000 + (j + 50000), l = this.wcells.get(k); if (l) l.push(id); else this.wcells.set(k, [id]);
+      }
+      box = box ? [Math.min(box[0], x0), Math.min(box[1], z0), Math.max(box[2], x1), Math.max(box[3], z1)] : [x0, z0, x1, z1];
+    }
+    return box;
+  }
+  /** A water outline's shore heights from the base as it is now (NaN where it gives none). */
+  private shores(id: number): void {
+    const W = this.water[id]!, at = this.baseAt;
+    for (let q = 0; q < W.sx.length; q++) W.sh[q] = at ? at(W.sx[q]!, W.sz[q]!) : NaN;
+  }
+  /** More of the base came in over a box: the shores of the water near it read again. Returns the box of the water
+   *  whose shores were read again (to carve again), or null. */
+  rewater(x0: number, z0: number, x1: number, z1: number): [number, number, number, number] | null {
+    let box: [number, number, number, number] | null = null;
+    this.water.forEach((W, id) => {
+      const [a, b, c, d] = W.box; if (c < x0 - SHORE_REACH || a > x1 + SHORE_REACH || d < z0 - SHORE_REACH || b > z1 + SHORE_REACH) return;
+      this.shores(id); box = box ? [Math.min(box[0], a), Math.min(box[1], b), Math.max(box[2], c), Math.max(box[3], d)] : [a, b, c, d];
+    });
+    return box;
+  }
+  /** The water's level at (x, z) inside one of the outlines: the lowest of its shore's heights within SHORE_REACH, each
+   *  raised SHORE_FALL a metre it is away (so the water never slopes more than that and has no steps: a reach of a river
+   *  keeps one level, falling gently as its banks do downstream, never climbing a bank's terraces), else NaN. (Where the
+   *  shore rises faster than SHORE_FALL for SHORE_REACH, a low shore's reach ends in a step; a river falls far less.) */
+  private waterLevel(key: number, x: number, z: number): number {
+    const l = this.wcells.get(key); if (!l) return NaN;
+    let inAny = false;
+    for (const id of l) {
+      const W = this.water[id]!, [a, b, c, d] = W.box; if (x < a || x > c || z < b || z > d) continue;
+      const r = W.ring; let inside = false;
+      for (let p = 0, q = r.length - 2; p < r.length; q = p, p += 2) { const az = r[q + 1]!, bz = r[p + 1]!; if ((az > z) !== (bz > z) && x < (r[p]! - r[q]!) * (z - az) / (bz - az) + r[q]!) inside = !inside; }
+      if (inside) { inAny = true; break; }
+    }
+    if (!inAny) return NaN;
+    // (every outline's shore round it, not only its own: a river's strip over its area, or the same water from two
+    // squares, keep one level where they meet)
+    let lo = Infinity; const R = SHORE_REACH, bi = Math.floor(x / SHORE_BIN), bj = Math.floor(z / SHORE_BIN), span = Math.ceil(R / SHORE_BIN);
+    for (const W of this.water) {
+      const [a, b, c, d] = W.box; if (x < a - R || x > c + R || z < b - R || z > d + R) continue;
+      for (let i = bi - span; i <= bi + span; i++) for (let j = bj - span; j <= bj + span; j++) for (const q of W.bins.get((i + 50000) * 100000 + j + 50000) ?? []) {
+        const h = W.sh[q]!; if (h < lo) { const v = h + SHORE_FALL * Math.hypot(W.sx[q]! - x, W.sz[q]! - z); if (v < lo) lo = v; }
+      }
+    }
+    return lo < Infinity ? lo : NaN;
+  }
+
   /** A ground height at (x, z) with the formation carved out of it, and the roads over level crossings at the rail's level. */
   cut(x: number, z: number, y: number): number {
     const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
     let v = this.carve(key, x, z, y);
+    // the water on a square made by rule: level, its shore's lowest round it (a cutting's floor below it stays)
+    const wl = this.wcells.has(key) ? this.waterLevel(key, x, z) : NaN;
+    if (wl === wl) v = v < y ? Math.min(v, wl) : wl;
     // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
     // ends and `wide` m to each side; only ever lowers the ground
     const gl = this.gcells.get(key);
@@ -510,7 +591,7 @@ export class Heights {
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
     this.addBase(data);
-    if (route) this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? ''));
+    if (route) { this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? '')); this.formation.baseAt = (x, z) => this.baseAt(x, z); }
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
@@ -537,6 +618,12 @@ export class Heights {
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
       for (const r of part.rail) for (let k = 0; k + 2 < r.xyz.length; k += 3) { const x = r.xyz[k]! / 10, z = r.xyz[k + 1]! / 10; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       if (x0 <= x1) this.onRail?.(x0, z0, x1, z1);
+    }
+    // (the water's shores near the base that came, read again, and what was carved there carved again)
+    if (this.formation && (added.length || far.length)) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [keys, S] of [[added, this.nearSize], [far, this.farSize]] as const) for (const k of keys) { const [i, j] = k.split(',').map(Number) as [number, number]; x0 = Math.min(x0, i * S); z0 = Math.min(z0, j * S); x1 = Math.max(x1, (i + 1) * S); z1 = Math.max(z1, (j + 1) * S); }
+      const w = this.formation.rewater(x0, z0, x1, z1); if (w) this.onRail?.(...w);
     }
     if (added.length || far.length) this.onAdd?.(far, added);
     return added;
