@@ -1,0 +1,64 @@
+{
+  "note": "Places on board (Walk the train, slice 3; docs/decisions/ADR-2026-12-18-walk-the-train.md): first class, the café, bistro, shop or bar, the galley, and the quiet coach, by unit family, read by src/sim/aboard.ts into each car of a train. A family is matched by its unit's name (re, case-insensitive) and car count, the first match winning; any other train takes the first rule for its kind and length. Cars are named in `cars`, from the end that leads towards `leads` (a headsign or an origin, as the board names it: towards one of them that end is the front, from one of them the rear; the front when the train names neither). A place is a car's whole length or a stretch of it, `from` and `to` its share of the car measured from the car's end nearer the first car of the list; a `deck` keeps it to one deck of a double-deck car (1 the upper). A rule's cars are counted from the list's first car, a negative count from its last, `mid` the car just past the middle.",
+  "families": [
+    {
+      "re": "pendolino|class 390",
+      "cars": 11,
+      "names": ["K", "J", "H", "G", "U", "F", "E", "D", "C", "B", "A"],
+      "leads": ["London Euston"],
+      "places": [
+        { "kind": "first", "cars": ["K", "J"] },
+        { "kind": "galley", "car": "K", "from": 0.0, "to": 0.42 },
+        { "kind": "cafe", "car": "C", "from": 0.0, "to": 0.34, "name": "Shop" },
+        { "kind": "quiet", "cars": ["A"] }
+      ],
+      "note": "Avanti West Coast's eleven-car Pendolino: first class in K (behind the kitchen, 18 seats) and J, the shop at one end of standard class coach C (Avanti's seating plans, 2025 and 2026, as quoted); K at the London end, so it leads to Euston and trails from it (from memory of the fleet). Where U stands in the formation and that A is the quiet coach are from memory, as is which end of C the shop takes."
+    },
+    {
+      "re": "pendolino|class 390",
+      "cars": 9,
+      "names": ["K", "J", "H", "F", "E", "D", "C", "B", "A"],
+      "leads": ["London Euston"],
+      "places": [
+        { "kind": "first", "cars": ["K", "J"] },
+        { "kind": "galley", "car": "K", "from": 0.0, "to": 0.42 },
+        { "kind": "cafe", "car": "C", "from": 0.0, "to": 0.34, "name": "Shop" },
+        { "kind": "quiet", "cars": ["A"] }
+      ],
+      "note": "Avanti West Coast's nine-car Pendolino: as the eleven-car's, without G and U (Avanti's seating plans, as quoted; the nine-car's letters from memory)."
+    },
+    {
+      "re": "\\bICE 4\\b",
+      "cars": 12,
+      "names": ["1", "2", "3", "4", "5", "6", "7", "9", "10", "11", "12", "14"],
+      "places": [
+        { "kind": "first", "cars": ["11", "12", "14"] },
+        { "kind": "cafe", "car": "10", "from": 0.0, "to": 0.45, "name": "Bordbistro" },
+        { "kind": "first", "car": "10", "from": 0.45, "to": 1.0 }
+      ],
+      "note": "Deutsche Bahn's twelve-car ICE 4 (cars 1 to 7, 9 to 12 and 14; no 8 or 13): the Bordrestaurant and Bordbistro in car 10 with first class past it, first class in 11, 12 and 14, second class in the rest, car 9 the family car (DB and the station's car-position boards, as quoted). Which end leads varies; which end of car 10 the bistro takes is from memory."
+    },
+    {
+      "re": "tgv|inoui|duplex",
+      "cars": 8,
+      "names": ["1", "2", "3", "4", "5", "6", "7", "8"],
+      "places": [
+        { "kind": "first", "cars": ["1", "2", "3"] },
+        { "kind": "cafe", "car": "4", "from": 0.12, "to": 0.88, "name": "Bar", "deck": 1 }
+      ],
+      "note": "SNCF's TGV inOui Duplex, a single set: first class in cars 1 to 3, the bar upstairs in car 4, second class in 5 to 8 (SNCF Voyageurs and Seat61's plans, as quoted). Which end leads varies; how much of the upper deck the bar takes is from memory."
+    }
+  ],
+  "rules": [
+    {
+      "kinds": ["intercity", "high-speed"],
+      "minCars": 5,
+      "places": [
+        { "kind": "first", "cars": [0] },
+        { "kind": "cafe", "car": "mid", "from": 0.0, "to": 0.3 },
+        { "kind": "quiet", "cars": [-1] }
+      ],
+      "note": "Any long-distance train of five cars or more with no family of its own: first class in the leading car, a café counter at one end of the car past the middle, the quiet coach at the far end, as most such trains in Britain and Europe have them (a rule, not any one train)."
+    }
+  ]
+}

@@ -9,10 +9,12 @@ import type { ServiceDef, ServiceKind } from './types.ts';
 import LIVERIES from '../data/countries/liveries.json';
 import TRAINS from '../data/countries/trains.json';
 import MODELS from '../data/models.json';
+import { aboardFor, placeAt, type OnBoard } from './aboard.ts';
 
 export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet' | 'tram';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
-export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean; /** 0 the lower deck (or the only one), 1 the upper */ deck: 0 | 1 }
+export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean; /** 0 the lower deck (or the only one), 1 the upper */ deck: 0 | 1;
+  /** In first class, or the quiet coach (UnitSpec.aboard). */ first?: true; quiet?: true }
 /** A row of windows along the body, outside: the floor it's on above rail, its sill and head above that floor. */
 export interface WindowRow { floor: number; sill: number; head: number }
 
@@ -72,6 +74,9 @@ export interface UnitSpec {
   /** The coupled units of the train, from the rear: cars in each (adding up to `cars`), a cab at each end of each, and
    *  no way through between them (Walk the train: gangways join a unit's cars, never two units). One unit when not given. */
   units?: number[];
+  /** The places on board, car by car: first class, the café, the galley, the quiet coach (src/sim/aboard.ts, from the
+   *  family's data in src/data/aboard.json). Seats aren't laid where a café or galley stands, and first class is 2+1. */
+  aboard?: OnBoard[];
 }
 
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
@@ -305,7 +310,7 @@ export const lowFloor = (service: ServiceIn): boolean => trainRule(service).kind
 export interface LineFacts { vmax?: number; wired?: boolean; gauge?: number }
 /** What the rule decided for a service: its country, kind, body, livery and traction, and why. */
 export interface TrainRule { country: string; kind: ServiceKind; shape: Shape; livery: string; /** whose livery: the operator's, a private operator's by rule, or the country's for the kind */ liveryFrom: 'operator' | 'private' | 'country'; diesel: boolean; nose?: Nose; car?: number; why: string }
-type ServiceIn = Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & Partial<Pick<ServiceDef, 'line'>> & { decks?: 1 | 2; lang?: string; kind?: ServiceKind };
+type ServiceIn = Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & Partial<Pick<ServiceDef, 'line' | 'headsign' | 'origin'>> & { decks?: 1 | 2; lang?: string; kind?: ServiceKind };
 
 /** The country pack for a language tag (de-CH is ch), Britain's where there's none. */
 export const countryOfLang = (lang?: string): string => { const c = (lang?.split('-')[1] ?? 'gb').toLowerCase(); return RULES.countries[c] ? c : 'gb'; };
@@ -374,6 +379,9 @@ export function unitFor(service: ServiceIn, deck: 'upper' | 'lower' = 'upper', l
   // a model drawn as itself keeps its own colours unless its operator has a livery
   if (!model || rule.liveryFrom === 'operator') spec.livery = liveryTokens(spec, rule.livery);
   if (rule.diesel) spec.diesel = true;
+  const aboard = aboardFor({ unit: service.unit ?? '', kind: rule.kind, cars: spec.cars, car: spec.car, deck: spec.deck, ...(service.headsign ? { headsign: service.headsign } : {}), ...(service.origin ? { origin: service.origin } : {}) });
+  // (a sleeper's rooms are its own: no café or first class by rule)
+  if (aboard.length && !spec.rooms) spec.aboard = aboard;
   return spec;
 }
 
@@ -578,12 +586,17 @@ export function liveryToken(name: string, livery: UnitSpec['livery']): string {
 export function seatsOf(spec: UnitSpec, k: number): Seat[] {
   const cab = cabOf(spec, k), out: Seat[] = [], front = cab === 1, rear = cab === -1, lim = spec.car / 2 - spec.cab;
   const left = spec.seatV.filter(v => v < spec.aisleV), right = spec.seatV.filter(v => v > spec.aisleV);
+  // first class 2+1 (UnitSpec.aboard): the right side's pair one seat between where they'd stand
+  const one = right.length > 1 ? [right.reduce((a, b) => a + b, 0) / right.length] : right, firstV = [...left, ...one];
+  const roomy = (u: number) => (spec.aboard ?? []).some(p => p.car === k && (p.kind === 'cafe' || p.kind === 'galley') && u > p.from - 0.45 && u < p.to + 0.45);
   for (const r of spec.rows) {
     if ((front && r.u > lim) || (rear && r.u < -lim)) continue;
-    for (const v of spec.seatV) {
-      const side = v < spec.aisleV ? left : right;
+    if (roomy(r.u)) continue;
+    const first = !!placeAt(spec.aboard, k, r.u, 'first'), quiet = !!placeAt(spec.aboard, k, r.u, 'quiet');
+    for (const v of first ? firstV : spec.seatV) {
+      const side = v < spec.aisleV ? left : first ? one : right;
       const byWindow = v === (v < spec.aisleV ? side[0] : side[side.length - 1]), aisle = v === (v < spec.aisleV ? side[side.length - 1] : side[0]);
-      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, byWindow, aisle, deck: spec.deck });
+      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, byWindow, aisle, deck: spec.deck, ...(first ? { first: true as const } : {}), ...(quiet ? { quiet: true as const } : {}) });
     }
   }
   return out;
@@ -592,8 +605,17 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
 /** The best seat in a few words, for the seat choice (null where the unit has none). */
 export const bestWords = (spec: UnitSpec): string | null => !spec.best ? null
   : spec.decks === 2 && spec.id === 'bus' ? 'The front, upstairs' : spec.id === 'ferry' ? 'The front of the saloon' : spec.id === 'tram' ? 'The front, behind the driver' : 'The very front, looking ahead';
-/** The car the passenger rides: the middle one, or the leading one for the best seat at the front (UnitSpec.best). */
-export const rideCar = (spec: UnitSpec, best = false): number => (best && spec.best === 'front' ? spec.cars - 1 : Math.floor(spec.cars / 2));
+/** The car the passenger rides: the middle one, or the leading one for the best seat at the front (UnitSpec.best); not a
+ *  first class car or one with too few seats (UnitSpec.aboard). */
+export function rideCar(spec: UnitSpec, best = false): number {
+  if (best && spec.best === 'front') return spec.cars - 1;
+  // (the middle car, or where that's first class or has no seats, a café's, the nearest standard class car with seats)
+  const mid = Math.floor(spec.cars / 2);
+  if (!spec.aboard?.length) return mid;
+  const ok = (k: number) => seatsOf(spec, k).filter(s => !s.first).length >= 8;
+  for (let d = 0; d < spec.cars; d++) for (const k of [mid - d, mid + d]) if (k >= 0 && k < spec.cars && ok(k)) return k;
+  return mid;
+}
 
 /** What the player asks of their seat. */
 export interface SeatPref { side: 'auto' | 'left' | 'right'; /** the aisle seat rather than the one by the glass */ aisle: boolean; facing: 'forward' | 'backward'; table: boolean;

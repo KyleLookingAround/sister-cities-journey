@@ -1075,7 +1075,7 @@ export function blankSnapshot(): Snapshot {
 }
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 /** A move in the train, as saved: when, and to a seat (its index in their car) or a spot. */
 export type Move = { t: number; car: number } & ({ seat: number } | { spot: number });
 export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number; /** whether it began with the walk in */ walkIn?: boolean; /** their moves in the train (Walk the train) */ moves?: Move[] }
