@@ -1085,3 +1085,10 @@ Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The me
 - **Night views:** channel-paris-night, metro6-night, stk-night-along and caledonian-preston-night gain a warm glow on the horizon over towns and more varied lit windows, the lights check's second point beginning to show. Taken; the four night views per sleeper are still to add when the dark world is further on.
 - **Seat views** after the insides change: channel-kent-rain, nightjet-orvieto-dawn and the rest of the seat views the same or slight, the window frames unchanged.
 
+## The lights check, first look (20 December, 10:30, on 614d437c, art-direction's night)
+
+- **Night golden views** (13: the Caledonian at Crewe, Preston from alongside and the seat, Shap, Wigan, Orchy at dawn; the Nightjet by the Inn, at Innsbruck from alongside and the seat, Orvieto at dawn; Stockport at night, in fog and in rain): 9 same, 2 slight, 2 changed (the Preston pair, with junctions' new train shed; taken). Reads right: lit windows and platform lamps at Preston, Wigan and Innsbruck; Innsbruck's town lights and lamp pools; Shap dark with the fells' horizon readable; soft dawns.
+- **Doubt, point 5 (fog):** rev-stockport-night-fog is 5% from the clear night. The sky hazes, but the flats across the line and the block beyond keep their lit windows as sharp as on a clear night. Asked art-direction what the fog's reach is meant to be.
+- **Known gap:** at Crewe the berth faces away from platform 11 (the coordinator is routing it).
+- **The 16× rides of the whole night on both sleepers** are running, for the full check.
+
