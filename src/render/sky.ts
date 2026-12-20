@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { SURFACE } from './scene.ts';
 import { GLOW_BINS, glowAround, nightLights } from './townglow.ts';
-import { siderealAngle, sunVector } from '../sim/sun.ts';
+import { moonVector, siderealAngle, sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
 const CLOUD_Y = 1100, CLOUD_SPREAD = 14000, CLOUDS = 46;
@@ -38,10 +38,11 @@ export class Sky {
   /** 0 at night to 1 in full day, from the sun's height. */
   daylight = 1;
   private dome: THREE.Mesh; private clouds: THREE.InstancedMesh;
-  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number }; uTown: { value: Float32Array }; uTownCol: { value: THREE.Color }; uTownOn: { value: number }; uTownCloud: { value: number } };
+  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number }; uTown: { value: Float32Array }; uTownCol: { value: THREE.Color }; uTownOn: { value: number }; uTownCloud: { value: number }; uMoonDir: { value: THREE.Vector3 }; uMoonLit: { value: number }; uMoonOn: { value: number }; uMoonCol: { value: THREE.Color } };
   /** Where the town glow was last worked out (src/render/townglow.ts), so it's done again only after a couple of km. */
   private glowAt = { lat: 999, lon: 999 };
   private skyLit = 0;
+  private moonLit = 0;
   /** The clear day's colours, and the weather's cloud cover (setCloud), greying the sky and hiding the sun. */
   private base!: { zenith: THREE.Color; horizon: THREE.Color; glow: THREE.Color };
   private cloud = 0;
@@ -57,13 +58,15 @@ export class Sky {
   constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number, private offset = 0) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
       glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 },
-      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#e9a66a').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 } };
+      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#e9a66a').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 },
+      uMoonDir: { value: new THREE.Vector3(0, -1, 0) }, uMoonLit: { value: 0 }, uMoonOn: { value: 0 }, uMoonCol: { value: mapColor('moon-disc', '#e9e6da').clone() } };
     this.base = { zenith: this.u.zenith.value.clone(), horizon: this.u.horizon.value.clone(), glow: this.u.glow.value.clone() };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun; uniform vec3 sunDir; uniform float disc; varying vec3 vDir;
         uniform float uTown[${GLOW_BINS}]; uniform vec3 uTownCol; uniform float uTownOn; uniform float uTownCloud;
+        uniform vec3 uMoonDir; uniform float uMoonLit; uniform float uMoonOn; uniform vec3 uMoonCol;
         void main(){
           vec3 d = normalize(vDir); float h = d.y;
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
@@ -82,6 +85,19 @@ export class Sky {
             int i0 = int(floor(fb)) % ${GLOW_BINS};
             float g = mix(uTown[i0], uTown[(i0 + 1) % ${GLOW_BINS}], fract(fb));
             col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(16.0, 5.0, uTownCloud)) * mix(0.11, 0.2, uTownCloud);
+          }
+          // the moon: a disc the sun's size, lit on the side towards the sun by its phase (src/sim/sun.ts moonVector), a
+          // faint glow round it; pale by day, gone behind cloud
+          if (uMoonOn > 0.0) {
+            float m = dot(d, uMoonDir);
+            if (m > 0.9995) {
+              vec3 mu = normalize(sunDir - uMoonDir * dot(sunDir, uMoonDir)), mv = cross(uMoonDir, mu);
+              vec3 pd = (d - uMoonDir * m) / 0.0125; float x = dot(pd, mu), y = dot(pd, mv), r2 = x * x + y * y;
+              float lit = smoothstep(-0.08, 0.08, x + (2.0 * uMoonLit - 1.0) * sqrt(max(0.0, 1.0 - y * y)));
+              float edge = 1.0 - smoothstep(0.85, 1.0, r2);
+              col = mix(col, uMoonCol * mix(0.06, 1.0, lit), edge * uMoonOn);
+            }
+            col += uMoonCol * pow(max(m, 0.0), 900.0) * 0.06 * uMoonLit * uMoonOn;
           }
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
@@ -111,6 +127,7 @@ export class Sky {
   setClock(clock: number): void {
     sunDirection(this.date, clock, this.lat, this.lon, this.dir, this.offset);
     this.utc = clock - this.offset; this.turnStars();
+    this.moonLit = moonVector(this.date, this.utc, this.lat, this.lon, this.u.uMoonDir.value); this.u.uMoonLit.value = this.moonLit;
     // the daylight: full with the sun 10° up, gone at the end of civil twilight (6° down), so the half hour after
     // sunset still has its light in the sky
     this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.105) / 0.275));
@@ -155,8 +172,13 @@ export class Sky {
     // faintest coming out last; gone behind cloud
     const dark = Math.min(1, Math.max(0, (-this.dir.y - 0.105) / 0.204));
     // a town's glow overhead washes out the faint ones: a city centre shows only the brightest few
-    this.starU.uStars.value = dark * Math.pow(1 - c, 1.5) * (1 - 0.4 * this.skyLit);
-    this.starU.uLimit.value = (1.5 + 4 * dark) - 3.2 * this.skyLit;
+    // the moon: pale by day, bright by night, gone behind cloud as the sun is; when it's up and full it washes out the
+    // faint stars as a town does
+    const moonUp = Math.min(1, Math.max(0, (this.u.uMoonDir.value.y + 0.02) / 0.1));
+    this.u.uMoonOn.value = this.u.disc.value * (0.3 + 0.7 * Math.min(1, Math.max(0, (0.05 - this.dir.y) / 0.15)));
+    const moonLight = moonUp * this.moonLit * this.u.disc.value;
+    this.starU.uStars.value = dark * Math.pow(1 - c, 1.5) * (1 - 0.4 * this.skyLit) * (1 - 0.25 * moonLight);
+    this.starU.uLimit.value = (1.5 + 4 * dark) - 3.2 * this.skyLit - 1.8 * moonLight;
     if (this.starU.uStars.value > 0.01 && !this.starsAsked) this.loadStars();
     if (this.stars) this.stars.visible = this.starU.uStars.value > 0.01 && this.dome.visible;
   }

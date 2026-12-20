@@ -3,7 +3,7 @@
 // where the sun's own position has it. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { siderealAngle, sunVector } from '../src/sim/sun.ts';
+import { moonVector, siderealAngle, sunVector } from '../src/sim/sun.ts';
 
 /** A star (degrees) in the game's axes (x east, y up, z south), by the same turn as the sky's. */
 function inSky(date: string, utc: number, lat: number, lon: number, raD: number, decD: number) {
@@ -27,4 +27,13 @@ test('the sun by its right ascension and declination is where the sun is', () =>
   const s = inSky('2026-12-19', 12 * 3600, 51.5, 0, 267.5, -23.4), sun = { x: 0, y: 0, z: 0 };
   sunVector('2026-12-19', 12 * 3600, 51.5, 0, sun);
   assert.ok(Math.hypot(s.x - sun.x, s.y - sun.y, s.z - sun.z) < 0.02);
+});
+
+test('the moon is full, opposite the sun, on 24 December 2026, and new on 9 December', () => {
+  const m = { x: 0, y: 0, z: 0 }, s = { x: 0, y: 0, z: 0 };
+  assert.ok(moonVector('2026-12-24', 1.5 * 3600, 51.5, 0, m) > 0.97);
+  sunVector('2026-12-24', 1.5 * 3600, 51.5, 0, s);
+  assert.ok(m.x * s.x + m.y * s.y + m.z * s.z < -0.97, 'opposite the sun');
+  assert.ok(m.y > 0.7, 'a winter full moon rides high at midnight');
+  assert.ok(moonVector('2026-12-09', 3600, 51.5, 0, m) < 0.03);
 });
