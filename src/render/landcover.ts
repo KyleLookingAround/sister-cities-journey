@@ -4,12 +4,14 @@
 // same numbers. A tile loads the first time a point in it is asked for (fetched round the camera, never all at once);
 // until it's in, or where no tile was made, the class is 0 (none: the map and the cover rules decide). OpenStreetMap
 // wins wherever it says something; this only fills its silence.
+import * as THREE from 'three';
 import TABLE from '../data/landcover.json';
 
 /** The classes by name, as numbered in src/data/landcover.json. */
 export const LAND = Object.fromEntries(TABLE.classes.map(c => [c.name, c.id])) as Record<string, number>;
 const Z = TABLE.zoom, N = 2 ** Z, listed = new Set(TABLE.tiles);
 const tiles = new Map<string, Uint8Array | null>();   // null: asked, not in yet (or failed)
+let loaded = 0;
 
 function load(key: string): void {
   if (tiles.has(key) || typeof document === 'undefined') return;
@@ -22,7 +24,7 @@ function load(key: string): void {
     ctx.drawImage(img, 0, 0);
     const rgba = ctx.getImageData(0, 0, img.width, img.height).data, px = new Uint8Array(img.width * img.height);
     for (let i = 0; i < px.length; i++) px[i] = rgba[i * 4]!;
-    tiles.set(key, px);
+    tiles.set(key, px); loaded++;
   };
   img.src = `${base}landcover/${key}.png`;
 }
@@ -49,4 +51,25 @@ export function landClassReady(lat: number, lon: number): boolean {
   const w = where(lat, lon); if (!w) return true;
   const t = tiles.get(w.key); if (t === undefined) load(w.key);
   return !!t;
+}
+
+/** The classes round the camera as a texture for the ground's shader (src/render/terrain.ts moorland): LAND_CELLS
+ *  texels a side, LAND_CELL m each, one byte (the class) a texel, its corner and size in the world's metres in LAND_AT
+ *  (x, z, size). Made again when the camera has moved LAND_MOVE m from where it was made, or a tile has come in since. */
+const LAND_CELLS = 192, LAND_CELL = 100, LAND_MOVE = 2500;
+const landPx = new Uint8Array(LAND_CELLS * LAND_CELLS);
+export const LAND_TEX = { value: (() => { const t = new THREE.DataTexture(landPx, LAND_CELLS, LAND_CELLS, THREE.RedFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })() };
+export const LAND_AT = { value: new THREE.Vector3(0, 0, LAND_CELLS * LAND_CELL) };
+let madeAt = { x: 1e12, z: 1e12, loaded: -1 };
+/** Keep the classes' texture round the camera (x, z in the world's metres; toLatLon turns them into a place). Cheap
+ *  when nothing's changed; LAND_CELLS squared lookups when it has. */
+export function followLand(x: number, z: number, toLatLon: (x: number, z: number) => { lat: number; lon: number }): void {
+  if (Math.hypot(x - madeAt.x, z - madeAt.z) < LAND_MOVE && loaded === madeAt.loaded) return;
+  madeAt = { x, z, loaded };
+  const half = LAND_CELLS * LAND_CELL / 2, x0 = Math.round((x - half) / LAND_CELL) * LAND_CELL, z0 = Math.round((z - half) / LAND_CELL) * LAND_CELL;
+  for (let j = 0; j < LAND_CELLS; j++) for (let i = 0; i < LAND_CELLS; i++) {
+    const p = toLatLon(x0 + (i + 0.5) * LAND_CELL, z0 + (j + 0.5) * LAND_CELL);
+    landPx[j * LAND_CELLS + i] = landClassAt(p.lat, p.lon);
+  }
+  LAND_AT.value.set(x0, z0, LAND_CELLS * LAND_CELL); LAND_TEX.value.needsUpdate = true;
 }

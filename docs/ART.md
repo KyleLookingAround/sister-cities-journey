@@ -48,7 +48,7 @@ The ground is the lower half of most frames, so it carries the most weight.
   orchards a grid of crowns 5.5 m apart. Far plots without a map take the season's arable colour and, by the vines'
   share, rows of vines.
 - **Close up**: tufts a metre across, lusher and drier, blades along a wandering grain, bare soil where the grass is
-  thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`): tawny straw grass (`--map-moor-grass`), brown-purple heather and rust bracken in drifts, and dark peat hags in patches (`--map-moor-peat`); CORINE's moor, bog and rock classes are to place them where the map is silent.
+  thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`): tawny straw grass (`--map-moor-grass`), brown-purple heather and rust bracken in drifts, and dark peat hags in patches (`--map-moor-peat`); where the map is silent, CORINE's classes place them too, not only a height (src/render/landcover.ts: a 19 km texture of classes round the camera, made again every 2.5 km): moor and bog as moor, a bog browner and wetter with dark pools (`--map-bog`, `--map-bog-pool`), bare rock grey, sparse ground thin and stony (`--map-sparse`), rough natural grassland part moor.
 - **The track bed**: one tone at every distance. Far off, the bed averages what the near track shows (ballast
   `--map-ballast`, concrete sleepers `--map-sleeper`, thin dark rails): a shade under the near ballast, never darker
   than street asphalt (`--map-street-asphalt`) nor lighter than the ballast, no brown cast. The drawn sleepers and rails
