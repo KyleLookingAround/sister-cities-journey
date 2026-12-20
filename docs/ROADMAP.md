@@ -25,6 +25,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 9. **The owner's word is the record.** The owner's decisions are kept, quoted and dated, in the Owner's decisions log at the end. Open questions list only what's still open; answered ones keep their numbers in a list of their own.
 10. **Pauses and restarts.** Streams pause when the weekly usage allowance runs out. On a restart only a few run at once, chosen by the roadmap's top items (Now first, in order), and each keeps its turns lean until more can run.
 11. **Every stream has ideas.** Any stream can add ideas, not only fixes, under `## Ideas` in its notes: a line each, saying what a player would get, the data or rule it comes from, and the card it serves. The ideas stream folds them into `docs/IDEAS.md` each round, credited to the stream, and the strongest go to the Inbox as *suggested* (the owner, 13 December: "maybe the other sessions get to have ideas too").
+12. **Short cards, history archived** (the founder, 20 December): each card's Status stays a few lines; done cards, answered questions, decisions before 12 December and earlier status paragraphs go to `docs/ROADMAP-ARCHIVE.md`, IDs kept.
 
 ## Now
 
