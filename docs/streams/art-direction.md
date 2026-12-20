@@ -21,9 +21,7 @@ bridges in the map's material, else the region's (`bridgeMat` in landmarks.ts; S
 stone, Greater Manchester brick; a minor road's overbridge an arch, a main road's concrete; tools/line/core.mjs now keeps
 OSM's bridge material); 99bd1029 a land cover tile that won't load counts as known and empty. Check it with
 `node tools/green.mjs 99bd102`; if red, the earlier flakes were ride's coach fade and fetch's Dawlish timing (both
-passed on re-run). The golden references for the bridge and moor change (Stockport, the Albula, the Caledonian, the West
-Highland, Glenfinnan) may still want retaking: run `node tools/golden.mjs '/stk-|rev-|glenfinnan|hope|albula|caledonian|west-highland|gwml/' --accept`
-after a build and commit the pictures. World-on-device's bog pools and boulders (src/render/world/moor.ts) wait on
+passed on re-run). The golden references for the bridge and moor change are retaken in the same push (3 changed, 1 new, 15 slight). World-on-device's bog pools and boulders (src/render/world/moor.ts) wait on
 81178d46 landing; tell them when it does.
 
 **Next, in order** (the founder's: by day first, no night work until the four showcase journeys pass the photo check):
@@ -39,7 +37,7 @@ after a build and commit the pictures. World-on-device's bog pools and boulders 
 
 **Open questions:** Rannoch's ground reads dark olive in November's low midday light whatever its colour (pure moor
 grass renders so); that's the light, last in the founder's order. A low sun reads as full daylight blue at 2° up
-(nightjet-orvieto-sunbeams): a grade question. Queued for slice-polish (Found, below): Stockport Viaduct's piers and
+(nightjet-orvieto-sunbeams): a grade question. Given to world-on-device (Found, below): Stockport Viaduct's piers and
 arches by rule, and its string course and parapet. The lights check stays unmet until area-review judges a December
 Caledonian night; the berth facing away from the platform at Crewe and Schwarzach-St. Veit is with the coordinator.
 
