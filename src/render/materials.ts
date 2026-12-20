@@ -52,6 +52,23 @@ export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardM
   return mat;
 }
 
+/** Sunbeams (crepuscular rays): bright and dark shafts fanning out from the sun, as a low sun shines through broken
+ *  cloud, by the angle round the sun (about 22 broad shafts with gaps, a finer flicker, drifting slowly). Shared by the sky (src/render/sky.ts)
+ *  and the haze over the land (weathered's fog), so the beams run on down over the hills. Needs uRays and uRayOff. */
+export const RAYS_GLSL = /* glsl */ `uniform float uRays; uniform float uRayOff;
+float rayCell(float a, float k, float off) {
+  float x = (a / 6.2831853 + 0.5) * k + off, i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  float i0 = mod(i, k), i1 = mod(i + 1.0, k);
+  return mix(fract(sin(i0 * 12.9898 + k) * 43758.5453), fract(sin(i1 * 12.9898 + k) * 43758.5453), f);
+}
+float sunRays(vec3 fd, vec3 sd) {
+  vec3 u = normalize(cross(sd, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0)), v = cross(u, sd);
+  float a = atan(dot(fd, v), dot(fd, u));
+  // broad shafts with gaps between (a sky through broken cloud is mostly plain), a finer flicker within them
+  float n = smoothstep(0.3, 0.85, rayCell(a, 22.0, uRayOff)) * 0.75 + rayCell(a, 61.0, -uRayOff * 1.7) * 0.25;
+  return n;
+}`;
+
 /** The weather on a surface, by rule for every place (src/render/scene.ts SURFACE, set from src/sim/weather.ts): snow
  *  settles on what faces the sky (the ground, roofs, banks to about 60 degrees, treetops), in patches as it starts, whole
  *  once it lies deep; rain darkens the ground and the roofs; a frost greys them pale. A few instructions in the
@@ -60,7 +77,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
   if (mat.userData.weathered) return mat;
   mat.userData.weathered = true;
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uSunDir: SURFACE.sunDir, uSkyGlow: SURFACE.skyGlow, uCloudShade: SURFACE.cloudShade, uCloudCover: SURFACE.cloudCover, uCloudOff: SURFACE.cloudOff, uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
+  const uniforms = { uSunDir: SURFACE.sunDir, uSkyGlow: SURFACE.skyGlow, uRays: SURFACE.rays, uRayOff: SURFACE.rayOff, uCloudShade: SURFACE.cloudShade, uCloudCover: SURFACE.cloudCover, uCloudOff: SURFACE.cloudOff, uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
@@ -74,6 +91,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
 uniform float uCloudShade; uniform float uCloudCover; uniform vec2 uCloudOff; uniform vec3 uSunDir; uniform vec3 uSkyGlow;
+${RAYS_GLSL}
 uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
 // (how much snow lies on this pixel, for what's painted after it to lay it again: the crags, src/render/terrain.ts)
 float gSnowLie = 0.0;
@@ -113,7 +131,8 @@ if (uCloudShade > 0.0) {
     s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
 vec3 gFogCol = fogColor;
 { vec3 fd = normalize(vWxP - cameraPosition); float fs = max(dot(fd, uSunDir), 0.0);
-  gFogCol += uSkyGlow * (pow(fs, 6.0) * 0.14 + pow(fs, 40.0) * 0.1) * (1.0 - 0.5 * clamp(fd.y, 0.0, 1.0)); }
+  gFogCol += uSkyGlow * (pow(fs, 6.0) * 0.14 + pow(fs, 40.0) * 0.1) * (1.0 - 0.5 * clamp(fd.y, 0.0, 1.0));
+  if (uRays > 0.0) gFogCol += uSkyGlow * uRays * (sunRays(fd, uSunDir) - 0.35) * pow(fs, 4.0) * 0.22; }
 #define fogColor gFogCol
 #endif
 #include <fog_fragment>`);

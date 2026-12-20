@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { SURFACE } from './scene.ts';
-import { GLOW_BINS, glowAround, nightLights } from './townglow.ts';
+import { RAYS_GLSL } from './materials.ts';
+import { GLOW_BINS, glowAround, lightsSettled, nightLights } from './townglow.ts';
 import { moonVector, siderealAngle, sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
@@ -38,7 +39,7 @@ export class Sky {
   /** 0 at night to 1 in full day, from the sun's height. */
   daylight = 1;
   private dome: THREE.Mesh; private clouds: THREE.InstancedMesh;
-  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number }; uTown: { value: Float32Array }; uTownCol: { value: THREE.Color }; uTownOn: { value: number }; uTownCloud: { value: number }; uMoonDir: { value: THREE.Vector3 }; uMoonLit: { value: number }; uMoonOn: { value: number }; uMoonCol: { value: THREE.Color } };
+  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number }; uTown: { value: Float32Array }; uTownCol: { value: THREE.Color }; uTownOn: { value: number }; uTownCloud: { value: number }; uMoonDir: { value: THREE.Vector3 }; uMoonLit: { value: number }; uMoonOn: { value: number }; uMoonCol: { value: THREE.Color }; uRays: { value: number }; uRayOff: { value: number } };
   /** Where the town glow was last worked out (src/render/townglow.ts), so it's done again only after a couple of km. */
   private glowAt = { lat: 999, lon: 999 };
   private skyLit = 0;
@@ -58,8 +59,8 @@ export class Sky {
   constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number, private offset = 0) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
       glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 },
-      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#e9a66a').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 },
-      uMoonDir: { value: new THREE.Vector3(0, -1, 0) }, uMoonLit: { value: 0 }, uMoonOn: { value: 0 }, uMoonCol: { value: mapColor('moon-disc', '#e9e6da').clone() } };
+      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#ada597').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 },
+      uMoonDir: { value: new THREE.Vector3(0, -1, 0) }, uMoonLit: { value: 0 }, uMoonOn: { value: 0 }, uMoonCol: { value: mapColor('moon-disc', '#e9e6da').clone() }, uRays: SURFACE.rays, uRayOff: SURFACE.rayOff };
     this.base = { zenith: this.u.zenith.value.clone(), horizon: this.u.horizon.value.clone(), glow: this.u.glow.value.clone() };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -67,6 +68,7 @@ export class Sky {
       fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun; uniform vec3 sunDir; uniform float disc; varying vec3 vDir;
         uniform float uTown[${GLOW_BINS}]; uniform vec3 uTownCol; uniform float uTownOn; uniform float uTownCloud;
         uniform vec3 uMoonDir; uniform float uMoonLit; uniform float uMoonOn; uniform vec3 uMoonCol;
+        ${RAYS_GLSL}
         void main(){
           vec3 d = normalize(vDir); float h = d.y;
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
@@ -74,6 +76,9 @@ export class Sky {
           float s = max(dot(d, sunDir), 0.0);
           // a broad warm brightening of the sky towards the sun, kept gentle so it doesn't blow out to a white circle
           col += glow * (pow(s, 6.0) * 0.14 + pow(s, 40.0) * 0.1) * (1.0 - 0.5 * clamp(h, 0.0, 1.0));
+          // sunbeams: with a low sun under broken cloud, shafts of light and shadow fan out from it across the sky, faded
+          // out higher up and far round from the sun
+          if (uRays > 0.0) col += glow * uRays * (sunRays(d, sunDir) - 0.35) * pow(s, 3.0) * 0.3 * (1.0 - 0.6 * clamp(h, 0.0, 1.0));
           // the sun: a small disc a little over its real half a degree across, a soft edge, and a corona fading out over
           // a few degrees round it, warmer the lower it is; bright, but not the blown-out white circle a 3x disc was
           col += sun * (pow(s, 2200.0) * 0.45 + pow(s, 300.0) * 0.12) * disc;
@@ -84,7 +89,7 @@ export class Sky {
             float fb = (atan(d.x, -d.z) / 6.2831853 + 1.0) * ${GLOW_BINS}.0;
             int i0 = int(floor(fb)) % ${GLOW_BINS};
             float g = mix(uTown[i0], uTown[(i0 + 1) % ${GLOW_BINS}], fract(fb));
-            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(16.0, 5.0, uTownCloud)) * mix(0.11, 0.2, uTownCloud);
+            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(22.0, 5.0, uTownCloud)) * mix(0.08, 0.2, uTownCloud);
           }
           // the moon: a disc the sun's size, lit on the side towards the sun by its phase (src/sim/sun.ts moonVector), a
           // faint glow round it; pale by day, gone behind cloud
@@ -137,6 +142,15 @@ export class Sky {
   /** A new day (and the base clock's offset from UTC on it): the sun is for it from the next setClock. */
   setDate(date: string, offset: number): void { this.date = date; this.offset = offset; }
 
+  /** Whether the towns' glow is due and not in yet: after dark, till the map of the night's lights has come (or
+   *  failed) and the glow's been worked out for about here (the next setClock), counted as pending by the views'
+   *  tools, so a picture isn't taken before it (20 December: the sleeper at Preston with and without its glow, by
+   *  when the map came). */
+  get glowDue(): boolean {
+    if (!(this.u.uTownOn.value > 0) || (lightsSettled() && !nightLights())) return false;
+    return !nightLights() || Math.abs(this.lat - this.glowAt.lat) > 0.02 || Math.abs(this.lon - this.glowAt.lon) > 0.03;
+  }
+
   /** Where the passenger is (the sun is for there from the next setClock). */
   setPlace(lat: number, lon: number): void { this.lat = lat; this.lon = lon; }
 
@@ -151,7 +165,10 @@ export class Sky {
     const zn = mapColor('sky-zenith-night', '#0a1022'), hn = mapColor('sky-horizon-night', '#1c2232'), dg = mapColor('sky-glow-dusk', '#ff9a5a');
     this.u.zenith.value.copy(this.base.zenith).lerp(zg, c * 0.92).lerp(zn, night);
     this.u.horizon.value.copy(this.base.horizon).lerp(hg, c * 0.85).lerp(hn, night).lerp(dg, dusk * 0.28);
-    this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar(1 - c * 0.85);
+    // (gone once the sun is well down, from 4 to 12 degrees under: it was kept all night towards the sun under the
+    // horizon, a warm band low in the sky till dawn, a dusk that never ended; area review, 20 December)
+    const twi = Math.min(1, Math.max(0, (this.dir.y + 0.21) / 0.14));
+    this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar((1 - c * 0.85) * twi * twi);
     // (the haze over the land glows towards the sun as the sky does, src/render/materials.ts weathered)
     SURFACE.skyGlow.value.copy(this.u.glow.value); SURFACE.sunDir.value.copy(this.dir);
     this.u.disc.value = 1 - Math.min(1, Math.max(0, (c - 0.35) / 0.4));
@@ -164,6 +181,10 @@ export class Sky {
     // the towns' glow: from just after sunset, all of it by the end of civil twilight
     const lights = Math.min(1, Math.max(0, (0.02 - this.dir.y) / 0.125));
     this.u.uTownOn.value = lights; this.u.uTownCloud.value = c;
+    // sunbeams: a low sun, from just under the horizon to about 12 degrees up, strongest through broken cloud, a little
+    // even in a clear sky's haze, none under a full deck
+    const el = this.dir.y, sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    SURFACE.rays.value = sm(-0.05, 0.0, el) * (1 - sm(0.1, 0.22, el)) * (0.3 + 0.7 * sm(0.15, 0.35, c)) * (1 - sm(0.8, 0.95, c));
     if (lights > 0 && nightLights() && (Math.abs(this.lat - this.glowAt.lat) > 0.02 || Math.abs(this.lon - this.glowAt.lon) > 0.03)) {
       const g = glowAround(this.lat, this.lon, this.u.uTown.value);
       if (g.ok) { this.glowAt = { lat: this.lat, lon: this.lon }; this.skyLit = g.overhead; }
@@ -243,6 +264,7 @@ export class Sky {
   /** Follow the camera; the clouds drift east a few metres a second. */
   update(camera: THREE.Camera, dt: number): void {
     this.dome.position.copy(camera.position);
+    SURFACE.rayOff.value = (SURFACE.rayOff.value + dt * 0.004) % 1000;
     this.drift = (this.drift + dt * 5) % CLOUD_SPREAD;
     const half = CLOUD_SPREAD / 2;
     for (let i = 0; i < this.puffs.length; i++) {

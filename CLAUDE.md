@@ -15,6 +15,7 @@ These notes are the short core every session needs. The details live with their 
 | The standing brief for every workstream: scale first, performance always, CI, shared files | `docs/STREAM-BRIEF.md` |
 | Which stream owns which area | `docs/OWNERS.md` |
 | What the coordinator does, and how to take the job over | `docs/COORDINATOR.md` |
+| Who holds the game's direction between the owner's visits, and how to ask it | `docs/FOUNDER.md` |
 | Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
 | Players' reports from the game, and reading them (`node tools/reports.mjs`) | `docs/decisions/ADR-2026-12-07-reports.md` |
 | Golden views, line strips on change, the daily digest, the repository's map (`node tools/where.mjs <path or word>`) | `docs/REVIEW-TOOLS.md` |

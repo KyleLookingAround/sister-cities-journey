@@ -47,7 +47,9 @@ export const AIR = { value: new THREE.Vector3(0, 1e9, 0) };
  *  blue the far hills' haze is (0 under cloud and at night, about 1 on a clear day: src/render/terrain.ts skyShade). */
 export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 }, haze: { value: 0 }, cloudShade: { value: 0 }, cloudCover: { value: 0 }, cloudOff: { value: new THREE.Vector2() },
   /** The sun's direction and the sky's glow round it (src/render/sky.ts sets them), for the haze's glow towards the sun. */
-  sunDir: { value: new THREE.Vector3(0, 1, 0) }, skyGlow: { value: new THREE.Color(0, 0, 0) } };
+  sunDir: { value: new THREE.Vector3(0, 1, 0) }, skyGlow: { value: new THREE.Color(0, 0, 0) },
+  /** Sunbeams: how strong (0 to 1, a low sun under broken cloud) and their slow drift (src/render/sky.ts sets both). */
+  rays: { value: 0 }, rayOff: { value: 0 } };
 /** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
  *  rims and wraps (src/render/materials.ts); set with the light each frame. */
 export const FILL = { value: new THREE.Color(1, 1, 1) };

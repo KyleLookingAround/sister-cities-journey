@@ -78,6 +78,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **Sunbeams**: with the sun low (from just under the horizon to about 12 degrees up), broad shafts of light and shadow
+  fan out from it, about 22 with gaps between and a finer flicker, drifting slowly; strongest through broken cloud, faint
+  in a clear sky's haze, none under a full deck (`RAYS_GLSL`, src/render/materials.ts, `SURFACE.rays`). Drawn in the sky
+  and in the haze over the land alike, so they run on down over far hills.
 - **The moon**: where it really is and how much of it is lit (`moonVector`, src/sim/sun.ts, a low-precision orbit good to
   about a degree), a disc the sun's size lit on the side towards the sun (`--map-moon-disc`), pale by day, gone behind
   cloud; up and full, it washes out the faint stars as a town's glow does. The night's key light stays the soft cool
@@ -92,7 +96,7 @@ The ground is the lower half of most frames, so it carries the most weight.
 - **Town glow**: after dark the sky glows low over the horizon towards each town, by how lit the land is that way out to
   60 km (NASA Black Marble, `src/render/townglow.ts`, 32 directions, worked out again every couple of km), its light
   falling off a little faster than its distance: a city's dome plain from 30 km, nothing over an empty moor; higher and
-  broader under cloud, lit from beneath (`--map-town-glow`).
+  broader under cloud, lit from beneath (`--map-town-glow`). A warm grey, not orange: tinted over the night sky's blue an orange glow read as mauve, a dusk that never ended (area review, 20 December); kept low on a clear night. The sky's warm brightening towards the sun goes once the sun is 12 degrees down, so no glow lingers low towards it all night.
 - **Stars**: the Yale Bright Star Catalogue to magnitude 5.5, one points draw on the sky dome, turned by the sidereal time for
   the place and the moment (`siderealAngle`, src/sim/sun.ts), so the constellations are where they really are. They come out
   from the end of civil twilight, the faintest last, all of them by astronomical dark; gone behind cloud, hidden by hills and

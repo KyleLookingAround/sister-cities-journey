@@ -68,8 +68,13 @@ export function climateAt(lat: number, lon: number, month: number, height?: numb
   }
   for (const k of KINDS) sum.kinds[k] /= total;
   const ref = sum.height / total, h = height ?? ref, cool = (h - ref) * LAPSE;
-  return { kinds: sum.kinds, high: sum.high / total - h * LAPSE, low: sum.low / total - h * LAPSE,
-    frost: clamp01(sum.frost / total + cool / 8), snow: clamp01(sum.snow / total + cool / 4), wind: sum.wind / total, height: h };
+  const high = sum.high / total - h * LAPSE, low = sum.low / total - h * LAPSE;
+  // the height's extra frost and snow only where the nights there come near freezing: a degree colder adds frosts to a
+  // winter's nights, not to a June night at 8 °C (which drew a frost and rime over the glens at Upper Tyndrum at
+  // midsummer, area review, 20 December); and snow only where the days' mean is cold enough for some to fall
+  const nearFrost = clamp01((5 - low) / 5), nearSnow = clamp01((6 - (high + low) / 2) / 6);
+  return { kinds: sum.kinds, high, low,
+    frost: clamp01(sum.frost / total + cool / 8 * nearFrost), snow: clamp01(sum.snow / total + cool / 4 * nearSnow), wind: sum.wind / total, height: h };
 }
 
 /** Whether snow lies on the ground in a month at a point and height, 0 to 1: where the month's mean is near or below

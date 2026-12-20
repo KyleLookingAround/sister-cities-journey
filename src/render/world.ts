@@ -445,7 +445,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   /** Whether the base and its rail level are in over a box (every streamed base chunk under it, asked for if not, and a
    *  skeleton line's rule-made stretches): what a fine tile is carved against and a section stands on. */
-  const baseIn = (x0: number, z0: number, x1: number, z1: number, failedIn = true): boolean => {
+  const baseIn = (x0: number, z0: number, x1: number, z1: number, failedIn = true): boolean =>
+    builtIn(x0, z0, x1, z1, failedIn) && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
+  /** baseIn's streamed base chunks alone (the tiles' sets), without the rule-made stretches. */
+  const builtIn = (x0: number, z0: number, x1: number, z1: number, failedIn = true): boolean => {
     let all = true;
     streamed.forEach((set, rank) => {
       const b = BASES.get(set)!, S = b.size;
@@ -456,8 +459,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
         addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && !(failedIn && gaveUp.has(`${set}|${k}`))) all = false;
       }
     });
-    return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
+    return all;
   };
+  // (a rule-made stretch waits for the built chunks beside it: their rail is its `prior`)
+  if (stream && streamed.length) stream.builtIn = (x0, z0, x1, z1) => builtIn(x0, z0, x1, z1);
   /** BASE_WAIT looks at most (BASE_LOOK ms apart) for the rail under a fine tile before it's carved anyway (a chunk given
    *  up on; the rail's coming later still carves it again: onRail). */
   const BASE_WAIT = 60, BASE_LOOK = 150;
