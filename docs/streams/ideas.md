@@ -4,6 +4,8 @@ Serves: every card (the roadmap and the ideas are this stream's: `docs/ROADMAP.m
 
 ## Status
 
+20 December 2026, closing for the restart (the owner: "bring all your current sessions to a close"): every roadmap change is green and landed (a698cbe2, landed as a5f052ea). Now has two cards, in the founder's order: R28 "Four showcase journeys pass the photo check" (R24, R2 and R13 folded in; first step `tools/photocheck.mjs`; gaps: where things are, ground cover, structures, trees, light), then the feature lane's R27 Walk the train, with R14 Go to what you saw taking its place after R27's slice 3. Next: R25, R10, R14, R26 (night work waits until the four pass by day), R6, R4. History is in `docs/ROADMAP-ARCHIVE.md`. Open for the owner: questions 38 (supporter address) and 39 (domain), and whether cable cars get a card (Inbox). Rounds run every 12 hours when restarted; paused tonight. For the next session: commit docs by path, never with `-a` (the start hook's lockfile change must not be committed).
+
 7 December 2026: the roadmap reworked into cards with stable IDs (R1 to R14), owners, next steps and done-when tests, limits on Now and Next, an Inbox and a daily round; R13 (the world on the device) and R14 (a journey that goes on) brought forward on the owner's word; the owner's decisions kept as a dated log; the open questions down to the four on hold (funding and marketing).
 
 ## Next
