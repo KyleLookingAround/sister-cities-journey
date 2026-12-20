@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { SURFACE } from './scene.ts';
+import { GLOW_BINS, glowAround, nightLights } from './townglow.ts';
 import { sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
@@ -37,7 +38,9 @@ export class Sky {
   /** 0 at night to 1 in full day, from the sun's height. */
   daylight = 1;
   private dome: THREE.Mesh; private clouds: THREE.InstancedMesh;
-  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number } };
+  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number }; uTown: { value: Float32Array }; uTownCol: { value: THREE.Color }; uTownOn: { value: number }; uTownCloud: { value: number } };
+  /** Where the town glow was last worked out (src/render/townglow.ts), so it's done again only after a couple of km. */
+  private glowAt = { lat: 999, lon: 999 };
   /** The clear day's colours, and the weather's cloud cover (setCloud), greying the sky and hiding the sun. */
   private base!: { zenith: THREE.Color; horizon: THREE.Color; glow: THREE.Color };
   private cloud = 0;
@@ -47,12 +50,14 @@ export class Sky {
 
   constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number, private offset = 0) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
-      glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 } };
+      glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 },
+      uTown: { value: new Float32Array(GLOW_BINS) }, uTownCol: { value: mapColor('town-glow', '#e9a66a').clone() }, uTownOn: { value: 0 }, uTownCloud: { value: 0 } };
     this.base = { zenith: this.u.zenith.value.clone(), horizon: this.u.horizon.value.clone(), glow: this.u.glow.value.clone() };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun; uniform vec3 sunDir; uniform float disc; varying vec3 vDir;
+        uniform float uTown[${GLOW_BINS}]; uniform vec3 uTownCol; uniform float uTownOn; uniform float uTownCloud;
         void main(){
           vec3 d = normalize(vDir); float h = d.y;
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
@@ -64,6 +69,14 @@ export class Sky {
           // a few degrees round it, warmer the lower it is; bright, but not the blown-out white circle a 3x disc was
           col += sun * (pow(s, 2200.0) * 0.45 + pow(s, 300.0) * 0.12) * disc;
           col = mix(col, sun * 1.4, smoothstep(0.99988, 0.99994, s) * disc);
+          // the towns' glow after dark: low over the horizon towards each town, by the land's light that way
+          // (src/render/townglow.ts), higher and broader lit up from beneath a cloud deck
+          if (uTownOn > 0.0) {
+            float fb = (atan(d.x, -d.z) / 6.2831853 + 1.0) * ${GLOW_BINS}.0;
+            int i0 = int(floor(fb)) % ${GLOW_BINS};
+            float g = mix(uTown[i0], uTown[(i0 + 1) % ${GLOW_BINS}], fract(fb));
+            col += uTownCol * min(g, 1.3) * uTownOn * exp(-max(h, 0.0) * mix(16.0, 5.0, uTownCloud)) * mix(0.2, 0.42, uTownCloud);
+          }
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -124,6 +137,12 @@ export class Sky {
     this.cloudMat.opacity = 0.5 + 0.45 * c;
     this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar(0.12 + 0.88 * Math.min(1, dl * 1.4));
     this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));
+    // the towns' glow: from just after sunset, all of it by the end of civil twilight
+    const lights = Math.min(1, Math.max(0, (0.02 - this.dir.y) / 0.125));
+    this.u.uTownOn.value = lights; this.u.uTownCloud.value = c;
+    if (lights > 0 && nightLights() && (Math.abs(this.lat - this.glowAt.lat) > 0.02 || Math.abs(this.lon - this.glowAt.lon) > 0.03)) {
+      if (glowAround(this.lat, this.lon, this.u.uTown.value).ok) this.glowAt = { lat: this.lat, lon: this.lon };
+    }
   }
 
   /** Shown or not: deep in a tunnel, where the world is hidden too, the dome and the clouds go and the tunnel's dark
