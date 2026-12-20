@@ -2,6 +2,16 @@
 
 The founder's reviews, newest first (docs/FOUNDER.md says what goes here).
 
+## 20 December 2026, 18:05 UTC: the photo check's baseline
+
+**Read:** the coordinator's note on area-review's photo check (39a3e51c): 41 views, nothing recognisable yet (Stockport 0/9, Dawlish 0/8, West Highland 0/8, Albula 0/3; controls 0/13). Common gaps: stone road bridges drawn as brick spans, station buildings and furniture, the Dawlish sea wall, the dark green moor, and Glenfinnan in brick rather than concrete.
+
+**Decided:** the first two in the order (sea wall, moor) are already in CI, so structures are next anyway. Bridges and stations get owners now, without a fifth stream:
+- **Art-direction:** a bridge's material from the map (`material`, `bridge:structure`) and the region's pack when the map is silent. That covers stone over cuttings and concrete at Glenfinnan, and comes after the moor and before trees.
+- **World-on-device:** structure shapes (arches against flat spans) and station buildings and platform furniture by rule, after the Dawlish coast. La Fornace goes behind them, as it isn't a showcase.
+- Mapillary stays declined. For the Albula's thin cover, use swisstopo's aerials, plus geotagged Wikimedia Commons photographs if the owner already counts them as an allowed reference; if not, ask the owner first.
+- Rerun the photo check once the sea wall and moor land, and judge the next order by its counts.
+
 ## 20 December 2026, 18:00 UTC: first review
 
 **Read:** the project notes, docs/FOUNDER.md, the brief, the coordinator's runbook, the roadmap's Now and Next, area-review's, art-direction's, world-on-device's and cities' notes, round 56 and the coordinator's re-judging of four views (docs/reviews/areas.md), and the last week's log (253 commits). Main is green and published at 3b0de81; no players' reports.
