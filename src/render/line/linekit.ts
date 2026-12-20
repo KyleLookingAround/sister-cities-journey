@@ -104,10 +104,11 @@ export function brickTex(token = 'brick', fallback = '#7a3f2e'): THREE.CanvasTex
   const W = 256, H = 128, [c, g] = canvas(W, H), base = mapColor(token, fallback), mortar = mapColor('mortar', '#b9ad9c');
   g.fillStyle = css(mortar); g.fillRect(0, 0, W, H);
   const bw = W / 5, bh = H / 8;   // 0.24 m by 0.075 m with the joints
-  for (let r = 0; r < 8; r++) for (let i = -1; i < 6; i++) {
-    const x = i * bw + (r % 2 ? bw / 2 : 0), k = 0.82 + rnd() * 0.3, burnt = rnd() < 0.12 ? 0.75 : 1;
+  // each course a touch lighter or darker than the next, each brick within it, a few burnt dark (courses read from afar)
+  for (let r = 0; r < 8; r++) { const course = 0.9 + rnd() * 0.16; for (let i = -1; i < 6; i++) {
+    const x = i * bw + (r % 2 ? bw / 2 : 0), k = (0.84 + rnd() * 0.24) * course, burnt = rnd() < 0.14 ? 0.7 : 1;
     g.fillStyle = css(base, k * burnt); g.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3);
-  }
+  } }
   // soot and weathering streaks, light
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(30,20,15,${0.03 + rnd() * 0.05})`; g.fillRect(rnd() * W, 0, 2 + rnd() * 6, H); }
   const t = texture(key, c); t.userData.painted = true; return t;

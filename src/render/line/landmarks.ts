@@ -123,15 +123,30 @@ function bounced(m: THREE.MeshLambertMaterial, key = 'brick-bounce'): THREE.Mesh
   const b = m.clone(), uBounce = { value: mapColor('viaduct-bounce', '#c9a98a') };
   b.onBeforeCompile = s => {
     s.uniforms.uBounce = uBounce; s.uniforms.uNight = NIGHT;
-    s.fragmentShader = 'uniform vec3 uBounce;\nuniform float uNight;\n' + s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    s.vertexShader = 'varying vec3 vBrW;\n' + s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBrW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = `uniform vec3 uBounce;\nuniform float uNight;\nvarying vec3 vBrW;
+float brH(float n) { return fract(sin(n * 91.345) * 47453.21); }
+float brN(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(brH(i), brH(i + 1.0), f); }
+` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 {
-  // facing down most (a soffit), a little on the upright faces (a pier's side in the arch's shade)
+  // the brick's age, in the world's own place so it never repeats with the texture: soot and rain streaks run down
+  // from the top in narrow bands, and broad patches a little lighter or darker, a pier from the next
+  float along = vBrW.x * 0.7 + vBrW.z * 0.7;
+  float streak = brN(along * 2.3) * brN(along * 0.37 + 11.0);
+  float runs = smoothstep(0.35, 0.8, streak) * (0.55 + 0.45 * brN(vBrW.y * 0.08 + along * 0.05));
+  float blotch = brN(along * 0.11 + vBrW.y * 0.05 + 3.0);
+  diffuseColor.rgb *= (1.0 - 0.28 * runs) * (0.88 + 0.2 * blotch);
+}`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{
+  // the soffits and recesses in deep shade: facing down most, a little on the upright faces (a pier's side in the arch's
+  // shade); the valley floor throws a little light back, so they read as dark warm brick, not black
   vec3 nW = inverseTransformDirection(normal, viewMatrix);
-  float under = max(0.0, -nW.y) * 0.85 + (1.0 - abs(nW.y)) * 0.18;
-  reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 1.6 * (1.0 - 0.85 * uNight);
+  float down = max(0.0, -nW.y), under = down * 0.85 + (1.0 - abs(nW.y)) * 0.18;
+  reflectedLight.indirectDiffuse *= 1.0 - 0.45 * down;
+  reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 0.7 * (1.0 - 0.85 * uNight);
 }`);
   };
-  b.customProgramCacheKey = () => key;
+  b.customProgramCacheKey = () => key + '2';
   return b;
 }
 
