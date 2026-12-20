@@ -33,7 +33,11 @@
             "bearing": 337,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the canopy, the fence and the track; but no platform under the camera and none of the red columns",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-2",
@@ -60,7 +64,11 @@
             "bearing": 112,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Weir Mill stands roofless in front of the viaduct, which barely shows",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-3",
@@ -87,7 +95,11 @@
             "bearing": 157,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "the real line is in a deep cutting under a brick road bridge; ours is an open grass bank",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-4",
@@ -114,7 +126,11 @@
             "bearing": 22,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Heaton Chapel's brick station building on the street is missing",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-5",
@@ -141,7 +157,11 @@
             "bearing": 157,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "four tracks under gantries at Levenshulme; ours is a brick wall and grass",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-6",
@@ -168,7 +188,11 @@
             "bearing": 315,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a steel bridge over a street of shops; ours is a road on a bank with no bridge",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-7",
@@ -195,7 +219,11 @@
             "bearing": 202,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the tracks and the wires are right; the warehouse and the scrub of the old platforms are missing",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-8",
@@ -222,7 +250,11 @@
             "bearing": 315,
             "precision": 1
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Piccadilly's platforms, wires and shed roof are right; the platform's canopy and lamps differ",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "stockport-piccadilly-9",
@@ -249,7 +281,11 @@
             "bearing": 270,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "arches over the Mersey among trees; but our arches are flatter and the brick too orange, and the steel parapet is missing",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -286,7 +322,11 @@
             "bearing": 157,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the track and lineside scrub; ours is open grass with boulders",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-2",
@@ -313,7 +353,11 @@
             "bearing": 292,
             "precision": 100
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the red cliff over the track; ours is bare orange where it's green with growth, and the sea wall's edge is missing",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-3",
@@ -339,7 +383,11 @@
             "bearing": 22,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Sprey Point: the sea wall walk, the sea and the cliff; ours has the cliff and track, the sea far off and no wall",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-4",
@@ -366,7 +414,11 @@
             "bearing": 45,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "the photographer is on Wrigwell bridge over a cutting; ours stands inside the bridge's brick",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-5",
@@ -393,7 +445,11 @@
             "bearing": 135,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a stone arch over a lane at Totnes; ours is a brick span over grass",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-6",
@@ -420,7 +476,11 @@
             "bearing": 67,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "the sea wall's promenade with the sea beside it; ours is the track with no wall and no sea beside",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-7",
@@ -447,7 +507,11 @@
             "bearing": 225,
             "precision": 100
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "the camera lands in the sea: the sea wall's place north of Dawlish is water in our world",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "exeter-plymouth-8",
@@ -474,7 +538,11 @@
             "bearing": 45,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a steel bridge over a road in Plymouth; ours is a grass bank",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -511,7 +579,11 @@
             "bearing": 90,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Drumry's platform under the wires among trees; ours is an embankment by houses",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-2",
@@ -538,7 +610,11 @@
             "bearing": 292,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Craigendoran's foreshore and the Clyde read; but there's a lagoon inland of the shore and no pier",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-3",
@@ -565,7 +641,11 @@
             "bearing": 247,
             "precision": 1
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Arrochar's platform, lamps and the hill; the island platform's railings and building are missing",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-4",
@@ -592,7 +672,11 @@
             "bearing": 315,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a wooded glen of bare birches and bracken; ours is dark grass under broad trees",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-5",
@@ -619,7 +703,11 @@
             "bearing": 22,
             "precision": 100
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the line along a hillside; ours is bare green where it's heather, a fence and forestry",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-6",
@@ -646,7 +734,11 @@
             "bearing": 22,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Rannoch Viaduct on brown moor under the mountains; ours is flat dark green with no viaduct in sight",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-7",
@@ -673,7 +765,11 @@
             "bearing": 112,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a bridge with a cottage and forestry; ours is a brick wall",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "west-highland-8",
@@ -700,7 +796,11 @@
             "bearing": 157,
             "precision": 100
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a bridge over a lane in woods; ours is open ground",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -737,7 +837,11 @@
             "bearing": 270,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the tracks, the wires and gantries; the big signal gantries differ",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-manchester-viaducts-2",
@@ -764,7 +868,11 @@
             "bearing": 315,
             "precision": 1
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Piccadilly's platform and shed roof",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-manchester-viaducts-3",
@@ -791,7 +899,11 @@
             "bearing": 315,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Princess Street's brick warehouses and the viaduct's arch; ours is modern blocks and grass",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-manchester-viaducts-4",
@@ -818,7 +930,11 @@
             "bearing": 112,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Oxford Road's platforms and the towers behind; the canopy is missing",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -855,7 +971,11 @@
             "bearing": 22,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "the swing bridge over the canal at Banavie; ours is a concrete wall",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-mallaig-coast-2",
@@ -882,7 +1002,11 @@
             "bearing": 315,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Glenfinnan Viaduct curving among the hills reads; but its arches are red brick where the real ones are grey concrete",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-mallaig-coast-3",
@@ -909,7 +1033,11 @@
             "bearing": 22,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "Lochailort's single track in a glen; no platform in ours",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-mallaig-coast-4",
@@ -936,7 +1064,11 @@
             "bearing": 112,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Arisaig's platform and station building; ours is houses",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -973,7 +1105,11 @@
             "bearing": 22,
             "precision": 1
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a stone bridge over a track with a train above; ours is a brick bridge in grass",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-settle-carlisle-moor-2",
@@ -999,7 +1135,11 @@
             "bearing": 337,
             "precision": 100
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "taken from a train window at Dent; ours is open ground",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-settle-carlisle-moor-3",
@@ -1026,7 +1166,11 @@
             "bearing": 90,
             "precision": 1
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Ormside's stone arch under the line among trees; ours is a brick bridge over a cutting",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "control-settle-carlisle-moor-4",
@@ -1053,7 +1197,11 @@
             "bearing": 157,
             "precision": 10
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "a stone road bridge between walls; ours is open grass",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -1092,7 +1240,11 @@
             "bearing": 25,
             "precision": 5
           },
-          "judged": null
+          "judged": {
+            "verdict": "partly",
+            "note": "the valley and its mountains read; the road is lined with trees in the photograph, open in ours",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "albula-2",
@@ -1121,7 +1273,11 @@
             "bearing": 278,
             "precision": 5
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "renders black: the camera is inside the hill or a tunnel",
+            "date": "2026-12-20"
+          }
         },
         {
           "id": "albula-8",
@@ -1150,7 +1306,11 @@
             "bearing": 151,
             "precision": 5
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "Bergün's stone street; ours is a red block on white ground",
+            "date": "2026-12-20"
+          }
         }
       ]
     },
@@ -1190,7 +1350,11 @@
             "precision": 5,
             "pano": 127
           },
-          "judged": null
+          "judged": {
+            "verdict": "not",
+            "note": "renders from under the ground (the hills drawn from below): a fault in the camera or the heights there",
+            "date": "2026-12-20"
+          }
         }
       ]
     }

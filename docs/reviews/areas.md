@@ -1118,3 +1118,28 @@ Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The me
   - **gwml-paddington-shed:** a dark slab in a red frame floats over the throat beside the shed. Paddington–Bristol 3.5 → 3.
   - **west-highland-rannoch:** the seat back fills a third of the view and the moor is a flat dark green, with no lochans, bog or boulders. I tried the seat at 75°, 85° and 100°: the window pillar comes in for the seat back and the moor stays empty. Framing isn't the fault; the moor's ground is. Glasgow–Fort William 3.5 → 3.
   - **stk-viaduct-high, and from the seat (stk-viaduct-seat):** the blocks below the viaduct by the Mersey are shells without roofs, their walls and windows standing round grass. From the seat they fill the foreground of the journey's hero view. This would take Stockport–Piccadilly below 4 and the journey off the Iconic list. Held for one round for world-on-device's fix, because that is the only Iconic journey and the fix is likely by rule (roofs for building parts). If it isn't fixed by the next round, the line goes to 3.5.
+
+## The photo check, first judgement (20 December, 17:50, on 16e1f18a with the photo check)
+
+The owner's new plan: judged against real photographs. `node tools/photocheck.mjs --fixed` renders 41 views fixed on credited Geograph and Panoramax photographs (tools/photocheck.json), each from the photographer's own spot and heading. Each is judged recognisable, partly or not; a journey passes when every view is recognisable.
+
+| Journey | Views | Recognisable | Partly | Not |
+| --- | --- | --- | --- | --- |
+| Stockport–Piccadilly (showcase) | 9 | 0 | 4 | 5 |
+| Exeter–Plymouth by Dawlish (showcase) | 8 | 0 | 2 | 6 |
+| The West Highland over Rannoch (showcase) | 8 | 0 | 3 | 5 |
+| The Albula (showcase) | 3 | 0 | 1 | 2 |
+| Piccadilly–Oxford Road (control for Stockport) | 4 | 0 | 3 | 1 |
+| Fort William–Mallaig (control for Dawlish) | 4 | 0 | 2 | 2 |
+| Skipton–Carlisle (control for Rannoch) | 4 | 0 | 0 | 4 |
+| The Gastein valley (control for the Albula) | 1 | 0 | 0 | 1 |
+
+No journey passes against the real place. What's missing, in order of how often:
+- **Stone and steel road bridges over the line, and cuttings:** we draw brick spans over open grass where the real line runs in a cutting under a stone arch (Heaton Chapel, Totnes, Ormside, Leanachan).
+- **Stations' buildings and platform furniture:** Heaton Chapel's and Arisaig's buildings, Arrochar's island platform, Stockport's red columns.
+- **The coast:** Dawlish's sea wall walk is missing and its place is sea (the camera lands in the water north of Dawlish), and Craigendoran has a lagoon inland of the shore.
+- **Ground cover:** the moor is dark green where it's brown grass and heather (Rannoch, Bridge of Orchy, the Settle–Carlisle); wooded glens are dark grass under broad trees where they're birch and bracken.
+- **Materials:** Glenfinnan's arches are red brick where the real ones are grey concrete, and Stockport's brick is too orange with flatter arches.
+- **Weir Mill** stands roofless in front of Stockport Viaduct (fixed in world-on-device's fddcd31, not landed yet).
+
+Faults in the check itself: Albula-2 renders black (inside a hill), and the Gastein view renders from under the ground. Outside Great Britain the photographs are thin: Panoramax gave 3 views of 8 on the Albula and 1 of 4 in the Gastein valley, mostly dashcam pictures of roads.
