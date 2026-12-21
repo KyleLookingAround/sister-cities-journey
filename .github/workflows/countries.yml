@@ -61,7 +61,7 @@ jobs:
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - id: cached
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data/raw/skeleton/${{ matrix.cc }}/rail.pbf
           key: countries-rail-${{ matrix.cc }}-${{ steps.week.outputs.week }}
@@ -88,7 +88,7 @@ jobs:
       - id: size
         run: echo "small=$([ $(stat -c %s data/raw/skeleton/${{ matrix.cc }}/rail.pbf) -lt 150000000 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
       - if: steps.cached.outputs.cache-hit != 'true' && steps.size.outputs.small == 'yes'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data/raw/skeleton/${{ matrix.cc }}/rail.pbf
           key: countries-rail-${{ matrix.cc }}-${{ steps.week.outputs.week }}

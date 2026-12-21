@@ -35,7 +35,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: lt
           key: languagetool-${{ env.LT_VERSION }}-${{ env.LT_SHA256 }}
