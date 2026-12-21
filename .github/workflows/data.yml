@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ startsWith(github.ref, 'refs/heads/stream/') && github.ref || 'ccr-6f60bd2f-tyh2n9' }}" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       # (once the folders have left git: the pin with the staged data applied, which is what's published)
       - uses: ./.github/actions/data
