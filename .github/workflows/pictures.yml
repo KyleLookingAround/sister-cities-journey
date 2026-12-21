@@ -78,7 +78,7 @@ jobs:
       - run: sudo grep -ls packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* | xargs -r sudo rm -f || true
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 8
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
@@ -118,7 +118,7 @@ jobs:
           key: ${{ needs.build.outputs.key }}-none
           restore-keys: |
             ${{ needs.build.outputs.key }}-
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: pictures-*
           path: build/pictures
