@@ -69,7 +69,7 @@ jobs:
         timeout-minutes: 5
       - id: pw-version
         run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
@@ -83,7 +83,7 @@ jobs:
           name: dist
           path: dist
       # what's rendered already, so a shard skips it
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: build/pictures
           key: ${{ needs.build.outputs.key }}-none
@@ -112,7 +112,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: build/pictures
           key: ${{ needs.build.outputs.key }}-none
@@ -125,7 +125,7 @@ jobs:
           merge-multiple: true
       - run: echo "the cache now holds $(ls build/pictures 2>/dev/null | wc -l) pictures" | tee -a "$GITHUB_STEP_SUMMARY"
       # saved once, under a key of its own (the publish restores the newest with this prefix)
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         with:
           path: build/pictures
           key: ${{ needs.build.outputs.key }}-${{ github.run_id }}

@@ -49,7 +49,7 @@ jobs:
       # so a publish places what's cached and renders at most a handful more; a render that fails is skipped and never holds the publish back
       - id: pw-version
         run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
@@ -61,7 +61,7 @@ jobs:
         continue-on-error: true
       - id: pictures-key
         run: echo "key=$(node -p "'pictures-v' + require('fs').readFileSync('tools/pages/pictures.mjs', 'utf8').match(/const VERSION = (\\d+)/)[1]")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: build/pictures
           # (a key of its own each run, restoring the newest: a cache found by its exact key isn't saved again, so the pictures
@@ -125,7 +125,7 @@ jobs:
       - id: pw-version
         run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
       - id: pw-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
