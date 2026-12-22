@@ -7,7 +7,8 @@
 // night. Merged per material.
 import * as THREE from 'three';
 import type { FeatureDef, RailLegDef } from '../../sim/types.ts';
-import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
+import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, concreteTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
+import type { BridgeMat } from '../../sim/packs.ts';
 import { mapColor } from '../palette.ts';
 import { farLimit } from '../view/cull.ts';
 import { NIGHT } from '../scene.ts';
@@ -17,14 +18,14 @@ import { SHARED_BLOCK, sharedKitsOf } from './shared-kits.ts';
 type XZ = { x: number; z: number };
 type V2 = [number, number];
 
-interface Kit { masonry: Builder; lit: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
+interface Kit { masonry: Builder; lit: Builder; brick: Builder; dark: Builder; inner: Builder; innerStone: Builder; concrete: Builder; innerConcrete: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
 
 /** How far off the line's structures are drawn, by part (src/render/view/cull.ts): the brick of a viaduct or a bridge (its
  *  bulk, what reads from far), its stone copings and string courses, and its deck, road and girders. Each structure is
  *  built in 1 km cells, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
  *  Levenshulme) costs nothing; the named landmarks seen from afar (the Pyramid, the shapes' kits) are always drawn. */
 const BRICK_FAR = 3000, STONE_FAR = 1500, DECK_FAR = 2000, CHURCH_FAR = 1200;
-const newKit = (): Kit => ({ masonry: new Builder(), lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() });
+const newKit = (): Kit => ({ masonry: new Builder(), lit: new Builder(), brick: new Builder(), dark: new Builder(), inner: new Builder(), innerStone: new Builder(), concrete: new Builder(), innerConcrete: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() });
 type KitAt = (x: number, z: number) => Kit;
 /** The named landmarks already drawn on a journey (by its legs), by OSM way or id. */
 const LANDMARKS_DRAWN = new WeakMap<object, Map<string, string>>();
@@ -85,6 +86,11 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     // a viaduct floodlit at night (its detail says lit): the same brick, warm light on its faces after dark
     add(k.lit, mats.lit, 'brick-lit', to, chunked ? BRICK_FAR : 0);
     add(k.dark, mats.dark, 'brick-dark', to, chunked ? BRICK_FAR : 0);
+    // the arches' insides, in the deep shade of the barrel
+    add(k.inner, mats.inner, 'brick-inner', to, chunked ? BRICK_FAR : 0);
+    add(k.innerStone, mats.innerStone, 'masonry-inner', to, chunked ? BRICK_FAR : 0);
+    add(k.concrete, mats.concrete, 'concrete', to, chunked ? BRICK_FAR : 0);
+    add(k.innerConcrete, mats.innerConcrete, 'concrete-inner', to, chunked ? BRICK_FAR : 0);
     add(k.stone, mats.stone, 'stone', to, chunked ? STONE_FAR : 0);
     add(k.girder, mats.girder, 'girders', to, chunked ? DECK_FAR : 0);
     add(k.deck, mats.deck, 'deck', to, chunked ? DECK_FAR : 0);
@@ -96,12 +102,14 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const store = sharedKitsOf(ctx.route.legs), give = (x: number, z: number, b: Builder, m: THREE.Material, name: string, far: number, shadow = false) => { const geo = b.geometry(); if (geo) store.add(g, x, z, geo, m, name, far, shadow); };
   for (const { k, x, z } of kits.values()) {
     give(x, z, k.brick, mats.brick, 'brick', BRICK_FAR); give(x, z, k.masonry, mats.masonry, 'masonry', BRICK_FAR); give(x, z, k.lit, mats.lit, 'brick-lit', BRICK_FAR); give(x, z, k.dark, mats.dark, 'brick-dark', BRICK_FAR);
+    give(x, z, k.inner, mats.inner, 'brick-inner', BRICK_FAR); give(x, z, k.innerStone, mats.innerStone, 'masonry-inner', BRICK_FAR);
+    give(x, z, k.concrete, mats.concrete, 'concrete', BRICK_FAR); give(x, z, k.innerConcrete, mats.innerConcrete, 'concrete-inner', BRICK_FAR);
     give(x, z, k.stone, mats.stone, 'stone', STONE_FAR); give(x, z, k.girder, mats.girder, 'girders', DECK_FAR); give(x, z, k.deck, mats.deck, 'deck', DECK_FAR); give(x, z, k.road, mats.road, 'road', DECK_FAR);
   }
   for (const { k, x, z } of churches.values()) for (const [b, m, name] of shapeParts(k)) give(x, z, b, m, name, CHURCH_FAR, true);
   return g;
 }
-let structMats: Record<'brick' | 'masonry' | 'lit' | 'dark' | 'stone' | 'girder' | 'deck' | 'road', THREE.Material> | null = null;
+let structMats: Record<'brick' | 'masonry' | 'lit' | 'dark' | 'inner' | 'innerStone' | 'concrete' | 'innerConcrete' | 'stone' | 'girder' | 'deck' | 'road', THREE.Material> | null = null;
 /** The structures' materials, made once for the page (shared by every chunk). */
 function structureMaterials(): NonNullable<typeof structMats> {
   return structMats ??= {
@@ -109,6 +117,10 @@ function structureMaterials(): NonNullable<typeof structMats> {
     masonry: bounced(matte('masonry', '#9a9384', masonryTex())),
     lit: flood(bounced(matte('brick', '#7a3f2e', brickTex('brick', '#7a3f2e')), 'brick-bounce-lit'), 0.5),
     dark: bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))),
+    inner: bounced(matte('brick', '#7a3f2e', brickTex('brick', '#7a3f2e')), 'brick-inner', true),
+    innerStone: bounced(matte('masonry', '#9a9384', masonryTex()), 'masonry-inner', true),
+    concrete: bounced(matte('bridge-concrete', '#a6a49c', concreteTex()), 'concrete-bounce'),
+    innerConcrete: bounced(matte('bridge-concrete', '#a6a49c', concreteTex()), 'concrete-inner', true),
     stone: matte('stone-coping', '#a9a090', copingTex()),
     girder: matte('girder', '#3e4a52'),
     deck: matte('ballast-shoulder', '#857d72', ballastTex()),
@@ -119,26 +131,56 @@ function structureMaterials(): NonNullable<typeof structMats> {
 /** The brick of the arches with the light that bounces up into them: an arch's soffit and the piers' inner faces see
  *  little of the sky and none of the sun, but the valley floor and the far pier throw light back, so they read as warm
  *  shaded brick, not black. A copy of the shared material, its brick texture kept; the bounce fades at night. */
-function bounced(m: THREE.MeshLambertMaterial, key = 'brick-bounce'): THREE.MeshLambertMaterial {
+function bounced(m: THREE.MeshLambertMaterial, key = 'brick-bounce', inside = false): THREE.MeshLambertMaterial {
   const b = m.clone(), uBounce = { value: mapColor('viaduct-bounce', '#c9a98a') };
   b.onBeforeCompile = s => {
     s.uniforms.uBounce = uBounce; s.uniforms.uNight = NIGHT;
-    s.fragmentShader = 'uniform vec3 uBounce;\nuniform float uNight;\n' + s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    s.vertexShader = 'varying vec3 vBrW;\n' + s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBrW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = `uniform vec3 uBounce;\nuniform float uNight;\nvarying vec3 vBrW;
+float brH(float n) { return fract(sin(n * 91.345) * 47453.21); }
+float brN(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(brH(i), brH(i + 1.0), f); }
+` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 {
-  // facing down most (a soffit), a little on the upright faces (a pier's side in the arch's shade)
+  // the brick's age, in the world's own place so it never repeats with the texture: soot and rain streaks run down
+  // from the top in narrow bands, and broad patches a little lighter or darker, a pier from the next
+  float along = vBrW.x * 0.7 + vBrW.z * 0.7;
+  float streak = brN(along * 2.3) * brN(along * 0.37 + 11.0);
+  float runs = smoothstep(0.35, 0.8, streak) * (0.55 + 0.45 * brN(vBrW.y * 0.08 + along * 0.05));
+  float blotch = brN(along * 0.11 + vBrW.y * 0.05 + 3.0);
+  diffuseColor.rgb *= (1.0 - 0.28 * runs) * (0.88 + 0.2 * blotch);
+}`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{
+  // the soffits and recesses in deep shade: facing down most, a little on the upright faces (a pier's side in the arch's
+  // shade); the valley floor throws a little light back, so they read as dark warm brick, not black
   vec3 nW = inverseTransformDirection(normal, viewMatrix);
-  float under = max(0.0, -nW.y) * 0.85 + (1.0 - abs(nW.y)) * 0.18;
-  reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 1.6 * (1.0 - 0.85 * uNight);
+  float down = max(0.0, -nW.y), under = down * 0.85 + (1.0 - abs(nW.y)) * 0.18;
+  reflectedLight.indirectDiffuse *= 1.0 - 0.45 * down;
+  reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 0.7 * (1.0 - 0.85 * uNight);
+  ${inside ? `// inside an arch's barrel: the wall either side and the deck above take most of the sky and the sun
+  reflectedLight.directDiffuse *= 0.12; reflectedLight.indirectDiffuse *= 0.3;` : ''}
 }`);
   };
-  b.customProgramCacheKey = () => key;
+  b.customProgramCacheKey = () => key + '2';
   return b;
 }
+
+/** A bridge's material: the map's (`material`, `bridge:material`, as the line's builder keeps it) where it says, else
+ *  the region's style pack's for that kind of bridge, else brick. */
+function bridgeMat(f: FeatureDef, pack?: BridgeMat): BridgeMat {
+  const m = String(f.detail?.material ?? '').toLowerCase();
+  if (/concrete/.test(m)) return 'concrete';
+  if (/steel|iron|metal/.test(m)) return 'steel';
+  if (/stone|masonry|granite|sandstone|limestone|slate/.test(m)) return 'stone';
+  if (/brick/.test(m)) return 'brick';
+  return pack ?? 'brick';
+}
+/** The kit's walls and arches' insides for a material (steel's abutments brick-built, as before). */
+const wallsOf = (k: Kit, m: BridgeMat): [Builder, Builder] => m === 'stone' ? [k.masonry, k.innerStone] : m === 'concrete' ? [k.concrete, k.innerConcrete] : [k.brick, k.inner];
 
 // ---- a wall pierced by arches: a contour in (u, v) with holes, thickness along w ----
 /** Faces of a slab: the contour (u, v) and its holes, placed at O + u U + v up + w W for w in [w0, w1]: both faces,
  *  the holes' insides (the arches' soffits and piers' faces), and the contour's own edges when `ends`. */
-function pierced(b: Builder, O: { x: number; y: number; z: number }, U: XZ, W: XZ, contour: V2[], holes: V2[][], w0: number, w1: number, ends = false): void {
+function pierced(b: Builder, O: { x: number; y: number; z: number }, U: XZ, W: XZ, contour: V2[], holes: V2[][], w0: number, w1: number, ends = false, inner = b): void {
   const P = (u: number, v: number, w: number) => ({ x: O.x + U.x * u + W.x * w, y: O.y + v, z: O.z + U.z * u + W.z * w });
   // the faces' normals: across (W) out of each face
   const nW = { x: -U.z, z: U.x };  // a horizontal normal square to U
@@ -157,7 +199,7 @@ function pierced(b: Builder, O: { x: number; y: number; z: number }, U: XZ, W: X
     }
   }
   // the holes' insides, facing into the hole
-  for (const h of holes) ring(b, h, P, w0, w1, true);
+  for (const h of holes) ring(inner, h, P, w0, w1, true);
   if (ends) ring(b, contour, P, w0, w1, false);
 }
 /** The band round a loop between w0 and w1, facing in (a hole) or out (the contour). */
@@ -188,12 +230,12 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const named = f.id === 'stockport-viaduct';
   // its walls in the region's material for a railway's bridges (the style pack's build.bridges.rail): dressed stone in
   // the Alps and France, brick in Britain; steel girders where the pack says steel stay brick-abutted girders below
-  const style = ctx.styleAt?.(mainPath.at((f.from + f.to) / 2).x, mainPath.at((f.from + f.to) / 2).z).bridges?.rail;
+  const style = bridgeMat(f, ctx.styleAt?.(mainPath.at((f.from + f.to) / 2).x, mainPath.at((f.from + f.to) / 2).z).bridges?.rail);
   // its width: OSM's outline of the bridge where it has one, else the formation and 2.2 m each side
   const outline = f.path && f.path.length > 2 ? f.path.map(([lat, lon]) => ctx.xz(lat, lon)) : null;
   for (let i = 0; i < n; i++) {
     const s0 = bounds[i]!, s1 = bounds[i + 1]!, span = s1 - s0, sm = (s0 + s1) / 2, p = mainPath.at(sm), U = { x: p.dx, z: p.dz }, W = { x: -p.dz, z: p.dx };
-    const k = kitAt(p.x, p.z), wall = style === 'stone' ? k.masonry : k.brick, kw: Kit = { ...k, brick: wall };
+    const k = kitAt(p.x, p.z), [wall, wallIn] = wallsOf(k, style), kw: Kit = { ...k, brick: wall };
     let [l, r] = ctx.formation(sm); l -= 2.4; r += 2.4;
     if (outline) { const e = extentAcross(outline, p, W); if (e) { l = Math.min(l, e[0]); r = Math.max(r, e[1]); } }
     const rail = ctx.railY(p.x, p.z), deck = rail - 0.65;
@@ -226,7 +268,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
       const pier = pierW, r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
       const crown = deck - crownGap, room = crown - (gmax + 0.3);
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
-      pierced(f.detail?.lit ? k.lit : wall, O, U, W, contour, holes, l, r);
+      pierced(f.detail?.lit ? k.lit : wall, O, U, W, contour, holes, l, r, false, wallIn);
       // a stone string course under the parapets, both faces
       for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5, 1 / 1.8);
     } else {
@@ -330,11 +372,20 @@ export function bridgeFrame(ctx: LineCtx, f: FeatureDef): { C: XZ; R: XZ; T: XZ;
   const ends = [-1, 1].map(e => ground.heightAt(C.x + R.x * (across / 2 + 8) * e, C.z + R.z * (across / 2 + 8) * e));
   const top = Math.max(rail + 6.2, Math.min(rail + 12, Math.max(...ends))), soffit = top - 1.1;
   const deckW = Math.max(6, typeof f.detail?.deck === 'number' ? f.detail.deck : 8);
-  const isArch = f.detail?.structure === 'arch' || (f.detail?.structure === undefined && /brick/.test(String(f.detail?.material ?? '')));
+  // an arch where the map says so, or says brick or stone; with nothing said, a minor road's bridge is the region's
+  // arch (Britain's overbridges mostly are) and a main road's a beam
+  const st = f.detail?.structure, m = String(f.detail?.material ?? ''), minor = !/motorway|trunk|primary/.test(String(f.detail?.highway ?? ''));
+  const isArch = st === 'arch' || st === 'humpback' || (st === undefined && (/brick|stone|masonry/.test(m) || (!m && minor && deckW <= 12)));
   return { C, R, T, across, inner: (r - l + 3.4) / sin, rail, top, soffit, deckW, isArch, l, r, sin };
 }
 function overLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const { C, R, T, across, rail, top, soffit, deckW, isArch, l, r, sin } = bridgeFrame(ctx, f), k = kitAt(C.x, C.z);
+  // its material: the map's, else the region's for a road's bridge (a main road's its own), an arch in the region's
+  // masonry and a beam bridge with nothing said concrete (a modern span's), not brick
+  const major = /motorway|trunk|primary/.test(String(f.detail?.highway ?? '')), pack = ctx.styleAt?.(C.x, C.z).bridges;
+  const said = bridgeMat(f, undefined) !== 'brick' || /brick/.test(String(f.detail?.material ?? ''));
+  const mat: BridgeMat = said ? bridgeMat(f) : isArch ? pack?.road ?? 'brick' : major ? pack?.main ?? 'concrete' : 'concrete';
+  const [wall, wallIn] = mat === 'brick' ? [isArch ? k.dark : k.brick, k.inner] as [Builder, Builder] : wallsOf(k, mat === 'steel' ? 'concrete' : mat);
   // a face across the line (along R) with its openings, extruded along the track by the deck's width
   const O = { x: C.x, y: 0, z: C.z }, base = rail - 1.2, half = across / 2;
   const contour: V2[] = [[-half, base], [half, base], [half, top], [-half, top]];
@@ -349,7 +400,7 @@ function overLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   }
   // extruded along T: W = T in pierced()'s terms, with U = R (not necessarily square: the bridge's skew)
   const dw = deckW / 2;
-  pierced(isArch ? k.dark : k.brick, O, R, T, contour, holes, -dw, dw, true);
+  pierced(wall, O, R, T, contour, holes, -dw, dw, true, wallIn);
   if (!isArch) {
     // a beam deck: its fascia girders painted dark on both faces
     for (const w of [-dw, dw]) k.girder.box(C.x + T.x * w, soffit + 0.45, C.z + T.z * w, R.x, R.z, inner + 0.4, 0.9, 0.2);
@@ -357,11 +408,11 @@ function overLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   // the road on top and its parapets
   k.road.box(C.x, top + 0.05, C.z, R.x, R.z, across + 2, 0.1, deckW * 0.8);
   for (const w of [-dw + 0.2, dw - 0.2]) {
-    k.brick.box(C.x + T.x * w, top + 0.6, C.z + T.z * w, R.x, R.z, across + 2, 1.2, 0.4, 1 / BRICK_W);
+    (wall === k.dark ? k.brick : wall).box(C.x + T.x * w, top + 0.6, C.z + T.z * w, R.x, R.z, across + 2, 1.2, 0.4, 1 / BRICK_W);
     k.stone.box(C.x + T.x * w, top + 1.27, C.z + T.z * w, R.x, R.z, across + 2, 0.14, 0.5);
   }
   // a single road's deck only: a wide one carries several ways at angles of their own, not one road to ramp
-  if (deckW <= 12) approaches(ctx, k, C, R, T, half + 1, top, deckW);
+  if (deckW <= 12) approaches(ctx, { ...k, brick: wall === k.dark ? k.brick : wall }, C, R, T, half + 1, top, deckW);
 }
 /** An overbridge's road each side of its deck, ramped down to the ground where the terrain model has no ramp (it has no
  *  bridges, so it often runs the line's cutting on under the road): the road eased from the deck's level to the ground

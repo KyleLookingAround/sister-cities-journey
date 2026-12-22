@@ -32,6 +32,7 @@ export const CREDITS = [
   'The Coverage page: country and region outlines from Natural Earth (public domain).',
   'Weather by place from ERA5 through Open-Meteo.com (CC BY 4.0); contains modified Copernicus Climate Change Service information.',
   'The towns\' glow at night from NASA Black Marble (VIIRS, 2016), through NASA GIBS.',
+  'Ground cover where the map is silent from CORINE Land Cover 2018: © European Union, Copernicus Land Monitoring Service, European Environment Agency (EEA).',
   'Stars from the Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren), Harvard-Smithsonian Center for Astrophysics.',
   'Recorded sound from Freesound (CC0): train interior ambience 1a by Yoyodaman234, Hard Rain on Car Roof by eRobb4, Train Station ambience by eaglechopper.',
   'Poster and sign lettering in Bebas Neue, Archivo Black, Abril Fatface, Pacifico and Sedgwick Ave Display (SIL Open Font Licence 1.1). Every poster, band, crew and advert is made up; murals and graffiti are drawn for the game.',

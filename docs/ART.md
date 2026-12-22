@@ -48,7 +48,7 @@ The ground is the lower half of most frames, so it carries the most weight.
   orchards a grid of crowns 5.5 m apart. Far plots without a map take the season's arable colour and, by the vines'
   share, rows of vines.
 - **Close up**: tufts a metre across, lusher and drier, blades along a wandering grain, bare soil where the grass is
-  thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`).
+  thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`): tawny straw grass (`--map-moor-grass`), brown-purple heather and rust bracken in drifts, and dark peat hags in patches (`--map-moor-peat`); where the map is silent, CORINE's classes place them too, not only a height (src/render/landcover.ts: a 19 km texture of classes round the camera, made again every 2.5 km): moor and bog as moor, a bog browner and wetter with dark pools (`--map-bog`, `--map-bog-pool`), bare rock grey, sparse ground thin and stony (`--map-sparse`), rough natural grassland part moor.
 - **The track bed**: one tone at every distance. Far off, the bed averages what the near track shows (ballast
   `--map-ballast`, concrete sleepers `--map-sleeper`, thin dark rails): a shade under the near ballast, never darker
   than street asphalt (`--map-street-asphalt`) nor lighter than the ballast, no brown cast. The drawn sleepers and rails
@@ -78,6 +78,18 @@ The ground is the lower half of most frames, so it carries the most weight.
   Far off, too small to draw one by one, lit windows are grouped into blocks a couple of pixels across, each lit or not
   by the same odds (`farLit`, src/render/world/facade.ts): a town at night is dark walls with points and patches of light,
   never the windows' mean spread evenly over a wall as a tan glow.
+- **Bridges' materials**: the map's first (`material` or `bridge:material`, which the line's builder now keeps), else the
+  region's style pack's for the kind of bridge (`build.bridges`: Scotland's and the North West's road and rail bridges
+  stone, Greater Manchester's brick, England's brick), else brick (src/render/line/landmarks.ts `bridgeMat`). A road
+  over the line is an arch where the map says arch or masonry, or says nothing and it's a minor road (Britain's mostly
+  are), in the region's masonry; a main road's, or a beam the map names, is concrete (`--map-bridge-concrete`). Stone,
+  concrete and brick each have their arches' insides in deep shade.
+- **Brick**: a deep, dull red-brown (`--map-brick`, sooty mortar), each course a touch lighter or darker than the next
+  and a few bricks burnt dark (src/render/line/linekit.ts brickTex); on the viaducts and mills, soot and rain streaks
+  running down in narrow bands and broad patches pier to pier, laid in the world's own place so they never repeat with
+  the texture, and the soffits and recesses in deep shade, a little warm light thrown back from the valley floor
+  (src/render/line/landmarks.ts `bounced`); an arch's insides (its barrel and the piers' inner faces) drawn apart, with
+  an eighth of the sun and a third of the sky, so the arches read as deep shade, darkest at the crown. Still to come: a string course and parapet line along the top.
 - **Sunbeams**: with the sun low (from just under the horizon to about 12 degrees up), broad shafts of light and shadow
   fan out from it, about 22 with gaps between and a finer flicker, drifting slowly; strongest through broken cloud, faint
   in a clear sky's haze, none under a full deck (`RAYS_GLSL`, src/render/materials.ts, `SURFACE.rays`). Drawn in the sky
