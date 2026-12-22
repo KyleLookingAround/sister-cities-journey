@@ -32,6 +32,8 @@ import type { Page } from './page.ts';
 import { carUnder } from '../sim/units.ts';
 
 /** Whether the idle look round is held still (window.__stillLook, set by tools/golden.mjs and the checks' pictures). */
+/** ms between looks at whether the world keeps up with the train (holdForWorld). */
+const HOLD_MS = 200;
 const stillLook = (): boolean => !!(globalThis as { __stillLook?: boolean }).__stillLook;
 
 /** The loop: `frame` for requestAnimationFrame, and what the hooks and the HUD read of it. */
@@ -85,9 +87,11 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
    *  the current speed and rate; when the train outruns it (what the ground round the camera needs isn't in yet) the
    *  fast-forward drops to real time, with a word on the HUD, until it is, and goes back to the rate chosen. Never a
    *  loading screen once the journey has started. */
-  const hold = new RateHold(); let holdAcc = 0;
-  function holdForWorld(): void {
-    if (!pg.world || ++holdAcc % 15) return;   // a few times a second is enough
+  const hold = new RateHold(); let holdAt = -Infinity;
+  function holdForWorld(now: number): void {
+    // (a few times a second is enough, by the clock: every 15th frame was 7 s at two frames a second, 3 km of line at the
+    // night's pace, and the train ran on into empty ground, 20 December)
+    if (!pg.world || now - holdAt < HOLD_MS) return; holdAt = now;
     pg.world.setAhead(Math.max(4000, (pg.snap.v || 30) * Math.max(pg.clock.rate, pg.clock.ran) * 90));
     const behind = pg.started && pg.world.behind();
     // the night's pace eases down to what the world keeps up with and back (src/app/clock.ts), never cut in a frame: the
@@ -143,7 +147,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     if (want && pg.clock.pace !== want) pg.clock.pace = want; else if (!want && pg.clock.pace) pg.clock.dropPace();
     const dt = pg.started && !pg.swapping ? pg.clock.step(pg.T, real) : 0;
     if (pg.together && !pg.together.canSpeed() && pg.clock.rate !== 1) pg.clock.rate = 1;   // the public world runs at true pace
-    holdForWorld();
+    holdForWorld(now);
     pg.T = pg.together ? pg.together.t(pg.j, pg.advance(pg.T + dt)) : pg.advance(pg.T + dt);
     if (pg.together?.takeJump()) { pg.sound.stopSpeech(); pg.skipSays(); }
     if (!pg.onRail()) { pg.roads.setTrain(null); pg.roads.update(pg.camera.position.x, pg.camera.position.z, pg.snap.clock); legsFrame(real, dt); return; }

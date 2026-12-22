@@ -1,0 +1,75 @@
+diff --git a/src/render/line/landmarks.ts b/src/render/line/landmarks.ts
+index 0e022f7..c13b9ed 100644
+--- a/src/render/line/landmarks.ts
++++ b/src/render/line/landmarks.ts
+@@ -220,14 +220,19 @@ function ring(b: Builder, loop: V2[], P: (u: number, v: number, w: number) => {
+   }
+ }
+ // ---- viaducts and underbridges ----
++/** A brick or stone viaduct's proportions, by rule, from photographs (Stockport, geograph 2621213 and 8038086; Norbury,
++ *  3203122; Dutton, 5151959): each pier's share of its bay; the least height from the ground to the springing for an
++ *  impost band there, m; and a refuge's pilaster over every so many piers. */
++const PIER = 0.18, IMPOST_FROM = 2.5, REFUGE = 4;
+ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
+   const { mainPath, ground } = ctx, len = f.to - f.from; if (len < 4) return;
+   const via = f.kind === 'viaduct';
+   // a steel viaduct: OSM's material where it gives one, else a metro's elevated line by rule (Paris's, Berlin's, New York's)
+   const mat = String(f.detail?.material ?? ''), steel = via && (/steel|iron|metal/.test(mat) || (!mat && ctx.leg.mode === 'metro'));
+   const n0 = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
+-  const bounds = via ? bays(ctx, f, n0) : [f.from, f.to], n = bounds.length - 1, pierW = Math.max(1.6, (len / n0) * (f.id === 'stockport-viaduct' ? 0.2 : 0.16));
+-  const named = f.id === 'stockport-viaduct';
++  const bounds = via ? bays(ctx, f, n0) : [f.from, f.to], n = bounds.length - 1, pierW = Math.max(1.6, (len / n0) * PIER);
++  // a bridge the map says is an arch: one arch between its abutments, not girders
++  const arched = via || f.detail?.structure === 'arch';
+   // its walls in the region's material for a railway's bridges (the style pack's build.bridges.rail): dressed stone in
+   // the Alps and France, brick in Britain; steel girders where the pack says steel stay brick-abutted girders below
+   const style = bridgeMat(f, ctx.styleAt?.(mainPath.at((f.from + f.to) / 2).x, mainPath.at((f.from + f.to) / 2).z).bridges?.rail);
+@@ -263,11 +268,17 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
+       k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.4);
+       continue;
+     }
+-    if (via) {
+-      // piers about a sixth of the span (Stockport's are stout), the arch semicircular where there's height for it
+-      const pier = pierW, r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
+-      const crown = deck - crownGap, room = crown - (gmax + 0.3);
+-      if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
++    if (arched) {
++      // the arch a semicircle where there's height for it, else as round as the room lets it, springing low; the brick
++      // over its crown deeper the wider it spans
++      const pier = via ? pierW : 2, r0 = (span - pier) / 2;
++      const crown = deck - (0.9 + r0 * 0.18), room = crown - (gmax + 0.3);
++      if (room > 1.5 && r0 > 1) {
++        const rise = Math.min(r0, Math.max(room * 0.8, room - 1)), spring = crown - rise;
++        holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise));
++        // the impost: a stone band standing proud all round each pier's head, where its arches spring
++        if (via && i > 0 && spring - gmid > IMPOST_FROM) kw.stone.box(p.x + U.x * u0 + W.x * (l + r) / 2, spring - 0.2, p.z + U.z * u0 + W.z * (l + r) / 2, U.x, U.z, pier + 0.3, 0.45, r - l + 0.3, 1 / 1.8);
++      }
+       pierced(f.detail?.lit ? k.lit : wall, O, U, W, contour, holes, l, r, false, wallIn);
+       // a stone string course under the parapets, both faces
+       for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5, 1 / 1.8);
+@@ -282,13 +293,13 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
+     }
+     // the deck between the parapets, and the parapets: brick with a stone coping, 1.1 m over the rail
+     k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.9);
+-    parapets(kw, p, U, W, span, deck, rail, l, r, via ? (i === n - 1 ? [-span / 2, span / 2] : [-span / 2]) : []);
++    parapets({ ...kw, brick: wall === k.brick ? k.dark : wall }, kw.brick, p, U, W, span, deck, rail, l, r, via && i % REFUGE === 0 ? [-span / 2] : []);
+   }
+ }
+ /** A bay's parapets, 0.95 m over the rail (the window looks over them into the valley): brick inside and out in
+- *  stretcher bond, a rounded stone coping that catches the light, and over each pier (at `piers`, along U from the bay's
++ *  stretcher bond (sooted darker than the piers), a rounded stone coping that catches the light, and at a refuge (at `piers`, along U from the bay's
+  *  middle) a pilaster standing proud of the outer face and a little above the coping, as Stockport Viaduct's do. */
+-function parapets(k: Kit, p: XZ, U: XZ, W: XZ, span: number, deck: number, rail: number, l: number, r: number, piers: number[]): void {
++function parapets(k: Kit, pierWall: Builder, p: XZ, U: XZ, W: XZ, span: number, deck: number, rail: number, l: number, r: number, piers: number[]): void {
+   const top = rail + 0.95, t = 0.44;
+   const at = (u: number, w: number, y: number) => ({ x: p.x + U.x * u + W.x * w, y, z: p.z + U.z * u + W.z * w });
+   for (const [w, o] of [[l + t / 2, -1], [r - t / 2, 1]] as const) {
+@@ -303,7 +314,7 @@ function parapets(k: Kit, p: XZ, U: XZ, W: XZ, span: number, deck: number, rail:
+     for (const u of piers) {
+       const pw = o < 0 ? l - 0.15 : r + 0.15, mid = (deck - 2.4 + top + 0.3) / 2;
+       const c = at(u, pw, mid);
+-      k.brick.box(c.x, c.y, c.z, U.x, U.z, 2.1, top + 0.3 - (deck - 2.4), 0.3, 1 / BRICK_W);
++      pierWall.box(c.x, c.y, c.z, U.x, U.z, 2.1, top + 0.3 - (deck - 2.4), 0.3, 1 / BRICK_W);
+       const c2 = at(u, (pw + w) / 2, top + 0.36);
+       k.stone.box(c2.x, c2.y, c2.z, U.x, U.z, 2.3, 0.12, Math.abs(pw - w) + 0.6, 1 / 1.8);
+       // inside, the pier's section of parapet stands a little taller too
