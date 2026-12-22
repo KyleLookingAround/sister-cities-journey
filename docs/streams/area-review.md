@@ -1,5 +1,21 @@
 # area-review
 
+## State at the stop (22 December, the owner's stop)
+
+**Pushed, not known to be landed:** 8118079 (`--hi` in tools/golden.mjs, job 5) and 5775343 (job 1: the photo check's camera follows the ground as it comes in, and a train in a tunnel no longer blacks out a camera on the hill; two new cases in `tools/checks/pose.mjs`, seen failing first, then 9 of 9). The Check on 5775343 was still running at the stop: `node tools/green.mjs 5775343`. It touches `src/page/loop.ts` and `src/page/hooks.ts`, architecture's files. `--hi` itself hasn't been run yet.
+
+**The failing unit test:** "skeleton: Great Britain plans across lines quickly" (test/skeleton.test.ts:199) failed twice here, once as "a plan takes 1050 ms", both times with other work sharing the CPU (renders, or the suite split three ways). It passed alone. It's a time limit, so load is the likely cause, not proven. 5775343 was pushed before that was looked into.
+
+**Not finished: `docs/streams/area-review-photo-month.patch`** (`git apply` it, then delete it). It renders each fixed view on a Wednesday in its photograph's own month (June where the photograph has no date), not on 28 November. On the November date the West Highland views from 5 on are at dusk or dark (6, 7 and 8 plainly), so they can't be judged by day. The run with it was stopped part way.
+
+**Job 3, not judged:** all 41 fixed views were rendered on the November date, before the patch, and looked at beside their photographs. No verdict in `tools/photocheck.json` has changed, so the counts are still the baseline (0 of 28 showcase, 0 of 13 controls), and nothing was sent to the founder. Seen: albula-2 and control-gastein-3 now render; Weir Mill stands with its walls in stockport-piccadilly-2, beside the viaduct; Glenfinnan's arches are stone, not red brick. The Dawlish views still have no sea wall.
+
+**Job 2, not run:** `--rephoto`, `--colour` and `--aerial`. Only 3 of the 95 golden references hold a place on the map (stk-night-along, lyria-jura-champvans, nightjet-la-fornace), so run `tools/golden.mjs` on the views wanted first. Orthophoto licences read at source on 22 December: swisstopo (free use, source credit required), NRW (dl-de/zero-2-0), basemap.at (CC BY 4.0, credit "Datenquelle: basemap.at"), PDOK (CC BY). IGN's BD ORTHO: its own page showed no licence text; cartes.gouv.fr's terms default to the Licence Ouverte. Not yet in docs/DATA.md.
+
+**Job 4:** Stockport's rating is untouched; it waits on its views passing.
+
+**Next:** apply the patch, run `node tools/photocheck.mjs --fixed` (about 8 minutes for the November run at 3 jobs; more with it, since each month opens its own page), judge, send the counts to the coordinator and the founder, then job 2.
+
 ## State at the close (20 December, evening: the owner's restart)
 
 **Landed today** (on the coordinator's branch): rounds 53 to 56. Those include the Landwasser judged against reality, the night views with the glow, the Albula winter wall, Preston's night views, and the camera's facing and place kept with each golden reference.

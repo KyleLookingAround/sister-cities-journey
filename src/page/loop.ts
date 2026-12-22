@@ -165,7 +165,9 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
     // (the car they're in: where they walk along the train takes them, Walk the train)
     const inCar = pg.snap.pax.where === 'train' ? carUnder(pg.j.unit, pg.snap.pax.u) : pg.j.car;
     const sHere = pg.snap.pax.where === 'train' ? pg.snap.s + (tv.cars[inCar]?.mid ?? 0) : pg.j.frames[pg.snap.pax.frame]?.at ?? pg.snap.s, inHall = tn.inHall(sHere);
-    const dark = pg.snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - pg.outside.blend);
+    // (nor to a fixed camera out on the ground over it: the world is there to see, wherever the train is)
+    const out = pose !== null && pose[1]! > pg.ground.heightAt(pose[0]!, pose[2]!);
+    const dark = out || (pg.snap.pax.where === 'world' && !inHall) ? 0 : tn.dark(sHere) * (1 - pg.outside.blend);
     // the eyes: a natural look for each place, kept where the player leaves it
     const p = pg.snap.pax, seat = pg.j.seatHere(pg.T);
     // (up from their seat on the way, Walk the train: standing, looking the way they face, the aisle or the cab door's

@@ -1,4 +1,4 @@
-// node tools/photocheck.mjs [--view <id>[,<id>]] [--lines <corridor>[,<corridor>] [--every 2000]] [--golden <dir>] [--max 6] [--radius 1500] [--rephoto] [--colour] [--aerial] [--offline]
+// node tools/photocheck.mjs [--view <id>[,<id>]] [--lines <corridor>[,<corridor>] [--every 2000]] [--golden <dir>] [--max 6] [--radius 1500] [--rephoto] [--colour] [--aerial] [--offline] [--jobs 3]
 // The photo check: real photographs taken near each golden view, looking the same way, set beside our render, to judge a
 // view against the real place and not only against its last reference (docs/REVIEW-TOOLS.md, The photo check).
 // Run tools/golden.mjs first: each render's place (build/golden/current/<id>.json) holds the camera's lat/lon and facing,
@@ -15,6 +15,8 @@ import { esc, pageTokens, root } from './review/common.mjs';
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; }, has = k => args.includes(`--${k}`);
 const goldenDir = opt('golden', join(root, 'build/golden')), out = join(root, 'build/photocheck'), cacheDir = join(out, 'cache');
 const MAX = +opt('max', 6), RADIUS = +opt('radius', 1500), CONE = 60, USABLE = 3;
+// our renders go through tools/golden.mjs, a few journeys at once
+const render = (list, dir) => spawnSync(process.execPath, [join(root, 'tools/golden.mjs'), '--jobs', opt('jobs', '3')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } });
 const only = (opt('view', '') || '').split(',').filter(Boolean);
 mkdirSync(cacheDir, { recursive: true });
 const G = JSON.parse(readFileSync(join(root, 'tools/golden.json'), 'utf8'));
@@ -212,7 +214,7 @@ async function rephotograph(rows) {
   const dir = join(out, 'rephoto'), list = join(out, 'rephoto-views.json');
   writeFileSync(list, JSON.stringify({ views: vs }, null, 1));
   console.log(`rephotography: ${vs.length} spots, rendering through tools/golden.mjs`);
-  spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } });
+  render(list, dir);
   return pairs.map(q => ({ ...q, render: join(dir, 'current', `${q.id}.jpg`) })).filter(q => existsSync(q.render));
 }
 // ---- the fixed views (--seed, --fixed): the core of the photo check ----
@@ -275,7 +277,7 @@ async function fixed() {
   const data = fixedData(), pick = (opt('journey', '') || '').split(',').filter(Boolean), js = data.journeys.filter(j => !pick.length || pick.includes(j.id));
   const vs = js.flatMap(j => j.views.map(v => ({ id: v.id, area: j.name, title: `${j.name}: ${v.photo.title}`, from: j.from, to: j.to, when: 'midday', at: { near: v.camera.from, dt: -120 }, camera: { from: v.camera.from, up: 1.6, bearing: v.camera.bearing } })));
   const dir = join(out, 'fixed'), list = join(out, 'fixed-views.json');
-  if (!has('no-render')) { writeFileSync(list, JSON.stringify({ views: vs }, null, 1)); spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } }); }
+  if (!has('no-render')) { writeFileSync(list, JSON.stringify({ views: vs }, null, 1)); render(list, dir); }
   const rel2 = f => f.replace(out + '/', '');
   // a 360° panorama (equirectangular, its middle facing `pano`): the 90° of it about our heading, as a background cut
   const shot = (v, cls) => { const p = v.photo; if (v.camera.pano === undefined) return `<img${cls ? ` class="${cls}"` : ''} src="${esc(p.img)}" referrerpolicy="no-referrer" loading="lazy" alt="${esc(p.title)}">`;
@@ -430,7 +432,7 @@ async function aerial(rows) {
   const dir = join(out, 'aerial'), list = join(out, 'aerial-views.json');
   writeFileSync(list, JSON.stringify({ views: vs }, null, 1));
   console.log(`aerial check: ${vs.length} views under an open orthophoto, rendering through tools/golden.mjs`);
-  spawnSync(process.execPath, [join(root, 'tools/golden.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, GOLDEN_VIEWS: list, GOLDEN_OUT: dir } });
+  render(list, dir);
   const res = [];
   for (const v of vs) {
     const placeFile = join(dir, 'current', `${v.id}.json`), render = join(dir, 'current', `${v.id}.jpg`);

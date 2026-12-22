@@ -96,11 +96,7 @@ Decided on 20 December:
 
 ### Coordinator tips from this session
 
-- **High-resolution renders for the owner:**
-  1. Make a git worktree of the commit under your scratchpad, with `node_modules` symlinked and the generated data folders copied in.
-  2. Copy `tools/golden.mjs` to a scratch file there. Make three edits: size `[1600, 900]`, prefs `quality: 'high', shadows: true`, and jpeg quality 92.
-  3. Build, then run it with `CHROMIUM_PATH` and `GOLDEN_OUT` set and a view filter such as `'/stk-viaduct/'`.
-  4. Never commit the copy. A `--hi` flag in `tools/golden.mjs` would retire this: offer it to area-review.
+- **High-resolution renders for the owner:** `npm run build`, then `node tools/golden.mjs --hi /stk-viaduct/` (1600x900 on High with shadows, into `build/golden-hi/`; docs/REVIEW-TOOLS.md). For another commit, build it in a worktree and point `SHOTS_DIST` at its `dist/`.
 - **Comparison boards** beside real photos: Geograph's syndicator API (`api.geograph.org.uk/syndicator.php?q=…&format=JSON`) and Panoramax's (`api.panoramax.xyz/api/search?bbox=…`). Area-review's photo check now does this properly.
 - **The owner's other game** (KyleLookingAround/recursive-game) has `docs/PLAYBOOK.md` on main: how these games are built, and a phased plan for that repo. There's also a shared document for the owner, "How we build games with streams". The owner starts that repo's sessions themselves.
 

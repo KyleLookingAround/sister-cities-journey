@@ -7,7 +7,10 @@
 // A camera held beside the line (strip.pose, as poseAt and pose) before the world there is in takes the stand-in for now, says its
 // heights aren't known yet (poseKnown, which the golden views and the line strips wait on), and moves to the rail's own
 // level once it's in.
-// Covers: src/page/hooks.ts src/render/terrain.ts src/render/world.ts
+// A camera held where a photographer stood (poseFrom, the photo check) stands on the ground there however late that ground
+// comes in, and with the train in the tunnel it still sees the world: the tunnel's dark is the passenger's, not a camera's
+// out on the hill (21 December: the photo check's Gastein view lay 500 m under the valley, and its Albula view was black).
+// Covers: src/page/loop.ts src/page/hooks.ts src/render/terrain.ts src/render/world.ts
 export default async function ({ open, ok, slow = 1 }) {
   const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1 });
   try {
@@ -33,6 +36,21 @@ export default async function ({ open, ok, slow = 1 }) {
     const posed = await page.evaluate(b => window.__view.poseOn(b.to + 70, 0, 3, b.to, 0, 4), box);
     const cam = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(window.__view.ground())))));
     ok('pose: the camera stands 3 m over the rail 70 m out of the mouth', posed && cam.rail !== null && Math.abs(cam.y - cam.rail - 3) < 0.05, JSON.stringify({ posed, ...cam }));
+    // (the train under Box Hill, the camera on the hill over it)
+    const settled = () => page.waitForFunction(() => { const v = window.__view, w = v.stats().world; return v.poseKnown() && !w.pending && !(window.__lineWaiting > 0); }, null, { timeout: 300000 * slow, polling: 1000 });
+    const frames = n => page.evaluate(n => new Promise(r => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), n);
+    await page.evaluate(b => { window.__view.pose(null); window.__journey.jumpTo(window.__view.strip.timeAt((b.from + b.to) / 2)); }, box);
+    await frames(5);
+    const inside = await page.evaluate(() => window.__view.tunnel());
+    await page.evaluate(() => window.__view.poseFrom(51.4205, -2.223, 1.6, 90));
+    await frames(5); await settled(); await frames(5);
+    const hill = await page.evaluate(() => ({ ...window.__view.tunnel(), ...window.__view.camera() }));
+    ok('pose: a photographer on the hill sees the world while the train is in the tunnel under it', inside.dark > 0.98 && inside.world === false && hill.world === true, JSON.stringify({ inside, hill }));
+    // (and one by Swindon, 30 km off, whose ground isn't in when the camera is held)
+    await page.evaluate(() => window.__view.poseFrom(51.567, -1.784, 1.6, 90));
+    await frames(5); await settled(); await frames(5);
+    const far = await page.evaluate(() => { const c = window.__view.camera(); return { y: c.y, ground: c.ground, rail: c.rail }; });
+    ok('pose: a photographer 30 km off stands on the ground there once it is in', far.y - far.ground > 1.5 && far.y - far.ground < 5, JSON.stringify(far));
     ok('pose: no errors', !errs.length, errs.slice(0, 2).join(' | '));
   } finally { await ctx.close(); }
 }
