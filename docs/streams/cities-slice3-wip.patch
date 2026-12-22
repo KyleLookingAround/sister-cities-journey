@@ -1,0 +1,655 @@
+diff --git a/src/data/aboard.json b/src/data/aboard.json
+index 429587e..dc86ff0 100644
+--- a/src/data/aboard.json
++++ b/src/data/aboard.json
+@@ -1,5 +1,10 @@
+ {
+-  "note": "Places on board (Walk the train, slice 3; docs/decisions/ADR-2026-12-18-walk-the-train.md): first class, the café, bistro, shop or bar, the galley, and the quiet coach, by unit family, read by src/sim/aboard.ts into each car of a train. A family is matched by its unit's name (re, case-insensitive) and car count, the first match winning; any other train takes the first rule for its kind and length. Cars are named in `cars`, from the end that leads towards `leads` (a headsign or an origin, as the board names it: towards one of them that end is the front, from one of them the rear; the front when the train names neither). A place is a car's whole length or a stretch of it, `from` and `to` its share of the car measured from the car's end nearer the first car of the list; a `deck` keeps it to one deck of a double-deck car (1 the upper). A rule's cars are counted from the list's first car, a negative count from its last, `mid` the car just past the middle.",
++  "note": "Places on board (Walk the train, slice 3; docs/decisions/ADR-2026-12-18-walk-the-train.md): first class, the café, bistro, shop or bar, the galley, and the quiet coach, by unit family, read by src/sim/aboard.ts into each car of a train. A family is matched by its unit's name (re, case-insensitive) and car count, the first match winning; any other train takes the first rule for its kind and length. A family with no car count is any length, its cars counted as a rule's are; `trolley`: one comes through the train (src/sim/trolley.ts). Cars are named in `cars`, from the end that leads towards `leads` (a headsign or an origin, as the board names it: towards one of them that end is the front, from one of them the rear; the front when the train names neither). A place is a car's whole length or a stretch of it, `from` and `to` its share of the car measured from the car's end nearer the first car of the list; a `deck` keeps it to one deck of a double-deck car (1 the upper). A rule's cars are counted from the list's first car, a negative count from its last, `mid` the car just past the middle.",
++  "looks": {
++    "shop": { "front": "cafe-white", "top": "cafe-wood", "panel": "cafe-panel", "case": true, "windows": true, "screens": true, "note": "Avanti's refurbished Pendolino, from the operator's photographs of April 2022: a white counter with a wood top and a chiller case at its end, the windows behind it with twin screens over them, blue lower walls, white drawers across the aisle." },
++    "bistro": { "front": "cafe-beech", "top": "cafe-top", "round": true, "canopy": true, "stand": "table", "note": "The ICE 4's counter, from Seat61's photograph: a kiosk closed in pale wood to the roof at its rounded ends, a metal band over it, shelves behind, a rounded table standing out from the side." },
++    "bar": { "front": "cafe-white", "top": "cafe-wood", "back": "cafe-red", "round": true, "stand": "seats", "note": "The TGV inOui Duplex's bar as rebuilt for the Atlantic line, from Seat61's photograph: a white counter with rounded ends and a wood top, red behind it, pale tub seats at tables along the other side. An older set's has stools at long curved tables." }
++  },
+   "families": [
+     {
+       "re": "pendolino|class 390",
+@@ -9,7 +14,7 @@
+       "places": [
+         { "kind": "first", "cars": ["K", "J"] },
+         { "kind": "galley", "car": "K", "from": 0.0, "to": 0.42 },
+-        { "kind": "cafe", "car": "C", "from": 0.0, "to": 0.34, "name": "Shop" },
++        { "kind": "cafe", "car": "C", "from": 0.0, "to": 0.34, "name": "Shop", "look": "shop" },
+         { "kind": "quiet", "cars": ["A"] }
+       ],
+       "note": "Avanti West Coast's eleven-car Pendolino: first class in K (behind the kitchen, 18 seats) and J, the shop at one end of standard class coach C (Avanti's seating plans, 2025 and 2026, as quoted); K at the London end, so it leads to Euston and trails from it (from memory of the fleet). Where U stands in the formation and that A is the quiet coach are from memory, as is which end of C the shop takes."
+@@ -22,7 +27,7 @@
+       "places": [
+         { "kind": "first", "cars": ["K", "J"] },
+         { "kind": "galley", "car": "K", "from": 0.0, "to": 0.42 },
+-        { "kind": "cafe", "car": "C", "from": 0.0, "to": 0.34, "name": "Shop" },
++        { "kind": "cafe", "car": "C", "from": 0.0, "to": 0.34, "name": "Shop", "look": "shop" },
+         { "kind": "quiet", "cars": ["A"] }
+       ],
+       "note": "Avanti West Coast's nine-car Pendolino: as the eleven-car's, without G and U (Avanti's seating plans, as quoted; the nine-car's letters from memory)."
+@@ -33,7 +38,7 @@
+       "names": ["1", "2", "3", "4", "5", "6", "7", "9", "10", "11", "12", "14"],
+       "places": [
+         { "kind": "first", "cars": ["11", "12", "14"] },
+-        { "kind": "cafe", "car": "10", "from": 0.0, "to": 0.45, "name": "Bordbistro" },
++        { "kind": "cafe", "car": "10", "from": 0.0, "to": 0.45, "name": "Bordbistro", "look": "bistro" },
+         { "kind": "first", "car": "10", "from": 0.45, "to": 1.0 }
+       ],
+       "note": "Deutsche Bahn's twelve-car ICE 4 (cars 1 to 7, 9 to 12 and 14; no 8 or 13): the Bordrestaurant and Bordbistro in car 10 with first class past it, first class in 11, 12 and 14, second class in the rest, car 9 the family car (DB and the station's car-position boards, as quoted). Which end leads varies; which end of car 10 the bistro takes is from memory."
+@@ -44,10 +49,15 @@
+       "names": ["1", "2", "3", "4", "5", "6", "7", "8"],
+       "places": [
+         { "kind": "first", "cars": ["1", "2", "3"] },
+-        { "kind": "cafe", "car": "4", "from": 0.12, "to": 0.88, "name": "Bar", "deck": 1 }
++        { "kind": "cafe", "car": "4", "from": 0.12, "to": 0.88, "name": "Bar", "deck": 1, "look": "bar" }
+       ],
+       "note": "SNCF's TGV inOui Duplex, a single set: first class in cars 1 to 3, the bar upstairs in car 4, second class in 5 to 8 (SNCF Voyageurs and Seat61's plans, as quoted). Which end leads varies; how much of the upper deck the bar takes is from memory."
+-    }
++    },
++    { "re": "voyager|class 22[01]", "trolley": true, "places": [{ "kind": "first", "cars": [0] }], "note": "CrossCountry's Voyagers: first class in the car at one end, no shop (taken out years ago), a trolley through the train; which end leads from memory." },
++    { "re": "nova 1", "trolley": true, "places": [{ "kind": "first", "cars": [0], "from": 0, "to": 0.6 }], "note": "TransPennine Express's Class 802s: first class in part of an end car, a trolley, no café (from memory, as is which end)." },
++    { "re": "class 185", "trolley": true, "places": [{ "kind": "first", "cars": [0], "from": 0, "to": 0.45 }], "note": "TransPennine Express's Class 185s: first class in part of an end car and a trolley (from memory)." },
++    { "re": "\\biet\\b", "trolley": true, "places": [{ "kind": "first", "cars": [0] }, { "kind": "quiet", "cars": [-1] }], "note": "Great Western's IETs: first class at one end, a trolley, no buffet (from memory; a nine-car set has more first class than this)." },
++    { "re": "class 803", "trolley": true, "places": [], "note": "Lumo's Class 803s: one class throughout, a trolley (from memory)." }
+   ],
+   "rules": [
+     {
+diff --git a/src/page/hud-words.ts b/src/page/hud-words.ts
+index 179b8ca..4c36f1e 100644
+--- a/src/page/hud-words.ts
++++ b/src/page/hud-words.ts
+@@ -72,7 +72,7 @@ export function hudWords(pg: Page, d: HudWordsDeps): { tick(): void } {
+     // Walk the train: on board on the way, standing or sitting, and whether they can go now (src/page/walk-train.ts)
+     pg.info.stand = pg.snap.pax.where === 'train' && pg.snap.phase === 'seated' ? { up: !pg.snap.pax.seated, can: pg.j.canMove(pg.T) } : null;
+     // and while standing, the formation strip (src/ui/hud.ts)
+-    pg.info.strip = pg.info.stand?.up ? { units: unitsOf(pg.j.unit), here: pg.j.carAt(pg.T), can: pg.info.stand.can, ends: pg.j.unit.cars > 1 && pg.j.unit.cab > 0 } : null;
++    pg.info.strip = pg.info.stand?.up ? { units: unitsOf(pg.j.unit), here: pg.j.carAt(pg.T), can: pg.info.stand.can, ends: pg.j.unit.cars > 1 && pg.j.unit.cab > 0, marks: marksOf(pg.j.unit) } : null;
+     // the night's pace while it runs faster than real: how fast, and where real time comes back (src/sim/pace.ts)
+     const pace = pg.clock.pace, w = pace && pg.clock.ran > 1.05 && !pg.clock.dropping ? pace.next(pg.T) : null;
+     pg.info.night = pace && w && pg.clock.ran > 1.05 ? { rate: Math.max(2, Math.round(pg.clock.ran)), until: w.why === 'day' ? 'at dawn' : w.why === 'morning' ? `for the morning, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` : w.why === 'border' ? `at the border, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` : `at ${w.name}, ${hhmm(pg.j.start + w.from + (pg.info.shift ?? 0))}` } : null;
+diff --git a/src/page/loop.ts b/src/page/loop.ts
+index d161238..1b83a8d 100644
+--- a/src/page/loop.ts
++++ b/src/page/loop.ts
+@@ -30,6 +30,7 @@ import type { Hearing } from '../render/sound/sound.ts';
+ import type { Together } from '../together.ts';
+ import type { Page } from './page.ts';
+ import { carUnder } from '../sim/units.ts';
++import { trolleyOnBoard } from './trolley.ts';
+ 
+ /** Whether the idle look round is held still (window.__stillLook, set by tools/golden.mjs and the checks' pictures). */
+ const stillLook = (): boolean => !!(globalThis as { __stillLook?: boolean }).__stillLook;
+@@ -205,6 +206,7 @@ export function rideLoop(pg: Page): { frame(now: number): void; readonly heldRat
+     }
+     if (pose) { pg.camera.position.set(pose[0]!, pose[1]!, pose[2]!); pg.camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
+     pg.aboard.frame(pg.T, pg.snap, real, k => tv.cars[k]?.group ?? null);
++    trolley(real);
+     pg.followPapers(pg.T);
+     // the Daily journey ridden far enough (on its last train, three quarters of the way, src/sim/daily.ts): a day of the streak
+     if (pg.onDaily && pg.started && !pg.dailyNoted && pg.lastStep() && riddenEnough(pg.T, pg.j.tSeated, pg.j.tArrived)) {
+diff --git a/src/page/trolley.ts b/src/page/trolley.ts
+new file mode 100644
+index 0000000..21b8fec
+--- /dev/null
++++ b/src/page/trolley.ts
+@@ -0,0 +1,27 @@
++// The refreshment trolley on the page (src/sim/trolley.ts plans it, src/render/people/trolley.ts draws it): planned when
++// the journey starts and again when the passenger moves, drawn in the passenger's car or the one either side, and the
++// host's words as it reaches them. Nothing allocated in a frame but on a new plan.
++import type { Page } from './page.ts';
++import type { Journey } from '../sim/journey.ts';
++import { planTrolley, trolleyAt, type TrolleyPlan, type TrolleyPose } from '../sim/trolley.ts';
++import { TrolleyView } from '../render/people/trolley.ts';
++
++export function trolleyOnBoard(pg: Page): (real: number) => void {
++  let of: Journey | null = null, rev = -1, plan: TrolleyPlan | null = null, view: TrolleyView | null = null, asked = -Infinity;
++  const pose: TrolleyPose = { visible: false, car: 0, u: 0, v: 0, dir: 1, moving: false };
++  return real => {
++    const j = pg.j;
++    if (j !== of || j.revision !== rev) {
++      if (j !== of) { view?.dispose(); view = null; asked = -Infinity; }
++      of = j; rev = j.revision; plan = planTrolley(j);
++    }
++    if (!plan) { if (view) { view.dispose(); view = null; } return; }
++    trolleyAt(j, plan, pg.T, pose);
++    const near = pose.visible && pg.snap.pax.where === 'train' && Math.abs(pose.car - j.carAt(pg.T)) <= 1;
++    if (near && !view) view = new TrolleyView(j.leg.service.operator, j.unit.floor);
++    view?.update(pose, near ? pg.train?.cars[pose.car]?.group ?? null : null, j.unit.floor, real, pg.camera.position);
++    if (plan.tAsk !== null && asked !== plan.tAsk && pg.started && pg.T >= plan.tAsk && pg.T < plan.tAsk + 6) {
++      asked = plan.tAsk; pg.walkSaid = { text: '“Anything from the trolley?”', until: performance.now() + 5000 };
++    }
++  };
++}
+diff --git a/src/page/walk-train.ts b/src/page/walk-train.ts
+index 902a010..4bc1f18 100644
+--- a/src/page/walk-train.ts
++++ b/src/page/walk-train.ts
+@@ -70,12 +70,12 @@ export function standOrSit(pg: Page): void {
+   }
+ }
+ 
+-/** The formation strip's car: walk to the aisle by the middle of car k of their unit (they choose a seat there with a
++/** The formation strip's car: walk to its café's counter, or the aisle by the middle, of car k of their unit (they choose a seat there with a
+  *  tap). */
+ export function walkToCar(pg: Page, k: number): void {
+   const j = pg.j;
+   if (!pg.onRail() || pg.snap.pax.where !== 'train' || !j.canMove(pg.T) || k === j.carAt(pg.T)) return;
+-  const mid = j.spotsIn(k).filter(s => !s.end && Math.abs(s.v - j.unit.aisleV) < 1e-6).sort((a, b) => Math.abs(a.u) - Math.abs(b.u))[0];
++  const mid = j.spotsIn(k).find(s => s.cafe) ?? j.spotsIn(k).filter(s => !s.end && Math.abs(s.v - j.unit.aisleV) < 1e-6).sort((a, b) => Math.abs(a.u) - Math.abs(b.u))[0];
+   if (mid) go(pg, { car: k, spot: mid.id });
+ }
+ /** The strip's ends: walk to the cab door's window at the rear (-1) or the front (1) of the train. */
+diff --git a/src/render/people/trolley.ts b/src/render/people/trolley.ts
+new file mode 100644
+index 0000000..0e449e4
+--- /dev/null
++++ b/src/render/people/trolley.ts
+@@ -0,0 +1,56 @@
++// The refreshment trolley, drawn: a steel trolley as wide as the aisle lets it be, its drawers at the ends, an urn, cups,
++// bottles and snacks on top, and the host behind it in the operator's uniform (GuardView), where the sim's plan says
++// (src/sim/trolley.ts). One draw for the trolley and the host's three, only while it's in a car near the passenger's. A
++// stand-in from memory of such trolleys. Nothing here changes the journey.
++import * as THREE from 'three';
++import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
++import { mapColor } from '../palette.ts';
++import { soften } from '../materials.ts';
++import type { TrolleyPose } from '../../sim/trolley.ts';
++import type { GuardPose } from '../../sim/guard.ts';
++import { GuardView } from './guard.ts';
++
++const BEHIND = 0.72;   // m from the trolley's middle to the host's
++export class TrolleyView {
++  readonly group = new THREE.Group();
++  private geo: THREE.BufferGeometry; private mat = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.45, 0.45);
++  private host: GuardView; private hp: GuardPose = { visible: false, u: 0, v: 0, yaw: 0, walking: false, phase: 'going' };
++
++  constructor(operator: string, floor: number) {
++    const parts: THREE.BufferGeometry[] = [];
++    const add = (g: THREE.BufferGeometry, name: string, x: number, y: number, z: number) => {
++      const o = g.index ? g.toNonIndexed() : g, c = mapColor(name, '#9a9c9e'), n = o.attributes.position!.count, col = new Float32Array(n * 3);
++      for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
++      o.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.deleteAttribute('uv'); o.translate(x, y, z); parts.push(o);
++    };
++    const box = (w: number, h: number, d: number, name: string, x: number, y: number, z: number) => add(new THREE.BoxGeometry(w, h, d), name, x, y, z);
++    const can = (r: number, h: number, name: string, x: number, y: number, z: number) => add(new THREE.CylinderGeometry(r * 0.9, r, h, 8), name, x, y + h / 2, z);
++    box(0.78, 0.82, 0.34, 'cafe-metal', 0, 0.52, 0); box(0.8, 0.03, 0.36, 'cafe-top', 0, 0.945, 0);
++    for (const s of [-1, 1]) {
++      for (let i = 0; i < 4; i++) { box(0.012, 0.165, 0.29, 'cafe-white', s * 0.394, 0.21 + i * 0.19, 0); box(0.016, 0.02, 0.12, 'cafe-machine', s * 0.401, 0.26 + i * 0.19, 0); }
++      for (const z of [-0.13, 0.13]) add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10).rotateX(Math.PI / 2), 'cafe-machine', s * 0.3, 0.05, z);
++      box(0.02, 0.02, 0.34, 'cafe-machine', s * 0.44, 0.98, 0); for (const z of [-0.16, 0.16]) box(0.06, 0.02, 0.02, 'cafe-machine', s * 0.415, 0.97, z);
++    }
++    can(0.1, 0.3, 'cafe-metal', -0.26, 0.96, 0.03); can(0.03, 0.05, 'cafe-machine', -0.26, 1.26, 0.03);
++    for (const [x, z] of [[-0.08, -0.1], [-0.08, 0], [0, -0.1]] as const) can(0.036, 0.19, 'cafe-white', x, 0.96, z);
++    ['a', 'c', 'd', 'b', 'a', 'c'].forEach((k, i) => can(0.032, i % 2 ? 0.2 : 0.13, `cafe-stock-${k}`, 0.1 + (i % 3) * 0.08, 0.96, i < 3 ? -0.1 : -0.02));
++    box(0.26, 0.09, 0.12, 'cafe-stock-b', 0.2, 1.005, 0.1); box(0.2, 0.05, 0.09, 'cafe-stock-a', 0.2, 1.07, 0.1);
++    this.geo = mergeGeometries(parts)!; parts.forEach(p => p.dispose());
++    const m = new THREE.Mesh(this.geo, this.mat); m.name = 'trolley'; this.group.add(m); this.group.name = 'trolley'; this.group.position.y = floor;
++    this.host = new GuardView(operator, floor); this.host.group.name = 'trolley-host'; this.group.visible = false;
++  }
++
++  /** Put it where the sim says, in its car (null: not in one near enough to draw); `real` s for the host's stride. The
++   *  host is out of the way (not drawn) with the camera walking through where they are. */
++  update(p: TrolleyPose, car: THREE.Object3D | null, floor: number, real: number, cam: THREE.Vector3): void {
++    const on = p.visible && !!car; this.group.visible = on; this.host.group.visible = on; if (!on || !car) return;
++    if (this.group.parent !== car) { car.add(this.group); car.add(this.host.group); }
++    this.group.position.set(p.u, floor, p.v);
++    const h = this.hp; h.visible = true; h.u = p.u - p.dir * BEHIND; h.v = p.v; h.yaw = p.dir > 0 ? 0 : Math.PI; h.walking = p.moving; this.host.update(h, floor, real);
++    this.group.visible = !near(this.group, cam, 0.6); this.host.group.visible = !near(this.host.group, cam, 0.5);
++  }
++  dispose(): void { this.geo.dispose(); this.mat.dispose(); this.group.removeFromParent(); this.host.dispose(); }
++}
++const V = new THREE.Vector3();
++const near = (g: THREE.Object3D, cam: THREE.Vector3, r: number): boolean => { V.copy(cam).applyMatrix4(M.copy(g.parent!.matrixWorld).invert()); return Math.hypot(V.x - g.position.x, V.z - g.position.z) < r && V.y - g.position.y < 2.4; };
++const M = new THREE.Matrix4();
+diff --git a/src/render/traffic/train.ts b/src/render/traffic/train.ts
+index 704ffed..1a482c2 100644
+--- a/src/render/traffic/train.ts
++++ b/src/render/traffic/train.ts
+@@ -286,58 +286,114 @@ function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number, car
+  *  geometry only where their places are the same: '' for a car with none. */
+ export const aboardKey = (spec: UnitSpec, k: number): string => { const ps = placesIn(spec.aboard, k).filter(p => p.kind !== 'quiet'); return ps.length ? JSON.stringify(ps.map(p => [p.kind, p.from, p.to])) : ''; };
+ 
+-/** Car k's places on board by rule (UnitSpec.aboard; src/data/aboard.json): a café's counter along the right of the
+- *  aisle with its top and the till, the back unit against the side behind it with the fridge lit behind its glass, the
+- *  coffee machine and shelves, the board over it, a ledge to lean at across the aisle; a galley closed off by a wall
+- *  across the car with its door. Drawn the same over a model's inside (aboardGeometry) and in the procedural train's. */
++/** A bottle or can, 1 m tall and 1 m across, for scaling. */
++const bottle = new THREE.CylinderGeometry(0.42, 0.5, 1, 6).toNonIndexed();
++/** An upright band along a line of points (x, z), y0 to y1, facing out (to the left of the way they run) or in, its
++ *  normals smooth round a curve; and a level one between two such lines. */
++function band(g: Geo, pts: [number, number][], y0: number, y1: number, c: C, out = 1): void {
++  const nAt = (i: number): number[] => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [out * dz / L, 0, -out * dx / L]; };
++  for (let i = 0; i + 1 < pts.length; i++) {
++    const [ax, az] = pts[i]!, [bx, bz] = pts[i + 1]!, na = nAt(i), nb = nAt(i + 1);
++    g.tri([ax, y0, az], [bx, y0, bz], [bx, y1, bz], na, nb, nb, c); g.tri([ax, y0, az], [bx, y1, bz], [ax, y1, az], na, nb, na, c);
++  }
++}
++function level(g: Geo, p: [number, number][], q: [number, number][], y: number, c: C, up = 1): void {
++  const n = [0, up, 0];
++  for (let i = 0; i + 1 < p.length; i++) {
++    const a = [p[i]![0], y, p[i]![1]], b = [p[i + 1]![0], y, p[i + 1]![1]], d = [q[i]![0], y, q[i]![1]], e = [q[i + 1]![0], y, q[i + 1]![1]];
++    g.tri(a, b, e, n, n, n, c); g.tri(a, e, d, n, n, n, c);
++  }
++}
++
++/** Car k's places on board by rule (UnitSpec.aboard; src/data/aboard.json): a café's kiosk along the right of the aisle,
++ *  its counter square or rounded at the ends, with what the family's look gives it (CafeLook: a chiller case, shelves or
++ *  the windows behind, a canopy, screens, the walls' lower panels), and places to stand or sit at beside it; a galley closed off by a
++ *  wall across the car with its door. Drawn the same over a model's inside (aboardGeometry) and in the procedural
++ *  train's. */
+ function aboardInto(g: Geo, spec: UnitSpec, k: number): void {
+   const fl = spec.floor, iw = spec.inW, av = spec.aisleV, top = fl + spec.cantIn - 0.05;
+-  const c = (n: string, fb: string) => mapColor(n, fb);
++  const c = (n: string, fb = '#8f8c86') => mapColor(n, fb);
+   for (const p of placesIn(spec.aboard, k)) {
+     if (p.kind === 'cafe') {
+       const a = p.from + 0.35, b = p.to - 0.35; if (b - a < 1) continue;
+-      const back = c('cafe-back', '#3a3f46'), topC = c('cafe-top', '#d9d4cb'), trimC = c('cabin-trim', '#8f8c86'), zw = iw - 0.04, zb = zw - 0.46;
+-      // the counter in the stretch's middle, and the side behind it a metre past each end (its windows closed by the back
+-      // wall), the rest of the stretch room to stand, with a ledge to lean at under the windows either side
+-      const half = Math.min(1.3, (b - a) / 2 - 0.2), m = (a + b) / 2, ka = Math.max(a, m - half - 1), kb = Math.min(b, m + half + 1);
++      const look = p.look ?? {}, front = c(look.front ?? 'cafe-white'), topC = c(look.top ?? 'cafe-top'), back = c(look.back ?? 'cafe-back'), metal = c('cafe-metal'), dark = c('cafe-machine');
++      const zw = iw - 0.04, z0 = av + 0.4, half = Math.min(1.9, (b - a) / 2 - 0.2), m = (a + b) / 2, x0 = m - half, x1 = m + half;
+       // (as tall as the deck allows: a double-deck car's upper deck is low under its roof)
+-      const H = Math.min(top - 0.1, fl + 2.08) - fl, ys = [Math.max(1.1, Math.min(1.34, H - 0.55)), Math.min(1.66, H - 0.25)];
+-      g.box(ka, kb, fl, fl + H, zw - 0.06, zw + 0.02, back);
+-      g.box(ka, kb, fl, fl + 0.9, zb, zw - 0.06, back);
+-      g.box(ka, kb, fl + 0.9, fl + 0.94, zb - 0.03, zw - 0.06, topC);
+-      // the coffee machine on the worktop, the shelves over it stocked (bottles, cans and packets in rows, their colours
+-      // by turns along the shelf), the fridge lit behind its glass at the far end, the board at the top where there's room
+-      const fa = kb - 0.85;
+-      g.box(ka + 0.2, ka + 0.65, fl + 0.94, fl + 1.5, zb + 0.04, zw - 0.08, c('cafe-machine', '#26282c'));
+-      const stock = ['cafe-stock-a', 'cafe-stock-b', 'cafe-stock-c', 'cafe-stock-d'].map(n => c(n, '#c8463c'));
+-      for (const y of ys) {
+-        g.box(ka + 0.8, fa - 0.05, fl + y, fl + y + 0.03, zw - 0.32, zw - 0.06, topC);
+-        for (let x = ka + 0.86, i = 0; x < fa - 0.12; x += 0.08, i++) g.box(x, x + 0.06, fl + y + 0.03, fl + y + 0.03 + (i % 5 < 2 ? 0.17 : 0.11), zw - 0.22, zw - 0.13, stock[Math.floor(i / 6) % 4]!);
++      const H = Math.min(top - 0.1, fl + 2.08) - fl, stock = ['cafe-stock-a', 'cafe-stock-b', 'cafe-stock-c', 'cafe-stock-d'].map(n => c(n));
++      const goods = (xa: number, xb: number, y: number, z: number, h: number) => { for (let x = xa + 0.05, i = 0; x < xb - 0.03; x += 0.085, i++) { const t = h * (i % 5 < 3 ? 1 : 0.68); g.addGeom(bottle, stock[Math.floor(i / 3) % 4]!, new THREE.Matrix4().makeScale(0.065, t, 0.065).setPosition(x, y + t / 2, z)); } };
++      // the counter's outline (x, z) from the side, round its end, along the aisle and back; and the same `d` inside it
++      const outline = (d: number): [number, number][] => {
++        const xa = x0 + d, xb = x1 - d, zf = z0 + d; if (!look.round) return [[xa, zw], [xa, zf], [xa, zf], [xb, zf], [xb, zf], [xb, zw]];
++        const rx = Math.min(0.85, half * 0.6) - d * 0.5, rz = zw - zf, N = 9, pts: [number, number][] = [];
++        for (let i = 0; i <= N; i++) { const t = i / N * Math.PI / 2; pts.push([xa + rx - rx * Math.cos(t), zw - rz * Math.sin(t)]); }
++        for (let i = N; i >= 0; i--) { const t = i / N * Math.PI / 2; pts.push([xb - rx + rx * Math.cos(t), zw - rz * Math.sin(t)]); }
++        return pts;
++      };
++      const O = outline(0), lip = outline(-0.03), In = outline(0.36), kick = outline(0.05);
++      band(g, kick, fl, fl + 0.09, metal); band(g, O, fl + 0.09, fl + 0.98, front); band(g, In, fl, fl + 0.98, back, -1);
++      level(g, lip, O, fl + 0.98, front, -1); band(g, lip, fl + 0.98, fl + 1.02, topC); level(g, lip, In, fl + 1.02, topC);
++      // the worktop along the side behind it, the coffee machine and the till
++      g.box(x0 + 0.42, x1 - 0.42, fl, fl + 0.9, zw - 0.34, zw - 0.02, back); g.box(x0 + 0.42, x1 - 0.42, fl + 0.9, fl + 0.93, zw - 0.36, zw - 0.02, metal);
++      g.box(m - 0.75, m - 0.25, fl + 0.93, fl + 1.33, zw - 0.33, zw - 0.05, metal); g.box(m - 0.7, m - 0.3, fl + 1.0, fl + 1.2, zw - 0.335, zw - 0.33, dark);
++      g.box(m + 0.02, m + 0.2, fl + 1.02, fl + 1.2, z0 + 0.14, z0 + 0.17, dark, 0.1, m, fl + 1.02);
++      if (!look.windows) {
++        // (closed behind: a wall over the car's windows, two shelves of glasses and bottles with a light under each)
++        g.box(x0 + 0.3, x1 - 0.3, fl + 0.93, fl + H, zw - 0.05, zw + 0.02, back);
++        for (const y of [Math.max(1.4, Math.min(1.42, H - 0.5)), H - 0.3]) if (y > 1.38) { g.box(m - 0.1, x1 - 0.45, fl + y, fl + y + 0.02, zw - 0.24, zw - 0.05, metal); g.box(m - 0.1, x1 - 0.45, fl + y - 0.02, fl + y, zw - 0.08, zw - 0.05, c('cafe-fridge')); goods(m - 0.1, x1 - 0.45, fl + y + 0.02, zw - 0.15, 0.17); }
+       }
+-      g.box(fa, kb, fl, fl + Math.min(1.9, H), zb - 0.04, zw - 0.06, back);
+-      g.box(fa + 0.06, kb - 0.06, fl + 0.1, fl + Math.min(1.82, H - 0.08), zb - 0.05, zb - 0.04, c('cafe-fridge', '#e6f0f2'));
+-      if (H > 1.9) g.box(ka + 0.3, kb - 0.3, fl + H - 0.22, fl + H - 0.02, zw - 0.1, zw - 0.065, c('cafe-board', '#1f2226'));
+-      // the counter, in front of the staff's way along the worktop: its top and kick, the card reader
+-      const z0 = av + 0.4, z1 = Math.max(z0 + 0.25, zb - 0.32);
+-      g.box(m - half, m + half, fl + 0.06, fl + 0.98, z0 + 0.03, z1, c('cafe-counter', '#5b4a3c'));
+-      g.box(m - half, m + half, fl, fl + 0.06, z0 + 0.06, z1, c('cabin-rubber', '#2a2c30'));
+-      g.box(m - half - 0.03, m + half + 0.03, fl + 0.98, fl + 1.02, z0, z1 + 0.02, topC);
+-      g.box(m + half - 0.42, m + half - 0.2, fl + 1.02, fl + 1.12, z1 - 0.2, z1 - 0.04, c('cafe-machine', '#26282c'));
+-      // the ledges, on their brackets: along the left, and along the right past the counter's side
+-      const ledge = (x0: number, x1: number, s: number) => {
+-        if (x1 - x0 < 0.8) return;
+-        const za = s * (iw - 0.04), zc = s * (iw - 0.34);
+-        g.box(x0, x1, fl + 1.04, fl + 1.08, Math.min(za, zc), Math.max(za, zc), topC);
+-        for (let x = x0 + 0.3; x < x1 - 0.2; x += 1.2) g.box(x - 0.02, x + 0.02, fl + 0.86, fl + 1.04, Math.min(za, s * (iw - 0.3)), Math.max(za, s * (iw - 0.3)), trimC);
++      if (look.case) {
++        // the chiller case on the counter's end: dark ends, two lit shelves of sandwiches and drinks, the top over them
++        const xa = x1 - 1.25, xb = x1 + 0.05, zf = z0 - 0.07, zb = z0 + 0.52, ht = Math.min(1.24, H - 0.1);
++        for (const x of [xa, xb]) g.addGeom(rounded(zb - zf, ht, 0.05, 0.1), dark, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(x, fl + ht / 2, (zf + zb) / 2));
++        g.box(xa, xb, fl + 0.06, fl + 0.5, zf + 0.02, z0, metal); g.box(xa, xb, fl + 0.5, fl + 1.03, zf + 0.03, z0, c('cafe-fridge'));
++        g.box(xa, xb, fl + 1.02, fl + ht, zb - 0.03, zb - 0.01, dark); g.box(xa - 0.03, xb + 0.03, fl + ht, fl + ht + 0.035, z0 + 0.12, zb + 0.02, topC);
++        g.box(xa, xb, fl + ht - 0.02, fl + ht + 0.02, z0 + 0.06, z0 + 0.12, metal);
++        g.box(xa, xb, fl + 0.76, fl + 0.775, zf + 0.005, z0, metal); goods(xa + 0.05, xb - 0.05, fl + 0.52, zf + 0.03, 0.2); goods(xa + 0.05, xb - 0.05, fl + 0.78, zf + 0.03, 0.16);
++        goods(xa + 0.05, xb - 0.05, fl + 1.02, z0 + 0.2, 0.13);
++      }
++      if (look.canopy) {
++        // closed to the roof at its rounded ends, and a deep metal band over the counter
++        const n = O.length, e = Math.round(n * 0.32);
++        for (const part of [O.slice(0, e), O.slice(n - e)]) { band(g, part, fl + 0.98, fl + H, front); band(g, part, fl + 0.98, fl + H, front, -1); }
++        band(g, O, fl + H - 0.3, fl + H, metal); band(g, In, fl + H - 0.3, fl + H, metal, -1); level(g, O, In, fl + H - 0.3, c('cafe-fridge'), -1);
++      }
++      if (look.screens) for (const x of [m - 0.62, m + 0.02]) {
++        // the twin screens high on the side over the counter
++        const y = fl + Math.min(1.62, H - 0.42); g.box(x, x + 0.6, y, y + 0.36, zw - 0.09, zw, metal); g.box(x + 0.035, x + 0.565, y + 0.035, y + 0.325, zw - 0.095, zw - 0.09, c('cafe-screen')); g.box(x + 0.08, x + 0.3, y + 0.13, y + 0.2, zw - 0.097, zw - 0.095, c('cafe-fridge'));
++      }
++      if (look.panel) for (const s of [-1, 1]) g.box(p.from + 0.1, p.to - 0.1, fl + 0.06, fl + 0.72, s > 0 ? iw - 0.05 : -iw + 0.01, s > 0 ? iw - 0.01 : -iw + 0.05, c(look.panel));
++      // beside it, along the left and past the counter's ends on the right: a ledge to lean at; or a table standing out
++      // from the side on its post, rounded at the end; or tub seats facing across tables
++      const ledge = (xa: number, xb: number, s: number) => {
++        if (xb - xa < 0.7) return; const z = (d: number) => s * (iw - d);
++        g.box(xa, xb, fl + 1.02, fl + 1.05, Math.min(z(0.02), z(0.3)), Math.max(z(0.02), z(0.3)), c('cafe-top'));
++        for (let x = xa + 0.25; x < xb; x += 1.4) g.box(x - 0.015, x + 0.015, fl + 0.88, fl + 1.02, Math.min(z(0.02), z(0.22)), Math.max(z(0.02), z(0.22)), metal);
++      };
++      const table = (x: number, len: number) => {
++        const zi = -iw + 0.02, w = Math.min(0.62, iw + av - 0.36), N = 8, edge: [number, number][] = [[x - len / 2, zi]], mid: [number, number][] = [[x - len / 2, zi]];
++        for (let i = 0; i <= N; i++) { const t = Math.PI * (1 - i / N); edge.push([x + len / 2 * Math.cos(t) * (0.8 + 0.2 * Math.abs(Math.cos(t))), zi + w * (0.45 + 0.55 * Math.sin(t))]); mid.push([edge[i + 1]![0], zi]); }
++        edge.push([x + len / 2, zi]); mid.push([x + len / 2, zi]);
++        band(g, edge, fl + 1.0, fl + 1.04, c('cafe-top'), -1); level(g, edge, mid, fl + 1.04, c('cafe-top')); level(g, edge, mid, fl + 1.0, c('cafe-top'), -1);
++        g.addGeom(bottle, metal, new THREE.Matrix4().makeScale(0.09, 1.0, 0.09).setPosition(x, fl + 0.5, zi + w * 0.6));
++      };
++      const booth = (x: number) => {
++        const w = Math.min(0.66, iw + av - 0.36), z = -iw + 0.03 + w / 2, seat = c('cafe-seat');
++        for (const s of [-1, 1]) { g.addGeom(rounded(0.5, 0.42, w, 0.05), seat, placed(x + s * 0.6, fl + 0.22, z)); g.addGeom(rounded(0.14, 0.85, w, 0.06), seat, placed(x + s * 0.84, fl + 0.5, z)); }
++        g.addGeom(rounded(0.55, 0.035, w - 0.06, 0.015), c('cafe-top'), placed(x, fl + 0.74, z)); g.box(x - 0.03, x + 0.03, fl, fl + 0.72, z - 0.03, z + 0.03, metal);
+       };
+-      ledge(a + 0.3, b - 0.3, -1); ledge(a + 0.3, ka - 0.2, 1); ledge(kb + 0.2, b - 0.3, 1);
++      if (look.stand === 'seats') { const n = Math.floor((b - a) / 1.84); for (let i = 0; i < n; i++) booth((a + b) / 2 + (i - (n - 1) / 2) * 1.84); }
++      else if (look.stand === 'table') { for (const x of [(a + x0) / 2, (x1 + b) / 2]) if (x1 + 1.2 < b) table(x, Math.min(1.9, b - x1 - 0.2)); }
++      else { ledge(a + 0.2, m - 0.65, -1); ledge(m + 0.65, b - 0.2, -1);
++        // (the drawers across the aisle from the counter)
++        g.addGeom(rounded(1.1, 0.95, 0.3, 0.04), front, placed(m, fl + 0.48, -iw + 0.18)); for (const y of [0.32, 0.6]) g.box(m - 0.5, m + 0.5, fl + y, fl + y + 0.012, -iw + 0.33, -iw + 0.335, dark); }
++      ledge(a + 0.2, x0 - 0.25, 1); ledge(x1 + 0.25, b - 0.2, 1);
+     } else if (p.kind === 'galley') {
+       // closed off by a wall across the car at its inner end, the door in it by the aisle
+       const x = Math.abs(p.from) > Math.abs(p.to) ? p.to : p.from, s = x === p.to ? 1 : -1;
+       const wall = c('galley-wall', '#c9c2b4'), d0 = av - 0.42, d1 = av + 0.42;
+       g.box(x - 0.04, x + 0.04, fl, top, -iw, d0, wall); g.box(x - 0.04, x + 0.04, fl, top, d1, iw, wall);
+       g.box(x - 0.04, x + 0.04, fl + 2.02, top, d0, d1, wall);
+-      g.box(x - 0.03, x + 0.03, fl, fl + 2.02, d0, d1, c('cafe-back', '#3a3f46'));
++      g.box(x - 0.03, x + 0.03, fl, fl + 2.02, d0, d1, c('cafe-back'));
+       g.box(x - s * 0.06, x - s * 0.03, fl + 1.0, fl + 1.12, d1 - 0.12, d1 - 0.06, c('cabin-trim', '#8f8c86'));   // the handle
+     }
+   }
+diff --git a/src/sim/aboard.ts b/src/sim/aboard.ts
+index 67f9500..7f3bdfb 100644
+--- a/src/sim/aboard.ts
++++ b/src/sim/aboard.ts
+@@ -5,24 +5,34 @@
+ import DATA from '../data/aboard.json';
+ 
+ export type PlaceKind = 'first' | 'cafe' | 'galley' | 'quiet';
++/** How a café looks, from the family's data (src/data/aboard.json, `looks`): its counter's front and top, the unit
++ *  behind and the walls' lower panels (colour tokens, --map-<name>), its ends rounded, a chiller case on the counter,
++ *  the car's windows behind it rather than shelves, a canopy over it, screens on the side; and what there is beside it: a
++ *  ledge to lean at (unless given), a rounded table standing out from the side, or tub seats at tables. */
++export interface CafeLook { front?: string; top?: string; back?: string; panel?: string; round?: boolean; case?: boolean; windows?: boolean; canopy?: boolean; screens?: boolean; stand?: 'table' | 'seats' }
+ /** A place on board in car k (0 the rear): its kind, and its stretch along the car from the car's middle, m (the whole
+  *  car's length where it's the car); a café's name where the family gives one ("Shop", "Bordbistro", "Bar"). */
+-export interface OnBoard { car: number; kind: PlaceKind; from: number; to: number; name?: string }
++export interface OnBoard { car: number; kind: PlaceKind; from: number; to: number; name?: string; look?: CafeLook }
+ 
+-interface PlaceIn { kind: PlaceKind; car?: string | number; cars?: (string | number)[]; from?: number; to?: number; name?: string; deck?: 0 | 1 }
+-interface FamilyIn { re: string; cars: number; names: string[]; leads?: string[]; places: PlaceIn[] }
++interface PlaceIn { kind: PlaceKind; car?: string | number; cars?: (string | number)[]; from?: number; to?: number; name?: string; deck?: 0 | 1; look?: string }
++interface FamilyIn { re: string; cars?: number; names?: string[]; leads?: string[]; places: PlaceIn[]; trolley?: boolean }
+ interface RuleIn { kinds: string[]; minCars: number; places: PlaceIn[] }
+-const FAMILIES = DATA.families as FamilyIn[], RULES = DATA.rules as RuleIn[];
++const FAMILIES = DATA.families as FamilyIn[], RULES = DATA.rules as RuleIn[], LOOKS = DATA.looks as unknown as Record<string, CafeLook>;
+ 
+ /** What a train's places come from: its unit's name, its kind of service, its cars, their length, the deck the
+  *  passenger rides (a double-deck car's places on the other deck aren't this spec's), and the board's names for where
+  *  it's going and where it came from. */
+ export interface AboardIn { unit: string; kind: string; cars: number; car: number; deck: 0 | 1; headsign?: string; origin?: string }
+ 
++/** Its family: by its unit's name, and its length where the family gives one. */
++const familyOf = (t: { unit: string; cars: number }): FamilyIn | undefined => FAMILIES.find(f => (f.cars ?? t.cars) === t.cars && new RegExp(f.re, 'i').test(t.unit));
++/** Whether a trolley comes through a train of this family (src/sim/trolley.ts). */
++export const hasTrolley = (unit: string, cars: number): boolean => !!familyOf({ unit, cars })?.trolley;
++
+ /** The places on board of a train, car by car (src/data/aboard.json): its family's, matched by name and length, else
+  *  the rule for its kind and length; none where neither has any. */
+ export function aboardFor(t: AboardIn): OnBoard[] {
+-  const fam = FAMILIES.find(f => f.cars === t.cars && new RegExp(f.re, 'i').test(t.unit));
++  const fam = familyOf(t);
+   const rule = fam ? null : RULES.find(r => r.kinds.includes(t.kind) && t.cars >= r.minCars);
+   const places = fam?.places ?? rule?.places;
+   if (!places) return [];
+@@ -30,7 +40,7 @@ export function aboardFor(t: AboardIn): OnBoard[] {
+   const leads = fam?.leads ?? [], trails = !!t.origin && leads.includes(t.origin) && !(t.headsign && leads.includes(t.headsign));
+   const first = (i: number) => trails ? i : t.cars - 1 - i;   // the list's ith car, as the sim counts (0 the rear)
+   const index = (c: string | number): number => {
+-    if (fam && typeof c === 'string') return fam.names.indexOf(c);
++    if (fam?.names && typeof c === 'string') return fam.names.indexOf(c);
+     if (c === 'mid') return Math.floor(t.cars / 2);
+     const n = Number(c); return n < 0 ? t.cars + n : n;
+   };
+@@ -42,7 +52,7 @@ export function aboardFor(t: AboardIn): OnBoard[] {
+       // (the share from the car's end nearer the list's first car: its +u end where that car is the front)
+       const a = p.from ?? 0, b = p.to ?? 1, h = t.car / 2, s = trails ? 1 : -1;
+       const u0 = s * (a * t.car - h), u1 = s * (b * t.car - h);
+-      out.push({ car: first(i), kind: p.kind, from: Math.min(u0, u1), to: Math.max(u0, u1), ...(p.name ? { name: p.name } : {}) });
++      out.push({ car: first(i), kind: p.kind, from: Math.min(u0, u1), to: Math.max(u0, u1), ...(p.name ? { name: p.name } : {}), ...(p.look && LOOKS[p.look] ? { look: LOOKS[p.look]! } : {}) });
+     }
+   }
+   return out;
+@@ -55,3 +65,13 @@ export const placesIn = (all: readonly OnBoard[] | undefined, k: number, kind?:
+ /** The place of a kind at u along car k (from its middle), if any. */
+ export const placeAt = (all: readonly OnBoard[] | undefined, k: number, u: number, kind: PlaceKind): OnBoard | undefined =>
+   (all ?? []).find(p => p.car === k && p.kind === kind && u >= p.from && u <= p.to);
++
++const NAMES: Record<string, string> = { first: 'first class', cafe: 'the café', quiet: 'the quiet coach' };
++const marked = new WeakMap<object, { car: number; kind: 'first' | 'cafe' | 'quiet'; name: string }[]>();
++/** What the formation strip marks on a train's cars: first class, the café by its name, the quiet coach (the same list
++ *  each time for a unit). */
++export function marksOf(unit: { aboard?: OnBoard[] }): { car: number; kind: 'first' | 'cafe' | 'quiet'; name: string }[] {
++  let m = marked.get(unit);
++  if (!m) { m = (unit.aboard ?? []).flatMap(p => p.kind === 'galley' ? [] : [{ car: p.car, kind: p.kind, name: p.name ? `the ${p.name}` : NAMES[p.kind]! }]); marked.set(unit, m); }
++  return m;
++}
+diff --git a/src/sim/inside.ts b/src/sim/inside.ts
+index 665a5a6..3597c75 100644
+--- a/src/sim/inside.ts
++++ b/src/sim/inside.ts
+@@ -58,7 +58,9 @@ export function standSpots(unit: UnitSpec, car: number): Spot[] {
+   const us = [...new Set(seatsOf(unit, car).map(s => Math.round(s.u * 100) / 100))].sort((a, b) => a - b);
+   for (const u of us) if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV });
+   // at each café's counter, in the aisle in front of its middle (UnitSpec.aboard)
+-  for (const p of placesIn(unit.aboard, car, 'cafe')) { const u = (p.from + p.to) / 2; if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV, cafe: true }); }
++  for (const p of placesIn(unit.aboard, car, 'cafe')) { const u = (p.from + p.to) / 2; if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV, cafe: true });
++    // (and beside it, at the ledge or the tables past each end of the counter)
++    for (const w of [Math.max(lo, p.from + 0.9), Math.min(hi, p.to - 0.9)]) if (Math.abs(w - u) > 2) out.push({ car, id: out.length, u: w, v: unit.aisleV }); }
+   if (unit.cars > 1 && unit.cab > 0) {
+     if (car === 0 && cabOf(unit, car) === -1) out.push({ car, id: out.length, u: lo - CLEAR + 0.35, v: 0, end: -1 });
+     if (car === unit.cars - 1 && cabOf(unit, car) === 1) out.push({ car, id: out.length, u: hi + CLEAR - 0.35, v: 0, end: 1 });
+diff --git a/src/sim/trolley.ts b/src/sim/trolley.ts
+new file mode 100644
+index 0000000..92f8a72
+--- /dev/null
++++ b/src/sim/trolley.ts
+@@ -0,0 +1,72 @@
++// The refreshment trolley (Walk the train, slice 3): on a train whose family has one (src/data/aboard.json, `trolley`),
++// a host pushes it through the passenger's unit from one end to the other, stopping at rows to serve, after the guard
++// has been. It never pushes through someone in the aisle: with the passenger standing ahead it waits short of them till
++// they move. Pure and seeded from the journey's seed on its own stream, so it changes none of the journey's other draws;
++// where it is at t comes from the plan, so the view and a test agree. Plan it again when the passenger moves
++// (Journey.revision): what's past stays as it was.
++import { rand } from './random.ts';
++import { hasTrolley } from './aboard.ts';
++import { carMiddle, unitOfCar } from './units.ts';
++import { planGuard } from './guard.ts';
++import type { Journey } from './journey.ts';
++
++const PUSH = 0.55;          // m/s down the aisle
++const EVERY = 5.5;          // m between stops to serve, about
++const SHORT = 1.7;          // m it stops short of someone standing in the aisle (the host behind it, their arms out)
++const AFTER = 6;            // s it gives them to be on their way
++const SPARE = 25;           // s that must be left before the passenger stands to get off
++
++/** A key of the trolley's way: u along the train from its middle, m; `serving` while it stands there. */
++export interface TrolleyKey { t: number; u: number; serving: boolean }
++export interface TrolleyPlan { keys: TrolleyKey[]; dir: 1 | -1; v: number;
++  /** When it reaches the passenger, to ask them (null if it never does), and where it stops to: beside them. */
++  tAsk: number | null }
++export interface TrolleyPose { visible: boolean; car: number; u: number; v: number; dir: 1 | -1; moving: boolean }
++
++/** The trolley's way through the passenger's unit on this journey, or null: none on this train, or no time for one. */
++export function planTrolley(j: Journey): TrolleyPlan | null {
++  const U = j.unit; if (!hasTrolley(j.leg.service.unit ?? '', U.cars) || U.decks > 1 || U.rooms) return null;
++  const g = { rngState: ((j.seed ^ 0x2c1b3c6d) >>> 0) || 11 };
++  const dir: 1 | -1 = rand(g) < 0.5 ? 1 : -1, wait = 40 + rand(g) * 80, draws = Array.from({ length: 64 }, () => rand(g));
++  const mine = unitOfCar(U, j.carAt(j.tSeated)), cars = Array.from({ length: U.cars }, (_, k) => k).filter(k => unitOfCar(U, k) === mine);
++  const lo = carMiddle(U, cars[0]!) - U.car / 2 + U.cab + 1.6, hi = carMiddle(U, cars[cars.length - 1]!) + U.car / 2 - U.cab - 1.6;
++  // (after the guard, so the two never meet in the aisle)
++  const guard = planGuard(j), guardGone = guard ? guard.tReach + 50 + U.car / 0.9 + 20 : 0;
++  let t = Math.max((j.stops[0]?.dep ?? 0), j.tSeated, guardGone) + wait;
++  const seatU = (at: number): number => { const p = j.placeAt(at), here = 'seat' in p ? p.seat : p; return carMiddle(U, j.carAt(at)) + here.u; };
++  const end = dir > 0 ? hi : lo, last = j.tStand - SPARE, keys: TrolleyKey[] = [];
++  // it starts far enough back to be a car or so from the passenger, so a short ride sees it too
++  let u = dir > 0 ? Math.max(lo, seatU(t) - U.car * 1.3) : Math.min(hi, seatU(t) + U.car * 1.3), tAsk: number | null = null;
++  keys.push({ t, u, serving: false });
++  const put = (at: number, serving: boolean) => { t = at; keys.push({ t, u, serving }); };
++  for (let k = 0; t < last && (end - u) * dir > 0.5 && k < 400; k++) {
++    let to = u + dir * EVERY * (0.7 + 0.6 * draws[k % 64]!); if ((end - to) * dir < 0) to = end;
++    // the passenger's row on the way: it stops beside them first
++    const seated = 'seat' in j.placeAt(t), pu = seatU(t);
++    if (tAsk === null && seated && (pu - u) * dir > -0.2 && (to - pu) * dir >= 0) { to = pu; }
++    if (!seated && (pu - u) * dir > -0.5 && (to - pu) * dir > -SHORT) {
++      // someone in the aisle: up to a step short of them, and there till they've gone
++      const stop = pu - dir * SHORT; if ((stop - u) * dir > 0.05) { const T = t + Math.abs(stop - u) / PUSH; u = stop; put(T, true); }
++      if (tAsk === null) tAsk = t;
++      const next = j.moved.find(m => m.t > t); if (!next) { put(Math.max(t, last), true); break; }
++      put(next.t + AFTER, false); continue;
++    }
++    const T = t + Math.abs(to - u) / PUSH; if (T > last) break;
++    // (the passenger gets up while it's on its way: from where it is then, by where they're going)
++    const up = j.moved.find(m => m.t > t && m.t < T); if (up) { u += dir * (up.t - t) * PUSH; put(up.t, false); continue; }
++    const ask = tAsk === null && seated && Math.abs(to - pu) < 0.01;
++    u = to; put(T, true); if (ask) tAsk = t;
++    put(t + (ask ? 9 : 4 + draws[(k + 31) % 64]! * 9), false);
++  }
++  return keys.length > 2 ? { keys, dir, v: U.aisleV, tAsk } : null;
++}
++
++/** Where the trolley is at t, into `out`: the car it's in and u along it. */
++export function trolleyAt(j: Journey, p: TrolleyPlan, t: number, out: TrolleyPose): TrolleyPose {
++  const ks = p.keys, z = ks[ks.length - 1]!; out.dir = p.dir; out.v = p.v; out.visible = t >= ks[0]!.t && t < z.t;
++  let i = 0; while (i < ks.length - 2 && ks[i + 1]!.t <= t) i++;
++  const a = ks[i]!, b = ks[i + 1]!, f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1))), u = a.u + (b.u - a.u) * f;
++  out.moving = out.visible && Math.abs(b.u - a.u) > 0.01;
++  const U = j.unit; let k = Math.round(u / U.car + (U.cars - 1) / 2); k = Math.max(0, Math.min(U.cars - 1, k));
++  out.car = k; out.u = u - carMiddle(U, k); return out;
++}
+diff --git a/src/ui/dom.ts b/src/ui/dom.ts
+index 07a16c9..a9b7271 100644
+--- a/src/ui/dom.ts
++++ b/src/ui/dom.ts
+@@ -21,6 +21,7 @@ export function text(el: Element, s: string): void { if (el.textContent !== s) e
+ 
+ const svg = (body: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+ export const ICON = {
++  cup: svg('<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5Z"/><path d="M16 10.5h1.5a2.3 2.3 0 0 1 0 4.6H16"/><path d="M9 3.5v2.5M12.5 3.5v2.5"/>'),
+   ticket: svg('<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4Z"/><path d="M14 6.5v11" stroke-dasharray="1.6 2.2"/>'),
+   settings: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'),
+   skip: svg('<path d="M5 6l7 6-7 6Z" fill="currentColor" stroke="none"/><path d="M12 6l7 6-7 6Z" fill="currentColor" stroke="none"/>'),
+diff --git a/src/ui/hud.ts b/src/ui/hud.ts
+index 21b8944..1b0b40c 100644
+--- a/src/ui/hud.ts
++++ b/src/ui/hud.ts
+@@ -17,7 +17,7 @@ export interface HudInfo { snap: Snapshot;
+   stand?: { up: boolean; can: boolean } | null;
+   /** Walk the train, while standing: the train's cars by unit (from the rear), the car they're in, whether they can go
+    *  now, and whether each end has a cab door's window to walk to; null otherwise. */
+-  strip?: { units: number[]; here: number; can: boolean; ends: boolean } | null }
++  strip?: { units: number[]; here: number; can: boolean; ends: boolean; marks?: { car: number; kind: 'first' | 'cafe' | 'quiet'; name: string }[] } | null }
+ 
+ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void; stand?(): void; car?(k: number): void; end?(e: -1 | 1): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
+@@ -50,7 +50,7 @@ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void
+   const stripCars: HTMLButtonElement[] = [], stripEnds: HTMLButtonElement[] = [];
+   where.append(strip);
+   function drawStrip(st: NonNullable<HudInfo['strip']>): void {
+-    const key = st.units.join(',') + (st.ends ? 'e' : '');
++    const key = st.units.join(',') + (st.ends ? 'e' : '') + (st.marks ?? []).map(m => m.kind[0]! + m.car).join('');
+     if (key !== stripKey) {
+       stripKey = key; strip.replaceChildren(); stripCars.length = 0; stripEnds.length = 0;
+       const total = st.units.reduce((a, b) => a + b, 0);
+@@ -60,7 +60,7 @@ export function buildHud(on: { rate(r: Rate): void; night?(): void; skip(): void
+       st.units.forEach((n, ui) => {
+         const unit = h('span', { class: 'unit' });
+         for (let i = 0; i < n; i++, k++) {
+-          const car = k, b = h('button', { type: 'button', 'data-car': String(car), 'aria-label': `Walk to car ${car + 1} of ${total}`, onclick: () => on.car?.(car) }) as HTMLButtonElement;
++          const car = k, of = (kind: string) => (st.marks ?? []).find(m => m.car === car && m.kind === kind), mark = of('cafe') ?? of('first') ?? of('quiet'), b = h('button', { type: 'button', 'data-car': String(car), 'aria-label': `Walk to car ${car + 1} of ${total}${mark ? `, ${mark.name}` : ''}`, ...(mark ? { title: mark.name, 'data-mark': mark.kind, html: mark.kind === 'cafe' ? ICON.cup : mark.kind === 'first' ? '1' : 'Q' } : {}), onclick: () => on.car?.(car) }) as HTMLButtonElement;
+           stripCars.push(b); unit.append(b);
+         }
+         strip.append(unit); if (ui < st.units.length - 1) strip.append(h('span', { class: 'join', 'aria-hidden': 'true' }));
+diff --git a/src/ui/styles/ride.css b/src/ui/styles/ride.css
+index c231a33..092cf43 100644
+--- a/src/ui/styles/ride.css
++++ b/src/ui/styles/ride.css
+@@ -113,6 +113,8 @@ button{font:inherit;color:inherit}
+ .where .strip[hidden]{display:none}
+ .where .strip .unit{display:flex;flex:1;gap:2px;min-width:0}
+ .where .strip .unit button{flex:1;min-width:8px;min-height:var(--touch);padding:0;border:1px solid var(--panel-line);border-radius:var(--r-sm);background:var(--wash-2);cursor:pointer}
++.where .strip .unit button[data-mark]{overflow:hidden;font-size:var(--t-xs,11px);color:var(--soft)}
++.where .strip .unit button svg{display:block;width:100%;max-width:16px;margin:auto}
+ .where .strip .unit button[aria-current=true]{background:var(--accent);border-color:var(--accent)}
+ .where .strip .unit button:disabled{cursor:default}
+ .where .strip .unit button:disabled:not([aria-current=true]){opacity:.45}
+diff --git a/src/ui/styles/tokens.css b/src/ui/styles/tokens.css
+index c5bcec2..c34f6e5 100644
+--- a/src/ui/styles/tokens.css
++++ b/src/ui/styles/tokens.css
+@@ -87,10 +87,9 @@
+   --map-sleeper-body:#2c3c45; --map-sleeper-lower:#1f2b32; --map-sleeper-band:#b8975a; --map-sleeper-door:#2c3c45;
+   /* a sleeper's room (tools/models/mark-5-sleeper.py, from memory): white bedding, a tartan throw, a pale oak veneer, the mirror */
+   --map-berth-linen:#eeeae2; --map-berth-throw:#2f4a5a; --map-berth-veneer:#c8ab82; --map-berth-mirror:#9fb0b8; --map-berth-blind:#3d4a52;
+-  /* places on board (src/render/traffic/train.ts, aboardInto; by rule, from memory of such counters): the café's counter and
+-     its top, the back unit, the fridge lit behind its glass, the coffee machine, the board over it; first class's seats,
+-     dark leather with a pale headrest cover; the galley's wall */
+-  --map-cafe-counter:#5b4a3c; --map-cafe-top:#d9d4cb; --map-cafe-back:#4b5058; --map-cafe-fridge:#e6f0f2; --map-cafe-machine:#26282c; --map-cafe-board:#f1ede4; --map-cafe-stock-a:#a8544b; --map-cafe-stock-b:#c9a457; --map-cafe-stock-c:#557a9c; --map-cafe-stock-d:#6e8f60;
++  /* places on board (src/render/traffic/train.ts, aboardInto; the looks in src/data/aboard.json, from photographs): the
++     café's counters, tops, walls and stock; first class's seats, dark leather with a pale headrest cover; the galley's wall */
++  --map-cafe-white:#e8e6e1; --map-cafe-wood:#b98f62; --map-cafe-beech:#c2ab95; --map-cafe-top:#ece9e3; --map-cafe-back:#4b5058; --map-cafe-red:#9c2430; --map-cafe-panel:#1f4d6e; --map-cafe-seat:#c9c2b8; --map-cafe-metal:#9a9c9e; --map-cafe-screen:#16313a; --map-cafe-fridge:#f4f6f2; --map-cafe-machine:#26282c; --map-cafe-stock-a:#a8544b; --map-cafe-stock-b:#d8d2c2; --map-cafe-stock-c:#5d7f73; --map-cafe-stock-d:#8a5a3a;
+   --map-seat-first:#3d3f45; --map-seat-first-head:#e4e0d6; --map-galley-wall:#c9c2b4;
+   --map-grandcentral-body:#1c1c1e; --map-grandcentral-lower:#1c1c1e; --map-grandcentral-band:#ff6a00; --map-grandcentral-door:#1c1c1e;
+   --map-nir-body:#f0f0f0; --map-nir-lower:#1d3b8f; --map-nir-band:#00a1de; --map-nir-door:#1d3b8f;
+diff --git a/tools/golden.json b/tools/golden.json
+index d426df0..89fa095 100644
+--- a/tools/golden.json
++++ b/tools/golden.json
+@@ -97,8 +97,8 @@
+     { "id": "nightjet-innsbruck-seat-night", "area": "The Nightjet to Roma", "title": "From the seat at Innsbruck at night", "from": "munchen-hauptbahnhof", "to": "roma-termini", "run": "nightjet", "depart": "22:00", "when": "night", "at": { "near": [47.2632, 11.4006], "dt": 0 }, "camera": { "seat": [70, -2] } },
+     { "id": "nightjet-orvieto-dawn", "area": "The Nightjet to Roma", "title": "From the seat near Orvieto at dawn", "from": "munchen-hauptbahnhof", "to": "roma-termini", "run": "nightjet", "depart": "22:00", "when": "morning", "at": { "near": [42.72, 12.11], "dt": 0 }, "camera": { "seat": [70, 0] } },
+     { "id": "nightjet-orvieto-sunbeams", "area": "The Nightjet to Roma", "title": "Sunbeams through broken cloud past Orvieto in the morning", "from": "munchen-hauptbahnhof", "to": "roma-termini", "run": "nightjet", "depart": "22:00", "when": "night", "weather": "seeded", "seed": 21, "at": { "t": 30800 }, "camera": { "seat": [95, 6] } },
+-    { "id": "pendolino-shop", "area": "Places on board", "title": "The shop in coach C of the Pendolino, walked to from the seat", "from": "stockport", "to": "piccadilly", "run": "avanti", "when": "midday", "at": { "frac": 0.6 }, "camera": { "aboard": "cafe", "look": [50, -10] } },
+-    { "id": "ice-bordbistro", "area": "Places on board", "title": "The Bordbistro in car 10 of an ICE 4, walked to from the seat", "from": "koln-hauptbahnhof", "to": "frankfurt-main-hauptbahnhof", "run": "db-fernverkehr", "depart": "10:00", "when": "midday", "at": { "frac": 0.4 }, "camera": { "aboard": "cafe", "look": [30, -10] } },
++    { "id": "pendolino-shop", "area": "Places on board", "title": "The shop in coach C of the Pendolino, walked to from the seat", "from": "stockport", "to": "piccadilly", "run": "avanti", "when": "midday", "at": { "frac": 0.6 }, "camera": { "aboard": "cafe", "beside": 1, "look": [-68, -14] } },
++    { "id": "ice-bordbistro", "area": "Places on board", "title": "The Bordbistro in car 10 of an ICE 4, walked to from the seat", "from": "koln-hauptbahnhof", "to": "frankfurt-main-hauptbahnhof", "run": "db-fernverkehr", "depart": "10:00", "when": "midday", "at": { "frac": 0.4 }, "camera": { "aboard": "cafe", "beside": 1, "look": [-68, -14] } },
+     { "id": "tgv-bar", "area": "Places on board", "title": "The bar upstairs in car 4 of a TGV Duplex", "from": "beziers", "to": "agde", "run": "sncf-voyageurs", "depart": "07:15", "when": "midday", "at": { "frac": 0.4 }, "camera": { "aboard": "cafe" } }
+   ]
+ }
+diff --git a/tools/golden.mjs b/tools/golden.mjs
+index 8dca523..75c735d 100644
+--- a/tools/golden.mjs
++++ b/tools/golden.mjs
+@@ -150,7 +150,7 @@ async function renderAll(dir, results) {
+           // car can be walked to (Walk the train), so the moment's jump finds them standing at it
+           if (camera.aboard) {
+             j.jumpToEvent('board', 20);
+-            const p = j.onBoard().find(q => q.kind === camera.aboard), spot = p ? j.spots(p.car).find(s => s[camera.aboard]) : null;
++            const p = j.onBoard().find(q => q.kind === camera.aboard), spot = p ? j.spots(p.car).find(s => camera.beside ? !s[camera.aboard] && Math.abs(s.v) < 0.4 && (camera.beside > 0 ? s.u > (p.from + p.to) / 2 + 1 && s.u < p.to : s.u < (p.from + p.to) / 2 - 1 && s.u > p.from) : s[camera.aboard]) : null;
+             if (!p) return { found: false, t: j.t, duration: j.duration, aboard: 'none' };
+             aboard = { car: p.car, from: p.from, to: p.to, walked: !!spot && j.moveTo({ car: p.car, spot: spot.id }) };
+           }
+@@ -174,15 +174,15 @@ async function renderAll(dir, results) {
+         }, { at: v.at, camera: v.camera, run: v.run ?? null });
+         if (!placed.found) throw new Error(`its moment wasn't found (${JSON.stringify(v.at)}): no shot taken`);
+         await page.waitForTimeout(400);
+-        // at a place on board: walked there, facing across to it (the counter on the aisle's right; camera.look turns
+-        // from there); else, its car being one they can't walk to (a double-deck train's), a camera held in it, beside
++        // at a place on board: walked there (or beside it, past its +1 or -1 end: camera.beside), facing across to it (the
++        // counter on the aisle's right; camera.look turns from there); else, its car being one they can't walk to (a double-deck train's), a camera held in it, beside
+         // the passenger's car, along the place from near one end of it (a few frames first, so the cars are placed)
+         if (v.camera.aboard && placed.aboard) {
+           const a = placed.aboard, look = v.camera.look ?? [50, -10];
+           if (a.walked) await page.evaluate(l => { const j = window.__journey, p = j.snapshot().pax; j.look((-Math.PI / 2 - p.yaw) * 180 / Math.PI + l[0], l[1]); }, look);
+           else {
+             await page.evaluate(async () => { for (let i = 0; i < 10; i++) await new Promise(r => requestAnimationFrame(r)); });
+-            await page.evaluate(a => { const v = window.__view, span = a.to - a.from, u = (a.from + a.to) / 2; v.poseXYZ(v.carPoint(a.car, u + span * 0.35, 1.5, -0.3), v.carPoint(a.car, u - span * 0.15, 0.95, 0.55)); }, a);
++            await page.evaluate(a => { const v = window.__view, span = a.to - a.from, u = (a.from + a.to) / 2; v.poseXYZ(v.carPoint(a.car, u + span * 0.33, 1.5, -0.05), v.carPoint(a.car, u - span * 0.1, 0.95, 0.05)); }, a);
+           }
+         }
+         // the look from the seat, once the jump has put the passenger there

@@ -1,5 +1,18 @@
 # Cities: built UK lines
 
+## State at the stop (22 December 2026)
+
+The owner asked every session to stop. Where things are:
+
+- **Job 1, the red Check:** the fix is da88b71 (below, The long group's failure). Its Check, run 51144341057, was still running at the stop: `node tools/green.mjs da88b71`. Slice 3's first version (acc658b) lands with it if it's green. Run here before the push: tests 660/660, rules and types passed. The long group on this machine: the phone passed (pending at most 8 at speed); the desktop failed its first try on the check's other clause, that the last sample isn't above the first (3 0 2 2 3 4 9 7 10 9, all far under its limit of 50): the first sample was already low, so a few tiles later on read as a rise. The second try was stopped before it finished. The check is left as it is; whether that clause is right is for its owner or the coordinator.
+- **Slice 3, unfinished, as a patch:** `docs/streams/cities-slice3-wip.patch`, against da88b71 (`git apply docs/streams/cities-slice3-wip.patch`, then delete it). In it:
+  - The cafés by looks (`looks` in src/data/aboard.json, `CafeLook`, `aboardInto`): the Pendolino's shop, the ICE 4's bistro and the TGV's bar rebuilt from photographs, and seen beside them: all three recognisable. The ICE's wood was made paler after that and not looked at again. Photographs: Avanti's newsdesk (April 2022, the refurbished Pendolino) and Seat61's ICE and TGV pages; Commons limits requests. First class is still not compared.
+  - A place to stand beside each counter (src/sim/inside.ts), and the golden camera's `beside` (tools/golden.mjs, golden.json). The three references are to be taken again.
+  - The trolley (src/sim/trolley.ts, src/render/people/trolley.ts, src/page/trolley.ts), and families with one, from memory (Voyagers, TransPennine's 802s and 185s, Great Western's IETs, Lumo). **Never run or seen.** src/page/loop.ts calls `trolley(real)` but `const trolley = trolleyOnBoard(pg)` is still to add, and src/page/hud-words.ts lacks its import of `marksOf`, so it doesn't type-check yet.
+  - The formation strip's marks (1, a cup, Q) and a tap on the café's car going to its counter: not run or seen.
+  - Still to do: tests for the trolley (it waits for someone in the aisle, never meets the guard, the same for a seed), the migration fixture again (the new families move seats), test/aboard.test.ts, a what's-new line, docs/DESIGN.md, the check groups walk-train, aboard, layout and perf.
+- **Then:** Go to what you saw (R14), and slices 4 and 5. Neither is started.
+
 ## State at close (20 December 2026, evening; for the next session)
 
 The feature lane (docs/STREAM-BRIEF.md, Real places, judged against photos). Order: **finish Walk the train slice 3, then Go to what you saw (R14; read its card in docs/ROADMAP.md first), then Walk the train slices 4 and 5.** A feature that shows the world (interiors too) is looked at beside real photographs before it's done.
