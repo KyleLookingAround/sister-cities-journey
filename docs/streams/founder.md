@@ -2,6 +2,27 @@
 
 The founder's reviews, newest first (docs/FOUNDER.md says what goes here).
 
+## Where the direction stands (handover, 20 December 2026, 18:15 UTC)
+
+For a founder session starting cold. Read docs/FOUNDER.md first, then this, then the two reviews below.
+
+- **The standard** (the owner, 20 December): real places, judged against photos. Four showcase journeys must pass the photo check: Stockport–Piccadilly, Exeter–Plymouth by Dawlish, the West Highland over Rannoch, and the Albula. The rules are in docs/STREAM-BRIEF.md, Real places: fix in order (where things are, ground cover, structures, trees, light); every fix gets a control line that isn't a showcase; by day first, with no new night work until the four pass.
+- **The measure exists:** area-review's `tools/photocheck.mjs` (39a3e51c), 41 views. Baseline: nothing recognisable (showcases 0/28, controls 0/13).
+- **In flight:** the Dawlish sea wall (world-on-device, ae27afb) and the tawny moor (art-direction, 0925ad27), both in CI when this was written. Then art-direction does bridge materials from the map, then trees; world-on-device does the Dawlish coast, then structure shapes and stations, then La Fornace.
+- **Running streams:** world-on-device, art-direction and area-review (realism), and cities (features: Walk the train, then Go to what you saw).
+- **Roadmap:** Now is R28 (the four pass the photo check) and R27/R14 (the features). Old material is in docs/ROADMAP-ARCHIVE.md.
+- **Open, for the next review:** rerun the photo check once the sea wall and moor land, and reorder by its counts. Albula photo cover is thin: Mapillary is declined, so ask the owner about Wikimedia Commons as a reference if it isn't already allowed. The roadmap's Tools table and Process list may be trimmed. Stockport's Iconic rating is not held back while it fails against photos.
+
+## 20 December 2026, 18:05 UTC: the photo check's baseline
+
+**Read:** the coordinator's note on area-review's photo check (39a3e51c): 41 views, nothing recognisable yet (Stockport 0/9, Dawlish 0/8, West Highland 0/8, Albula 0/3; controls 0/13). Common gaps: stone road bridges drawn as brick spans, station buildings and furniture, the Dawlish sea wall, the dark green moor, and Glenfinnan in brick rather than concrete.
+
+**Decided:** the first two in the order (sea wall, moor) are already in CI, so structures are next anyway. Bridges and stations get owners now, without a fifth stream:
+- **Art-direction:** a bridge's material from the map (`material`, `bridge:structure`) and the region's pack when the map is silent. That covers stone over cuttings and concrete at Glenfinnan, and comes after the moor and before trees.
+- **World-on-device:** structure shapes (arches against flat spans) and station buildings and platform furniture by rule, after the Dawlish coast. La Fornace goes behind them, as it isn't a showcase.
+- Mapillary stays declined. For the Albula's thin cover, use swisstopo's aerials, plus geotagged Wikimedia Commons photographs if the owner already counts them as an allowed reference; if not, ask the owner first.
+- Rerun the photo check once the sea wall and moor land, and judge the next order by its counts.
+
 ## 20 December 2026, 18:00 UTC: first review
 
 **Read:** the project notes, docs/FOUNDER.md, the brief, the coordinator's runbook, the roadmap's Now and Next, area-review's, art-direction's, world-on-device's and cities' notes, round 56 and the coordinator's re-judging of four views (docs/reviews/areas.md), and the last week's log (253 commits). Main is green and published at 3b0de81; no players' reports.

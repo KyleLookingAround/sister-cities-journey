@@ -20,7 +20,6 @@ Stage 3: Stockport's subway closed in, the walk starting inside, viaduct piers k
 
 In order; the top one inside this stream's area is started when the last is green.
 
-0. **Stockport Viaduct's string course and parapet** (landmarks.ts, art-direction's "closer to the real places" brick, 20 December): a string course and a parapet line with coping along the viaduct's top, by rule for every brick viaduct, once art-direction's soot and shade change has landed.
 1. **Termini sheds, as drawn** (stations.ts): look at Paddington and Temple Meads from their platforms once cities pushes Paddington–Bristol with the shed rule (6d4d10f), then St Pancras and Paris Nord after the London–Paris rebuild. A shed wider than 45 m is drawn in spans of about 35 m (a3a52b9); follow Temple Meads' curve if the straight vault reads wrong.
 2. **Tier-0 mapped platforms** (once skeleton-europe's f21dc7b lands): lift the tier-0 skip in test/calls.test.ts and tools/line/stopping.mjs and tell skeleton-europe which calls stand off; draw a platform at its mapped `height` where PlatformDef has one.
 3. **Piccadilly**: junctions' rebuilt viaduct puts 13 and 14 at 47 to 49 m, and the walk in now keeps inside the concourse (8 December). Still to do: re-walk 13 and 14 both ways, and check for the brown column in rev-picc-platform.
