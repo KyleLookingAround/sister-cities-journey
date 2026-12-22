@@ -46,6 +46,20 @@ export function installHooks(pg: Page): void {
     const again = () => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
     poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
   };
+  /** Hold the camera over the ground at a point, its height read again each frame while it's held: the ground comes in late
+   *  and in finer steps. Known once the world has looked round from there (its `behind` is still the last place's at
+   *  first) and has nothing to come. The ground is the higher of its heights and what's drawn, so a coarse block's
+   *  slope never covers the camera. */
+  const holdGround = (x: number, z: number, make: (ground: number) => number[]): boolean => {
+    const gen = ++poseGen, t0 = performance.now(), POSE_LOOK = 1000;   // ms for the world to look round from the new place
+    poseKnown = false;
+    const again = (): void => {
+      if (gen !== poseGen) return;
+      const g = pg.ground.heightAt(x, z); pg.pose = make(Math.max(g, pg.world?.drawnAt(x, z) ?? g));
+      poseKnown = performance.now() - t0 > POSE_LOOK && !pg.world?.behind(); requestAnimationFrame(again);
+    };
+    again(); return poseKnown;
+  };
   const setPose = (p: number[] | null): void => { poseGen++; poseKnown = true; pg.pose = p; };
   window.__journey = {
     get started() { return pg.started; },
@@ -236,24 +250,19 @@ export function installHooks(pg: Page): void {
       holdPose(level => [a.x, level(a.x, a.z) + at[2], a.z, b.x, level(b.x, b.z) + look[2], b.z]);
     },
     /** Hold the camera where a photographer stood (lat, lon), `up` m over the ground there, facing a compass `bearing`
-     *  tilted `pitch` degrees (tools/photocheck.mjs, rephotography). True once the ground there is in. */
+     *  tilted `pitch` degrees (tools/photocheck.mjs, rephotography). True once the ground there is in (poseKnown says when). */
     poseFrom: (lat: number, lon: number, up: number, bearing: number, pitch = 0): boolean => {
       const a = toXZ(lat, lon, pg.route.origin), r = bearing * DEG, far = 200;
-      const bx = a.x + Math.sin(r) * far, bz = a.z - Math.cos(r) * far, gen = ++poseGen;
+      const bx = a.x + Math.sin(r) * far, bz = a.z - Math.cos(r) * far;
       // (a photographer within a few metres of the rail stood on its platform, its bridge or in a train: at the rail's
       // level and a platform's height over it, not on the ground under a viaduct)
-      const once = (): boolean => { const g = pg.ground.heightAt(a.x, a.z), r = pg.world?.railLevel(a.x, a.z, 8) ?? NaN, y = (Number.isFinite(r) && r > g - 1 ? Math.max(g, r + 0.9) : g) + up; pg.pose = [a.x, y, a.z, bx, y + Math.tan(pitch * DEG) * far, bz]; return !pg.world?.behind(); };
-      const again = (): void => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
-      poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
-      return poseKnown;
+      return holdGround(a.x, a.z, g => { const l = pg.world?.railLevel(a.x, a.z, 8) ?? NaN, y = (Number.isFinite(l) && l > g - 1 ? Math.max(g, l + 0.9) : g) + up; return [a.x, y, a.z, bx, y + Math.tan(pitch * DEG) * far, bz]; });
     },
     /** Hold the camera `height` m over the ground at (lat, lon), looking straight down with north up (tools/photocheck.mjs,
      *  the aerial check); the ground it takes in, half its width and height in metres. */
     poseDown: (lat: number, lon: number, height: number): { halfW: number; halfH: number } => {
-      const a = toXZ(lat, lon, pg.route.origin), gen = ++poseGen;
-      const once = (): boolean => { const y = pg.ground.heightAt(a.x, a.z) + height; pg.pose = [a.x, y, a.z, a.x, y - height, a.z - 0.5]; return !pg.world?.behind(); };
-      const again = (): void => { if (gen !== poseGen) return; poseKnown = once(); if (!poseKnown) requestAnimationFrame(again); };
-      poseKnown = once(); if (!poseKnown) requestAnimationFrame(again);
+      const a = toXZ(lat, lon, pg.route.origin);
+      holdGround(a.x, a.z, g => [a.x, g + height, a.z, a.x, g, a.z - 0.5]);
       const cam = pg.camera as THREE.PerspectiveCamera, halfH = height * Math.tan(cam.fov * DEG / 2);
       return { halfW: halfH * cam.aspect, halfH };
     },
