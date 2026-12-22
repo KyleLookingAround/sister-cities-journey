@@ -1,5 +1,40 @@
 # Cities: built UK lines
 
+## State at the stop (22 December 2026)
+
+The owner asked every session to stop. Where things are:
+
+- **Job 1, the red Check:** the fix is da88b71 (below, The long group's failure). Its Check, run 51144341057, was still running at the stop: `node tools/green.mjs da88b71`. Slice 3's first version (acc658b) lands with it if it's green. Run here before the push: tests 660/660, rules and types passed. The long group on this machine: the phone passed (pending at most 8 at speed); the desktop failed its first try on the check's other clause, that the last sample isn't above the first (3 0 2 2 3 4 9 7 10 9, all far under its limit of 50): the first sample was already low, so a few tiles later on read as a rise. The second try was stopped before it finished. The check is left as it is; whether that clause is right is for its owner or the coordinator.
+- **Slice 3, unfinished, as a patch:** `docs/streams/cities-slice3-wip.patch`, against da88b71 (`git apply docs/streams/cities-slice3-wip.patch`, then delete it). In it:
+  - The cafés by looks (`looks` in src/data/aboard.json, `CafeLook`, `aboardInto`): the Pendolino's shop, the ICE 4's bistro and the TGV's bar rebuilt from photographs, and seen beside them: all three recognisable. The ICE's wood was made paler after that and not looked at again. Photographs: Avanti's newsdesk (April 2022, the refurbished Pendolino) and Seat61's ICE and TGV pages; Commons limits requests. First class is still not compared.
+  - A place to stand beside each counter (src/sim/inside.ts), and the golden camera's `beside` (tools/golden.mjs, golden.json). The three references are to be taken again.
+  - The trolley (src/sim/trolley.ts, src/render/people/trolley.ts, src/page/trolley.ts), and families with one, from memory (Voyagers, TransPennine's 802s and 185s, Great Western's IETs, Lumo). **Never run or seen.** src/page/loop.ts calls `trolley(real)` but `const trolley = trolleyOnBoard(pg)` is still to add, and src/page/hud-words.ts lacks its import of `marksOf`, so it doesn't type-check yet.
+  - The formation strip's marks (1, a cup, Q) and a tap on the café's car going to its counter: not run or seen.
+  - Still to do: tests for the trolley (it waits for someone in the aisle, never meets the guard, the same for a seed), the migration fixture again (the new families move seats), test/aboard.test.ts, a what's-new line, docs/DESIGN.md, the check groups walk-train, aboard, layout and perf.
+- **Then:** Go to what you saw (R14), and slices 4 and 5. Neither is started.
+
+## State at close (20 December 2026, evening; for the next session)
+
+The feature lane (docs/STREAM-BRIEF.md, Real places, judged against photos). Order: **finish Walk the train slice 3, then Go to what you saw (R14; read its card in docs/ROADMAP.md first), then Walk the train slices 4 and 5.** A feature that shows the world (interiors too) is looked at beside real photographs before it's done.
+
+**Landed today** (on the coordinator's branch): the ccr merge (2aa5747); the sleeper corridor (be6f01e, 219a4c5: a Mark 5's aisle is the corridor's middle, walks to a berth go through its room's door, `roomDoor` and `seatWay`; walk-train at Crewe at night looks out of the corridor glass at the platform).
+
+**The long group's failure (22 December):** not slice 3's: the coordinator branch had it too, passing on its second try (run 50679095681, pending 91). When a stretch's rail came in, every ground block in its box counted as pending, 29 at once on the West Coast Main Line, though only blocks already drawn, with track or water on them, are drawn again. Only those are queued now (`TerrainLayer.drawnGroup`, src/render/terrain.ts, world-on-device's area; test/ground-redraw.test.ts), and `stats().world.waiting` names what's being carved and the near buildings.
+
+**Pushed, not landed:** slice 3, places on board: acc658b1 (the work), a7c1a97e (walk-train's guard step asks the guard nearer the new seat than the first), a06cce27 (a merge of ccr 70a349b4, the newest green, for a conflict in tools/golden.json; both sides kept). Check on a06cce27 was running at close: `node tools/green.mjs a06cce27`. If red, fix and push; if it conflicts again, merge the newest green ccr commit.
+
+**Slice 3 as built:** src/data/aboard.json (families: Pendolino 11 and 9 cars, ICE 4 of 12, TGV inOui Duplex of 8; a rule for any other intercity or high-speed train of 5 cars or more), src/sim/aboard.ts (`aboardFor`, into `UnitSpec.aboard`, which end leads by headsign or origin), `seatsOf` (no seats at a café or galley, first class 2+1, `seat.first` and `seat.quiet`), `rideCar` (a standard car with seats), a place to stand at each counter (`standSpots`, `cafe`), the café and galley drawn by one rule over models and the procedural train (`aboardInto`, `aboardGeometry` in src/render/traffic/train.ts), first class's seats in `--map-seat-first`, golden views `pendolino-shop`, `ice-bordbistro`, `tgv-bar` (the golden camera `aboard`; `window.__journey.onBoard`, `window.__view.carPoint`), test/aboard.test.ts, `SAVE_VERSION` 7, the migration fixture's Avanti and CrossCountry seats re-recorded (the crowd's seats shift with every car's).
+
+**Slice 3, left to do:**
+1. **The photo bar:** the three cafés and first class aren't yet compared with photographs of the real units. Wikimedia Commons refused this session's requests (rate limited) and Geograph answered 403; the layouts were checked against written plans only (Avanti's 2025/2026 seating plans, DB's car positions, SNCF and Seat61). Compare, adjust the counter and colours, take the references again.
+2. **The trolley** (in the ADR's slice 3): not built. A trolley pushed along the aisle of a family with one (`trolley` in aboard.json, none set yet), by rule, likely beside the guard (src/sim/guard.ts; its renderer is slice-polish's).
+3. **The quiet coach** is data only (`seat.quiet`): no sign drawn.
+4. From memory, and noted in aboard.json: which end of each car the café takes, where the Pendolino's U stands, that A is its quiet coach.
+5. A double-deck train can't be walked yet (slice 5), so `tgv-bar` holds a camera in the bar car beside the passenger's.
+
+**Open questions:** none for the owner. To the next session: the board offers one train an hour on some pairs, so a TGV inOui view needed Béziers to Agde at 07:15 (`run: sncf-voyageurs`); Paris Est to Strasbourg offers only the ICE.
+
+
 ## Now (18 December 2026): the models are what every player sees
 
 The owner on Q41 (via the coordinator): "Yes, switch on and build more" (docs/decisions/ADR-2026-12-18-modelled-trains.md).

@@ -1338,9 +1338,18 @@ export class TerrainLayer {
     this.dirtyFar(gk);
   }
   /** The block groups drawn over these blocks drawn again at once (the tracks under them streamed in after them). */
-  redrawBlocks(keys: Iterable<string>): void {
-    const gks = new Set<string>(); for (const key of keys) { const [i, j] = key.split(',').map(Number) as [number, number]; gks.add(`${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`); }
+  redrawGroups(gks: Iterable<string>): void {
     for (const gk of gks) { const ks = this.groupKeys.get(gk); if (ks && this.groupMeshes.has(gk)) { this.dropGroup(gk, ks); this.buildGroup(gk, ks); } }
+  }
+  /** The group a block is drawn in, when new track or rail beside the block could change it: null while the group isn't
+   *  drawn (it's carved as it is when it's built) or where no formation or water reaches the block (carvedBlock leaves
+   *  it as it is). */
+  drawnGroup(key: string): string | null {
+    const g = this.h.near.get(key), F = this.h.formation; if (!g || !F) return null;
+    const [i, j] = key.split(',').map(Number) as [number, number], gk = `${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`;
+    if (!this.groupMeshes.has(gk)) return null;
+    const S = g.cell * (g.n - 1), r = g.cell / 3;
+    return F.any(g.x0 - r, g.z0 - r, g.x0 + S + r, g.z0 + S + r) ? gk : null;
   }
   private dropGroup(gk: string, keys: string[]): void {
     const mesh = this.groupMeshes.get(gk); if (!mesh) return;

@@ -87,6 +87,11 @@
   --map-sleeper-body:#2c3c45; --map-sleeper-lower:#1f2b32; --map-sleeper-band:#b8975a; --map-sleeper-door:#2c3c45;
   /* a sleeper's room (tools/models/mark-5-sleeper.py, from memory): white bedding, a tartan throw, a pale oak veneer, the mirror */
   --map-berth-linen:#eeeae2; --map-berth-throw:#2f4a5a; --map-berth-veneer:#c8ab82; --map-berth-mirror:#9fb0b8; --map-berth-blind:#3d4a52;
+  /* places on board (src/render/traffic/train.ts, aboardInto; by rule, from memory of such counters): the café's counter and
+     its top, the back unit, the fridge lit behind its glass, the coffee machine, the board over it; first class's seats,
+     dark leather with a pale headrest cover; the galley's wall */
+  --map-cafe-counter:#5b4a3c; --map-cafe-top:#d9d4cb; --map-cafe-back:#4b5058; --map-cafe-fridge:#e6f0f2; --map-cafe-machine:#26282c; --map-cafe-board:#f1ede4; --map-cafe-stock-a:#a8544b; --map-cafe-stock-b:#c9a457; --map-cafe-stock-c:#557a9c; --map-cafe-stock-d:#6e8f60;
+  --map-seat-first:#3d3f45; --map-seat-first-head:#e4e0d6; --map-galley-wall:#c9c2b4;
   --map-grandcentral-body:#1c1c1e; --map-grandcentral-lower:#1c1c1e; --map-grandcentral-band:#ff6a00; --map-grandcentral-door:#1c1c1e;
   --map-nir-body:#f0f0f0; --map-nir-lower:#1d3b8f; --map-nir-band:#00a1de; --map-nir-door:#1d3b8f;
   --map-irishrail-body:#d9dcdf; --map-irishrail-lower:#00843d; --map-irishrail-band:#00843d; --map-irishrail-door:#00843d;

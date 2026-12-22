@@ -486,7 +486,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     return p;
   };
   const fineStep = new Map<string, number>();
-  /** Fine tiles to carve again, the tracks under them streamed in after them (addTracks). */
+  /** Fine tiles to carve again, the tracks under them streamed in after them (addTracks), and the blocks' groups to draw
+   *  again (only those drawn, with the formation in them: Terrain.drawnGroup). */
   const recarve = new Set<string>(), reblock = new Set<string>(); let recarveTimer: ReturnType<typeof setTimeout> | null = null, recarving = 0;
   /** The fine tiles and blocks already in, carved before something they're carved against came (tracks streamed after
    *  their ground, or the rail level beside them in a later base chunk): carved again, their fine samples again from
@@ -495,10 +496,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
    *  a tile carved against a rail level not in yet kept a bank a metre deep beside the Hope Valley's track). */
   const carveAgain = (fine: Iterable<string>, blocks: Iterable<string>): void => {
     for (const key of fine) if (heights.fine.has(key)) recarve.add(key);
-    for (const key of blocks) if (heights.near.has(key)) reblock.add(key);
+    for (const key of blocks) { const g = terrain.drawnGroup(key); if (g) reblock.add(g); }
     if ((recarve.size || reblock.size) && !recarveTimer) recarveTimer = setTimeout(() => {   // cosmetic: when, not what
       recarveTimer = null; const keys = [...recarve]; recarve.clear();
-      if (!dead) terrain.redrawBlocks(reblock); reblock.clear();
+      if (!dead) terrain.redrawGroups(reblock); reblock.clear();
       for (const key of keys) {
         const load = fineUrls.get(key); if (!load) continue;
         recarving++;
@@ -605,7 +606,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   /** Where the camera was at the last look (whether it stands still). */
   const lookedAt = { x: NaN, z: NaN };
   /** What `pending` is made of, for the checks and tools (stats().waiting). */
-  const waiting = { fetching: 0, deferred: 0, fine: 0, squares: 0, adding: 0, painting: 0 };
+  const waiting = { fetching: 0, deferred: 0, fine: 0, squares: 0, adding: 0, painting: 0, carving: 0, near: 0 };
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
   const look = () => {
     streamAhead();
@@ -673,7 +674,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const wanted = new Set(sqWant.map(([k]) => k));
     waiting.fetching = inFlight; waiting.deferred = deferred; waiting.fine = fineWant.filter(([k]) => !heights.fine.has(k)).length;
     waiting.squares = sqWant.filter(([k]) => !buildings.has(k)).length; waiting.adding = [...addQueue.keys()].filter(k => !wanted.has(k)).length; waiting.painting = buildings.painting;
-    pending = waiting.fetching + waiting.deferred + waiting.fine + waiting.squares + waiting.adding + waiting.painting + recarve.size + reblock.size + recarving + buildings.nearDue;
+    waiting.carving = recarve.size + reblock.size + recarving; waiting.near = buildings.nearDue;
+    pending = 0; for (const k in waiting) pending += waiting[k as keyof typeof waiting];
     // (and behind while the ground or a square near the camera is still to come: the pace eases down till they're in)
     const camNear = (k: string, size: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * size, j * size, size) < NEAR_HOLD; };
     nearShort = fineWant.some(([k]) => !heights.fine.has(k) && camNear(k, F)) || sqWant.some(([k]) => !buildings.has(k) && !noSquare.has(k) && camNear(k, SQUARE));
