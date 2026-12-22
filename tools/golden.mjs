@@ -1,6 +1,6 @@
 // The golden views (docs/REVIEW-TOOLS.md): key views of the game rendered the same way every time and compared with their
 // references, so a change to the look shows the same day, not hours later by eye.
-//   node tools/golden.mjs [id | /pattern/ ...] [--quick] [--accept] [--no-render] [--twice] [--lines [base]] [--max-lines 3] [--jobs 1]
+//   node tools/golden.mjs [id | /pattern/ ...] [--quick] [--accept] [--no-render] [--twice] [--lines [base]] [--max-lines 3] [--jobs 1] [--hi]
 // Builds nothing; run npm run build first. The views are tools/golden.json (a journey, a moment, a camera, the date, the
 // time of day and the weather, seed 1 unless the view pins one with `seed`, found by tools/weather-seeds.mjs). Each is opened at 640x360 on Low (as phones draw it), the HUD hidden, jumped to its
 // moment with the journey held, the world round the camera waited for (nothing pending, the tile count steady: state,
@@ -27,6 +27,8 @@
 // references no view names any more. --quick renders only the views marked quick (about a third). --jobs: pages at once.
 // --twice renders every view a second time on fresh pages (into twice/) and compares the two shots: any that differ beyond
 // noise, or were taken from another place, are unstable, never accepted, and make the exit code 1.
+// --hi renders for looking at, not comparing: 1600x900 on High with shadows, as a desktop draws it, into build/golden-hi/
+// (GOLDEN_OUT to put them elsewhere). The references are 640x360 on Low, so nothing is compared or accepted.
 // --local-tiles serves a hosted set's world squares from data/tiles/<set>/world/ where they're built (a rebuild not yet
 // uploaded), and says which views had any. Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, GOLDEN_OUT writes elsewhere.
 import { chromium } from 'playwright';
@@ -35,14 +37,15 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { join } from 'node:path';
 import { esc, git, pageTokens, root, serveDist } from './review/common.mjs';
 
-const dist = process.env.SHOTS_DIST ?? join(root, 'dist'), out = process.env.GOLDEN_OUT ?? join(root, 'build/golden'), refDir = join(root, 'tools/golden');
+const dist = process.env.SHOTS_DIST ?? join(root, 'dist'), hi = process.argv.includes('--hi'), out = process.env.GOLDEN_OUT ?? join(root, hi ? 'build/golden-hi' : 'build/golden'), refDir = join(root, 'tools/golden');
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k);
 const valueOf = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const linesBase = has('lines') ? valueOf('lines', git('rev-parse', '--verify', '--quiet', 'origin/ccr-6f60bd2f-tyh2n9') ? 'origin/ccr-6f60bd2f-tyh2n9' : 'origin/main') : null, maxLines = +valueOf('max-lines', 3), jobs = +valueOf('jobs', 1);
 const named = argv.filter((a, i) => !a.startsWith('--') && !['--lines', '--max-lines', '--jobs'].includes(argv[i - 1]));
 // (GOLDEN_VIEWS: another list of views, for tools/photocheck.mjs's rephotography; it has no references to keep)
 const G = JSON.parse(readFileSync(process.env.GOLDEN_VIEWS ?? join(root, 'tools/golden.json'), 'utf8'));
-const [W, H] = G.size ?? [640, 360];
+const [W, H] = hi ? [1600, 900] : G.size ?? [640, 360];
+if (hi && has('accept')) { console.log('--hi shots are not references: run without --hi to accept'); process.exit(1); }
 const pick = v => (!named.length || named.some(n => n.startsWith('/') ? new RegExp(n.slice(1, -1)).test(v.id) : n === v.id)) && (!has('quick') || v.quick);
 const views = G.views.filter(pick);
 if (!views.length) { console.log('no golden views match'); process.exit(1); }
@@ -110,13 +113,13 @@ async function renderAll(dir, results) {
     await ctx.addInitScript(a => {
       window.__seed = a.seed; window.__stillLook = true; window.__walkIn = !!a.walkIn; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.tier !== null) window.__tier = a.tier;
-      try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false, sound: false, hintSeen: true })); } catch {}
+      try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.hi ? 'high' : 'low', shadows: a.hi, sound: false, hintSeen: true })); } catch {}
       // the clock: real time while a view is set up, then held at window.__hold and moved on only by the tool
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = cb => raf(now => { window.__frameT = window.__hold ?? now; cb(window.__frameT); });
       // only the view: no HUD, panels, cards or captions
       addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'body > :not(canvas) { visibility: hidden !important; }'; document.head.append(s); });
-    }, cfg);
+    }, { ...cfg, hi });
     // --local-tiles: a hosted set's world squares from data/tiles/<set>/world/ where one is built there (a rebuild before
     // its upload: render with and without to see it), the squares served so listed
     const served = new Set();
@@ -194,18 +197,13 @@ async function renderAll(dir, results) {
         }
         // from where a photographer stood (window.__view.poseFrom): lat, lon, height over the ground, compass bearing, pitch
         if (v.camera.from) {
-          let held = false;
-          for (let k = 0; k < 6 && !held; k++) {
-            held = await page.evaluate(c => window.__view.poseFrom(c.from[0], c.from[1], c.up ?? 1.6, c.bearing, c.pitch ?? 0), v.camera);
-            if (!held) settled = await settle(page) && settled;
-          }
-          settled = await settle(page) && settled;
+          await page.evaluate(c => window.__view.poseFrom(c.from[0], c.from[1], c.up ?? 1.6, c.bearing, c.pitch ?? 0), v.camera);
+          settled = await settle(page) && settled;   // (settle waits on poseKnown too)
         }
         // straight down from `height` m over a point (window.__view.poseDown), north up: the aerial check's top-down shot
         let foot = null;
         if (v.camera.down) {
           foot = await page.evaluate(c => window.__view.poseDown(c.down[0], c.down[1], c.height ?? 400), v.camera);
-          for (let k = 0; k < 6 && !(await page.evaluate(() => window.__view.poseKnown())); k++) settled = await settle(page) && settled;
           settled = await settle(page) && settled;
         }
         await page.waitForTimeout(1500);
@@ -217,7 +215,7 @@ async function renderAll(dir, results) {
         // where the shot was taken from: the train, the moment and the camera, kept with the reference to tell a moved shot from a changed look
         // (and where on the map: the camera's lat/lon, for tools/photocheck.mjs to find real photographs taken there)
         const [cam, look, at] = await page.evaluate(() => { const c = window.__view.camera?.(); return c ? [[c.x, c.y, c.z].map(n => Math.round(n * 10) / 10), c.yaw === undefined ? null : [c.yaw, c.pitch].map(n => Math.round(n * 10) / 10), c.lat === undefined ? null : [c.lat, c.lon].map(n => Math.round(n * 1e6) / 1e6)] : [null, null, null]; });
-        await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: 80, timeout: 180000 });
+        await page.screenshot({ path: join(out, dir, `${v.id}.jpg`), type: 'jpeg', quality: hi ? 92 : 80, timeout: 180000 });
         if (served.size) console.log(`  ${v.id}: ${served.size} local squares so far (${[...new Set([...served].map(k => k.split('/')[0]))].join(', ')})`);
         results.set(v.id, { found: placed.found, settled: settled && settled2, ms: Date.now() - v0, t: Math.round(placed.t), duration: Math.round(placed.duration), errors: errors.slice(errs0), run: placed.run, at: Math.round(placed.t * 10) / 10, cam });
         writeFileSync(join(out, dir, `${v.id}.json`), JSON.stringify({ run: placed.run, t: Math.round(placed.t * 10) / 10, camera: cam, look, at, ...(foot ? { foot: [foot.halfW, foot.halfH].map(n => Math.round(n * 10) / 10) } : {}) }) + '\n');
@@ -292,7 +290,7 @@ for (const v of views) {
   const cur = join(out, 'current', `${v.id}.jpg`), ref = join(refDir, `${v.id}.jpg`), r = results.get(v.id) ?? null;
   const row = { id: v.id, title: v.title, area: v.area, status: 'missing', change: null, share: null, ssim: null, ...(r ? { found: r.found, settled: r.settled, ms: r.ms, t: r.t, errors: r.errors } : {}) };
   if (existsSync(cur) && (r || has('no-render'))) {
-    if (existsSync(ref)) {
+    if (existsSync(ref) && !hi) {
       copyFileSync(ref, join(out, 'ref', `${v.id}.jpg`));
       const c = await compare(readFileSync(ref).toString('base64'), readFileSync(cur).toString('base64'));
       writeFileSync(join(out, 'diff', `${v.id}.jpg`), Buffer.from(c.diff, 'base64'));
