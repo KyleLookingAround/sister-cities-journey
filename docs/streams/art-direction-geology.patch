@@ -1,0 +1,434 @@
+diff --git a/src/data/landcover.json b/src/data/landcover.json
+index 1ddf7c3..7c4ace6 100644
+--- a/src/data/landcover.json
++++ b/src/data/landcover.json
+@@ -1,5 +1,5 @@
+ {
+-  "note": "The ground classes read from CORINE Land Cover 2018 (© European Union, Copernicus Land Monitoring Service, European Environment Agency) by tools/landcover.mjs, one byte a pixel in slippy-map tiles at `zoom`: the class in the low 3 bits, the rock (geology, to come) in the high 4. They fill the ground's cover only where OpenStreetMap is silent; the map wins wherever it says something. `tiles` lists the tiles made (z/x/y under public/landcover/); a tile not listed is class 0 throughout.",
++  "note": "The ground classes read from CORINE Land Cover 2018 (© European Union, Copernicus Land Monitoring Service, European Environment Agency) by tools/landcover.mjs, one byte a pixel in slippy-map tiles at `zoom`: the class in the low 3 bits, the rock (geology) in the high 4. They fill the ground's cover only where OpenStreetMap is silent; the map wins wherever it says something. `tiles` lists the tiles made (z/x/y under public/landcover/); a tile not listed is class 0 throughout. `rocks` are the bedrock's families from the British Geological Survey's 1:625,000 bedrock map (Contains British Geological Survey materials © UKRI 2026; Open Government Licence), Great Britain and Northern Ireland only: a polygon is the first family whose `match` fits its lithology's description and whose `age` (when given) fits its period; `colour` is the token (--map-<colour>) its bare rock takes. Rock 0 is not known: the region's own stone (a pack's build.stone.rock), else the grey-brown crag colour.",
+   "zoom": 9,
+   "classes": [
+     {
+@@ -59,8 +59,137 @@
+       ]
+     }
+   ],
+-  "rocks": [],
++  "rocks": [
++    {
++      "id": 1,
++      "name": "chalk",
++      "colour": "rock-chalk"
++    },
++    {
++      "id": 2,
++      "name": "jurassic-limestone",
++      "colour": "rock-jurassic-limestone"
++    },
++    {
++      "id": 3,
++      "name": "red-sandstone",
++      "colour": "rock-red-sandstone"
++    },
++    {
++      "id": 4,
++      "name": "limestone",
++      "colour": "rock-limestone"
++    },
++    {
++      "id": 5,
++      "name": "quartzite",
++      "colour": "rock-quartzite"
++    },
++    {
++      "id": 6,
++      "name": "granite",
++      "colour": "rock-granite"
++    },
++    {
++      "id": 7,
++      "name": "basalt",
++      "colour": "rock-basalt"
++    },
++    {
++      "id": 8,
++      "name": "volcanic",
++      "colour": "rock-volcanic"
++    },
++    {
++      "id": 9,
++      "name": "schist",
++      "colour": "rock-schist"
++    },
++    {
++      "id": 10,
++      "name": "clay",
++      "colour": "rock-clay"
++    },
++    {
++      "id": 11,
++      "name": "gritstone",
++      "colour": "rock-gritstone"
++    },
++    {
++      "id": 12,
++      "name": "slate",
++      "colour": "rock-slate"
++    }
++  ],
++  "lithology": [
++    {
++      "match": "^CHALK",
++      "rock": 1
++    },
++    {
++      "match": "^LIMESTONE|^SANDSTONE, LIMESTONE",
++      "age": "JURASSIC",
++      "rock": 2
++    },
++    {
++      "match": "SANDSTONE|MUDSTONE|BRECCIA|CONGLOMERATE",
++      "age": "PERMIAN|TRIASSIC",
++      "rock": 3
++    },
++    {
++      "match": "^LIMESTONE|DOLO[MS]|METALIMESTONE",
++      "age": "CARBONIFEROUS|PERMIAN|CAMBRIAN|SILURIAN|NEOPROTEROZOIC",
++      "rock": 4
++    },
++    {
++      "match": "^QUARTZ",
++      "rock": 5
++    },
++    {
++      "match": "FELSIC-ROCK|SYENITIC|ANORTHOSITE",
++      "rock": 6
++    },
++    {
++      "match": "MAFIC|MAFITITE|MAFITE|BASALT|HORNBLENDE|SERPENTINITE|^LAVA|METAVOLCANI",
++      "rock": 7
++    },
++    {
++      "match": "FELSIC|PYROCLASTIC",
++      "rock": 8
++    },
++    {
++      "match": "GNEISS|SCHIST|PSAMMITE|PELITE|MIGMATITIC|MYLONITIC|METASEDIMENTARY|DIAMICTITE",
++      "rock": 9
++    },
++    {
++      "match": "^SANDSTONE|^CONGLOMERATE|^BRECCIA",
++      "age": "DEVONIAN",
++      "rock": 3
++    },
++    {
++      "match": "^SANDSTONE AND MUDSTONE|^BRECCIA",
++      "age": "NEOPROTEROZOIC",
++      "rock": 3
++    },
++    {
++      "match": "^CLAY|^SAND,|^GRAVEL|^MUDSTONE",
++      "age": "JURASSIC|CRETACEOUS|PALAEOGENE|NEOGENE",
++      "rock": 10
++    },
++    {
++      "match": "SANDSTONE|CYCLES|CONGLOMERATE",
++      "age": "CARBONIFEROUS|JURASSIC|CRETACEOUS",
++      "rock": 11
++    },
++    {
++      "match": "MUDSTONE|WACKE|SANDSTONE|CONGLOMERATE|SILTSTONE|BRECCIA|LIMESTONE",
++      "rock": 12
++    }
++  ],
+   "tiles": [
++    "9/247/156",
++    "9/247/157",
++    "9/248/156",
+     "9/248/157",
+     "9/248/158",
+     "9/248/159",
+@@ -72,9 +201,18 @@
+     "9/250/159",
+     "9/250/171",
+     "9/250/172",
++    "9/251/162",
++    "9/251/163",
++    "9/251/164",
+     "9/251/171",
+     "9/251/172",
++    "9/252/162",
++    "9/252/163",
++    "9/252/164",
+     "9/252/165",
++    "9/253/162",
++    "9/253/163",
++    "9/253/164",
+     "9/253/165",
+     "9/253/166",
+     "9/269/180",
+diff --git a/src/render/landcover.ts b/src/render/landcover.ts
+index e7fe5ba..ce8173f 100644
+--- a/src/render/landcover.ts
++++ b/src/render/landcover.ts
+@@ -6,6 +6,7 @@
+ // wins wherever it says something; this only fills its silence.
+ import * as THREE from 'three';
+ import TABLE from '../data/landcover.json';
++import { mapColor } from './palette.ts';
+ 
+ const Z = TABLE.zoom, N = 2 ** Z, listed = new Set(TABLE.tiles);
+ const tiles = new Map<string, Uint8Array | null>();   // null: asked, not in yet (or failed)
+@@ -40,13 +41,14 @@ function where(lat: number, lon: number): { key: string; i: number } | null {
+ 
+ /** The ground's class at a point (src/data/landcover.json's numbers: 0 none, 1 moor, 2 bog, 3 rock, 4 sparse, 5 sand, 6 grassland, 7 vineyard); 0
+  *  until its tile is in. Asking starts its tile loading. */
+-export function landClassAt(lat: number, lon: number): number {
++export function landClassAt(lat: number, lon: number): number { return landAt(lat, lon) & 7; }
++/** The class (the low 3 bits) and the bedrock's family (the high 4: `rocks` in the table, 0 not known) at a point. */
++function landAt(lat: number, lon: number): number {
+   const w = where(lat, lon); if (!w) return 0;
+   const t = tiles.get(w.key); if (t === undefined) { load(w.key); return 0; }
+-  return t ? t[w.i]! & 7 : 0;
++  return t ? t[w.i]! : 0;
+ }
+ 
+-
+ /** The classes round the camera as a texture for the ground's shader (src/render/terrain.ts moorland): LAND_CELLS
+  *  texels a side, LAND_CELL m each, one byte (the class) a texel, its corner and size in the world's metres in LAND_AT
+  *  (x, z, size). Made again when the camera has moved LAND_MOVE m from where it was made, or a tile has come in since. */
+@@ -54,16 +56,24 @@ const LAND_CELLS = 192, LAND_CELL = 100, LAND_MOVE = 2500;
+ const landPx = new Uint8Array(LAND_CELLS * LAND_CELLS);
+ export const LAND_TEX = { value: (() => { const t = new THREE.DataTexture(landPx, LAND_CELLS, LAND_CELLS, THREE.RedFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })() };
+ export const LAND_AT = { value: new THREE.Vector3(0, 0, LAND_CELLS * LAND_CELL) };
++/** The bare rock's colour over the same square (sRGB; alpha 1 where the geology's known, 0 where it isn't and the region's
++ *  own stone stands), smoothed between its texels: geology changes over kilometres. */
++const rockPx = new Uint8Array(LAND_CELLS * LAND_CELLS * 4);
++export const ROCK_TEX = { value: (() => { const t = new THREE.DataTexture(rockPx, LAND_CELLS, LAND_CELLS, THREE.RGBAFormat, THREE.UnsignedByteType); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
++let rockHex: number[] | null = null;
+ let madeAt = { x: 1e12, z: 1e12, loaded: -1 };
+ /** Keep the classes' texture round the camera (x, z in the world's metres; toLatLon turns them into a place). Cheap
+  *  when nothing's changed; LAND_CELLS squared lookups when it has. */
+ export function followLand(x: number, z: number, toLatLon: (x: number, z: number) => { lat: number; lon: number }): void {
+   if (Math.hypot(x - madeAt.x, z - madeAt.z) < LAND_MOVE && loaded === madeAt.loaded) return;
+   madeAt = { x, z, loaded };
++  rockHex ??= ['cover-rock', ...TABLE.rocks.map(r => r.colour)].map(n => mapColor(n, '#77705f').getHex());
+   const half = LAND_CELLS * LAND_CELL / 2, x0 = Math.round((x - half) / LAND_CELL) * LAND_CELL, z0 = Math.round((z - half) / LAND_CELL) * LAND_CELL;
+   for (let j = 0; j < LAND_CELLS; j++) for (let i = 0; i < LAND_CELLS; i++) {
+     const p = toLatLon(x0 + (i + 0.5) * LAND_CELL, z0 + (j + 0.5) * LAND_CELL);
+-    landPx[j * LAND_CELLS + i] = landClassAt(p.lat, p.lon);
++    const k = j * LAND_CELLS + i, land = landAt(p.lat, p.lon), rock = land >> 4, hex = rockHex[rock] ?? rockHex[0]!;
++    landPx[k] = land & 7;
++    rockPx[k * 4] = hex >> 16; rockPx[k * 4 + 1] = (hex >> 8) & 255; rockPx[k * 4 + 2] = hex & 255; rockPx[k * 4 + 3] = rock ? 255 : 0;
+   }
+-  LAND_AT.value.set(x0, z0, LAND_CELLS * LAND_CELL); LAND_TEX.value.needsUpdate = true;
++  LAND_AT.value.set(x0, z0, LAND_CELLS * LAND_CELL); LAND_TEX.value.needsUpdate = true; ROCK_TEX.value.needsUpdate = true;
+ }
+diff --git a/src/render/terrain.ts b/src/render/terrain.ts
+index bc76583..53947a3 100644
+--- a/src/render/terrain.ts
++++ b/src/render/terrain.ts
+@@ -17,7 +17,7 @@ import * as THREE from 'three';
+ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+ import { mapColor } from './palette.ts';
+ import { weathered } from './materials.ts';
+-import { LAND_AT, LAND_TEX } from './landcover.ts';
++import { LAND_AT, LAND_TEX, ROCK_TEX } from './landcover.ts';
+ import { SURFACE } from './scene.ts';
+ import { GROUND, groundDefaults } from './land.ts';
+ import { BORE_MIN } from './line/tunnels.ts';
+@@ -1129,7 +1129,8 @@ void main() {`).replace('#include <normal_fragment_begin>', `{
+     float sw = w.x / max(1e-4, w.x + w.z);
+     float streak = smoothstep(0.45, 0.9, mix(wxNoise(vec2(vWxP.x / 6.0, vWxP.y / 45.0)), wxNoise(vec2(vWxP.z / 6.0, vWxP.y / 45.0)), sw)) * (1.0 - smoothstep(1.0, 3.0, fw));
+     float lichen = smoothstep(0.55, 0.8, wxNoise(vWxP.xz / 13.0 + vWxP.y / 17.0));
+-    vec3 rock = uCrag * (0.84 + 0.3 * h) * (1.0 - 0.2 * streak);
++    vec3 stone = mix(uCrag, gRock.rgb, gRock.a);
++    vec3 rock = stone * (0.84 + 0.3 * h) * (1.0 - 0.2 * streak);
+     rock = mix(rock, mix(rock, vec3(dot(rock, vec3(0.33))) * 1.15, 0.6), lichen * 0.45);
+     // a face cut through a wood keeps the wood's cover (its dark floor, painted from above: one even tone, so it doesn't
+     // streak), the rock's pattern through it: the Landwasser's walls are wooded, not bare earth (20 December). Told
+@@ -1139,7 +1140,7 @@ void main() {`).replace('#include <normal_fragment_begin>', `{
+     rock = mix(rock, base * (0.75 + 0.5 * h), woody * 0.8);
+     // scree: broken stone and earth, paler and finer, the grass thinning through it
+     float bits = mix(wxNoise(vWxP.xz / 0.9), 0.5, smoothstep(0.25, 0.7, fw));
+-    vec3 scree = mix(diffuseColor.rgb * 0.85, uScree * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));
++    vec3 scree = mix(diffuseColor.rgb * 0.85, mix(uScree, stone, 0.6 * gRock.a) * (0.85 + 0.3 * bits), smoothstep(0.35, 0.65, wxNoise(vWxP.xz / 9.0) * 0.6 + screeT * 0.6));
+     // the snow lies again on the scree and the rock that faces the sky, as on the ground round it (the weather's own
+     // rule for how steep it holds, src/render/materials.ts weathered)
+     scree = mix(scree, uSnowCol, gSnowLie); rock = mix(rock, uSnowCol, gSnowLie);
+@@ -1160,7 +1161,7 @@ if (gCragSt > 0.01) {
+   normal = normalize(abs(det) * normal - grad);
+ }`);
+   };
+-  mat.customProgramCacheKey = () => prevKey() + '|crags3';
++  mat.customProgramCacheKey = () => prevKey() + '|crags4';
+   mat.needsUpdate = true;
+ }
+ 
+@@ -1170,17 +1171,21 @@ if (gCragSt > 0.01) {
+ function moorland(mat: THREE.MeshLambertMaterial): void {
+   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+   const uniforms = { uMoorAbove: SURFACE.moor, uMoorGrass: { value: mapColor('moor-grass', '#c9ae6e') }, uMoorHeather: { value: mapColor('moor-heather', '#6f4f4c') }, uMoorBracken: { value: mapColor('moor-bracken', '#a0683a') }, uMoorPeat: { value: mapColor('moor-peat', '#4d3d30') },
+-    uLand: LAND_TEX, uLandAt: LAND_AT, uBog: { value: mapColor('bog', '#6b6046') }, uBogPool: { value: mapColor('bog-pool', '#2f3a3c') }, uSparse: { value: mapColor('sparse', '#8e8a76') }, uRockC: { value: mapColor('cover-rock', '#77705f') } };
++    uLand: LAND_TEX, uLandAt: LAND_AT, uRockTex: ROCK_TEX, uBog: { value: mapColor('bog', '#6b6046') }, uBogPool: { value: mapColor('bog-pool', '#2f3a3c') }, uSparse: { value: mapColor('sparse', '#8e8a76') }, uRockC: { value: mapColor('cover-rock', '#77705f') } };
+   mat.onBeforeCompile = (s, r) => {
+     prev(s, r);
+     Object.assign(s.uniforms, uniforms);
+     s.vertexShader = 'varying float vMoorY;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMoorY = (modelMatrix * vec4(transformed, 1.0)).y;');
+-    s.fragmentShader = 'varying float vMoorY;\nuniform float uMoorAbove; uniform vec3 uMoorGrass; uniform vec3 uMoorHeather; uniform vec3 uMoorBracken; uniform vec3 uMoorPeat;\nuniform sampler2D uLand; uniform vec3 uLandAt; uniform vec3 uBog; uniform vec3 uBogPool; uniform vec3 uSparse; uniform vec3 uRockC;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `{
++    s.fragmentShader = 'varying float vMoorY;\nuniform float uMoorAbove; uniform vec3 uMoorGrass; uniform vec3 uMoorHeather; uniform vec3 uMoorBracken; uniform vec3 uMoorPeat;\nuniform sampler2D uLand; uniform vec3 uLandAt; uniform vec3 uBog; uniform vec3 uBogPool; uniform vec3 uSparse; uniform vec3 uRockC; uniform sampler2D uRockTex; vec4 gRock = vec4(0.0);\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `{
+   vec2 mp = vGroundXZ;
+   float m = smoothstep(uMoorAbove, uMoorAbove + 70.0, vMoorY + (gNoise(mp / 140.0) - 0.5) * 70.0);
+   // where the map is silent, CORINE's class here (src/render/landcover.ts), its edges ragged by a couple of cells
+   vec2 luv = (mp + (vec2(gNoise(mp / 90.0), gNoise(mp / 90.0 + 5.3)) - 0.5) * 180.0 - uLandAt.xy) / uLandAt.z;
+-  float cls = (luv.x > 0.0 && luv.y > 0.0 && luv.x < 1.0 && luv.y < 1.0) ? floor(texture2D(uLand, luv).r * 255.0 + 0.5) : 0.0;
++  bool inLand = luv.x > 0.0 && luv.y > 0.0 && luv.x < 1.0 && luv.y < 1.0;
++  float cls = inLand ? floor(texture2D(uLand, luv).r * 255.0 + 0.5) : 0.0;
++  // the bedrock's own colour where the geology's known (crags() reads it too)
++  gRock = inLand ? texture2D(uRockTex, luv) : vec4(0.0);
++  vec3 bare = mix(uRockC, gRock.rgb, gRock.a);
+   float isMoor = float(cls == 1.0), isBog = float(cls == 2.0), isRock = float(cls == 3.0), isSparse = float(cls == 4.0), isRough = float(cls == 6.0);
+   m = max(m, max(max(isMoor, isBog), max(isSparse * 0.9, max(isRock, isRough * 0.6))));
+   if (m > 0.0) {
+@@ -1191,15 +1196,15 @@ function moorland(mat: THREE.MeshLambertMaterial): void {
+     // a bog: wetter, browner and flatter, with dark pools; bare rock grey; sparse ground the moor gone thin and stony
+     moor = mix(moor, mix(uBog, uMoorPeat, smoothstep(0.5, 0.8, gNoise(mp / 21.0 + 2.2)) * 0.5), isBog * 0.65);
+     moor = mix(moor, uBogPool, isBog * smoothstep(0.74, 0.8, gNoise(mp / 11.0 + 9.1)) * 0.85);
+-    moor = mix(moor, uRockC * (0.85 + 0.3 * gNoise(mp / 13.0)), isRock * 0.85);
+-    moor = mix(moor, uSparse, isSparse * 0.55);
++    moor = mix(moor, bare * (0.85 + 0.3 * gNoise(mp / 13.0)), isRock * 0.85);
++    moor = mix(moor, mix(uSparse, bare, 0.5 * gRock.a), isSparse * 0.55);
+     float open = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
+     diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * mix(gNoise(mp / 4.0), 0.5, smoothstep(0.8, 2.0, length(fwidth(mp))))), m * open * 0.85);
+   }
+ }
+ #include <specularmap_fragment>`);
+   };
+-  mat.customProgramCacheKey = () => prevKey() + '|moor3';
++  mat.customProgramCacheKey = () => prevKey() + '|moor4';
+ }
+ 
+ /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
+diff --git a/src/ui/styles/tokens.css b/src/ui/styles/tokens.css
+index 6fb725c..33fb7b4 100644
+--- a/src/ui/styles/tokens.css
++++ b/src/ui/styles/tokens.css
+@@ -28,7 +28,7 @@
+      laths, posts, wire, mesh and railings */
+   --map-bound-drystone:#8b877c; --map-bound-stone:#a99c84; --map-bound-coping:#c4bdae; --map-bound-wood:#75583c;
+   --map-bound-lath:#a2865f; --map-bound-post:#6a5640; --map-bound-wire:#5c5f63; --map-bound-mesh:#6c766f; --map-bound-railing:#26292c;
+-  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-vine-leaf:#5e7a38; --map-vine-stake:#6b5d4c; --map-moor-grass:#c9ae6e; --map-moor-heather:#6f4f4c; --map-moor-bracken:#a0683a; --map-moor-peat:#4d3d30; --map-bog:#6b6046; --map-bog-pool:#2f3a3c; --map-sparse:#8e8a76; --map-winter-rock:#6f6a5f;
++  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-vine-leaf:#5e7a38; --map-vine-stake:#6b5d4c; --map-moor-grass:#c9ae6e; --map-moor-heather:#6f4f4c; --map-moor-bracken:#a0683a; --map-moor-peat:#4d3d30; --map-bog:#a58a58; --map-bog-pool:#2f3a3c; --map-sparse:#8e8a76; --map-winter-rock:#6f6a5f;
+   /* the named landmarks drawn by shape (src/render/landmark-shapes.ts) */
+   --map-lm-stone:#ddd6c6; --map-lm-sandstone:#9b5a46; --map-lm-brick:#7c4332; --map-lm-mill:#8a4a35; --map-lm-slate:#50565c; --map-lm-copper:#7fa595; --map-lm-terracotta:#c07a55; --map-lm-glass:#7f97a8; --map-lm-clock-face:#efeadb; --map-lm-clock-glow:#ffe9b0; --map-lm-floodlight:#ffd9a0; --map-concourse-roof:#5d6268;
+   --map-trunk:#56473b; --map-branch:#4e443d;
+@@ -36,6 +36,8 @@
+   --map-cover-water:#3c5464; --map-cover-yard:#827f77; --map-cover-car:#6c6b67; --map-cover-bare:#6b6c56; --map-cover-allot:#557940;
+   --map-cover-street:#555552; --map-cover-pave:#8a877f; --map-cover-bank:#3c4a33; --map-cover-shore:#5a5444; --map-water-shallow:#5f7e78; --map-foam:#e6ecec; --map-cover-marking:#d8d6cc;
+   --map-cover-sand:#c2b28a; --map-cover-seawall:#a39c8c; --map-cover-rock:#77705f; --map-scree:#8a8576; --map-haze-blue:#8ea5c2;
++  --map-rock-chalk:#d9d5c8; --map-rock-jurassic-limestone:#b7a276; --map-rock-limestone:#a9a89f; --map-rock-quartzite:#b5afa6; --map-rock-granite:#928a84; --map-rock-basalt:#4f4e4b;
++  --map-rock-volcanic:#6f706c; --map-rock-schist:#6e6f6b; --map-rock-clay:#8d7c62; --map-rock-gritstone:#7d6f58; --map-rock-slate:#5c6066;
+   --map-rock-red-sandstone:#94503a; --map-sand-red:#b88866; --map-soil-red:#70402f;
+   --map-pier-deck:#7a6650; --map-pier-iron:#4a5054; --map-pier-rail:#d9d3c4;
+   --map-masonry:#a39b8b; --map-bridge-brick:#7e4636; --map-bridge-stone:#9a9384; --map-bridge-concrete:#a3a199; --map-bridge-concrete-dark:#7f7e78; --map-bridge-steel:#4b5a63; --map-bridge-coping:#b7b0a0; --map-bridge-soffit:#5d5a55;
+diff --git a/tools/landcover.mjs b/tools/landcover.mjs
+index b94ef86..e226cd3 100644
+--- a/tools/landcover.mjs
++++ b/tools/landcover.mjs
+@@ -3,10 +3,12 @@
+ // silent (src/data/landcover.json: the classes, the zoom, the tiles made). For each tile at that zoom over the areas
+ // asked, it asks the EEA's map service (the CLC2018_WM MapServer's export, Web Mercator, 256 px) for the land cover drawn
+ // in the standard CLC colours, palette-indexed, so each pixel's colour names its CLC class exactly; maps the class to
+-// ours; and writes a grey PNG, one byte a pixel (class in the low 3 bits), to public/landcover/<z>/<x>/<y>.png. A tile
+-// with nothing of ours in it is left out. Nothing raw is kept.
++// ours; and writes a grey PNG, one byte a pixel (class in the low 3 bits), to public/landcover/<z>/<x>/<y>.png. The high
++// 4 bits are the bedrock's family (the table's `rocks` and `lithology`) from the British Geological Survey's 1:625,000
++// map (Open Government Licence), its polygons asked of BGS's features service a tile at a time and drawn into the
++// pixels; outside its cover they're 0. A tile with nothing of ours in it is left out. Nothing raw is kept.
+ //   node tools/landcover.mjs --bbox 55.85,-5.15,56.9,-4.2 [--bbox ...] [--showcase]
+-// --showcase does the four showcase journeys' areas and the moor control (the Hope Valley).
++// --showcase does the four showcase journeys' areas and their controls (the Hope Valley, Settle to Carlisle, Mallaig).
+ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+ import { dirname, join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+@@ -22,6 +24,8 @@ const SHOWCASE = [
+   [50.33, -4.2, 50.75, -3.45],   // Exeter to Plymouth by Dawlish
+   [46.45, 9.35, 46.8, 9.95],     // the Albula
+   [53.3, -2.1, 53.45, -1.45],    // the moor control: the Hope Valley over the Peak
++  [53.95, -2.9, 54.9, -2.0],     // the moor control: Skipton to Carlisle over the Dales
++  [56.75, -5.9, 56.95, -5.0],    // the coast control: Fort William to Mallaig
+ ];
+ 
+ const args = process.argv.slice(2), boxes = [];
+@@ -45,25 +49,63 @@ const classOf = (r, g, b) => {
+   return d0 < 600 ? best : 0;
+ };
+ 
++// the bedrock: a polygon's family, by the first rule its lithology and period fit
++const BGS = 'https://ogcapi.bgs.ac.uk/collections/bgsgeology625kbedrock/items', UK = [49.8, -8.7, 60.9, 1.9];
++const lithology = table.lithology.map(l => ({ ...l, match: new RegExp(l.match), age: l.age ? new RegExp(l.age) : null }));
++const unknown = new Set();
++const rockOf = p => {
++  const age = `${p.max_period ?? ''}`.trim() || `${p.max_era ?? ''}`.trim(), l = lithology.find(l => l.match.test(p.rcs_d) && (!l.age || l.age.test(age)));
++  if (!l) unknown.add(`${p.rcs_d} (${age})`); return l?.rock ?? 0;
++};
++/** A tile's bedrock, a byte a pixel: each polygon filled by the even-odd rule at the pixels' middles, a row at a time. */
++async function bedrock(x, y) {
++  const lonOf = i => (x + i / 256) / 2 ** Z * 360 - 180, latOf = j => Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + j / 256) / 2 ** Z))) * 180 / Math.PI;
++  const out = Buffer.alloc(256 * 256), w = lonOf(0), e = lonOf(256), n = latOf(0), s = latOf(256);
++  if (e < UK[1] || w > UK[3] || n < UK[0] || s > UK[2]) return out;
++  for (let offset = 0; ; offset += 1000) {
++    const res = await fetch(`${BGS}?f=json&limit=1000&offset=${offset}&bbox=${w},${s},${e},${n}`);
++    if (!res.ok) throw new Error(`the bedrock of ${Z}/${x}/${y}: ${res.status}`);
++    const { features } = await res.json();
++    for (const f of features) {
++      const rock = rockOf(f.properties); if (!rock) continue;
++      const edges = (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.flat() : f.geometry.coordinates).flatMap(r => r.slice(1).map((b, i) => [r[i], b]));
++      for (let j = 0; j < 256; j++) {
++        const lat = latOf(j + 0.5), xs = [];
++        for (const [a, b] of edges) if ((a[1] > lat) !== (b[1] > lat)) xs.push(a[0] + (lat - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
++        xs.sort((a, b) => a - b);
++        for (let k = 0; k + 1 < xs.length; k += 2) {
++          const i0 = Math.max(0, Math.ceil((xs[k] - w) / (e - w) * 256 - 0.5)), i1 = Math.min(255, Math.floor((xs[k + 1] - w) / (e - w) * 256 - 0.5));
++          for (let i = i0; i <= i1; i++) out[j * 256 + i] = rock;
++        }
++      }
++    }
++    if (features.length < 1000) return out;
++  }
++}
++
+ const tileX = lon => Math.floor((lon + 180) / 360 * 2 ** Z);
+ const tileY = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** Z); };
+ const R = 6378137, merc = n => (n / 2 ** Z) * 2 * Math.PI * R - Math.PI * R;
+ const made = new Set(table.tiles);
+-for (const [s, w, n, e] of boxes) for (let x = tileX(w); x <= tileX(e); x++) for (let y = tileY(n); y <= tileY(s); y++) {
+-  const key = `${Z}/${x}/${y}`;
++const todo = new Map();
++for (const [s, w, n, e] of boxes) for (let x = tileX(w); x <= tileX(e); x++) for (let y = tileY(n); y <= tileY(s); y++) todo.set(`${Z}/${x}/${y}`, [x, y]);
++async function make(key, x, y) {
+   const xmin = merc(x), xmax = merc(x + 1), ymax = -merc(y), ymin = -merc(y + 1);
+   const url = `${SERVICE}/export?bbox=${xmin},${ymin},${xmax},${ymax}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=false&f=image`;
+-  const res = await fetch(url); if (!res.ok) { console.log(`${key}: ${res.status}`); continue; }
++  const res = await fetch(url); if (!res.ok) { console.log(`${key}: ${res.status}`); return; }
+   const { data } = await sharp(Buffer.from(await res.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+-  const out = Buffer.alloc(256 * 256), seen = new Array(8).fill(0);
+-  for (let i = 0; i < out.length; i++) { const c = classOf(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]); out[i] = c; seen[c]++; }
+-  const ours = out.length - seen[0];
+-  if (!ours) { made.delete(key); console.log(`${key}: nothing of ours`); continue; }
++  const out = await bedrock(x, y), seen = new Array(8).fill(0), rocks = new Set();
++  let ours = 0;
++  for (let i = 0; i < out.length; i++) { const c = classOf(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]), rock = out[i]; out[i] = c | (rock << 4); seen[c]++; if (rock) rocks.add(rock); if (out[i]) ours++; }
++  if (!ours) { made.delete(key); console.log(`${key}: nothing of ours`); return; }
+   mkdirSync(join(OUT, String(Z), String(x)), { recursive: true });
+   await sharp(out, { raw: { width: 256, height: 256, channels: 1 } }).png({ compressionLevel: 9, palette: false }).toFile(join(OUT, `${key}.png`));
+   made.add(key);
+-  console.log(`${key}: ${table.classes.slice(1).map(c => `${c.name} ${(seen[c.id] / out.length * 100).toFixed(0)}%`).filter(t => !t.endsWith(' 0%')).join(', ')}`);
++  console.log(`${key}: ${table.classes.slice(1).map(c => `${c.name} ${(seen[c.id] / out.length * 100).toFixed(0)}%`).filter(t => !t.endsWith(' 0%')).join(', ')}; rock: ${table.rocks.filter(r => rocks.has(r.id)).map(r => r.name).join(', ') || 'not known'}`);
+ }
++const queue = [...todo];   // four at a time: neither service is pressed
++await Promise.all([0, 1, 2, 3].map(async () => { for (let t; (t = queue.shift());) await make(t[0], ...t[1]); }));
+ table.tiles = [...made].sort();
+ writeFileSync(TABLE, JSON.stringify(table, null, 2) + '\n');
++if (unknown.size) console.log(`no family for: ${[...unknown].join('; ')}`);
+ console.log(`${table.tiles.length} tiles listed in src/data/landcover.json`);

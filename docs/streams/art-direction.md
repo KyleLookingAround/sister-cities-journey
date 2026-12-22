@@ -1,39 +1,46 @@
 # art-direction
 
-## Where things stand (20 December 2026, closing for the owner's restart)
+## Where things stand (22 December 2026, stopped at the owner's request)
 
-**Landed today** (on the coordinator's branch): far towns as points of light, the eight sleeper night views and the town
-glow from NASA Black Marble (c9e81260); the stars from the Yale catalogue, washed out over towns; lamp halos and pools
-lost in fog and softened in rain; a softer town glow (911495e4); the moon in its real place and phase, and the key light
-handed from moon to sun without a step (614d437c); the moon view, Preston's night references with its shed, thick fog
-closing in nearer (b9722c70, 16e1f18a); sunbeams from a low sun (e2c08a9f); seeds pinned in golden views and
-tools/weather-seeds.mjs, nightjet-orvieto-sunbeams (a4510fe8); the town glow a warm grey and the sky's glow towards the
-sun ended once it's well down (27cb26c9); no rain in tunnels; frost and snow kept off mild summer nights and mornings in
-the hills (94217411).
+**Landed.** Everything this stream had pushed is on main (a8d4214): the weathered brick, the tawny moor, the arches in
+deep shade, CORINE's classes in tiles and laid in the terrain shader, bridges in the map's or the region's material, and
+the golden references for them (looked at again on the merged branch: 5 slight, 3 the same). CORINE's reader (81178d46)
+is in, so world-on-device's bog pools and boulders can use it.
 
-**Pushed, not landed** (stream/art-direction, all in one Check at the head, 99bd1029, run started 20 December evening):
-29fce85f brick weathered (duller red-brown, per-course variation, world-space streaks, dark soffits); 0925ad27 the moor
-tawny with heather, rust bracken and peat hags; c7add33a the arches' insides in deep shade (`inner`/`innerStone` kit);
-81178d46 CORINE's classes into tiles (tools/landcover.mjs, src/data/landcover.json, public/landcover/, 20 tiles for the
-four showcase areas and the Hope Valley; reader src/render/landcover.ts: landClassAt and followLand; `LAND` and `landClassReady` taken out until world-on-device's moor scatter uses them, knip refusing unused exports); 03afd4fb moor, bog, rock and sparse ground laid
-by CORINE's class in the terrain shader (a class texture round the camera, `followLand` in src/page/loop.ts); 8c6b4ed8
-bridges in the map's material, else the region's (`bridgeMat` in landmarks.ts; Scotland's and the North West's packs
-stone, Greater Manchester brick; a minor road's overbridge an arch, a main road's concrete; tools/line/core.mjs now keeps
-OSM's bridge material); 99bd1029 a land cover tile that won't load counts as known and empty. Check it with
-`node tools/green.mjs 99bd102`; if red, the earlier flakes were ride's coach fade and fetch's Dawlish timing (both
-passed on re-run). The golden references for the bridge and moor change are retaken in the same push (3 changed, 1 new, 15 slight). World-on-device's bog pools and boulders (src/render/world/moor.ts) wait on
-81178d46 landing; tell them when it does.
+**In hand, unfinished: `docs/streams/art-direction-geology.patch`** (Rannoch's ground from CORINE and geology).
+- To pick it up: `git apply docs/streams/art-direction-geology.patch`, then `node tools/landcover.mjs --showcase` (30 s;
+  it writes the 32 tiles, which the patch leaves out), build, look, and delete the patch.
+- What it does: tools/landcover.mjs draws BGS's 1:625,000 bedrock (its OGC features service) into the tiles' high 4 bits
+  as 12 families of rock (`rocks` and `lithology` in src/data/landcover.json; all 11,244 polygons of the map were
+  matched against the rules, and only ultramafite fell through, since added). src/render/landcover.ts makes a second
+  small texture of the rock's colour round the camera (`ROCK_TEX`), and the crags, scree, bare rock and sparse ground
+  take it, the region's stone where geology isn't known. Tokens `--map-rock-*`. It also lightens `--map-bog` from
+  #6b6046 to #a58a58: CORINE calls Rannoch a bog, and the dark token is the likely cause of its olive ground.
+- State: rules, `npm test` (655) and the build passed with it. Before and after renders were made, but **nobody has
+  looked at them**, so the look is unjudged. No browser checks run. docs/ART.md, docs/DATA.md, the page's credits (the
+  BGS line) and a what's new entry are still to write.
+- Licences: BGS's own pages put the 625k maps, and its WMS, under the Open Government Licence, with the line "Contains
+  British Geological Survey materials © UKRI [year]". The features service's own page wasn't read. EGDI's 1:1M licence
+  could not be confirmed from its site (its terms page gave no text), so it isn't used; the Albula's rock is unknown.
+- Size: 32 tiles are 282 KB with geology, about 9 KB each. Europe at about 5,000 tiles would be roughly 45 MB, an
+  estimate from those; nothing has been uploaded and the coordinator hasn't been asked yet.
 
-**Next, in order** (the founder's: by day first, no night work until the four showcase journeys pass the photo check):
-1. Rannoch's ground: geology (BGS 1:625k for GB, EGDI elsewhere, its licence to confirm) into the tiles' high 4 bits,
-   rock colour by lithology in cliffs, cuttings and scree; with a moor control (the Hope Valley, or Settle–Carlisle's
-   Dales, which read tawny already). Europe-wide CORINE tiles need hosting (about 5,000 at z9): the coordinator's call.
-2. Bridge materials, checked against area-review's controls (tools/photocheck.json on stream/area-review:
-   control-mallaig-coast, control-settle-carlisle-moor). Glenfinnan reads grey stone; concrete needs fort-william-mallaig
-   rebuilt (nobody has the rebuild; cities is the feature lane). The B6259 bridge near Garsdale (54.368, -2.349) drew no
-   bridge at all, the road crossing at the track's level: find out why (skipton-carlisle's over-63648).
-3. Trees: the lollipop look (crowns merging into masses, trunks hidden, fewer bare trees outside winter).
+**Next, in order** (from the coordinator, 22 December):
+1. The patch above, judged beside the photographs with Skipton to Carlisle and the Hope Valley as controls. Dartmoor's
+   tiles are in the showcase set too.
+2. Bridge materials. Seen in the fixed views on 22 December: Glenfinnan draws pale tan stone blocks where the real one is
+   grey concrete (fort-william-mallaig needs rebuilding to keep OSM's material); Ormside (control-settle-carlisle-moor-3)
+   has brick abutments under a stone parapet where the real bridge is a stone arch. The B6259 bridge near Garsdale
+   (54.368, -2.349, skipton-carlisle's over-63648) drew no bridge at all: find out why.
+3. Trees: the lollipop look (crowns merging into masses, trunks hidden, fewer bare trees outside winter). Bare trees also
+   show a pale grey, hard-edged crown behind their branches (control-settle-carlisle-moor-4, exeter-plymouth-3).
 4. Overhead wires: gantries dense and tall against the sky at Stockport and Paddington.
+5. The Dawlish cliffs' red geology: the patch gives the red sandstone by rule. By eye our cliff is a flat saturated
+   orange-red, where the photographs show it mostly grown over with green.
+
+**For area-review, not yet told:** the fixed views' `midday` puts the West Highland on the 13:35, which passes Rannoch
+at 15:43 on 28 November, about sunset, so those views are judged nearly dark against daylight photographs. The morning
+train (10:35) passes it about three hours earlier.
 
 **Open questions:** Rannoch's ground reads dark olive in November's low midday light whatever its colour (pure moor
 grass renders so); that's the light, last in the founder's order. A low sun reads as full daylight blue at 2° up
