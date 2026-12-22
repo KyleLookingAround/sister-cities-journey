@@ -15,7 +15,7 @@
 // FAR m and the seats seen from another car.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
-import { aboardGeometry, type TrainView } from './train.ts';
+import type { TrainView } from './train.ts';
 import { cabOf, liveryToken, seatsOf, type UnitSpec } from '../../sim/units.ts';
 
 const FAR = 90;   // m: a car further from the camera than this draws its shell from the far file
@@ -131,8 +131,6 @@ export function applyModel(train: TrainView, parts: ModelParts): boolean {
   const seatShade = (n: THREE.Vector3, p: THREE.Vector3) => bake(n.x, n.y, n.z, p.y, spec.ceiling) * w;
   const leaf = keep(join([{ g: near['door-leaf']!, m: I }])), pane = keep(join([{ g: near['door-pane']!, m: I }]));
   const seatNear = keep(join([{ g: near['seat']!, m: I }], seatShade)), seatFar = keep(join([{ g: far['seat']!, m: I }], seatShade));
-  const cloth = mapColor(spec.livery.seat, '#4a5666'), leather = mapColor('seat-first', '#3d3f45'), white = new THREE.Color(1, 1, 1);
-  const firstTint = new THREE.Color(Math.min(2, leather.r / Math.max(0.02, cloth.r)), Math.min(2, leather.g / Math.max(0.02, cloth.g)), Math.min(2, leather.b / Math.max(0.02, cloth.b)));
   for (const [k, car] of train.cars.entries()) {
     const cab = cabOf(spec, k), m = cab === -1 ? turn : I;
     const pre = cab ? 'cab' : spec.pans?.includes(k) && near['pan-shell'] ? 'pan' : 'mid';
@@ -155,10 +153,7 @@ export function applyModel(train: TrainView, parts: ModelParts): boolean {
     // the cab's back wall's door (its window into the cab: tools/models/kit.py cab_door), and where it stands along the
     // car, its saloon face, for the check that the sim's end spot is in front of it (cabIn, src/sim/units.ts)
     const door = cab ? part(near, 'door') : undefined;
-    // and the car's places on board, drawn by rule over the model's inside (UnitSpec.aboard: a café's counter, a galley's
-    // wall), shaded as it is
-    const extra = aboardGeometry(spec, k); if (extra) mine.push(extra);
-    byName('inside').geometry = keep(join([{ g: part(near, 'inside')!, m }, ...(door ? [{ g: door, m }] : []), ...tables, ...(extra ? [{ g: extra, m: I }] : [])], shade));
+    byName('inside').geometry = keep(join([{ g: part(near, 'inside')!, m }, ...(door ? [{ g: door, m }] : []), ...tables], shade));
     if (door) { door.computeBoundingBox(); car.group.userData.cabDoor = cab * door.boundingBox!.min.x; } else delete car.group.userData.cabDoor;
     byName('glass').geometry = keep(join([{ g: part(near, 'glass')!, m }]));
     // the windscreen, dark from outside and seen through from inside (Train.openCab): the model's own where it has one;
@@ -175,8 +170,6 @@ export function applyModel(train: TrainView, parts: ModelParts): boolean {
     const instanced = (g: THREE.BufferGeometry, old: THREE.Mesh, name: string) => {
       const im = new THREE.InstancedMesh(g, old.material, place.length);
       place.forEach((mx, i) => im.setMatrixAt(i, mx)); im.computeBoundingSphere(); im.name = name; im.visible = old.visible;
-      // (first class's seats in its own colour: the model's seat cloth turned to it, by the colours' ratio)
-      if (seats.some(st => st.first)) seats.forEach((st, i) => im.setColorAt(i, st.first ? firstTint : white));
       car.group.remove(old); car.group.add(im); return im;
     };
     const fullSeats = instanced(seatNear, car.seats, 'seats'), loSeats = instanced(seatFar, car.seatsLo, 'seats-far');

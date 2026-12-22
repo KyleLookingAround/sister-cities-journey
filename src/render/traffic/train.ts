@@ -16,7 +16,6 @@ import { mapColor } from '../palette.ts';
 import { glassy, selfLit, soften } from '../materials.ts';
 import type { Track, TrackPoint } from '../../sim/route.ts';
 import { CUSHION, SUSPENDED_BEAM, cabOf, carMiddle, roomDoor, seatsOf, type UnitSpec } from '../../sim/units.ts';
-import { placesIn } from '../../sim/aboard.ts';
 import type { Journey } from '../../sim/journey.ts';
 import { unit } from '../../sim/packs.ts';
 
@@ -277,79 +276,9 @@ function saloonEnds(spec: UnitSpec, cab: -1 | 0 | 1): [number, number] {
 }
 
 /** The seats drawn in a car of this kind: the sim's list (src/sim/units.ts, seatsOf) inside the saloon's ends. */
-function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number, car?: number) {
-  const k = car ?? Array.from({ length: spec.cars }, (_, i) => i).find(i => cabOf(spec, i) === cab) ?? 0;
+function seatsDrawn(spec: UnitSpec, cab: -1 | 0 | 1, ia: number, ib: number) {
+  const k = Array.from({ length: spec.cars }, (_, i) => i).find(i => cabOf(spec, i) === cab) ?? 0;
   return seatsOf(spec, k).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
-}
-
-/** What makes car k's inside its own (UnitSpec.aboard: a café, a galley, first class), for cars of a kind to share one
- *  geometry only where their places are the same: '' for a car with none. */
-export const aboardKey = (spec: UnitSpec, k: number): string => { const ps = placesIn(spec.aboard, k).filter(p => p.kind !== 'quiet'); return ps.length ? JSON.stringify(ps.map(p => [p.kind, p.from, p.to])) : ''; };
-
-/** Car k's places on board by rule (UnitSpec.aboard; src/data/aboard.json): a café's counter along the right of the
- *  aisle with its top and the till, the back unit against the side behind it with the fridge lit behind its glass, the
- *  coffee machine and shelves, the board over it, a ledge to lean at across the aisle; a galley closed off by a wall
- *  across the car with its door. Drawn the same over a model's inside (aboardGeometry) and in the procedural train's. */
-function aboardInto(g: Geo, spec: UnitSpec, k: number): void {
-  const fl = spec.floor, iw = spec.inW, av = spec.aisleV, top = fl + spec.cantIn - 0.05;
-  const c = (n: string, fb: string) => mapColor(n, fb);
-  for (const p of placesIn(spec.aboard, k)) {
-    if (p.kind === 'cafe') {
-      const a = p.from + 0.35, b = p.to - 0.35; if (b - a < 1) continue;
-      const back = c('cafe-back', '#3a3f46'), topC = c('cafe-top', '#d9d4cb'), trimC = c('cabin-trim', '#8f8c86'), zw = iw - 0.04, zb = zw - 0.46;
-      // the counter in the stretch's middle, and the side behind it a metre past each end (its windows closed by the back
-      // wall), the rest of the stretch room to stand, with a ledge to lean at under the windows either side
-      const half = Math.min(1.3, (b - a) / 2 - 0.2), m = (a + b) / 2, ka = Math.max(a, m - half - 1), kb = Math.min(b, m + half + 1);
-      // (as tall as the deck allows: a double-deck car's upper deck is low under its roof)
-      const H = Math.min(top - 0.1, fl + 2.08) - fl, ys = [Math.max(1.1, Math.min(1.34, H - 0.55)), Math.min(1.66, H - 0.25)];
-      g.box(ka, kb, fl, fl + H, zw - 0.06, zw + 0.02, back);
-      g.box(ka, kb, fl, fl + 0.9, zb, zw - 0.06, back);
-      g.box(ka, kb, fl + 0.9, fl + 0.94, zb - 0.03, zw - 0.06, topC);
-      // the coffee machine on the worktop, the shelves over it stocked (bottles, cans and packets in rows, their colours
-      // by turns along the shelf), the fridge lit behind its glass at the far end, the board at the top where there's room
-      const fa = kb - 0.85;
-      g.box(ka + 0.2, ka + 0.65, fl + 0.94, fl + 1.5, zb + 0.04, zw - 0.08, c('cafe-machine', '#26282c'));
-      const stock = ['cafe-stock-a', 'cafe-stock-b', 'cafe-stock-c', 'cafe-stock-d'].map(n => c(n, '#c8463c'));
-      for (const y of ys) {
-        g.box(ka + 0.8, fa - 0.05, fl + y, fl + y + 0.03, zw - 0.32, zw - 0.06, topC);
-        for (let x = ka + 0.86, i = 0; x < fa - 0.12; x += 0.08, i++) g.box(x, x + 0.06, fl + y + 0.03, fl + y + 0.03 + (i % 5 < 2 ? 0.17 : 0.11), zw - 0.22, zw - 0.13, stock[Math.floor(i / 6) % 4]!);
-      }
-      g.box(fa, kb, fl, fl + Math.min(1.9, H), zb - 0.04, zw - 0.06, back);
-      g.box(fa + 0.06, kb - 0.06, fl + 0.1, fl + Math.min(1.82, H - 0.08), zb - 0.05, zb - 0.04, c('cafe-fridge', '#e6f0f2'));
-      if (H > 1.9) g.box(ka + 0.3, kb - 0.3, fl + H - 0.22, fl + H - 0.02, zw - 0.1, zw - 0.065, c('cafe-board', '#1f2226'));
-      // the counter, in front of the staff's way along the worktop: its top and kick, the card reader
-      const z0 = av + 0.4, z1 = Math.max(z0 + 0.25, zb - 0.32);
-      g.box(m - half, m + half, fl + 0.06, fl + 0.98, z0 + 0.03, z1, c('cafe-counter', '#5b4a3c'));
-      g.box(m - half, m + half, fl, fl + 0.06, z0 + 0.06, z1, c('cabin-rubber', '#2a2c30'));
-      g.box(m - half - 0.03, m + half + 0.03, fl + 0.98, fl + 1.02, z0, z1 + 0.02, topC);
-      g.box(m + half - 0.42, m + half - 0.2, fl + 1.02, fl + 1.12, z1 - 0.2, z1 - 0.04, c('cafe-machine', '#26282c'));
-      // the ledges, on their brackets: along the left, and along the right past the counter's side
-      const ledge = (x0: number, x1: number, s: number) => {
-        if (x1 - x0 < 0.8) return;
-        const za = s * (iw - 0.04), zc = s * (iw - 0.34);
-        g.box(x0, x1, fl + 1.04, fl + 1.08, Math.min(za, zc), Math.max(za, zc), topC);
-        for (let x = x0 + 0.3; x < x1 - 0.2; x += 1.2) g.box(x - 0.02, x + 0.02, fl + 0.86, fl + 1.04, Math.min(za, s * (iw - 0.3)), Math.max(za, s * (iw - 0.3)), trimC);
-      };
-      ledge(a + 0.3, b - 0.3, -1); ledge(a + 0.3, ka - 0.2, 1); ledge(kb + 0.2, b - 0.3, 1);
-    } else if (p.kind === 'galley') {
-      // closed off by a wall across the car at its inner end, the door in it by the aisle
-      const x = Math.abs(p.from) > Math.abs(p.to) ? p.to : p.from, s = x === p.to ? 1 : -1;
-      const wall = c('galley-wall', '#c9c2b4'), d0 = av - 0.42, d1 = av + 0.42;
-      g.box(x - 0.04, x + 0.04, fl, top, -iw, d0, wall); g.box(x - 0.04, x + 0.04, fl, top, d1, iw, wall);
-      g.box(x - 0.04, x + 0.04, fl + 2.02, top, d0, d1, wall);
-      g.box(x - 0.03, x + 0.03, fl, fl + 2.02, d0, d1, c('cafe-back', '#3a3f46'));
-      g.box(x - s * 0.06, x - s * 0.03, fl + 1.0, fl + 1.12, d1 - 0.12, d1 - 0.06, c('cabin-trim', '#8f8c86'));   // the handle
-    }
-  }
-}
-
-/** Car k's places on board as a geometry of their own (unbaked: the model's inside shades it as its own), for a model's
- *  car (src/render/traffic/unit-model.ts); null where it has none. */
-export function aboardGeometry(spec: UnitSpec, k: number): THREE.BufferGeometry | null {
-  if (!placesIn(spec.aboard, k).some(p => p.kind === 'cafe' || p.kind === 'galley')) return null;
-  const g = new Geo(null); aboardInto(g, spec, k);
-  const out = g.build(); out.setIndex(Array.from({ length: out.getAttribute('position').count }, (_, i) => i));
-  return out;
 }
 
 /** Each seat's cushion, back and headrest, rounded, the back leaning back a little; `lo` plainer. */
@@ -383,14 +312,11 @@ function upperGeometry(spec: UnitSpec): THREE.BufferGeometry {
 }
 /** The same a seat at a time, pausing after each (for the far seats, built a few at a time between frames). */
 function* seatsInto(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>, lo: boolean): Generator<void, void> {
-  const std = mapColor(spec.livery.seat, '#3a3f8f'), stdHead = mapColor(spec.livery.seatHead, '#d8d9de');
-  const firstC = mapColor('seat-first', '#3d3f45'), firstHead = mapColor('seat-first-head', '#e4e0d6');
+  const seatC = mapColor(spec.livery.seat, '#3a3f8f'), head = mapColor(spec.livery.seatHead, '#d8d9de');
   const halfSeat = spec.seatW / 2 - 0.015, fl = spec.floor;
   for (const st of list) {
     if (spec.rooms) { berthInto(seats, spec, st, lo); yield; continue; }
-    // (first class: wider, in dark leather with a pale cover over the headrest)
-    const seatC = st.first ? firstC : std, head = st.first ? firstHead : stdHead;
-    const f = st.facing, u = st.u, cy = fl + CUSHION, sw = 2 * halfSeat * (!st.first ? 1 : st.aisle && st.byWindow ? 1.3 : 1.04), zc = st.v;
+    const f = st.facing, u = st.u, cy = fl + CUSHION, sw = (st.v + halfSeat) - (st.v - halfSeat), zc = st.v;
     seats.addGeom(rounded(0.48, 0.1, sw, 0.04, lo), seatC, placed(u + f * 0.01, cy - 0.045, zc));
     const bx = u - f * 0.27, tilt = 0.2 * f;
     seats.addGeom(rounded(0.11, 0.64, sw, 0.05, lo), seatC, placed(bx, cy + 0.3, zc, tilt, bx, cy));
@@ -403,14 +329,14 @@ function* seatsInto(seats: Geo, spec: UnitSpec, list: ReturnType<typeof seatsOf>
 
 /** The plainer seats alone, for a car seen from another, a seat a step: the same as carGeometry's `lo` seats, without
  *  building the car; the geometry when it's done. */
-function* seatSteps(spec: UnitSpec, cab: -1 | 0 | 1, car?: number): Generator<void, THREE.BufferGeometry> {
+function* seatSteps(spec: UnitSpec, cab: -1 | 0 | 1): Generator<void, THREE.BufferGeometry> {
   const seats = new Geo({ floor: spec.floor, top: spec.ceiling }, mapColor('cabin-warm', '#fff1dc'));
-  yield* seatsInto(seats, spec, seatsDrawn(spec, cab, ...saloonEnds(spec, cab), car), true);
+  yield* seatsInto(seats, spec, seatsDrawn(spec, cab, ...saloonEnds(spec, cab)), true);
   return seats.build();
 }
 
 /** A car's geometry; `lo`: the seats and tables plainer. */
-export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false, lo = false, car?: number): CarGeo {
+export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false, lo = false): CarGeo {
   const rd = (w: number, h: number, d: number, r: number) => rounded(w, h, d, r, lo);
   const L = spec.car, hw = spec.halfW, iw = spec.inW, fl = spec.floor, liv = spec.livery;
   const col = (name: string, fb: string) => mapColor(name, fb);
@@ -505,7 +431,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // each room's door, shut, and the room's lowered ceiling; tools/models/mark-5-sleeper.py draws the same in Blender
   if (spec.rooms) {
     const { length: rl, corridor: cw } = spec.rooms, veneer = col('berth-veneer', '#c8ab82'), blind = col('berth-blind', '#3d4a52'), light = col('cabin-light', '#fff3d9'), zo = lin(sill), top = fl + spec.ceiling - 0.05;
-    const us = [...new Set(seatsDrawn(spec, cab, ia, ib, car).map(st => st.u))].sort((a, b) => a - b);
+    const us = [...new Set(seatsDrawn(spec, cab, ia, ib).map(st => st.u))].sort((a, b) => a - b);
     for (const [k, u] of us.entries()) {
       const x0 = u - 0.5, x1 = u + rl - 0.5, [d0, d1] = roomDoor(spec, u);
       inside.box(x0, d0, fl, top, cw - 0.03, cw + 0.03, veneer); inside.box(d1, x1, fl, top, cw - 0.03, cw + 0.03, veneer);
@@ -658,9 +584,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     }
   }
   // the seats, the tables, the grab handles
-  const seatList = seatsDrawn(spec, cab, ia, ib, car);
-  // the car's places on board (UnitSpec.aboard): a café's counter, a galley's wall
-  if (car !== undefined) aboardInto(inside, spec, car);
+  const seatList = seatsDrawn(spec, cab, ia, ib);
   const halfSeat = spec.seatW / 2 - 0.015;
   addSeats(seats, spec, seatList, lo);
   for (const st of seatList) {
@@ -784,7 +708,7 @@ export class TrainView {
   private mats: THREE.Material[] = [];
   private geos: THREE.BufferGeometry[] = [];
   /** The far seats still to build, a kind of car each (the cars of a kind share them), and the empty stand-in. */
-  private farTodo: { key: string; cab: -1 | 0 | 1; car: number; meshes: THREE.Mesh[]; steps: Generator<void, THREE.BufferGeometry> | null }[] = [];
+  private farTodo: { cab: -1 | 0 | 1; meshes: THREE.Mesh[]; steps: Generator<void, THREE.BufferGeometry> | null }[] = [];
   private farEmpty = new THREE.BufferGeometry(); private gone = false;
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
@@ -806,8 +730,7 @@ export class TrainView {
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);
     this.glass = glassMat; this.paint = [shellMat, leafMat];
     const kinds = new Map<string, CarGeo>();
-    // (one geometry for each kind of car: its cab, pantograph and places on board)
-    const geoFor = (cab: -1 | 0 | 1, front: boolean, pan: boolean, car: number) => { const k = `${cab}${front}${pan}${aboardKey(spec, car)}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan, false, car); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps, g.screen); } return g; };
+    const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps, g.screen); } return g; };
     /** The plainer seats, for a car seen from another (the rest of that geometry isn't needed). */
     // the far seats are built after the first frame (farSeats): until then they're empty, and only a car seen from
     // another shows them
@@ -820,7 +743,7 @@ export class TrainView {
       const cab: -1 | 0 | 1 = spec.id === 'bus' || spec.id === 'ferry' ? 0 : cabOf(spec, k);
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
       const pan = cab === 0 && !spec.diesel && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
-      const g = geoFor(cab, cab === 1, pan, k);
+      const g = geoFor(cab, cab === 1, pan);
       const group = new THREE.Group(); group.name = `car${k}`; group.rotation.order = 'YZX';
       const shell = new THREE.Mesh(g.shell, shellMat); shell.castShadow = shadows; shell.receiveShadow = shadows;
       const inside = new THREE.Mesh(g.inside, insideMat), seats = new THREE.Mesh(g.seats, seatMat), glass = new THREE.Mesh(g.glass, glassMat), lamps = new THREE.Mesh(g.lamps, lampMat);
@@ -828,7 +751,7 @@ export class TrainView {
       const leaves = new THREE.InstancedMesh(leaf.leaf, leafMat, nLeaves), panes = new THREE.InstancedMesh(leaf.pane, glassMat, nLeaves);
       panes.renderOrder = 2; leaves.castShadow = shadows;
       const seatsLo = new THREE.Mesh(empty, seatMat); seatsLo.name = 'seats-far'; seatsLo.visible = false;
-      const fk = `${cab}${aboardKey(spec, k)}`, todo = this.farTodo.find(f => f.key === fk) ?? this.farTodo[this.farTodo.push({ key: fk, cab, car: k, meshes: [], steps: null }) - 1]!; todo.meshes.push(seatsLo);
+      const todo = this.farTodo.find(f => f.cab === cab) ?? this.farTodo[this.farTodo.push({ cab, meshes: [], steps: null }) - 1]!; todo.meshes.push(seatsLo);
       shell.name = 'shell'; inside.name = 'inside'; seats.name = 'seats'; glass.name = 'glass'; lamps.name = 'head-lamps'; leaves.name = 'doors'; panes.name = 'door-panes';
       group.add(shell, inside, seats, seatsLo, glass, lamps, leaves, panes);
       // a cab's windscreen, dark from outside (none in a car without a cab)
@@ -950,7 +873,7 @@ export class TrainView {
     this.farSlices++;
     for (;;) {
       const job = this.farTodo[0]; if (!job) return false;
-      job.steps ??= seatSteps(this.spec, job.cab, job.car);
+      job.steps ??= seatSteps(this.spec, job.cab);
       let r = job.steps.next();
       while (!r.done && performance.now() < until) r = job.steps.next();
       if (!r.done) return true;

@@ -72,8 +72,6 @@ export function installHooks(pg: Page): void {
     freeSeats: (k = pg.j.carAt(pg.T)) => pg.j.freeAt(pg.T, k).map(i => ({ i, ...pg.j.seatsIn(k)[i]! })),
     spots: (k = pg.j.carAt(pg.T)) => pg.j.spotsIn(k),
     carNow: () => pg.j.carAt(pg.T),
-    /** The train's places on board, car by car (src/sim/aboard.ts): first class, the café, the galley, the quiet coach. */
-    onBoard: () => (pg.j.unit.aboard ?? []).map(p => ({ ...p })),
     /** The train's coupled units, cars in each from the rear (src/sim/units.ts unitsOf). */
     formation: () => unitsOf(pg.j.unit),
     seatNow: () => ({ i: pg.j.seatAt(pg.T), ...pg.j.seatHere(pg.T) }),
@@ -270,10 +268,6 @@ export function installHooks(pg: Page): void {
     },
     /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
     poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { setPose(at && look ? [...at, ...look] : null); },
-    /** A point in car k of the passenger's train in the scene's metres (u along the car from its middle, y over the
-     *  floor of the deck the passenger rides, v across it): for a camera held inside a car the passenger can't walk to (a
-     *  double-deck train's bar car). */
-    carPoint: (k: number, u: number, y: number, v: number) => { const c = pg.train?.cars[k]; if (!c) return null; c.group.updateMatrixWorld(); return c.group.localToWorld(new THREE.Vector3(u, pg.j.unit.floor + y, v)).toArray(); },
     /** What the resolution governor has left drawn (src/app/governor.ts): the pixels per CSS pixel. */
     governed: () => ({ ratio: pg.parts.renderer.getPixelRatio() }),
     /** Whether the fixed camera's heights are all from the rail's own profile (true with no fixed camera): a tool

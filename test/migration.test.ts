@@ -6,9 +6,7 @@
 // morning ids (castlefield-0944 for the 16:44), which seeded the connecting train; the network's name the real time,
 // so there the connection's trains are compared by id shifted to the hour, and the train after it only by kind (its
 // crowd and its walk are seeded from its id). The Oxford Road connection's morning journeys were recorded again when its
-// diesel trains became 2+2 railcars by the train by rule (30 November 2026), and the long-distance trains' seats and
-// the time to sit in them when their cars took places on board (src/data/aboard.json: the crowd's seats are drawn over
-// every car's, so a café's or first class's changes who sits where; 20 December 2026). node:test, no browser.
+// diesel trains became 2+2 railcars by the train by rule (30 November 2026). node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

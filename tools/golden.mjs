@@ -148,15 +148,7 @@ async function renderAll(dir, results) {
           const j = window.__journey, view = window.__view;
           view.pose?.(null); j.outside?.(false); j.aboard?.closeAll?.(); j.begin(false); j.pause(true);
           if (run) { const r = j.runs().find(x => new RegExp(run, 'i').test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); } }
-          let found = true, t = null, aboard = null;
-          // inside the train at one of its places on board (src/sim/aboard.ts): walked there just after boarding where its
-          // car can be walked to (Walk the train), so the moment's jump finds them standing at it
-          if (camera.aboard) {
-            j.jumpToEvent('board', 20);
-            const p = j.onBoard().find(q => q.kind === camera.aboard), spot = p ? j.spots(p.car).find(s => s[camera.aboard]) : null;
-            if (!p) return { found: false, t: j.t, duration: j.duration, aboard: 'none' };
-            aboard = { car: p.car, from: p.from, to: p.to, walked: !!spot && j.moveTo({ car: p.car, spot: spot.id }) };
-          }
+          let found = true, t = null;
           if (at.walkIn !== undefined) j.jumpTo(j.walkIn().tPlatform * at.walkIn);
           else if (at.step) { const i = j.steps().findIndex(s => s.kind === at.step); found = i >= 0; if (found) j.jumpToStep(i, j.steps()[i].end * (at.frac ?? 0)); }
           else {
@@ -173,21 +165,10 @@ async function renderAll(dir, results) {
           if (camera.outside) j.outside(true, camera.outside, camera.dist);
           else if (camera.pose) view.pose(camera.pose[0], camera.pose[1]);
           else if (camera.poseAt) view.poseAt(camera.poseAt[0], camera.poseAt[1], camera.along ?? -45, camera.across ?? 0, camera.up ?? 5, camera.lookUp ?? 2);
-          return { found, t: j.t, duration: j.duration, run: j.run, aboard };
+          return { found, t: j.t, duration: j.duration, run: j.run };
         }, { at: v.at, camera: v.camera, run: v.run ?? null });
         if (!placed.found) throw new Error(`its moment wasn't found (${JSON.stringify(v.at)}): no shot taken`);
         await page.waitForTimeout(400);
-        // at a place on board: walked there, facing across to it (the counter on the aisle's right; camera.look turns
-        // from there); else, its car being one they can't walk to (a double-deck train's), a camera held in it, beside
-        // the passenger's car, along the place from near one end of it (a few frames first, so the cars are placed)
-        if (v.camera.aboard && placed.aboard) {
-          const a = placed.aboard, look = v.camera.look ?? [50, -10];
-          if (a.walked) await page.evaluate(l => { const j = window.__journey, p = j.snapshot().pax; j.look((-Math.PI / 2 - p.yaw) * 180 / Math.PI + l[0], l[1]); }, look);
-          else {
-            await page.evaluate(async () => { for (let i = 0; i < 10; i++) await new Promise(r => requestAnimationFrame(r)); });
-            await page.evaluate(a => { const v = window.__view, span = a.to - a.from, u = (a.from + a.to) / 2; v.poseXYZ(v.carPoint(a.car, u + span * 0.35, 1.5, -0.3), v.carPoint(a.car, u - span * 0.15, 0.95, 0.55)); }, a);
-          }
-        }
         // the look from the seat, once the jump has put the passenger there
         if (v.camera.seat || v.camera.forward) await page.evaluate(c => {
           const j = window.__journey;

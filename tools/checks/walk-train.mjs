@@ -85,7 +85,7 @@ export default async function ({ open, ok, out, side, slow = 1 }) {
       return { tReach: p.tReach, moveEnd: m.t, uRow: p.uRow, pose: j.aboard.guardPose(), now: j.seatNow(), first };
     }, { m: moved[0], first });
     ok('walk-train: the guard comes to the seat they sit in now', !guard.none && guard.pose.phase === 'asking' && guard.pose.visible && guard.now.i === pick.i
-      && Math.abs(guard.pose.u - guard.now.u) < 1 && Math.abs(guard.pose.u - guard.now.u) < Math.abs(guard.pose.u - guard.first.u) - 0.5, JSON.stringify(guard));
+      && Math.abs(guard.pose.u - guard.now.u) < 1 && Math.abs(guard.pose.u - guard.first.u) > 1.5, JSON.stringify(guard));
     // on over the viaduct (the walk takes seconds; the timeline is the journey's, so jumped to, not waited for)
     // (the train's middle halfway along the viaduct: its chainage from the line's named features, the time from it)
     await page.evaluate(() => {

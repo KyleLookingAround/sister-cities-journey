@@ -6,7 +6,6 @@
 // left), at the same paces; t in seconds from the walk's start. The places come from the unit's own data (its doors,
 // aisle, seats and cab), never from a particular train.
 import { EYE_SEAT, EYE_STAND, cabIn, cabOf, carMiddle, roomDoor, seatsOf, unitOfCar, type Seat, type UnitSpec } from './units.ts';
-import { placesIn } from './aboard.ts';
 
 const WALK = 1.3;                    // m/s along the aisle: the journey's pace
 const SIDLE = 0.6;                   // of it, between the seats and the aisle
@@ -19,9 +18,7 @@ const CLEAR = 0.6;                   // m: how near a car's end (its gangway) or
 export interface Spot { car: number; id: number; u: number; v: number;
   /** At an end of the train, facing the glass of its cab door: the rear one at the back of the last car (-1), the front
    *  one in the leading car (1). */
-  end?: -1 | 1;
-  /** At a café's counter (UnitSpec.aboard), in the aisle in front of it. */
-  cafe?: true }
+  end?: -1 | 1 }
 /** A place in a car: one of its seats, or a spot to stand. */
 export type Place = { seat: Seat } | Spot;
 /** A key of a walk in the car, as the journey's (src/sim/walk.ts Pax, in the train). */
@@ -57,8 +54,6 @@ export function standSpots(unit: UnitSpec, car: number): Spot[] {
   for (const d of unit.doors) if (d >= lo && d <= hi) for (const v of [-0.45, 0.45]) out.push({ car, id: out.length, u: d, v: inV(unit.aisleV + v) });
   const us = [...new Set(seatsOf(unit, car).map(s => Math.round(s.u * 100) / 100))].sort((a, b) => a - b);
   for (const u of us) if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV });
-  // at each café's counter, in the aisle in front of its middle (UnitSpec.aboard)
-  for (const p of placesIn(unit.aboard, car, 'cafe')) { const u = (p.from + p.to) / 2; if (u >= lo && u <= hi) out.push({ car, id: out.length, u, v: unit.aisleV, cafe: true }); }
   if (unit.cars > 1 && unit.cab > 0) {
     if (car === 0 && cabOf(unit, car) === -1) out.push({ car, id: out.length, u: lo - CLEAR + 0.35, v: 0, end: -1 });
     if (car === unit.cars - 1 && cabOf(unit, car) === 1) out.push({ car, id: out.length, u: hi + CLEAR - 0.35, v: 0, end: 1 });
