@@ -77,6 +77,10 @@
     "moor": {
       "above": 250
     },
+    "bridges": {
+      "road": "stone",
+      "rail": "stone"
+    },
     "colour": {
       "paint": 0.3,
       "paints": [

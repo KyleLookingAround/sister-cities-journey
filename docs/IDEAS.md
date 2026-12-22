@@ -614,7 +614,7 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 
 **Other fixed-route rides** (they fit the railway pipeline)
 - **Funiculars and cliff railways** (OSM `railway=funicular`): Aberystwyth, Scarborough, Lynton and Lynmouth, Montmartre, Zürich, Budapest's Castle Hill.
-- **Cable cars and gondolas** (OSM `aerialway=*`): the Thames cable car, Barcelona's Montjuïc, Alpine lifts from mountain stations (on from the Albula and the Bernina).
+- **Cable cars and gondolas** (OSM `aerialway=*`): the Thames cable car, Barcelona's Montjuïc, Alpine lifts from mountain stations (on from the Albula and the Bernina). Thought through below (Cable cars, the owner, 20 December).
 - **Heritage railways** (OSM's preserved lines): steam, slam doors and the window you can put your head out of.
 - **Trams in the street** (new): cars waiting at a tram's junction, people stepping back at the kerb, the tram's bell by network (from the sound packs), the wires' hum overhead.
 - **Commentary on sightseeing rides** (new): on the Mersey Ferry, the 11 bus and cable cars, a guide's lines pointing out what's passing (the Three Graces, Big Ben, the Liver Birds), from "What's that?" labels and the packs.
@@ -1067,6 +1067,16 @@ On the roadmap as R22. A strip of the journey by country, with each border's con
 - **Ride log**: distance, tunnels, longest at speed; for curiosity, never a target.
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
+
+## Cable cars (the owner, 20 December 2026: "idea: cable car")
+
+- **You**: off the Bernina line at Bernina Diavolezza, across the platform to the valley station, into the cabin with a dozen others. The floor drops away, the cabin rocks over each pylon, the other cabin passes in mid-air, and at 2,973 m the Morteratsch glacier and Piz Palü fill the window. Or the Thames cable car over the river at dusk, the Dome and Canary Wharf either side.
+- **Built from**: OSM's aerialways, the way and its stations (`aerialway=cable_car`, `gondola`, `mixed_lift`; `aerialway=station`, `aerialway=pylon`), with `aerialway:duration`, `aerialway:occupancy` and `aerialway:capacity` where mapped; the fine terrain at both ends (Mapterhorn); the planner, the walk legs and the network's links between a railway station and a valley station.
+- **Rules that scale**: every passenger aerialway in the map becomes a corridor of its own kind, built once by rule: the rope as straight spans between the mapped pylons with a sag by rule, the speed from `aerialway:duration` or the kind's (a reversible cable car about 10 m/s, a gondola about 5 m/s), and a made-up but realistic service as data (a cable car every 10 to 20 minutes with its counterweight cabin; a gondola boarded as the cabins come round). Chairlifts and drag lifts are left out: they're for skiers, not passengers.
+- **In the cabin**: first person standing or seated by kind, windows all round, the sway over pylons in the view only (seeded where it matters), the station's bump as the cabin docks; a cabin model per kind from the Blender kit, in the operator's colours.
+- **Ties in**: a summit is a sight for Go to what you saw (R14), so "go there" can end with a cable car; walking the train (R27) carries over to a big cabin; the far horizon (R24, step 14) is where a summit pays off most; a cable car can be the last leg of an iconic journey once it passes its rating.
+- **Cost**: one cabin and two stations drawn in detail, pylons instanced, the rope one line; no new data source.
+- **First slice**: Bernina Diavolezza to Diavolezza on the Bernina line, then the Thames cable car (Greenwich Peninsula to Royal Victoria) for Britain. Done when a player can ride off a train, up the cable car and look out from the top, on a phone.
 
 ## From what landed on 16 December
 

@@ -1,0 +1,85 @@
+{
+  "note": "The ground classes read from CORINE Land Cover 2018 (© European Union, Copernicus Land Monitoring Service, European Environment Agency) by tools/landcover.mjs, one byte a pixel in slippy-map tiles at `zoom`: the class in the low 3 bits, the rock (geology, to come) in the high 4. They fill the ground's cover only where OpenStreetMap is silent; the map wins wherever it says something. `tiles` lists the tiles made (z/x/y under public/landcover/); a tile not listed is class 0 throughout.",
+  "zoom": 9,
+  "classes": [
+    {
+      "id": 0,
+      "name": "none",
+      "clc": []
+    },
+    {
+      "id": 1,
+      "name": "moor",
+      "clc": [
+        322
+      ]
+    },
+    {
+      "id": 2,
+      "name": "bog",
+      "clc": [
+        411,
+        412
+      ]
+    },
+    {
+      "id": 3,
+      "name": "rock",
+      "clc": [
+        332
+      ]
+    },
+    {
+      "id": 4,
+      "name": "sparse",
+      "clc": [
+        333,
+        335
+      ]
+    },
+    {
+      "id": 5,
+      "name": "sand",
+      "clc": [
+        331
+      ]
+    },
+    {
+      "id": 6,
+      "name": "grassland",
+      "clc": [
+        321
+      ]
+    },
+    {
+      "id": 7,
+      "name": "vineyard",
+      "clc": [
+        221
+      ]
+    }
+  ],
+  "rocks": [],
+  "tiles": [
+    "9/248/157",
+    "9/248/158",
+    "9/248/159",
+    "9/249/157",
+    "9/249/158",
+    "9/249/159",
+    "9/250/157",
+    "9/250/158",
+    "9/250/159",
+    "9/250/171",
+    "9/250/172",
+    "9/251/171",
+    "9/251/172",
+    "9/252/165",
+    "9/253/165",
+    "9/253/166",
+    "9/269/180",
+    "9/269/181",
+    "9/270/180",
+    "9/270/181"
+  ]
+}

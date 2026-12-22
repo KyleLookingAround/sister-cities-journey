@@ -1113,3 +1113,44 @@ Rounds at 00:03, 06:03 and 12:03 fell in the pause and were taken as one. The me
   - **Fault, rain inside tunnels:** on the Nightjet's last hour (the tunnels by the Tiber before Roma, 07:51 to 07:59) the frame is the tunnel's dark wall with raindrops still falling in front of it. Rain should stop under cover. For art-direction.
   - **Not lights:** a tilted green slab hangs over a tunnel mouth at 07:55 (a portal's hill, as at La Fornace before).
   - Between Firenze and Roma the world lags at 16× by day (12 to 34 tiles pending).
+- **Re-judging four accepted views (the coordinator's high-resolution look):** all four faults are real.
+  - **dawlish-sea-along:** sea lies inland of the beach, between the sea wall and the fields, in a saw-tooth under the hills. Exeter–Plymouth 3.5 → 3.
+  - **gwml-paddington-shed:** a dark slab in a red frame floats over the throat beside the shed. Paddington–Bristol 3.5 → 3.
+  - **west-highland-rannoch:** the seat back fills a third of the view and the moor is a flat dark green, with no lochans, bog or boulders. I tried the seat at 75°, 85° and 100°: the window pillar comes in for the seat back and the moor stays empty. Framing isn't the fault; the moor's ground is. Glasgow–Fort William 3.5 → 3.
+  - **stk-viaduct-high, and from the seat (stk-viaduct-seat):** the blocks below the viaduct by the Mersey are shells without roofs, their walls and windows standing round grass. From the seat they fill the foreground of the journey's hero view. This would take Stockport–Piccadilly below 4 and the journey off the Iconic list. Held for one round for world-on-device's fix, because that is the only Iconic journey and the fix is likely by rule (roofs for building parts). If it isn't fixed by the next round, the line goes to 3.5.
+
+## The photo check, first judgement (20 December, 17:50, on 16e1f18a with the photo check)
+
+The owner's new plan: judged against real photographs. `node tools/photocheck.mjs --fixed` renders 41 views fixed on credited Geograph and Panoramax photographs (tools/photocheck.json), each from the photographer's own spot and heading. Each is judged recognisable, partly or not; a journey passes when every view is recognisable.
+
+| Journey | Views | Recognisable | Partly | Not |
+| --- | --- | --- | --- | --- |
+| Stockport–Piccadilly (showcase) | 9 | 0 | 4 | 5 |
+| Exeter–Plymouth by Dawlish (showcase) | 8 | 0 | 2 | 6 |
+| The West Highland over Rannoch (showcase) | 8 | 0 | 3 | 5 |
+| The Albula (showcase) | 3 | 0 | 1 | 2 |
+| Piccadilly–Oxford Road (control for Stockport) | 4 | 0 | 3 | 1 |
+| Fort William–Mallaig (control for Dawlish) | 4 | 0 | 2 | 2 |
+| Skipton–Carlisle (control for Rannoch) | 4 | 0 | 0 | 4 |
+| The Gastein valley (control for the Albula) | 1 | 0 | 0 | 1 |
+
+No journey passes against the real place. What's missing, in order of how often:
+- **Stone and steel road bridges over the line, and cuttings:** we draw brick spans over open grass where the real line runs in a cutting under a stone arch (Heaton Chapel, Totnes, Ormside, Leanachan).
+- **Stations' buildings and platform furniture:** Heaton Chapel's and Arisaig's buildings, Arrochar's island platform, Stockport's red columns.
+- **The coast:** Dawlish's sea wall walk is missing and its place is sea (the camera lands in the water north of Dawlish), and Craigendoran has a lagoon inland of the shore.
+- **Ground cover:** the moor is dark green where it's brown grass and heather (Rannoch, Bridge of Orchy, the Settle–Carlisle); wooded glens are dark grass under broad trees where they're birch and bracken.
+- **Materials:** Glenfinnan's arches are red brick where the real ones are grey concrete, and Stockport's brick is too orange with flatter arches.
+- **Weir Mill** stands roofless in front of Stockport Viaduct (fixed in world-on-device's fddcd31, not landed yet).
+
+Faults in the check itself: Albula-2 renders black (inside a hill), and the Gastein view renders from under the ground. Outside Great Britain the photographs are thin: Panoramax gave 3 views of 8 on the Albula and 1 of 4 in the Gastein valley, mostly dashcam pictures of roads.
+
+## Round 57 (20 December, 18:05): Stockport off the Iconic list, the weather's new frost and snow
+
+- **Stockport–Piccadilly:** Weir Mill's roof (world-on-device's fddcd31) wasn't on the coordinator's branch at 18:05, so the line goes 4 → 3.5 and the journey 4.5 → 4, off the Iconic list, with its hero check false (the founder: no hold). It comes back when the roof lands and the viaduct's views pass against real photographs.
+- **Golden run on 0b7fff87** (art-direction's grey town glow and sky glow ending at −12°, the frost and snow by climate, 103b039d; world-on-device's steady Preston track, 3b0de815): 62 same, 25 slight, 7 changed of 94. The changes are the day's weather draws under the new climate:
+  - **nightjet-la-fornace** (a May morning): it had snow on the ground, and now it's green and brown, as a May morning in Umbria should be. Taken.
+  - **caledonian-spean-viaduct** (late December): snow on the glen now, which fits the Highlands then. Taken.
+  - **lyria-jura-champvans:** snow under the Jura's trees in December. Taken.
+  - **stk-night-along:** a grey frost on the ground on a winter night. Taken.
+  - **Held, to check with art-direction:** nightjet-orvieto-dawn (a May dawn whose grass greys as if frosted) and simplon-lagoon-viaduct (the lagoon's banks grey). fuerth-hbf is 8% off with no difference I can see, likely load timing.
+  - **caledonian-preston-night:** the same as its reference now, so world-on-device's fix holds.
